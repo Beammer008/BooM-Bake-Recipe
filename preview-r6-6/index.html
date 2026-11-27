@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717"><title>Bakery Studio V2 | Rebel Baker</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b>BAKERY STUDIO</b><small>REBEL BAKER · V2 PREVIEW</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
+<main>
+<section id="dashboard" class="page active">
+  <div class="hero">
+    <div class="hero-copy"><span class="eyebrow">YOUR CREATIVE KITCHEN</span><h1>BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.</h1><p>พื้นที่ทดลองสูตร คุมต้นทุน และสร้างผลงานในแบบของคุณ</p><button class="primary" onclick="newRecipe()">＋ CREATE NEW RECIPE</button></div>
+    <div class="hero-art"><div class="orbit"></div><div class="cake">✳</div><span class="art-tag">MADE<br>FROM<br>SCRATCH</span></div>
+  </div>
+  <div class="section-head"><div><span class="eyebrow">AT A GLANCE</span><h2>Your studio</h2></div><span class="live">● LOCAL DATA</span></div>
+  <div class="stats"><button class="stat lime" onclick="showPage('recipes')"><span>RECIPES</span><b id="recipeCount">0</b><small>สูตรทั้งหมด ↗</small></button><button class="stat blue" onclick="showPage('ingredients')"><span>INGREDIENTS</span><b id="ingredientCount">0</b><small>วัตถุดิบ ↗</small></button><button class="stat pink" onclick="showPage('products')"><span>PRODUCTS</span><b id="productCount">0</b><small>สินค้า ↗</small></button></div>
+  <div class="section-head"><div><span class="eyebrow">LATEST WORK</span><h2>Recent creations</h2></div><button class="text-btn" onclick="showPage('recipes')">VIEW ALL ↗</button></div>
+  <div id="recent" class="recent empty">Your next signature bake starts here.</div>
+</section>
+<section id="recipes" class="page"><div class="page-title"><span class="eyebrow">THE RECIPE BOOK</span><h1>Recipe library<span class="dot">.</span></h1><button class="primary" onclick="newRecipe()">＋ NEW RECIPE</button></div><div id="recipeList" class="list empty">ยังไม่มีสูตร เริ่มสร้างสูตรแรกของคุณได้เลย</div></section>
+<section id="editor" class="page">
+  <div class="page-title"><span class="eyebrow">RECIPE COST SHEET</span><h1 id="editorTitle">New recipe<span class="dot">.</span></h1><button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button></div>
+  <div class="panel">
+   <div class="field-grid"><label>ชื่อสูตร<input id="rName" placeholder="เช่น Levain Cookies"></label><label>หมวดหมู่<select id="rCategory"><option>Cookies</option><option>Bread</option><option>Cake</option><option>Pastry</option><option>Other</option></select></label><label>จำนวนที่ได้ (ชิ้น)<input id="rYield" type="number" min="1" value="12"></label></div>
+   <div class="subhead"><div><span class="eyebrow">01 / INGREDIENTS</span><h2>วัตถุดิบ</h2></div><button class="small-btn" onclick="addIngredientRow()">＋ ADD ROW</button></div>
+   <div class="table-wrap"><table><thead><tr><th>วัตถุดิบ</th><th>ปริมาณซื้อ</th><th>ราคาซื้อ ฿</th><th>หน่วย</th><th>ใช้ในสูตร</th><th>ต้นทุน ฿</th><th></th></tr></thead><tbody id="ingredientRows"></tbody></table></div>
+   <div class="subhead"><div><span class="eyebrow">02 / EXTRA COSTS</span><h2>Packaging & other</h2></div><button class="small-btn" onclick="addExtraRow()">＋ ADD COST</button></div>
+   <div id="extraRows"></div>
+   <div class="subhead"><div><span class="eyebrow">03 / YIELD & PRICING</span><h2>Cost breakdown</h2></div></div>
+   <div class="cost-grid"><div class="cost-card"><span>วัตถุดิบ</span><b id="ingredientTotal">฿0.00</b></div><div class="cost-card"><span>ค่าใช้จ่ายเพิ่ม</span><b id="extraTotal">฿0.00</b></div><div class="cost-card dark"><span>ต้นทุนต่อสูตร</span><b id="batchTotal">฿0.00</b></div><div class="cost-card lime-card"><span>ต้นทุนต่อชิ้น</span><b id="pieceTotal">฿0.00</b></div></div>
+   <div class="field-grid pricing"><label>ราคาขายต่อชิ้น ฿<input id="sellingPrice" type="number" min="0" step=".01" value="0" oninput="calculate()"></label><div class="margin-box"><span>กำไรต่อชิ้น</span><b id="profit">฿0.00</b><small id="margin">Margin 0%</small></div></div>
+   <div class="actions"><button class="secondary" onclick="showPage('recipes')">CANCEL</button><button class="primary" onclick="saveRecipe()">SAVE RECIPE ↗</button></div>
+  </div>
+</section>
+<section id="ingredients" class="page"><div class="page-title"><span class="eyebrow">YOUR PANTRY</span><h1>Ingredients<span class="dot">.</span></h1></div><div class="panel"><p class="muted">Ingredient Library จะช่วยให้เลือกวัตถุดิบเดิมกลับมาใช้ซ้ำได้ ใน Preview นี้สามารถเพิ่มรายการพื้นฐานไว้ก่อนได้</p><div class="inline-form"><input id="newIng" placeholder="ชื่อวัตถุดิบ"><button class="primary" onclick="addLibraryIngredient()">ADD</button></div><div id="ingredientLibrary" class="list"></div></div></section>
+<section id="products" class="page"><div class="page-title"><span class="eyebrow">PRODUCT PORTFOLIO</span><h1>Products<span class="dot">.</span></h1></div><div class="panel"><p class="muted">พื้นที่สำหรับจัดกลุ่มสูตรเป็นสินค้าที่พร้อมขาย จะต่อยอดในขั้นถัดไปค่ะ</p><div class="empty">PRODUCT CATALOG · COMING NEXT</div></div></section>
+<section id="settings" class="page"><div class="page-title"><span class="eyebrow">STUDIO CONTROL</span><h1>Settings<span class="dot">.</span></h1></div><div class="panel"><h2>Local backup</h2><p class="muted">ข้อมูล Preview เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ควร Export สำรองเป็นระยะ</p><div class="actions"><button class="secondary" onclick="exportData()">EXPORT BACKUP</button><label class="small-btn file-btn">IMPORT BACKUP<input type="file" accept="application/json" onchange="importData(event)" hidden></label></div><p class="warning">หมายเหตุ: นี่เป็น V2 Preview แยกจาก V1 ยังไม่มีระบบย้ายข้อมูลอัตโนมัติ และการล้างข้อมูลเว็บไซต์อาจทำให้ข้อมูลในเครื่องหายได้</p></div></section>
+</main>
+<nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
+<script src="app.js"></script>
+</body></html>
