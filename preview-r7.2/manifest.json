@@ -1,0 +1,11 @@
+{
+  "name": "REBEL BAKER",
+  "short_name": "REBEL BAKER",
+  "description": "Your bakery recipe and costing workspace",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17191d",
+  "theme_color": "#17191d",
+  "lang": "th"
+}
