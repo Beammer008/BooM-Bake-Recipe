@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#171717">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css">
+<title>REBEL BAKER</title>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="eyebrow">YOUR BAKERY WORKSPACE</div>
+    <h1>REBEL <span>BAKER</span></h1>
+  </div>
+  <button id="langBtn" class="small">TH / EN</button>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-page="dashboard">หน้าหลัก</button>
+  <button class="tab" data-page="recipes">สูตรขนม</button>
+  <button class="tab" data-page="ingredients">คลังวัตถุดิบ</button>
+</nav>
+
+<main>
+<section id="dashboard" class="page active">
+  <div class="hero">
+    <p class="eyebrow">BAKE IT YOUR WAY</p>
+    <h2>คิดสูตร<br>คุมต้นทุน<br><span>ในที่เดียว</span></h2>
+    <p>Recipe notebook & bakery costing</p>
+  </div>
+  <div class="stats">
+    <article><small>สูตรทั้งหมด</small><strong id="recipeCount">0</strong></article>
+    <article><small>วัตถุดิบ</small><strong id="ingredientCount">0</strong></article>
+  </div>
+  <div class="sectionHead"><h2>เริ่มต้นใช้งาน</h2></div>
+  <div class="actions">
+    <button class="primary" data-go="recipes">＋ เพิ่มสูตรขนม</button>
+    <button class="secondary" data-go="ingredients">＋ เพิ่มวัตถุดิบ</button>
+  </div>
+  <p class="hint">ข้อมูลจัดเก็บในเบราว์เซอร์ของอุปกรณ์นี้</p>
+</section>
+
+<section id="ingredients" class="page">
+  <div class="sectionHead">
+    <div><p class="eyebrow">INGREDIENT LIBRARY</p><h2>คลังวัตถุดิบ</h2></div>
+    <button class="primary" id="newIngredient">＋ เพิ่ม</button>
+  </div>
+  <div id="ingredientForm" class="panel hidden">
+    <h3 id="ingredientFormTitle">เพิ่มวัตถุดิบ</h3>
+    <input id="iName" placeholder="ชื่อวัตถุดิบ / Ingredient name">
+    <div class="grid2">
+      <label>ขนาดบรรจุ<input id="iQty" type="number" min="0" step="any" placeholder="เช่น 1000"></label>
+      <label>หน่วย<select id="iUnit"><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="L">L</option><option value="pcs">pcs</option><option value="dozen">dozen</option></select></label>
+    </div>
+    <label>ราคาซื้อ (THB)<input id="iPrice" type="number" min="0" step="any" placeholder="ราคาที่ซื้อจริง"></label>
+    <details>
+      <summary>ข้อมูลความหนาแน่น (ไม่บังคับ)</summary>
+      <label>กรัมต่อ 1 ml<input id="iDensity" type="number" min="0" step="any" placeholder="ใส่เฉพาะเมื่อมีข้อมูลอ้างอิง"></label>
+      <label>กรัมต่อ 1 tsp<input id="iTsp" type="number" min="0" step="any" placeholder="ใส่เฉพาะเมื่อทราบค่า"></label>
+    </details>
+    <div class="actions">
+      <button class="primary" id="saveIngredient">บันทึก</button>
+      <button class="secondary" id="cancelIngredient">ยกเลิก</button>
+    </div>
+    <p id="ingredientError" class="error"></p>
+  </div>
+  <div id="ingredientList"></div>
+</section>
+
+<section id="recipes" class="page">
+  <div class="sectionHead">
+    <div><p class="eyebrow">YOUR RECIPES</p><h2>สูตรขนม</h2></div>
+    <button class="primary" id="newRecipe">＋ เพิ่มสูตร</button>
+  </div>
+  <div id="recipeForm" class="panel hidden">
+    <h3 id="recipeFormTitle">สร้างสูตรใหม่</h3>
+    <label>ชื่อสูตร<input id="rName" placeholder="ชื่อขนม"></label>
+    <div class="grid2">
+      <label>จำนวนที่ได้<input id="rYield" type="number" min="0" step="any" value="1"></label>
+      <label>หน่วยผลผลิต<input id="rYieldUnit" value="ชิ้น"></label>
+    </div>
+    <div class="sectionHead"><h3>วัตถุดิบในสูตร</h3><button class="small" id="addRow">＋ เพิ่มรายการ</button></div>
+    <div id="recipeRows"></div>
+    <div class="costBox">
+      <small>ต้นทุนวัตถุดิบรวม</small>
+      <strong id="rIngredientCost">฿0.00</strong>
+      <small>ต้นทุนต่อหน่วยผลผลิต</small>
+      <strong id="rUnitCost">฿0.00</strong>
+    </div>
+    <div class="sectionHead"><h3>Packaging / Other Cost</h3><button class="small" id="addExtra">＋ เพิ่ม</button></div>
+    <div id="extraRows"></div>
+    <div class="costBox">
+      <small>ต้นทุนทั้งหมดรวมค่าอื่น</small>
+      <strong id="rGrandCost">฿0.00</strong>
+      <small>ต้นทุนต่อชิ้นรวมค่าอื่น</small>
+      <strong id="rGrandUnitCost">฿0.00</strong>
+    </div>
+    <label>หมายเหตุ<textarea id="rNotes" rows="3" placeholder="บันทึกเพิ่มเติม"></textarea></label>
+    <div class="actions">
+      <button class="primary" id="saveRecipe">บันทึกสูตร</button>
+      <button class="secondary" id="cancelRecipe">ยกเลิก</button>
+    </div>
+    <p id="recipeError" class="error"></p>
+  </div>
+  <div id="recipeList"></div>
+</section>
+</main>
+<footer>REBEL BAKER <span>MAKE IT. COST IT. OWN IT.</span></footer>
+<script src="app.js"></script>
+</body>
+</html>
