@@ -684,3 +684,103 @@
     padding:7px 2px;
   }
 }
+
+/* REBEL BAKER 10.3 MOBILE ONE-ROW FIX */
+
+/* Keep the ingredient table as a real table on iPhone */
+@media (max-width: 650px) {
+
+  #editor .table-wrap {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  #editor .cost-table {
+    display: table !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  #editor .cost-table thead {
+    display: table-header-group !important;
+  }
+
+  #editor .cost-table tbody {
+    display: table-row-group !important;
+  }
+
+  #editor .cost-table tr,
+  #editor #ingredientRows tr {
+    display: table-row !important;
+    width: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #editor .cost-table th,
+  #editor .cost-table td,
+  #editor #ingredientRows td {
+    display: table-cell !important;
+    grid-column: auto !important;
+    min-width: 0 !important;
+    padding: 5px 2px !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Three content columns plus a small delete column */
+  #editor .cost-table th:nth-child(1),
+  #editor #ingredientRows td:nth-child(1) {
+    width: 42% !important;
+  }
+
+  #editor .cost-table th:nth-child(2),
+  #editor #ingredientRows td:nth-child(2) {
+    width: 29% !important;
+  }
+
+  #editor .cost-table th:nth-child(3),
+  #editor #ingredientRows td:nth-child(3) {
+    width: 21% !important;
+  }
+
+  #editor .cost-table th:nth-child(4),
+  #editor #ingredientRows td:nth-child(4) {
+    width: 8% !important;
+    text-align: center !important;
+  }
+
+  /* Do not show duplicate labels inside cells */
+  #editor #ingredientRows td::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  #editor #ingredientRows .name-input,
+  #editor #ingredientRows .used-qty,
+  #editor #ingredientRows .used-unit {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 5px 3px !important;
+    box-sizing: border-box !important;
+    font-size: 11px !important;
+  }
+
+  #editor #ingredientRows td:nth-child(4) .remove {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 2px !important;
+  }
+}
