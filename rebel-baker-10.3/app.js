@@ -214,7 +214,7 @@ function addIngredientRow(v={}){
         ${ingredientSelectOptions(v.name||'')}
       </select>
     </td>
-    <td data-label="ปริมาณที่ใช้">
+    <td data-label="ปริมาณการใช้">
       <input class="used-qty entry-input"
         type="text"
         inputmode="decimal"
@@ -494,9 +494,16 @@ function saveRecipe(){
     youtube:$('rYoutube').value.trim()
   };
 
-  const i=db.recipes.findIndex(x=>x.id===r.id);
-  if(i>=0) db.recipes[i]=r;
-  else db.recipes.push(r);
+  const i=db.recipes.findIndex(x=>String(x.id)===String(r.id));
+
+  if(i>=0){
+    db.recipes[i]=r;
+  }else if(!editing){
+    db.recipes.push(r);
+  }else{
+    alert('ไม่พบสูตรเดิม จึงยกเลิกการบันทึกเพื่อป้องกันการสร้างสูตรซ้ำ');
+    return;
+  }
 
   persist();
 
