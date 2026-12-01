@@ -1,27 +1,15 @@
-# REBEL BAKER 10.3
+# REBEL BAKER V10.3
 
-**Bake Bold. Build Your Business.**
+Built from REBEL BAKER V10.2.
 
-## Recipe Editor updates
+## Changes
+- Prevent stale recipe edit IDs from creating duplicate recipes.
+- Restore drafts only for the matching existing recipe.
+- Confirm duplicate recipe names when creating a new recipe.
+- Clear the recipe draft after a successful save or delete.
+- Recipe ingredient table uses three labelled columns:
+  วัตถุดิบ | ปริมาณการใช้ | หน่วย
+- Version labels updated to 10.3.
 
-- Fixed recipe draft restoration when returning to edit an existing recipe.
-- Drafts belonging to the selected recipe restore with the original recipe ID.
-- A matching unsaved draft can reconnect to the selected existing recipe.
-- Prevents saving an edit as a new recipe when its original ID cannot be found.
-- Preserves the existing draft recovery prompt.
-- Recipe ingredient headings are displayed once above the ingredient rows.
-- Ingredient name, usage quantity and unit are aligned in three columns on mobile.
-- Smart Ingredients import logic is carried forward unchanged from V10.2.
-- Ingredient Library and cost calculation logic are carried forward unchanged.
-
-## Files
-
-- index.html
-- styles.css
-- app.js
-- manifest.json
-- README.md
-
-## Version
-
-V10.3 is based on V10.2. Existing local data keys are unchanged.
+## Scope
+Smart Import, Ingredient Library, and unit conversion logic are retained from V10.2.

@@ -590,127 +590,74 @@
 }
 
 
-/* REBEL BAKER 10.3
-   Recipe ingredient row: headings shown once
-*/
-
-@media(max-width:650px){
-
-  #editor .table-wrap{
-    overflow:visible!important;
-    width:100%;
-  }
-
+/* REBEL BAKER 10.3 Recipe ingredient layout */
+#editor .cost-table{
+  width:100%;
+  min-width:0!important;
+  table-layout:fixed;
+  border-collapse:collapse;
+}
+#editor .cost-table th:nth-child(1),
+#editor .cost-table td:nth-child(1){width:43%}
+#editor .cost-table th:nth-child(2),
+#editor .cost-table td:nth-child(2){width:29%}
+#editor .cost-table th:nth-child(3),
+#editor .cost-table td:nth-child(3){width:20%}
+#editor .cost-table th:nth-child(4),
+#editor .cost-table td:nth-child(4){width:8%}
+#editor .cost-table th{
+  white-space:nowrap;
+  font-size:11px;
+  padding:8px 4px;
+}
+#editor .cost-table td{
+  padding:5px 3px;
+  vertical-align:middle;
+}
+#editor .cost-table select,
+#editor .cost-table input{
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+#editor .cost-table td:nth-child(4){
+  text-align:center;
+}
+@media(max-width:600px){
   #editor .cost-table{
-    display:block!important;
+    display:table!important;
     width:100%!important;
     min-width:0!important;
-    table-layout:fixed!important;
   }
-
-  #editor .cost-table thead{
-    display:block!important;
-    width:100%;
-  }
-
-  #editor .cost-table thead tr{
-    display:grid!important;
-    grid-template-columns:
-      minmax(0,1.35fr)
-      minmax(0,.8fr)
-      minmax(0,.8fr)
-      38px!important;
-    gap:7px!important;
-    padding:0 9px 7px!important;
-    border:0!important;
-    background:transparent!important;
-  }
-
-  #editor .cost-table thead th{
-    display:block!important;
-    min-width:0!important;
-    padding:5px 2px!important;
-    border:0!important;
-    text-align:left!important;
+  #editor .cost-table thead{display:table-header-group!important}
+  #editor .cost-table tbody{display:table-row-group!important}
+  #editor .cost-table tr{display:table-row!important}
+  #editor .cost-table th,
+  #editor .cost-table td{
+    display:table-cell!important;
     white-space:normal;
-    font:700 10px 'Prompt'!important;
-    color:#777!important;
+    padding:5px 2px;
   }
-
-  #editor .cost-table tbody{
-    display:grid!important;
-    gap:9px!important;
-    width:100%;
-  }
-
-  #editor #ingredientRows tr{
-    display:grid!important;
-    grid-template-columns:
-      minmax(0,1.35fr)
-      minmax(0,.8fr)
-      minmax(0,.8fr)
-      38px!important;
-    gap:7px!important;
-    width:100%!important;
-    padding:9px!important;
-    box-sizing:border-box!important;
-    background:#f7f7f3!important;
-    border:1px solid var(--line)!important;
-    border-radius:10px!important;
-  }
-
-  #editor #ingredientRows td{
-    display:flex!important;
-    flex-direction:column!important;
-    justify-content:center!important;
+  #editor .cost-table td:before{display:none!important;content:none!important}
+  #editor .cost-table th:nth-child(1),
+  #editor .cost-table td:nth-child(1){width:42%}
+  #editor .cost-table th:nth-child(2),
+  #editor .cost-table td:nth-child(2){width:29%}
+  #editor .cost-table th:nth-child(3),
+  #editor .cost-table td:nth-child(3){width:21%}
+  #editor .cost-table th:nth-child(4),
+  #editor .cost-table td:nth-child(4){width:8%}
+  #editor .cost-table select,
+  #editor .cost-table input{
     min-width:0!important;
-    width:auto!important;
-    padding:0!important;
-    border:0!important;
-  }
-
-  #editor #ingredientRows td::before{
-    display:none!important;
-    content:none!important;
-  }
-
-  #editor #ingredientRows td:nth-child(1){
-    grid-column:1!important;
-  }
-
-  #editor #ingredientRows td:nth-child(2){
-    grid-column:2!important;
-  }
-
-  #editor #ingredientRows td:nth-child(3){
-    grid-column:3!important;
-  }
-
-  #editor #ingredientRows td:nth-child(4){
-    grid-column:4!important;
-    align-items:center!important;
-    justify-content:center!important;
-  }
-
-  #editor #ingredientRows .name-input,
-  #editor #ingredientRows .used-qty,
-  #editor #ingredientRows .used-unit{
-    display:block!important;
     width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    height:43px!important;
-    min-height:43px!important;
-    box-sizing:border-box!important;
-    padding:7px 6px!important;
-    font:12px 'Prompt'!important;
+    font-size:11px;
+    padding:7px 3px;
   }
-
-  #editor #ingredientRows .remove{
-    width:34px!important;
-    min-width:34px!important;
-    height:40px!important;
-    min-height:40px!important;
-    padding:0!important;
+  #editor .cost-table button.remove{
+    min-width:24px;
+    width:24px;
+    padding:3px;
   }
 }
