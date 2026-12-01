@@ -1,0 +1,8 @@
+{
+  "name":"REBEL BAKER",
+  "short_name":"REBEL BAKER",
+  "start_url":"./index.html",
+  "display":"standalone",
+  "background_color":"#17191d",
+  "theme_color":"#17191d"
+}
