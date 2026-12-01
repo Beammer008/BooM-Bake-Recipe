@@ -590,74 +590,97 @@
 }
 
 
-/* REBEL BAKER 10.3 Recipe ingredient layout */
+/* REBEL BAKER 10.3: compact Recipe ingredient table */
+
+#editor .table-wrap{
+  overflow-x:hidden;
+}
+
 #editor .cost-table{
   width:100%;
   min-width:0!important;
   table-layout:fixed;
   border-collapse:collapse;
 }
+
 #editor .cost-table th:nth-child(1),
-#editor .cost-table td:nth-child(1){width:43%}
+#editor .cost-table td:nth-child(1){width:42%}
+
 #editor .cost-table th:nth-child(2),
 #editor .cost-table td:nth-child(2){width:29%}
+
 #editor .cost-table th:nth-child(3),
-#editor .cost-table td:nth-child(3){width:20%}
+#editor .cost-table td:nth-child(3){width:21%}
+
 #editor .cost-table th:nth-child(4),
 #editor .cost-table td:nth-child(4){width:8%}
+
 #editor .cost-table th{
   white-space:nowrap;
+  padding:8px 3px;
   font-size:11px;
-  padding:8px 4px;
 }
+
 #editor .cost-table td{
-  padding:5px 3px;
+  padding:5px 2px;
   vertical-align:middle;
 }
-#editor .cost-table select,
-#editor .cost-table input{
+
+#editor .cost-table td input,
+#editor .cost-table td select{
   width:100%;
-  min-width:0;
+  min-width:0!important;
   max-width:100%;
   box-sizing:border-box;
 }
+
+#editor .cost-table td:before{
+  display:none!important;
+  content:none!important;
+}
+
 #editor .cost-table td:nth-child(4){
   text-align:center;
 }
-@media(max-width:600px){
+
+#editor .cost-table .remove{
+  min-width:24px;
+  padding:3px;
+}
+
+@media(max-width:650px){
+
   #editor .cost-table{
     display:table!important;
     width:100%!important;
     min-width:0!important;
   }
-  #editor .cost-table thead{display:table-header-group!important}
-  #editor .cost-table tbody{display:table-row-group!important}
-  #editor .cost-table tr{display:table-row!important}
+
+  #editor .cost-table thead{
+    display:table-header-group!important;
+  }
+
+  #editor .cost-table tbody{
+    display:table-row-group!important;
+  }
+
+  #editor .cost-table tr{
+    display:table-row!important;
+  }
+
   #editor .cost-table th,
   #editor .cost-table td{
     display:table-cell!important;
-    white-space:normal;
     padding:5px 2px;
   }
-  #editor .cost-table td:before{display:none!important;content:none!important}
-  #editor .cost-table th:nth-child(1),
-  #editor .cost-table td:nth-child(1){width:42%}
-  #editor .cost-table th:nth-child(2),
-  #editor .cost-table td:nth-child(2){width:29%}
-  #editor .cost-table th:nth-child(3),
-  #editor .cost-table td:nth-child(3){width:21%}
-  #editor .cost-table th:nth-child(4),
-  #editor .cost-table td:nth-child(4){width:8%}
-  #editor .cost-table select,
-  #editor .cost-table input{
-    min-width:0!important;
-    width:100%!important;
-    font-size:11px;
-    padding:7px 3px;
+
+  #editor .cost-table td:before{
+    display:none!important;
   }
-  #editor .cost-table button.remove{
-    min-width:24px;
-    width:24px;
-    padding:3px;
+
+  #editor .cost-table input,
+  #editor .cost-table select{
+    font-size:11px;
+    padding:7px 2px;
   }
 }

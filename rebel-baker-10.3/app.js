@@ -66,31 +66,33 @@ function queueRecipeDraftSave(){
   draftSaveTimer=setTimeout(saveRecipeDraft,250);
 }
 
-function restoreRecipeDraft(expectedEditingId=null){
+function restoreRecipeDraft(expectedEditingId){
   const raw=localStorage.getItem(RECIPE_DRAFT_KEY);
   if(!raw) return false;
 
   let d;
-  try{
-    d=JSON.parse(raw);
-  }catch(e){
+  try{d=JSON.parse(raw)}catch(e){
+    localStorage.removeItem(RECIPE_DRAFT_KEY);
+    return false;
+  }
+
+  const draftEditing=d.editing||null;
+
+  if(
+    expectedEditingId!==undefined &&
+    String(draftEditing||'')!==String(expectedEditingId)
+  ) return false;
+
+  if(
+    draftEditing &&
+    !db.recipes.some(x=>String(x.id)===String(draftEditing))
+  ){
+    alert('ไม่พบสูตรเดิมของฉบับร่างนี้ จึงยกเลิกการกู้คืนเพื่อป้องกันการสร้างสูตรซ้ำ');
     clearRecipeDraft();
     return false;
   }
 
-  const draftId=d.editing||null;
-
-  if(expectedEditingId!==null && String(draftId||'')!==String(expectedEditingId)){
-    return false;
-  }
-
-  if(draftId && !db.recipes.some(x=>String(x.id)===String(draftId))){
-    alert('ไม่พบสูตรเดิมที่ฉบับร่างนี้อ้างถึง จึงไม่สามารถเปิดฉบับร่างได้ เพื่อป้องกันการสร้างสูตรซ้ำ');
-    clearRecipeDraft();
-    return false;
-  }
-
-  editing=draftId;
+  editing=draftEditing;
   recipeImageData=d.imageData||'';
 
   $('editorTitle').innerHTML=(editing?'Edit recipe':'Continue recipe draft')+'<span class="dot">.</span>';
@@ -119,7 +121,6 @@ function restoreRecipeDraft(expectedEditingId=null){
   return true;
 }
 
-
 function clearRecipeDraft(){
   localStorage.removeItem(RECIPE_DRAFT_KEY);
 }
@@ -129,11 +130,9 @@ function refresh(){$('recipeCount').textContent=db.recipes.length;$('ingredientC
 function unitOptions(selected){return ['g','kg','oz','lb','ml','L','tsp','tbsp','cup','fl oz','pcs','dozen'].map(u=>`<option value="${u}" ${selected===u?'selected':''}>${u}</option>`).join('')}
 function newRecipe(){
   const savedDraft=localStorage.getItem(RECIPE_DRAFT_KEY);
-
   if(savedDraft && confirm('พบฉบับร่างสูตรที่ยังไม่ได้บันทึก ต้องการทำต่อจากฉบับร่างเดิมหรือไม่?')){
     if(restoreRecipeDraft()) return;
   }
-
   if(savedDraft) clearRecipeDraft();
 
   closeSmartImport();
@@ -159,6 +158,7 @@ function newRecipe(){
   calculate();
   showPage('editor');
 }
+
 
 
 function limitQuantity(el){
@@ -214,7 +214,7 @@ function addIngredientRow(v={}){
         ${ingredientSelectOptions(v.name||'')}
       </select>
     </td>
-    <td data-label="ปริมาณการใช้">
+    <td data-label="ปริมาณที่ใช้">
       <input class="used-qty entry-input"
         type="text"
         inputmode="decimal"
@@ -433,18 +433,21 @@ function saveRecipe(){
     return;
   }
 
-  const existingEditing=editing
-    ? db.recipes.find(x=>String(x.id)===String(editing))
-    : null;
-
-  if(editing && !existingEditing){
-    alert('ไม่พบสูตรเดิมที่กำลังแก้ไข จึงหยุดการบันทึกเพื่อป้องกันสูตรซ้ำ กรุณากลับไปเปิดสูตรจากรายการอีกครั้ง');
+  if(
+    editing &&
+    !db.recipes.some(x=>String(x.id)===String(editing))
+  ){
+    alert('ไม่พบสูตรเดิมที่กำลังแก้ไข จึงหยุดบันทึกเพื่อป้องกันการสร้างสูตรซ้ำ กรุณากลับไปเปิดสูตรจากรายการอีกครั้ง');
     return;
   }
 
-  if(!editing){
-    const duplicate=db.recipes.find(x=>(x.name||'').trim().toLowerCase()===name.toLowerCase());
-    if(duplicate && !confirm('มีสูตรชื่อเดียวกันอยู่แล้ว ต้องการบันทึกเป็นสูตรใหม่อีกฉบับหรือไม่?')){
+  if(
+    !editing &&
+    db.recipes.some(
+      x=>(x.name||'').trim().toLowerCase()===name.toLowerCase()
+    )
+  ){
+    if(!confirm('มีสูตรชื่อเดียวกันอยู่แล้ว ต้องการบันทึกเป็นสูตรใหม่อีกฉบับหรือไม่?')){
       return;
     }
   }
@@ -475,13 +478,8 @@ function saveRecipe(){
       };
     });
 
-  let newId=editing||Date.now().toString();
-  while(!editing && db.recipes.some(x=>String(x.id)===String(newId))){
-    newId=(Date.now()+Math.floor(Math.random()*100000)).toString();
-  }
-
   const r={
-    id:newId,
+    id:editing||Date.now().toString(),
     name,
     category:$('rCategory').value,
     yield:Number($('rYield').value)||costs.yield||1,
@@ -496,22 +494,15 @@ function saveRecipe(){
     youtube:$('rYoutube').value.trim()
   };
 
-  if(editing){
-    const i=db.recipes.findIndex(x=>String(x.id)===String(editing));
-    if(i<0){
-      alert('ไม่พบสูตรเดิม จึงยกเลิกการบันทึกเพื่อป้องกันสูตรซ้ำ');
-      return;
-    }
-    db.recipes[i]=r;
-  }else{
-    db.recipes.push(r);
-  }
+  const i=db.recipes.findIndex(x=>x.id===r.id);
+  if(i>=0) db.recipes[i]=r;
+  else db.recipes.push(r);
 
   persist();
 
   if(draftSaveTimer) clearTimeout(draftSaveTimer);
+
   editing=null;
-  clearRecipeDraft();
   showPage('recipes');
   clearRecipeDraft();
 
@@ -523,14 +514,19 @@ function saveRecipe(){
 }
 
 
+
 function renderRecipes(){$('recipeList').innerHTML=db.recipes.length?db.recipes.slice().reverse().map(r=>`<div class="recipe-item"><div><b>${esc(r.name)}</b><small>${esc(r.category)} · Yield ${r.yield} · Cost ${(r.costStatus==='incomplete'||r.cost==null?'Cost Pending':moneyText(r.cost))}</small></div><button onclick="editRecipe('${r.id}')">EDIT ↗</button></div>`).join(''):'ยังไม่มีสูตร เริ่มสร้างสูตรแรกของคุณได้เลย'}
 
 function editRecipe(id){
   const savedDraft=localStorage.getItem(RECIPE_DRAFT_KEY);
-
   if(savedDraft){
     let draft=null;
-    try{draft=JSON.parse(savedDraft)}catch(e){clearRecipeDraft()}
+
+    try{
+      draft=JSON.parse(savedDraft);
+    }catch(e){
+      clearRecipeDraft();
+    }
 
     if(draft){
       const draftId=draft.editing||null;
@@ -539,6 +535,7 @@ function editRecipe(id){
         if(confirm('มีฉบับร่างของสูตรนี้ที่ยังไม่ได้บันทึก ต้องการกลับไปทำฉบับร่างนั้นก่อนหรือไม่?')){
           if(restoreRecipeDraft(id)) return;
         }
+
         clearRecipeDraft();
       }else{
         const message=draftId
@@ -546,19 +543,15 @@ function editRecipe(id){
           : 'มีฉบับร่างสูตรใหม่ที่ยังไม่ได้บันทึก ต้องการยกเลิกฉบับร่างนั้นและเปิดสูตรนี้หรือไม่?';
 
         if(!confirm(message)) return;
+
         clearRecipeDraft();
       }
     }
   }
-
   closeSmartImport();
-  const r=db.recipes.find(x=>String(x.id)===String(id));
-  if(!r){
-    alert('ไม่พบสูตรที่ต้องการแก้ไข กรุณากลับไปตรวจสอบรายการสูตร');
-    return;
-  }
-
-  editing=r.id;
+  const r=db.recipes.find(x=>x.id===id);
+  if(!r) return;
+  editing=id;
   recipeImageData=r.imageData||'';
   $('editorTitle').innerHTML='Edit recipe<span class="dot">.</span>';
   $('rName').value=r.name||'';
@@ -576,7 +569,7 @@ function editRecipe(id){
   $('ingredientRows').innerHTML='';
   $('extraRows').innerHTML='';
   (r.ingredients||[]).forEach(v=>addIngredientRow(v));
-  (r.extras||[]).forEach(v=>addExtraRow(v));
+  (r.extras||[]).forEach(addExtraRow);
   if(!$('ingredientRows').rows.length) addIngredientRow();
   calculate();
   showPage('editor');
@@ -624,19 +617,20 @@ function clearRecipeImage(){
 
 function deleteRecipe(){
   if(!editing) return;
-  const recipe=db.recipes.find(x=>String(x.id)===String(editing));
+  const recipe=db.recipes.find(x=>x.id===editing);
   if(!recipe) return;
   if(!confirm('ต้องการลบสูตร "'+recipe.name+'" ใช่หรือไม่? การลบนี้ไม่สามารถย้อนกลับได้')) return;
-
-  db.recipes=db.recipes.filter(x=>String(x.id)!==String(editing));
+  db.recipes=db.recipes.filter(x=>x.id!==editing);
   editing=null;
+
   if(draftSaveTimer) clearTimeout(draftSaveTimer);
+
   persist();
   showPage('recipes');
   clearRecipeDraft();
+
   alert('ลบสูตรเรียบร้อยแล้ว');
 }
-
 
 
 let pendingSmartIngredients=[];
