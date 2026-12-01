@@ -1,0 +1,9 @@
+{
+  "name": "REBEL BAKER 10.0",
+  "short_name": "REBEL BAKER",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f4f0",
+  "theme_color": "#171717",
+  "icons": []
+}
