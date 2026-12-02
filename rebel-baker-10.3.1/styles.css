@@ -838,3 +838,96 @@
   border:1px dashed #b9a76c;
   background:#fffdf5;
 }
+
+
+/* REBEL BAKER 10.3.1 FIX 2: Recipe fields layout */
+#editor .recipe-panel > .field-grid:first-child {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+  gap: 12px !important;
+  align-items: start !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  gap: 7px !important;
+  line-height: 1.5 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label:first-child {
+  grid-column: 1 / -1 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label:nth-child(2) {
+  grid-column: 1 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label:nth-child(3) {
+  grid-column: 2 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child input,
+#editor .recipe-panel > .field-grid:first-child select {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+
+/* FIX 2: Floating SAVE / CANCEL / DELETE toolbar */
+#editor.active {
+  padding-bottom: 125px !important;
+}
+
+#editor.active .recipe-actions {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  z-index: 25 !important;
+  width: min(100%, 760px) !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: stretch !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  background: #ffffff !important;
+  border-top: 1px solid #deded6 !important;
+  box-shadow: 0 -5px 22px rgba(0,0,0,.12) !important;
+}
+
+#editor.active .recipe-actions button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+
+#editor.active .recipe-actions .danger-button[hidden] {
+  display: none !important;
+}
+
+@media(max-width:650px) {
+  #editor.active .recipe-actions {
+    padding: 9px 10px !important;
+    gap: 7px !important;
+  }
+
+  #editor.active .recipe-actions button {
+    font-size: 10px !important;
+    padding: 10px 5px !important;
+  }
+}
