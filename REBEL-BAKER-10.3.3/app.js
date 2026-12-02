@@ -1124,21 +1124,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target.closest&&e.target.closest('#editor'))queueRecipeDraftSave();
-});refresh();addIngredientRow();applyBrand();clearIngredientForm();initCurrency();
-
-// REBEL BAKER 10.3.3 FIX 2: Floating recipe action bar
-(function(){
-  const editor = document.getElementById('editor');
-  const actions = document.querySelector('#editor .recipe-actions');
-  if(editor && actions && actions.parentElement !== editor){
-    editor.appendChild(actions);
-  }
-})();
-
-
-
-
-// ========== REBEL BAKER 10.3.3 INGREDIENT SYSTEM ==========
+});// ========== REBEL BAKER 10.3.3 INGREDIENT SYSTEM ==========
 
 const STANDARD_INGREDIENT_TYPES = [
   "Flour & Starch",
@@ -1569,3 +1555,14 @@ renderLibrary();
 clearIngredientForm();
 
 // ========== END INGREDIENT SYSTEM ==========
+
+refresh();addIngredientRow();applyBrand();clearIngredientForm();initCurrency();
+
+// REBEL BAKER 10.3.3 FIX 2: Floating recipe action bar
+(function(){
+  const editor = document.getElementById('editor');
+  const actions = document.querySelector('#editor .recipe-actions');
+  if(editor && actions && actions.parentElement !== editor){
+    editor.appendChild(actions);
+  }
+})();
