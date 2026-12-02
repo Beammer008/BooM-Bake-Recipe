@@ -1,3 +1,1092 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
-:root{--bg:#f7f8fa;--surface:#fff;--text:#20242d;--muted:#7b8492;--line:#e9ecf1;--accent:#4c607d;--accent-dark:#354861;--lav:#f0edff;--mint:#e8f6f0;--peach:#fff0e7;--blue:#eaf2ff;--danger:#b84a4a;--shadow:0 8px 24px rgba(28,39,56,.055)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"DM Sans","Noto Sans Thai",sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}.app-shell{max-width:720px;margin:auto;min-height:100dvh;padding-bottom:calc(82px + env(safe-area-inset-bottom))}.topbar{height:68px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.86);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}.brand{display:flex;align-items:center;gap:10px}.brand-mark{height:36px;width:36px;border-radius:12px;background:var(--accent);color:white;display:grid;place-items:center;font-weight:700;font-size:18px}.brand-name{font-size:15px;font-weight:700;letter-spacing:-.3px}.brand-sub,.eyebrow{font-size:9px;letter-spacing:1.2px;color:var(--muted);font-weight:700}.icon-btn{border:1px solid var(--line);background:white;border-radius:20px;padding:8px 11px;color:var(--accent);font-weight:700;font-size:11px}main{padding:24px 20px 16px}.page{display:none;animation:fade .18s ease}.page.active{display:block}@keyframes fade{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}h1{font-size:29px;letter-spacing:-1.1px;margin:5px 0 4px;font-weight:700}h2{font-size:19px;letter-spacing:-.4px;margin:4px 0 0}h3{margin:0 0 8px;font-size:16px}.muted{color:var(--muted);margin:4px 0 0;line-height:1.55}.welcome{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:8px 0 22px}.today-pill{border:1px solid var(--line);background:white;border-radius:30px;padding:7px 10px;font-size:10px;color:var(--muted);white-space:nowrap}.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat-card,.panel,.quick-card,.recipe-card,.ingredient-card,.product-card{background:var(--surface);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.stat-card{padding:13px 12px;min-width:0}.stat-icon,.quick-icon{width:29px;height:29px;border-radius:10px;display:grid;place-items:center;font-size:17px;margin-bottom:11px}.lavender{background:var(--lav);color:#7669b8}.mint{background:var(--mint);color:#43886b}.peach{background:var(--peach);color:#bb7953}.blue{background:var(--blue);color:#5278b5}.stat-label{display:block;color:var(--muted);font-size:11px}.stat-card strong{display:block;font-size:25px;letter-spacing:-.8px;margin:3px 0}.stat-card small{font-size:9px;color:#9aa1ac}.section-head{display:flex;justify-content:space-between;align-items:end;margin:27px 0 12px}.text-btn{border:0;background:none;color:var(--accent);font-size:11px;font-weight:700}.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick-card{text-align:left;padding:14px;border-radius:15px;color:var(--text);display:flex;flex-direction:column;align-items:flex-start;min-height:115px}.quick-card b{font-size:12px;margin:0 0 4px}.quick-card small{font-size:10px;color:var(--muted)}.quick-icon{margin-bottom:9px}.stack-list{display:flex;flex-direction:column;gap:9px}.empty-state{border:1px dashed #dfe3e9;border-radius:16px;min-height:130px;align-items:center;justify-content:center;padding:20px;color:var(--muted);font-size:12px;text-align:center}.empty-state b{color:var(--text);font-size:13px}.empty-emoji{font-size:27px;margin-bottom:5px}.empty-state.compact{min-height:90px}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 18px}.page-heading h1{font-size:27px}.primary-btn,.secondary-btn,.danger-btn{border:0;border-radius:11px;padding:11px 14px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.primary-btn{background:var(--accent);color:#fff}.primary-btn:active{background:var(--accent-dark)}.secondary-btn{background:#f0f2f5;color:#485365;border:1px solid var(--line)}.danger-btn{background:#fff0f0;color:var(--danger);border:1px solid #f4dada}.full{width:100%;display:block;text-align:center;margin-top:10px}.search,.field{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px 12px;font:inherit;font-size:13px;color:var(--text);outline:none}.search{margin:0 0 13px}.field:focus,.search:focus{border-color:#9ba9bc;box-shadow:0 0 0 3px rgba(76,96,125,.08)}label{display:block;font-size:11px;font-weight:700;color:#626c7a;margin:13px 0 6px}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.recipe-card,.ingredient-card,.product-card{padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px}.item-main{min-width:0;flex:1}.item-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item-meta{font-size:10px;color:var(--muted);margin-top:5px}.item-value{font-size:13px;font-weight:700;text-align:right;white-space:nowrap}.item-actions{display:flex;gap:6px;margin-top:8px}.small-btn{border:1px solid var(--line);background:#fff;color:var(--accent);padding:5px 8px;border-radius:7px;font-size:10px;font-weight:700}.small-btn.delete{color:var(--danger)}.panel{padding:17px;margin-bottom:13px}.cost-breakdown{margin-top:16px}.cost-line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.cost-line span:last-child{font-weight:600;white-space:nowrap}.cost-total{background:#f6f7f9;border-radius:12px;padding:13px;margin-top:12px}.cost-total .big{font-size:25px;font-weight:700;letter-spacing:-.7px}.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.metric{background:#f7f8fa;border-radius:11px;padding:11px}.metric span{display:block;color:var(--muted);font-size:10px}.metric b{display:block;font-size:16px;margin-top:4px}.hint{font-size:11px;color:var(--muted);padding:9px 0}.textarea{resize:vertical;line-height:1.5}.backup-panel{text-align:center;padding:22px}.backup-symbol{font-size:30px;color:var(--accent)}.backup-panel h2{margin:8px 0}.notice{background:#fff8e9;border:1px solid #f2e5c9;border-radius:10px;padding:11px;text-align:left;color:#846d42;font-size:10px;line-height:1.55;margin-top:15px}.storage-line{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;margin-top:16px;color:var(--muted);font-size:11px}.storage-line b{color:var(--text)}.bottom-nav{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:min(720px,100%);height:calc(67px + env(safe-area-inset-bottom));padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);border-top:1px solid var(--line);display:flex;justify-content:space-around;backdrop-filter:blur(18px)}.nav-item{flex:1;border:0;background:none;color:#9aa2ad;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.nav-item span{font-size:19px;line-height:20px}.nav-item small{font-size:9px;font-weight:600}.nav-item.active{color:var(--accent)}.nav-item.active span{background:#edf0f5;border-radius:10px;padding:2px 12px}.modal{border:0;border-radius:20px;padding:0;width:min(560px,calc(100% - 24px));max-height:88dvh;box-shadow:0 20px 70px rgba(20,30,45,.22)}.modal::backdrop{background:rgba(22,30,42,.38);backdrop-filter:blur(3px)}.modal form{padding:20px;overflow:auto;max-height:88dvh}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modal-head h2{font-size:21px}.close-btn{border:0;background:#f1f3f6;border-radius:50%;width:32px;height:32px;font-size:20px;color:#697383}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.ingredient-line{display:grid;grid-template-columns:1fr 90px 32px;gap:7px;margin:7px 0}.ingredient-line select,.ingredient-line input{min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 7px;font:inherit;font-size:11px;background:#fff}.remove-line{border:0;border-radius:8px;background:#fff0f0;color:var(--danger);font-size:17px}.file-label{cursor:pointer}.toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#263447;color:white;padding:10px 15px;border-radius:10px;font-size:11px;transition:.2s;z-index:30;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}@media(min-width:600px){main{padding:30px 30px}.quick-grid{grid-template-columns:repeat(4,1fr)}.stat-card{padding:17px}.bottom-nav{border-radius:18px 18px 0 0}}@media(max-width:370px){main{padding-left:14px;padding-right:14px}.topbar{padding:0 14px}.stat-card{padding:10px 8px}.stat-card strong{font-size:21px}.nav-item small{font-size:8px}}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Prompt:wght@300;400;500;600;700&display=swap');
+:root{--ink:#171717;--paper:#f4f4f0;--lime:#c8f31d;--blue:#2457ff;--pink:#e73583;--orange:#ff6338;--muted:#777;--line:#e4e4df}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:'DM Sans','Prompt',sans-serif;padding-bottom:90px}.topbar{height:68px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:white;position:sticky;top:0;z-index:5}.brand{display:flex;gap:11px;align-items:center}.mark{width:36px;height:36px;background:var(--lime);color:var(--ink);display:grid;place-items:center;font-weight:900;font-size:22px}.brand b{display:block;font-size:12px;letter-spacing:1.7px}.brand small{display:block;font-size:9px;letter-spacing:1.5px;color:#aaa;margin-top:3px}.avatar{border:1px solid #555;background:none;color:var(--lime);border-radius:50%;width:34px;height:34px;font-weight:800}main{max-width:1100px;margin:auto;padding:22px 18px 35px}.page{display:none}.page.active{display:block}.hero{background:var(--ink);color:white;min-height:310px;padding:28px 25px;display:flex;overflow:hidden;position:relative}.hero-copy{position:relative;z-index:1;max-width:65%}.eyebrow{font-size:9px;letter-spacing:2px;font-weight:800;color:var(--blue)}.hero .eyebrow{color:var(--lime)}h1{font-size:clamp(32px,7vw,58px);line-height:.98;letter-spacing:-2px;margin:14px 0}h1 em{color:var(--lime);font-style:normal}.hero p{font-family:'Prompt';font-size:12px;color:#bbb;max-width:300px;line-height:1.7;margin:16px 0 22px}.hero-art{position:absolute;right:0;top:0;width:42%;height:100%;background:var(--blue);clip-path:polygon(30% 0,100% 0,100% 100%,0 100%);display:grid;place-items:center}.cake{font-size:130px;color:var(--lime);font-weight:900;transform:rotate(-14deg);text-shadow:8px 9px 0 #171717}.orbit{position:absolute;width:190px;height:190px;border:1px solid #ffffff70;border-radius:50%;transform:rotate(28deg) scaleX(.55)}.art-tag{position:absolute;bottom:18px;right:18px;font-size:9px;line-height:1.3;letter-spacing:2px;font-weight:900}.primary,.secondary,.small-btn{border:0;padding:13px 16px;font-weight:900;font-size:10px;letter-spacing:1px;cursor:pointer}.primary{background:var(--lime);color:var(--ink)}.secondary{background:#eee;color:var(--ink)}.section-head{display:flex;justify-content:space-between;align-items:end;margin:30px 0 13px}.section-head h2,.subhead h2{margin:4px 0 0;font-size:23px;letter-spacing:-.7px}.live{font-size:9px;color:#5d7700;font-weight:800}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{border:0;text-align:left;padding:15px;min-height:115px;cursor:pointer;color:var(--ink)}.stat span,.stat small{display:block;font-size:9px;font-weight:800;letter-spacing:1px}.stat b{display:block;font-size:38px;line-height:1.15;margin:8px 0}.stat small{letter-spacing:0;font-family:'Prompt';font-weight:500}.lime{background:var(--lime)}.blue{background:var(--blue);color:white}.pink{background:var(--pink);color:white}.text-btn{border:0;background:none;font-size:10px;font-weight:900;letter-spacing:1px;cursor:pointer}.recent{min-height:95px;padding:22px;background:#fff}.empty{color:#999;font-family:'Prompt';font-size:12px}.page-title{margin:20px 0 24px}.page-title h1{font-size:42px}.dot{color:var(--blue)}.page-title .primary{margin-top:7px}.panel{background:white;padding:20px;margin-bottom:20px}.field-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}.field-grid label,label{display:block;font-family:'Prompt';font-size:11px;font-weight:600}.field-grid input,.field-grid select,.inline-form input{width:100%;margin-top:7px;padding:12px;border:1px solid var(--line);background:#fafaf8;font:13px 'Prompt';border-radius:0}.subhead{display:flex;justify-content:space-between;align-items:end;margin:27px 0 13px}.small-btn{background:var(--ink);color:white;padding:10px 12px;display:inline-block}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:700px;font-family:'Prompt';font-size:11px}th{text-align:left;color:#888;font-size:9px;letter-spacing:.5px;padding:9px 5px;border-bottom:1px solid var(--line)}td{padding:5px;border-bottom:1px solid var(--line)}td input,td select{width:100%;min-width:65px;border:1px solid var(--line);padding:8px;font:11px 'Prompt'}td .name-input{min-width:120px}.remove{border:0;background:none;color:var(--pink);font-size:18px}.extra-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:7px;margin:7px 0}.extra-row input,.extra-row select{min-width:0;width:100%;padding:9px;border:1px solid var(--line);font:11px 'Prompt'}.cost-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cost-card{background:#f1f1ed;padding:14px}.cost-card span,.margin-box span{display:block;font:10px 'Prompt';color:#666}.cost-card b{display:block;font-size:19px;margin-top:7px}.cost-card.dark{background:var(--ink);color:white}.cost-card.dark span{color:#aaa}.cost-card.lime-card{background:var(--lime)}.pricing{margin-top:18px;grid-template-columns:1fr 1fr;align-items:end}.margin-box{padding:10px 14px;border-left:3px solid var(--blue)}.margin-box b{font-size:22px;display:block;margin:3px 0}.margin-box small{font-size:10px;color:#777}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}.list{display:grid;gap:8px}.recipe-item,.library-item{padding:14px;background:#f5f5f1;display:flex;justify-content:space-between;align-items:center}.recipe-item b{font-size:14px}.recipe-item small{display:block;color:#777;font:10px 'Prompt';margin-top:4px}.recipe-item button{border:0;background:var(--lime);padding:9px;font-size:10px;font-weight:800}.muted{font:12px 'Prompt';color:#777;line-height:1.7}.inline-form{display:flex;gap:8px;margin:18px 0}.inline-form input{margin:0;flex:1}.warning{font:11px 'Prompt';color:#a34c31;background:#fff1eb;padding:12px;line-height:1.6;margin-top:20px}.file-btn{cursor:pointer}.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:70px;background:#171717;display:flex;justify-content:space-around;align-items:center;z-index:10;padding-bottom:env(safe-area-inset-bottom)}.bottom-nav button{border:0;background:none;color:#999;font-size:19px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px}.bottom-nav button small{font-size:8px;letter-spacing:.7px;font-weight:800}.bottom-nav button.selected{color:var(--lime)}@media(max-width:650px){main{padding:14px 12px 25px}.hero{min-height:300px;padding:25px 18px}.hero-copy{max-width:74%}.hero-art{width:38%;opacity:.9}.cake{font-size:90px}.art-tag{font-size:7px}.stats{gap:6px}.stat{padding:11px;min-height:105px}.stat b{font-size:30px}.stat span{font-size:8px}.field-grid{grid-template-columns:1fr 1fr}.field-grid label:first-child{grid-column:1/-1}.cost-grid{grid-template-columns:1fr 1fr}.page-title h1{font-size:36px}.panel{padding:14px}.extra-row{grid-template-columns:1.5fr 1fr 1fr 30px}.extra-row select{display:none}.bottom-nav button{font-size:17px}}
+
+.brand-fields{grid-template-columns:1fr 1fr;margin-top:16px}.brand-fields label:nth-child(3),.brand-fields label:nth-child(4){grid-column:auto}@media(max-width:650px){.brand-fields{grid-template-columns:1fr}.brand-fields label{grid-column:1/-1}}
+
+/* R3 Cost Engine + Smart Auto-fill */
+.helper-note,.form-hint{font:11px 'Prompt';color:#666;line-height:1.65;background:#f4f4f0;padding:10px 12px;margin:10px 0 12px}
+.cost-table{min-width:880px}.cost-table td input,.cost-table td select{min-width:74px}.cost-table td .name-input{min-width:150px}
+.cost-warnings{margin-top:10px;font:11px 'Prompt';line-height:1.6}.warning-line{padding:9px 11px;margin:5px 0;background:#fff0eb;color:#9a3c22}.ok-line{padding:8px 11px;background:#eff7d8;color:#496000}
+.invalid-cost{color:#b53a28;font-weight:800}.ingredient-form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px;margin-top:16px}.ingredient-form label{font:11px 'Prompt';font-weight:600}.ingredient-form input,.ingredient-form select{width:100%;margin-top:7px;padding:12px;border:1px solid var(--line);background:#fafaf8;font:13px 'Prompt'}.library-item{gap:12px}.library-item small{display:block;color:#777;font:10px 'Prompt';margin-top:5px;line-height:1.5}.library-item .remove{flex-shrink:0}@media(max-width:650px){.ingredient-form{grid-template-columns:1fr 1fr}.ingredient-form label:first-child{grid-column:1/-1}}
+
+/* R4 ingredient provenance and editing */
+.library-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.edit-ingredient{border:0;background:var(--blue);color:#fff;padding:8px 10px;font-size:9px;font-weight:900;letter-spacing:.7px;cursor:pointer}.ingredient-form label{min-width:0}.ingredient-form select{appearance:auto}.ingredient-form input:focus,.ingredient-form select:focus{outline:2px solid var(--blue);outline-offset:1px}
+@media(max-width:650px){.ingredient-form{grid-template-columns:1fr 1fr}.ingredient-form label:first-child{grid-column:1/-1}.library-item{align-items:flex-start}.library-actions{padding-top:2px}}
+
+/* R6 Mobile-first numeric entry */
+.currency-setting{max-width:320px;margin-top:12px}.currency-setting select{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid var(--line);background:#fafaf8;font:13px 'Prompt'}
+.entry-toolbar{display:none;position:fixed;left:12px;right:12px;bottom:82px;z-index:30;gap:8px;justify-content:space-between;padding:8px;background:#171717;border:1px solid #444;box-shadow:0 5px 24px #0003}
+.entry-toolbar.visible{display:flex}.entry-toolbar button{flex:1;border:0;background:#303030;color:#fff;padding:11px 8px;font:600 12px 'Prompt';border-radius:5px}.entry-toolbar .next-entry{background:var(--lime);color:#171717;font-weight:800}
+.entry-input:focus,#rYield:focus,#sellingPrice:focus{outline:2px solid var(--blue);outline-offset:1px}
+@media(max-width:650px){
+  .table-wrap{overflow:visible}
+  .cost-table{width:100%;min-width:0;display:block;border-collapse:separate;border-spacing:0}
+  .cost-table thead{display:none}
+  .cost-table tbody{display:grid;gap:10px}
+  .cost-table tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f7f7f3;border:1px solid var(--line);padding:10px;border-radius:8px;min-width:0}
+  .cost-table td{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;padding:0;border:0;font:11px 'Prompt'}
+  .cost-table td::before{content:attr(data-label);font:600 10px 'Prompt';color:#777;margin-bottom:4px}
+  .cost-table td[data-label="วัตถุดิบ"]{grid-column:1/-1}
+  .cost-table td[data-label="ขนาดซื้อ"],.cost-table td[data-label="หน่วยซื้อ"],.cost-table td[data-label="ราคาซื้อ"],.cost-table td[data-label="ใช้ในสูตร"],.cost-table td[data-label="หน่วยใช้"]{grid-column:auto}
+  .cost-table td input,.cost-table td select{width:100%;min-width:0;max-width:100%;height:40px;padding:7px 8px;font:13px 'Prompt';border:1px solid #d9d9d2;background:#fff;border-radius:5px}
+  .cost-table td .name-input{min-width:0;height:42px}
+  .cost-table td.row-cost{align-self:center;min-height:40px;justify-content:center;font-weight:800;font-size:14px;color:#171717}
+  .cost-table td[data-label=""]{align-items:flex-end;justify-content:center}
+  .cost-table .remove{min-width:40px;min-height:40px;background:#fff0f5;border-radius:5px}
+  .helper-note{font-size:10px}
+  .field-grid input[type=number],.ingredient-form input[type=number],#sellingPrice{font-size:16px}
+}
+.row-actions{display:flex;align-items:center;gap:8px}.row-actions .text-btn{padding:9px 4px;font-size:9px}
+@media(max-width:650px){.subhead{gap:8px}.row-actions{gap:4px}.row-actions .text-btn{font-size:8px;letter-spacing:.3px}}
+
+/* R6.1: genuinely compact numeric inputs on phones */
+@media(max-width:650px){
+  .cost-table td input.entry-input{width:8ch;max-width:100%;min-width:0;justify-self:start;align-self:flex-start;padding:7px 6px;font-size:16px;font-variant-numeric:tabular-nums}
+  .cost-table td[data-label="ราคาซื้อ"] input.entry-input{width:9ch}
+  .cost-table td[data-label="ขนาดซื้อ"] input.entry-input,.cost-table td[data-label="ใช้ในสูตร"] input.entry-input{width:8ch}
+  .cost-table td[data-label="วัตถุดิบ"] input.name-input{width:100%;max-width:100%}
+  .cost-table td[data-label="หน่วยซื้อ"] select,.cost-table td[data-label="หน่วยใช้"] select{width:auto;min-width:6ch;max-width:100%;align-self:flex-start}
+  #rYield,#sellingPrice{width:9ch;max-width:100%}
+}
+
+/* R6.2: enforce compact numeric field sizing on small screens */
+@media (max-width: 650px) {
+  #ingredientRows input.buy-qty,
+  #ingredientRows input.used-qty {
+    display: block !important;
+    box-sizing: border-box !important;
+    flex: 0 0 8ch !important;
+    width: 8ch !important;
+    min-width: 8ch !important;
+    max-width: 8ch !important;
+    align-self: flex-start !important;
+  }
+  #ingredientRows input.buy-price {
+    display: block !important;
+    box-sizing: border-box !important;
+    flex: 0 0 9ch !important;
+    width: 9ch !important;
+    min-width: 9ch !important;
+    max-width: 9ch !important;
+    align-self: flex-start !important;
+  }
+  #rYield, #sellingPrice {
+    box-sizing: border-box !important;
+    width: 9ch !important;
+    max-width: 9ch !important;
+  }
+}
+
+
+/* R6.3: size ingredient number fields to the actual digits commonly entered.
+   The width is visual only: number entry remains unrestricted. */
+@media (max-width: 650px) {
+  #ingredientRows input.buy-price {
+    width: calc(4ch + 16px) !important;
+    min-width: calc(4ch + 16px) !important;
+    max-width: calc(4ch + 16px) !important;
+    flex: 0 0 calc(4ch + 16px) !important;
+    padding-inline: 6px !important;
+    font-size: 16px !important;
+  }
+  #ingredientRows input.buy-qty,
+  #ingredientRows input.used-qty {
+    width: calc(3ch + 16px) !important;
+    min-width: calc(3ch + 16px) !important;
+    max-width: calc(3ch + 16px) !important;
+    flex: 0 0 calc(3ch + 16px) !important;
+    padding-inline: 6px !important;
+    font-size: 16px !important;
+  }
+}
+
+
+/* R6.4: three-column ingredient card rows */
+@media (max-width: 650px) {
+  .cost-table tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cost-table td[data-label="วัตถุดิบ"] {
+    grid-column: 1 / -1;
+  }
+  .cost-table td[data-label="ขนาด"],
+  .cost-table td[data-label="หน่วย"],
+  .cost-table td[data-label="ราคา"],
+  .cost-table td[data-label="ใช้ในสูตร"],
+  .cost-table td[data-label="ต้นทุน"] {
+    grid-column: auto;
+  }
+}
+
+/* REBEL BAKER R6.5 Recipe Fix */
+.cost-table{width:100%;min-width:0}
+.cost-table td .name-input{min-width:0;width:100%}
+.cost-table td input.used-qty{
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+@media(max-width:650px){
+  .cost-table{
+    width:100%;
+    min-width:0;
+    display:block;
+  }
+  .cost-table tbody{
+    display:grid;
+    gap:10px;
+  }
+  .cost-table tr{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.65fr) 40px;
+    gap:8px;
+    padding:10px;
+    background:#f7f7f3;
+    border:1px solid var(--line);
+    border-radius:8px;
+  }
+  .cost-table td{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    padding:0;
+    border:0;
+  }
+  .cost-table td::before{
+    content:attr(data-label);
+    font:600 10px 'Prompt';
+    color:#777;
+    margin-bottom:4px;
+  }
+  .cost-table td[data-label="วัตถุดิบ"]{
+    grid-column:1/-1;
+  }
+  .cost-table td input,
+  .cost-table td select{
+    width:100%;
+    min-width:0;
+    height:42px;
+    box-sizing:border-box;
+    font:13px 'Prompt';
+    background:#fff;
+    border:1px solid #d9d9d2;
+    border-radius:5px;
+  }
+  .cost-table td[data-label=""]{
+    justify-content:flex-end;
+    align-items:center;
+  }
+  .cost-table .remove{
+    min-width:40px;
+    min-height:40px;
+    background:#fff0f5;
+    border-radius:5px;
+  }
+}
+
+/* REBEL BAKER 9.0 FIX: balanced recipe quantity and unit columns */
+/* Desktop: quantity and unit fields have matching widths */
+#ingredientRows td[data-label="ปริมาณที่ใช้"],
+#ingredientRows td[data-label="หน่วย"] {
+  width: 18%;
+  min-width: 0;
+}
+#ingredientRows td[data-label="ปริมาณที่ใช้"] input.used-qty,
+#ingredientRows td[data-label="หน่วย"] select.used-unit {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* Mobile: ingredient name on top, quantity and unit side by side */
+@media (max-width: 650px) {
+  #ingredientRows tr {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      40px !important;
+  }
+  #ingredientRows td[data-label="วัตถุดิบ"] {
+    grid-column: 1 / -1;
+  }
+  #ingredientRows td[data-label="ปริมาณที่ใช้"],
+  #ingredientRows td[data-label="หน่วย"] {
+    grid-column: auto;
+    width: auto;
+    min-width: 0;
+  }
+  #ingredientRows td[data-label="ปริมาณที่ใช้"] input.used-qty,
+  #ingredientRows td[data-label="หน่วย"] select.used-unit {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  #ingredientRows td[data-label=""] {
+    grid-column: 3;
+    justify-content: center;
+    align-items: center;
+  }
+  #ingredientRows td[data-label=""] .remove {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
+  }
+}
+
+/* REBEL BAKER 9.0.1 MOBILE RECIPE FIX */
+@media(max-width:650px){
+  #editor .table-wrap{
+    overflow:visible !important;
+    width:100%;
+  }
+  #editor .cost-table{
+    width:100% !important;
+    min-width:0 !important;
+    table-layout:fixed !important;
+  }
+  #editor .cost-table thead{
+    display:none !important;
+  }
+  #editor #ingredientRows tr{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px !important;
+    gap:7px !important;
+    width:100% !important;
+    padding:9px 0 !important;
+  }
+  #editor #ingredientRows td{
+    display:block !important;
+    min-width:0 !important;
+    width:auto !important;
+    padding:3px 0 !important;
+    border:0 !important;
+  }
+  #editor #ingredientRows td:first-child{
+    grid-column:1 / -1 !important;
+  }
+  #editor #ingredientRows td:nth-child(2){
+    grid-column:1 !important;
+  }
+  #editor #ingredientRows td:nth-child(3){
+    grid-column:2 !important;
+  }
+  #editor #ingredientRows td:nth-child(4){
+    grid-column:3 !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+  }
+  #editor #ingredientRows .name-input,
+  #editor #ingredientRows .used-qty,
+  #editor #ingredientRows .used-unit{
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-height:43px !important;
+    padding:9px 8px !important;
+    font-size:13px !important;
+  }
+  #editor #ingredientRows .remove{
+    min-width:32px;
+    min-height:40px;
+  }
+}
+
+
+/* REBEL BAKER 10.0 RECIPE PAGE */
+
+#editor .recipe-panel{border-radius:16px;overflow:hidden}
+#editor .recipe-panel input,
+#editor .recipe-panel select,
+#editor .recipe-panel textarea,
+#editor .recipe-panel button,
+#editor .recipe-panel .cost-card,
+#editor .recipe-panel .smart-import,
+#editor .recipe-panel .recipe-photo-upload{
+  border-radius:11px;
+  box-sizing:border-box;
+}
+#editor .recipe-panel .field-grid input,
+#editor .recipe-panel .field-grid select,
+#editor .recipe-panel .recipe-method-fields input,
+#editor .recipe-panel .recipe-method-fields textarea{
+  width:100%;
+  min-width:0;
+  border:1px solid var(--line);
+  background:#fafaf8;
+  padding:12px;
+  font:13px 'Prompt';
+}
+#editor .recipe-photo-heading{margin-top:22px}
+#editor .recipe-photo-upload{
+  padding:14px;
+  background:#f6f6f2;
+  border:1px dashed #c9c9c1;
+}
+#editor .recipe-photo-upload img{
+  display:block;
+  width:100%;
+  max-width:360px;
+  max-height:260px;
+  object-fit:cover;
+  border-radius:12px;
+  margin-bottom:12px;
+}
+#editor .recipe-photo-upload img[hidden]{display:none}
+#editor .photo-upload-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:10px 15px;
+  margin-right:8px;
+  background:var(--ink);
+  color:white;
+  border-radius:11px;
+  cursor:pointer;
+  font:700 11px 'Prompt';
+}
+#editor .recipe-photo-upload small,
+#editor .smart-import small{
+  display:block;
+  margin-top:9px;
+  color:#777;
+  font:10px 'Prompt';
+}
+#editor .smart-import{
+  padding:15px;
+  margin:12px 0 18px;
+  background:#f5f5f1;
+  border:1px solid var(--line);
+}
+#editor .smart-import h3{margin:5px 0;font:700 16px 'Prompt'}
+#editor .smart-import p{
+  margin:5px 0 12px;
+  color:#777;
+  font:11px 'Prompt';
+  line-height:1.6;
+}
+#editor .smart-import textarea{
+  width:100%;
+  min-height:115px;
+  resize:vertical;
+  padding:12px;
+  background:white;
+  border:1px solid var(--line);
+  font:13px 'Prompt';
+}
+#editor .smart-import button{margin-top:10px}
+#editor .ingredient-add-bottom,
+#editor .extra-add-bottom{
+  display:flex;
+  justify-content:flex-start;
+  margin-top:12px;
+}
+#editor .cost-breakdown-heading{margin-top:26px}
+#editor .cost-card{border-radius:12px;min-width:0}
+#editor .recipe-method-fields{display:grid;gap:14px}
+#editor .recipe-method-fields textarea{
+  min-height:180px;
+  line-height:1.7;
+  resize:vertical;
+}
+#editor .recipe-actions{flex-wrap:wrap;align-items:center}
+#editor .danger-button{
+  margin-right:auto;
+  padding:11px 14px;
+  color:#a32943;
+  background:#fff0f2;
+  border:1px solid #f0c6ce;
+  font:700 11px 'Prompt';
+}
+#editor .danger-button[hidden]{display:none}
+
+@media(max-width:650px){
+  #editor .recipe-panel{padding:14px}
+  #editor .recipe-panel .field-grid{
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  #editor .recipe-panel .field-grid label:first-child{grid-column:1/-1}
+  #editor .recipe-panel .field-grid label{min-width:0}
+  #editor .recipe-panel .cost-grid{
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+  #editor .recipe-panel .cost-card{padding:12px}
+  #editor .recipe-panel .cost-card b{
+    font-size:16px;
+    overflow-wrap:anywhere;
+  }
+  #editor .recipe-actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+  #editor .recipe-actions button{min-height:43px}
+  #editor .recipe-actions .danger-button{
+    grid-column:1/-1;
+    margin:0;
+  }
+  #editor .ingredient-add-bottom button,
+  #editor .extra-add-bottom button{
+    width:100%;
+    min-height:43px;
+  }
+  #editor #ingredientRows .used-qty{
+    width:100%!important;
+    min-width:0!important;
+  }
+  #editor #ingredientRows .used-unit{
+    width:100%!important;
+    min-width:0!important;
+  }
+  #editor .extra-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,.8fr) 30px;
+    gap:6px;
+    padding:9px;
+    background:#f7f7f3;
+    border-radius:11px;
+  }
+  #editor .extra-row input,
+  #editor .extra-row select{
+    min-width:0;
+    width:100%;
+    font-size:11px;
+    padding:8px 5px;
+  }
+  #editor .extra-row button.remove{min-width:28px}
+}
+
+
+/* REBEL BAKER 10.1 Smart Import Popup */
+.smart-import-launch{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:12px 0 18px;
+}
+.smart-import-launch small{
+  color:var(--muted);
+  font-size:11px;
+}
+.smart-modal[hidden]{display:none!important}
+.smart-modal{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+.smart-modal-backdrop{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.68);
+  backdrop-filter:blur(3px);
+}
+.smart-modal-card{
+  position:relative;
+  z-index:1;
+  width:min(100%,560px);
+  max-height: min(86dvh,760px);
+  overflow:auto;
+  background:#f8f8f4;
+  color:var(--ink);
+  border:1px solid #333;
+  border-radius:20px;
+  padding:22px;
+  box-shadow:0 24px 80px #0006;
+}
+.smart-modal-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:15px;
+  margin-bottom:12px;
+}
+.smart-modal-head h2{
+  margin:5px 0 0;
+  font-size:24px;
+}
+.smart-modal-close{
+  width:38px;
+  height:38px;
+  border:0;
+  border-radius:50%;
+  background:#e8e8e2;
+  color:var(--ink);
+  font-size:26px;
+  cursor:pointer;
+}
+.smart-modal-card p{
+  color:#666;
+  font:13px/1.65 'Prompt',sans-serif;
+}
+.smart-modal-card textarea{
+  display:block;
+  width:100%;
+  min-height:150px;
+  resize:vertical;
+  border:1px solid #d8d8d0;
+  border-radius:12px;
+  padding:13px;
+  background:white;
+  color:var(--ink);
+  font:14px/1.6 'Prompt',sans-serif;
+}
+.smart-modal-card small{
+  display:block;
+  margin-top:10px;
+  color:#777;
+  font-size:10px;
+}
+.smart-modal-actions{
+  display:flex;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:18px;
+}
+.smart-review-item{
+  border:1px solid #deded6;
+  border-radius:12px;
+  padding:12px;
+  margin:10px 0;
+  background:white;
+}
+.smart-review-item b{
+  display:block;
+  font-size:13px;
+  margin-bottom:3px;
+}
+.smart-review-item small{
+  margin:0 0 9px;
+}
+.smart-review-item select{
+  width:100%;
+  min-height:42px;
+  border:1px solid #d8d8d0;
+  border-radius:9px;
+  padding:9px;
+  background:#fafaf8;
+  font:12px 'Prompt',sans-serif;
+}
+@media(max-width:520px){
+  .smart-modal{padding:10px}
+  .smart-modal-card{padding:17px;border-radius:17px}
+  .smart-modal-head h2{font-size:21px}
+  .smart-modal-actions>*{flex:1}
+}
+
+
+/* REBEL BAKER 10.3: compact Recipe ingredient table */
+
+#editor .table-wrap{
+  overflow-x:hidden;
+}
+
+#editor .cost-table{
+  width:100%;
+  min-width:0!important;
+  table-layout:fixed;
+  border-collapse:collapse;
+}
+
+#editor .cost-table th:nth-child(1),
+#editor .cost-table td:nth-child(1){width:42%}
+
+#editor .cost-table th:nth-child(2),
+#editor .cost-table td:nth-child(2){width:29%}
+
+#editor .cost-table th:nth-child(3),
+#editor .cost-table td:nth-child(3){width:21%}
+
+#editor .cost-table th:nth-child(4),
+#editor .cost-table td:nth-child(4){width:8%}
+
+#editor .cost-table th{
+  white-space:nowrap;
+  padding:8px 3px;
+  font-size:11px;
+}
+
+#editor .cost-table td{
+  padding:5px 2px;
+  vertical-align:middle;
+}
+
+#editor .cost-table td input,
+#editor .cost-table td select{
+  width:100%;
+  min-width:0!important;
+  max-width:100%;
+  box-sizing:border-box;
+}
+
+#editor .cost-table td:before{
+  display:none!important;
+  content:none!important;
+}
+
+#editor .cost-table td:nth-child(4){
+  text-align:center;
+}
+
+#editor .cost-table .remove{
+  min-width:24px;
+  padding:3px;
+}
+
+@media(max-width:650px){
+
+  #editor .cost-table{
+    display:table!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+
+  #editor .cost-table thead{
+    display:table-header-group!important;
+  }
+
+  #editor .cost-table tbody{
+    display:table-row-group!important;
+  }
+
+  #editor .cost-table tr{
+    display:table-row!important;
+  }
+
+  #editor .cost-table th,
+  #editor .cost-table td{
+    display:table-cell!important;
+    padding:5px 2px;
+  }
+
+  #editor .cost-table td:before{
+    display:none!important;
+  }
+
+  #editor .cost-table input,
+  #editor .cost-table select{
+    font-size:11px;
+    padding:7px 2px;
+  }
+}
+
+/* REBEL BAKER 10.3 MOBILE ONE-ROW FIX */
+
+/* Keep the ingredient table as a real table on iPhone */
+@media (max-width: 650px) {
+
+  #editor .table-wrap {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  #editor .cost-table {
+    display: table !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  #editor .cost-table thead {
+    display: table-header-group !important;
+  }
+
+  #editor .cost-table tbody {
+    display: table-row-group !important;
+  }
+
+  #editor .cost-table tr,
+  #editor #ingredientRows tr {
+    display: table-row !important;
+    width: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #editor .cost-table th,
+  #editor .cost-table td,
+  #editor #ingredientRows td {
+    display: table-cell !important;
+    grid-column: auto !important;
+    min-width: 0 !important;
+    padding: 5px 2px !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Three content columns plus a small delete column */
+  #editor .cost-table th:nth-child(1),
+  #editor #ingredientRows td:nth-child(1) {
+    width: 42% !important;
+  }
+
+  #editor .cost-table th:nth-child(2),
+  #editor #ingredientRows td:nth-child(2) {
+    width: 29% !important;
+  }
+
+  #editor .cost-table th:nth-child(3),
+  #editor #ingredientRows td:nth-child(3) {
+    width: 21% !important;
+  }
+
+  #editor .cost-table th:nth-child(4),
+  #editor #ingredientRows td:nth-child(4) {
+    width: 8% !important;
+    text-align: center !important;
+  }
+
+  /* Do not show duplicate labels inside cells */
+  #editor #ingredientRows td::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  #editor #ingredientRows .name-input,
+  #editor #ingredientRows .used-qty,
+  #editor #ingredientRows .used-unit {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 5px 3px !important;
+    box-sizing: border-box !important;
+    font-size: 11px !important;
+  }
+
+  #editor #ingredientRows td:nth-child(4) .remove {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 2px !important;
+  }
+}
+
+
+/* REBEL BAKER 10.3.3: Recipe field layout */
+@media(max-width:650px){
+  #editor .recipe-panel .field-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:10px!important;
+  }
+
+  #editor .recipe-panel .field-grid > label:first-child{
+    grid-column:1/-1!important;
+  }
+
+  #editor .recipe-panel .field-grid > label:nth-child(2){
+    grid-column:1!important;
+    min-width:0!important;
+  }
+
+  #editor .recipe-panel .field-grid > label:nth-child(3){
+    grid-column:2!important;
+    min-width:0!important;
+  }
+
+  #editor .recipe-panel .field-grid input,
+  #editor .recipe-panel .field-grid select{
+    width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+}
+
+/* REBEL BAKER 10.3.3: Draft status labels */
+.recipe-status{
+  display:inline-block;
+  margin:5px 0 0 7px;
+  padding:3px 7px;
+  border-radius:5px;
+  font:700 9px 'Prompt',sans-serif;
+  font-style:normal;
+  letter-spacing:.3px;
+}
+.status-draft{
+  background:#fff0c2;
+  color:#755000;
+}
+.status-unsaved{
+  background:#ffe8ec;
+  color:#9a3048;
+}
+.draft-item{
+  border:1px dashed #b9a76c;
+  background:#fffdf5;
+}
+
+
+/* REBEL BAKER 10.3.3 FIX 2: Recipe fields layout */
+#editor .recipe-panel > .field-grid:first-child {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+  gap: 12px !important;
+  align-items: start !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  gap: 7px !important;
+  line-height: 1.5 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label:first-child {
+  grid-column: 1 / -1 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label:nth-child(2) {
+  grid-column: 1 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child > label:nth-child(3) {
+  grid-column: 2 !important;
+}
+
+#editor .recipe-panel > .field-grid:first-child input,
+#editor .recipe-panel > .field-grid:first-child select {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+
+/* FIX 2: Floating SAVE / CANCEL / DELETE toolbar */
+#editor.active {
+  padding-bottom: 125px !important;
+}
+
+#editor.active .recipe-actions {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  z-index: 25 !important;
+  width: min(100%, 760px) !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: stretch !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  background: #ffffff !important;
+  border-top: 1px solid #deded6 !important;
+  box-shadow: 0 -5px 22px rgba(0,0,0,.12) !important;
+}
+
+#editor.active .recipe-actions button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+
+#editor.active .recipe-actions .danger-button[hidden] {
+  display: none !important;
+}
+
+@media(max-width:650px) {
+  #editor.active .recipe-actions {
+    padding: 9px 10px !important;
+    gap: 7px !important;
+  }
+
+  #editor.active .recipe-actions button {
+    font-size: 10px !important;
+    padding: 10px 5px !important;
+  }
+}
+
+
+
+
+/* REBEL BAKER 10.3.3 INGREDIENT PAGE */
+.rb-ingredient-form {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.rb-ingredient-form label {
+  min-width:0;
+}
+.rb-ingredient-form input,
+.rb-ingredient-form select {
+  width:100%;
+  min-width:0;
+  margin-top:7px;
+  padding:12px;
+  border:1px solid var(--line);
+  background:#fafaf8;
+  font:13px 'Prompt';
+  box-sizing:border-box;
+}
+.rb-photo-area {
+  margin-top:20px;
+}
+.rb-photo-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:9px;
+}
+.rb-photo-row img {
+  width:76px;
+  height:76px;
+  object-fit:cover;
+  border-radius:10px;
+}
+.rb-photo-row img[hidden] {
+  display:none;
+}
+.rb-photo-button {
+  cursor:pointer;
+}
+.rb-category-tools {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:24px;
+  padding-top:18px;
+  border-top:1px solid var(--line);
+}
+.rb-category-tools b,
+.rb-category-tools small {
+  display:block;
+}
+.rb-category-tools small {
+  color:var(--muted);
+  font:10px 'Prompt';
+  margin-top:4px;
+}
+.rb-type-manager {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  margin-top:12px;
+}
+.rb-type-item {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px;
+  background:#f5f5f1;
+  font:11px 'Prompt';
+  min-width:0;
+}
+.rb-type-item small {
+  color:#888;
+  font-size:9px;
+  flex-shrink:0;
+}
+.rb-type-item button {
+  border:0;
+  background:#e8e8e2;
+  padding:6px;
+  margin-left:4px;
+  font-size:9px;
+}
+.rb-library-item {
+  gap:10px;
+  min-width:0;
+}
+.rb-library-photo,
+.rb-library-placeholder {
+  width:48px;
+  height:48px;
+  flex:0 0 48px;
+  border-radius:8px;
+  object-fit:cover;
+}
+.rb-library-placeholder {
+  display:grid;
+  place-items:center;
+  background:#e8e8e2;
+  color:#777;
+  font-size:22px;
+}
+.rb-library-info {
+  min-width:0;
+  flex:1;
+}
+.rb-library-info b {
+  overflow-wrap:anywhere;
+}
+.rb-photo-modal[hidden] {
+  display:none!important;
+}
+.rb-photo-modal {
+  position:fixed;
+  inset:0;
+  z-index:1100;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:15px;
+  padding:20px;
+  background:#000e;
+}
+.rb-photo-modal img {
+  max-width:100%;
+  max-height:75vh;
+  object-fit:contain;
+  border-radius:12px;
+}
+.rb-photo-modal button {
+  border:0;
+  padding:11px 20px;
+  background:white;
+  font-weight:800;
+}
+@media(max-width:650px) {
+  .rb-ingredient-form {
+    grid-template-columns:1fr 1fr;
+  }
+  .rb-ingredient-form label:first-child {
+    grid-column:1/-1;
+  }
+  .rb-type-manager {
+    grid-template-columns:1fr;
+  }
+  .rb-library-item {
+    align-items:center;
+  }
+}
