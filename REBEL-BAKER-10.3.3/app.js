@@ -1566,3 +1566,8 @@ refresh();addIngredientRow();applyBrand();clearIngredientForm();initCurrency();
     editor.appendChild(actions);
   }
 })();
+
+
+
+
+
