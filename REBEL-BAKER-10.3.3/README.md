@@ -2,15 +2,18 @@
 
 Based on REBEL BAKER 10.3.2.
 
-## Ingredient Library
-- Separate Ingredient Type and Brand fields.
-- Standard ingredient categories and user-created categories.
-- Package size, purchase unit and purchase price in one row.
-- Ingredient photos stored with ingredient records.
-- Alternate names and multilingual aliases.
+## Ingredient Library update
+- Ingredient Type and Brand are separate fields.
+- Standard ingredient categories are built in.
+- Custom categories can be added, renamed and deleted.
+- Ingredient photos are resized and stored with ingredient records.
+- Ingredient photos can be opened in a larger view.
 - Ingredient list does not display Brand.
-- Existing Recipe page source retained from 10.3.2.
+- Existing recipe data and legacy conversion fields are preserved.
+- Ingredient aliases are stored and can be used for future dictionary matching.
 
 ## Important
-This build preserves the existing local database key and existing recipe data.
-Back up app data before replacing a deployed version.
+- Ingredient aliases are currently stored in the Ingredient Library.
+- Full multilingual System Dictionary and advanced Smart Import matching are not yet implemented.
+- Measurement-system conversion and nutrition calculations are not changed in this version.
+- Export and keep all five files together in the same folder.

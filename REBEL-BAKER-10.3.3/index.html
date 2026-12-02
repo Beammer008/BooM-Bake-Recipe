@@ -210,41 +210,24 @@
   </div>
 
   <div class="panel ingredient-panel">
-    <div class="ingredient-intro">
-      <span class="eyebrow">INGREDIENT LIBRARY</span>
-      <h2>วัตถุดิบของคุณ</h2>
-      <p class="muted">จัดเก็บชื่อ ประเภท แบรนด์ และข้อมูลการซื้อไว้ในที่เดียว</p>
-    </div>
+    <p class="muted">
+      จัดการวัตถุดิบ แบรนด์ หมวดหมู่ และข้อมูลประกอบในคลังเดียว
+    </p>
 
-    <div class="ingredient-form">
-      <label>Ingredient Type / ประเภทวัตถุดิบ
+    <div class="ingredient-form-v2">
+      <label>ชื่อวัตถุดิบ
+        <input id="libName" placeholder="เช่น Butter">
+      </label>
+
+      <label>Ingredient Type
         <select id="libType"></select>
       </label>
 
-      <div class="category-tools">
-        <button type="button" class="small-btn" onclick="addCustomIngredientCategory()">＋ ADD CATEGORY</button>
-        <button type="button" class="text-btn" onclick="removeCustomIngredientCategory()">REMOVE CUSTOM CATEGORY</button>
-      </div>
-
-      <label>Ingredient Name / ชื่อวัตถุดิบ
-        <input id="libName" placeholder="เช่น Butter / เนย">
-      </label>
-
-      <label>Other Names / ชื่อเรียกอื่น
-        <textarea id="libAliases" rows="2" placeholder="เช่น เนยสด, Unsalted Butter"></textarea>
-        <small>ใส่ชื่อภาษาอื่นหรือชื่อเรียกที่ใช้ค้นหา คั่นด้วยบรรทัดใหม่หรือเครื่องหมายจุลภาค</small>
-      </label>
-
-      <label>Brand / แบรนด์
+      <label>Brand
         <input id="libBrand" placeholder="เช่น Anchor">
       </label>
 
-      <div class="purchase-heading">
-        <span class="eyebrow">PURCHASE INFORMATION</span>
-        <h3>ข้อมูลการซื้อ</h3>
-      </div>
-
-      <div class="purchase-row">
+      <div class="ingredient-purchase-row">
         <label>Package Size
           <input id="libPackQty" type="number" min="0" step="any" placeholder="1000">
         </label>
@@ -262,37 +245,51 @@
         </label>
       </div>
 
-      <div class="ingredient-photo-area">
-        <span class="eyebrow">INGREDIENT PHOTO</span>
-        <div class="ingredient-photo-preview">
-          <img id="ingredientPhotoPreview" alt="Ingredient photo" hidden>
-          <span id="ingredientPhotoPlaceholder">◈</span>
+      <label>ชื่ออื่น / คำแปล / Aliases
+        <input id="libAliases" placeholder="เช่น เนย, salted butter">
+      </label>
+
+      <div class="ingredient-photo-field">
+        <span class="ingredient-field-title">Ingredient Photo</span>
+        <div id="ingredientPhotoPreview" class="ingredient-photo-preview">
+          <span>＋</span>
+          <small>No photo</small>
         </div>
-        <div class="ingredient-photo-actions">
-          <label class="photo-upload-button" for="ingredientPhotoInput">＋ UPLOAD PHOTO</label>
-          <input id="ingredientPhotoInput" type="file" accept="image/*" onchange="handleIngredientImage(this)" hidden>
-          <button type="button" class="text-btn" onclick="clearIngredientPhoto()">REMOVE PHOTO</button>
-        </div>
+        <label class="photo-upload-button" for="ingredientPhotoInput">
+          ＋ UPLOAD PHOTO
+        </label>
+        <input id="ingredientPhotoInput" type="file" accept="image/*" hidden>
+        <button type="button" class="text-btn" onclick="clearIngredientPhoto()">
+          REMOVE PHOTO
+        </button>
         <small>รูปจะถูกย่อขนาดก่อนจัดเก็บในข้อมูลของแอป</small>
       </div>
-    </div>
 
-    <div class="actions ingredient-actions">
-      <button class="secondary" id="cancelIngredientEdit" onclick="cancelIngredientEdit()" hidden>CANCEL EDIT</button>
-      <button class="primary" id="saveIngredientButton" onclick="addLibraryIngredient()">＋ SAVE INGREDIENT</button>
-    </div>
-
-    <div class="ingredient-list-heading">
-      <div>
-        <span class="eyebrow">YOUR COLLECTION</span>
-        <h2>Ingredient List</h2>
+      <div class="ingredient-category-tools">
+        <button type="button" class="secondary" onclick="addCustomIngredientCategory()">
+          ＋ ADD CUSTOM CATEGORY
+        </button>
+        <div id="customIngredientCategories"></div>
       </div>
-      <span id="ingredientListCount" class="ingredient-list-count">0 ITEMS</span>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" id="cancelIngredientEdit"
+        onclick="cancelIngredientEdit()" hidden>CANCEL EDIT</button>
+      <button class="primary" id="saveIngredientButton"
+        onclick="addLibraryIngredient()">＋ SAVE INGREDIENT</button>
     </div>
 
     <div id="ingredientLibrary" class="list"></div>
   </div>
 </section>
+
+<div id="ingredientImageModal" class="ingredient-image-modal" hidden
+  onclick="closeIngredientImage()">
+  <button type="button" aria-label="Close">×</button>
+  <img id="ingredientImageLarge" alt="Ingredient photo">
+</div>
+
 <section id="products" class="page"><div class="page-title"><span class="eyebrow">PRODUCT PORTFOLIO</span><h1>Products<span class="dot">.</span></h1></div><div class="panel"><p class="muted">พื้นที่สำหรับจัดกลุ่มสูตรเป็นสินค้าที่พร้อมขาย จะต่อยอดในขั้นถัดไปค่ะ</p><div class="empty">PRODUCT CATALOG · COMING NEXT</div></div></section>
 <section id="settings" class="page"><div class="page-title"><span class="eyebrow">STUDIO CONTROL</span><h1>Settings<span class="dot">.</span></h1></div>
 <div class="panel"><span class="eyebrow">REGIONAL PREFERENCES</span><h2>Currency settings</h2><p class="muted">เลือกสกุลเงินหลักของร้าน ตัวเลขที่บันทึกไว้จะไม่ถูกแปลงค่าเมื่อเปลี่ยนสกุลเงิน</p><label class="currency-setting">Base currency<select id="currencySelect" onchange="saveCurrency()"><option value="THB">THB · Thai Baht</option><option value="USD">USD · US Dollar</option><option value="EUR">EUR · Euro</option><option value="GBP">GBP · British Pound</option><option value="JPY">JPY · Japanese Yen</option><option value="SGD">SGD · Singapore Dollar</option><option value="MYR">MYR · Malaysian Ringgit</option><option value="AUD">AUD · Australian Dollar</option><option value="CAD">CAD · Canadian Dollar</option></select></label><p class="form-hint">ช่องกรอกใช้ตัวเลขอย่างเดียว ไม่ต้องพิมพ์สัญลักษณ์เงิน · สกุลเงินนี้ใช้กับต้นทุน ราคา และรายงาน</p></div>
