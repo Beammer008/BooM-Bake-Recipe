@@ -1,1 +1,314 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.3</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.3-fix2">
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.3</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
+<main>
+<section id="dashboard" class="page active">
+  <div class="hero">
+    <div class="hero-copy"><span class="eyebrow" id="dashSubSlogan">YOUR CREATIVE KITCHEN</span><h1><span id="dashSlogan">BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.</span></h1><p>พื้นที่ทดลองสูตร คุมต้นทุน และสร้างผลงานในแบบของคุณ</p><button class="primary" onclick="newRecipe()">＋ CREATE NEW RECIPE</button></div>
+    <div class="hero-art"><div class="orbit"></div><div class="cake">✳</div><span class="art-tag">MADE<br>FROM<br>SCRATCH</span></div>
+  </div>
+  <div class="section-head"><div><span class="eyebrow">AT A GLANCE</span><h2>Your studio</h2></div><span class="live">● LOCAL DATA</span></div>
+  <div class="stats"><button class="stat lime" onclick="showPage('recipes')"><span>RECIPES</span><b id="recipeCount">0</b><small>สูตรทั้งหมด ↗</small></button><button class="stat blue" onclick="showPage('ingredients')"><span>INGREDIENTS</span><b id="ingredientCount">0</b><small>วัตถุดิบ ↗</small></button><button class="stat pink" onclick="showPage('products')"><span>PRODUCTS</span><b id="productCount">0</b><small>สินค้า ↗</small></button></div>
+  <div class="section-head"><div><span class="eyebrow">LATEST WORK</span><h2>Recent creations</h2></div><button class="text-btn" onclick="showPage('recipes')">VIEW ALL ↗</button></div>
+  <div id="recent" class="recent empty">Your next signature bake starts here.</div>
+</section>
+<section id="recipes" class="page"><div class="page-title"><span class="eyebrow">THE RECIPE BOOK</span><h1>Recipe library<span class="dot">.</span></h1><button class="primary" onclick="newRecipe()">＋ NEW RECIPE</button></div><div id="recipeList" class="list empty">ยังไม่มีสูตร เริ่มสร้างสูตรแรกของคุณได้เลย</div></section>
 
+<section id="editor" class="page">
+  <div class="page-title">
+    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.3</span>
+    <h1 id="editorTitle">New recipe<span class="dot">.</span></h1>
+    <button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button>
+  </div>
+
+  <div class="panel recipe-panel">
+    <div class="field-grid">
+      <label>ชื่อสูตร
+        <input id="rName" placeholder="เช่น Levain Cookies">
+      </label>
+      <label>หมวดหมู่
+        <select id="rCategory">
+          <option>Cookies</option>
+          <option>Bread</option>
+          <option>Cake</option>
+          <option>Pastry</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label>จำนวนที่ได้ (ชิ้น)
+        <input id="rYield" class="entry-input" type="number" inputmode="decimal" min="1" value="12">
+      </label>
+    </div>
+
+    <div class="subhead recipe-photo-heading">
+      <div>
+        <span class="eyebrow">SHOWCASE</span>
+        <h2>Showcase</h2>
+      </div>
+    </div>
+    <div class="recipe-photo-upload">
+      <img id="recipeImagePreview" alt="Recipe photo" hidden>
+      <label class="photo-upload-button" for="recipeImageInput">＋ UPLOAD PHOTO</label>
+      <input id="recipeImageInput" type="file" accept="image/*" onchange="handleRecipeImage(this)" hidden>
+      <button type="button" class="text-btn" onclick="clearRecipeImage()">REMOVE PHOTO</button>
+      <small>รูปจะถูกย่อขนาดก่อนจัดเก็บในเครื่อง</small>
+    </div>
+
+    <div class="subhead">
+      <div>
+        <span class="eyebrow">01 / INGREDIENTS</span>
+        <h2>วัตถุดิบ</h2>
+      </div>
+    </div>
+
+    <div class="helper-note">เลือกวัตถุดิบจาก Ingredient Library เพื่อใช้ราคาซื้อล่าสุด</div>
+
+    <div class="smart-import-launch">
+      <button type="button" class="secondary" onclick="openSmartImport()">＋ IMPORT INGREDIENTS</button>
+      <small>นำเข้าส่วนผสมจากข้อความสูตรโดยอัตโนมัติ</small>
+    </div>
+
+    <datalist id="ingredientOptions"></datalist>
+    <div class="table-wrap">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>วัตถุดิบ</th>
+            <th>ปริมาณการใช้</th>
+            <th>หน่วย</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="ingredientRows"></tbody>
+      </table>
+    </div>
+
+    <div class="ingredient-add-bottom">
+      <button class="small-btn" onclick="addIngredientRow()">＋ ADD ROW</button>
+    </div>
+
+    <div id="costWarnings" class="cost-warnings" aria-live="polite"></div>
+
+    <div class="subhead cost-breakdown-heading">
+      <div>
+        <span class="eyebrow">02 / COST BREAKDOWN</span>
+        <h2>Cost breakdown</h2>
+      </div>
+    </div>
+
+    <div class="cost-grid">
+      <div class="cost-card">
+        <span>ต้นทุนวัตถุดิบ</span>
+        <b id="ingredientTotal">0.00 THB</b>
+      </div>
+      <div class="cost-card">
+        <span>ค่าใช้จ่ายเพิ่มเติม</span>
+        <b id="extraTotal">0.00 THB</b>
+      </div>
+      <div class="cost-card dark">
+        <span>ต้นทุนต่อสูตร</span>
+        <b id="batchTotal">0.00 THB</b>
+      </div>
+      <div class="cost-card lime-card">
+        <span>ต้นทุนต่อชิ้น</span>
+        <b id="pieceTotal">0.00 THB</b>
+      </div>
+    </div>
+
+    <div class="field-grid pricing">
+      <label>ราคาขายต่อชิ้น
+        <input id="sellingPrice" type="number" inputmode="decimal" min="0" step="any" value="0" oninput="calculate()">
+      </label>
+      <div class="margin-box">
+        <span>กำไรต่อชิ้น</span>
+        <b id="profit">0.00 THB</b>
+        <small id="margin">Margin 0%</small>
+      </div>
+    </div>
+
+    <div class="subhead">
+      <div>
+        <span class="eyebrow">03 / PACKAGING & OTHER</span>
+        <h2>Packaging & other</h2>
+      </div>
+    </div>
+    <div id="extraRows"></div>
+    <div class="extra-add-bottom">
+      <button class="small-btn" onclick="addExtraRow()">＋ ADD COST</button>
+    </div>
+
+    <div class="subhead">
+      <div>
+        <span class="eyebrow">04 / METHOD & REFERENCES</span>
+        <h2>วิธีทำและแหล่งอ้างอิง</h2>
+      </div>
+    </div>
+
+    <div class="recipe-method-fields">
+      <label>วิธีทำอย่างละเอียด
+        <textarea id="rInstructions" rows="9" placeholder="1. เตรียมวัตถุดิบ&#10;2. ขั้นตอนการผสม&#10;3. ขั้นตอนการอบ&#10;4. วิธีสังเกตว่าสุกแล้ว"></textarea>
+      </label>
+      <label>Website / Recipe source
+        <input id="rWebsite" type="url" placeholder="https://example.com/recipe">
+        <button type="button" class="text-btn reference-open" onclick="openRecipeReference('website')">OPEN WEBSITE ↗</button>
+      </label>
+      <label>YouTube
+        <input id="rYoutube" type="url" placeholder="https://youtube.com/watch?v=...">
+        <button type="button" class="text-btn reference-open" onclick="openRecipeReference('youtube')">OPEN YOUTUBE ↗</button>
+      </label>
+    </div>
+
+    <div class="actions recipe-actions">
+      <button id="deleteRecipeButton" class="danger-button" onclick="deleteRecipe()" hidden>DELETE RECIPE</button>
+      <button class="secondary" onclick="showPage('recipes')">CANCEL</button>
+      <button class="primary" onclick="saveRecipe()">SAVE RECIPE ↗</button>
+    </div>
+  </div>
+
+  <div id="smartImportModal" class="smart-modal" hidden>
+    <div class="smart-modal-backdrop" onclick="closeSmartImport()"></div>
+    <div class="smart-modal-card" role="dialog" aria-modal="true" aria-labelledby="smartModalTitle">
+      <div class="smart-modal-head">
+        <div>
+          <span class="eyebrow">SMART INGREDIENTS</span>
+          <h2 id="smartModalTitle">Import ingredients</h2>
+        </div>
+        <button type="button" class="smart-modal-close" onclick="closeSmartImport()" aria-label="Close">×</button>
+      </div>
+      <div id="smartImportEntry">
+        <p>วางรายการวัตถุดิบจากสูตร ระบบจะอ่านชื่อ ปริมาณ และหน่วย แล้วเติมลงใน Recipe ให้</p>
+        <textarea id="smartImportText" rows="7" placeholder="225 g salted butter&#10;200 g brown sugar&#10;2 eggs"></textarea>
+        <div class="smart-modal-actions">
+          <button type="button" class="secondary" onclick="closeSmartImport()">CANCEL</button>
+          <button type="button" class="primary" onclick="importSmartIngredients()">CONTINUE ↗</button>
+        </div>
+        <small>ตัวอย่างที่รองรับ: 225 g butter หรือ butter 225 g</small>
+      </div>
+      <div id="smartImportReview" hidden>
+        <p>ตรวจสอบรายการที่นำเข้า และเลือกวิธีจัดการวัตถุดิบที่ยังไม่มีใน Library</p>
+        <div id="smartImportReviewList"></div>
+        <div class="smart-modal-actions">
+          <button type="button" class="secondary" onclick="backToSmartImport()">BACK</button>
+          <button type="button" class="primary" onclick="applySmartImportReview()">ADD TO RECIPE ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<section id="ingredients" class="page">
+  <div class="page-title">
+    <span class="eyebrow">YOUR PANTRY</span>
+    <h1>Ingredients<span class="dot">.</span></h1>
+  </div>
+
+  <div class="panel ingredient-panel">
+    <div class="ingredient-intro">
+      <span class="eyebrow">INGREDIENT LIBRARY</span>
+      <h2>วัตถุดิบของคุณ</h2>
+      <p class="muted">จัดเก็บชื่อ ประเภท แบรนด์ และข้อมูลการซื้อไว้ในที่เดียว</p>
+    </div>
+
+    <div class="ingredient-form">
+      <label>Ingredient Type / ประเภทวัตถุดิบ
+        <select id="libType"></select>
+      </label>
+
+      <div class="category-tools">
+        <button type="button" class="small-btn" onclick="addCustomIngredientCategory()">＋ ADD CATEGORY</button>
+        <button type="button" class="text-btn" onclick="removeCustomIngredientCategory()">REMOVE CUSTOM CATEGORY</button>
+      </div>
+
+      <label>Ingredient Name / ชื่อวัตถุดิบ
+        <input id="libName" placeholder="เช่น Butter / เนย">
+      </label>
+
+      <label>Other Names / ชื่อเรียกอื่น
+        <textarea id="libAliases" rows="2" placeholder="เช่น เนยสด, Unsalted Butter"></textarea>
+        <small>ใส่ชื่อภาษาอื่นหรือชื่อเรียกที่ใช้ค้นหา คั่นด้วยบรรทัดใหม่หรือเครื่องหมายจุลภาค</small>
+      </label>
+
+      <label>Brand / แบรนด์
+        <input id="libBrand" placeholder="เช่น Anchor">
+      </label>
+
+      <div class="purchase-heading">
+        <span class="eyebrow">PURCHASE INFORMATION</span>
+        <h3>ข้อมูลการซื้อ</h3>
+      </div>
+
+      <div class="purchase-row">
+        <label>Package Size
+          <input id="libPackQty" type="number" min="0" step="any" placeholder="1000">
+        </label>
+        <label>Purchase Unit
+          <select id="libPackUnit">
+            <option value="g">g</option>
+            <option value="kg">kg</option>
+            <option value="ml">ml</option>
+            <option value="L">L</option>
+            <option value="pcs">pcs</option>
+          </select>
+        </label>
+        <label>Purchase Price
+          <input id="libPackPrice" type="number" min="0" step="any" placeholder="195">
+        </label>
+      </div>
+
+      <div class="ingredient-photo-area">
+        <span class="eyebrow">INGREDIENT PHOTO</span>
+        <div class="ingredient-photo-preview">
+          <img id="ingredientPhotoPreview" alt="Ingredient photo" hidden>
+          <span id="ingredientPhotoPlaceholder">◈</span>
+        </div>
+        <div class="ingredient-photo-actions">
+          <label class="photo-upload-button" for="ingredientPhotoInput">＋ UPLOAD PHOTO</label>
+          <input id="ingredientPhotoInput" type="file" accept="image/*" onchange="handleIngredientImage(this)" hidden>
+          <button type="button" class="text-btn" onclick="clearIngredientPhoto()">REMOVE PHOTO</button>
+        </div>
+        <small>รูปจะถูกย่อขนาดก่อนจัดเก็บในข้อมูลของแอป</small>
+      </div>
+    </div>
+
+    <div class="actions ingredient-actions">
+      <button class="secondary" id="cancelIngredientEdit" onclick="cancelIngredientEdit()" hidden>CANCEL EDIT</button>
+      <button class="primary" id="saveIngredientButton" onclick="addLibraryIngredient()">＋ SAVE INGREDIENT</button>
+    </div>
+
+    <div class="ingredient-list-heading">
+      <div>
+        <span class="eyebrow">YOUR COLLECTION</span>
+        <h2>Ingredient List</h2>
+      </div>
+      <span id="ingredientListCount" class="ingredient-list-count">0 ITEMS</span>
+    </div>
+
+    <div id="ingredientLibrary" class="list"></div>
+  </div>
+</section>
+<section id="products" class="page"><div class="page-title"><span class="eyebrow">PRODUCT PORTFOLIO</span><h1>Products<span class="dot">.</span></h1></div><div class="panel"><p class="muted">พื้นที่สำหรับจัดกลุ่มสูตรเป็นสินค้าที่พร้อมขาย จะต่อยอดในขั้นถัดไปค่ะ</p><div class="empty">PRODUCT CATALOG · COMING NEXT</div></div></section>
+<section id="settings" class="page"><div class="page-title"><span class="eyebrow">STUDIO CONTROL</span><h1>Settings<span class="dot">.</span></h1></div>
+<div class="panel"><span class="eyebrow">REGIONAL PREFERENCES</span><h2>Currency settings</h2><p class="muted">เลือกสกุลเงินหลักของร้าน ตัวเลขที่บันทึกไว้จะไม่ถูกแปลงค่าเมื่อเปลี่ยนสกุลเงิน</p><label class="currency-setting">Base currency<select id="currencySelect" onchange="saveCurrency()"><option value="THB">THB · Thai Baht</option><option value="USD">USD · US Dollar</option><option value="EUR">EUR · Euro</option><option value="GBP">GBP · British Pound</option><option value="JPY">JPY · Japanese Yen</option><option value="SGD">SGD · Singapore Dollar</option><option value="MYR">MYR · Malaysian Ringgit</option><option value="AUD">AUD · Australian Dollar</option><option value="CAD">CAD · Canadian Dollar</option></select></label><p class="form-hint">ช่องกรอกใช้ตัวเลขอย่างเดียว ไม่ต้องพิมพ์สัญลักษณ์เงิน · สกุลเงินนี้ใช้กับต้นทุน ราคา และรายงาน</p></div>
+<div class="panel"><span class="eyebrow">YOUR BRAND IDENTITY</span><h2>Brand settings</h2>
+<p class="muted">ปรับชื่อแอป ชื่อแบรนด์ และ Slogan ได้เอง การเปลี่ยนแปลงจะบันทึกไว้ในเบราว์เซอร์นี้</p>
+<div class="field-grid brand-fields">
+<label>App Name<input id="brandAppInput" placeholder="Bakery Studio"></label>
+<label>Brand Name<input id="brandNameInput" placeholder="REBEL BAKER"></label>
+<label>Main Slogan<input id="brandSloganInput" placeholder="Bake Bold. Build Your Business."></label>
+<label>Sub Slogan<input id="brandSubInput" placeholder="Your Creative Kitchen"></label>
+</div>
+<div class="actions"><button class="secondary" onclick="restoreBrandDefaults()">RESTORE DEFAULT</button><button class="primary" onclick="saveBrandSettings()">SAVE BRAND SETTINGS</button></div>
+</div>
+<div class="panel"><h2>Local backup</h2><p class="muted">ข้อมูล Preview เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ควร Export สำรองเป็นระยะ</p><div class="actions"><button class="secondary" onclick="exportData()">EXPORT BACKUP</button><label class="small-btn file-btn">IMPORT BACKUP<input type="file" accept="application/json" onchange="importData(event)" hidden></label></div><p class="warning">หมายเหตุ: นี่เป็น V2 Preview แยกจาก V1 ยังไม่มีระบบย้ายข้อมูลอัตโนมัติ และการล้างข้อมูลเว็บไซต์อาจทำให้ข้อมูลในเครื่องหายได้</p></div></section>
+</main>
+<nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
+
+<script src="app.js?v=10.3.3-fix2"></script>
+</body></html>
