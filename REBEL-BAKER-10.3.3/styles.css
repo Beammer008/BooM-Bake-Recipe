@@ -937,218 +937,184 @@
 
 /* REBEL BAKER 10.3.3 INGREDIENT PAGE */
 
-.ingredient-panel {
-  border-radius: 16px;
+.rb-ingredient-form {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
 }
 
-.ingredient-form-v2 {
-  display: grid;
-  gap: 14px;
+.rb-ingredient-form label {
+  min-width:0;
 }
 
-.ingredient-form-v2 > label,
-.ingredient-purchase-row label {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-  font-size: 12px;
-  font-weight: 600;
+.rb-ingredient-form input,
+.rb-ingredient-form select {
+  width:100%;
+  min-width:0;
+  margin-top:7px;
+  padding:12px;
+  border:1px solid var(--line);
+  background:#fafaf8;
+  font:13px 'Prompt';
+  box-sizing:border-box;
 }
 
-.ingredient-form-v2 input,
-.ingredient-form-v2 select {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fafaf8;
-  font: 13px 'Prompt', sans-serif;
+.rb-photo-area {
+  margin-top:20px;
 }
 
-.ingredient-purchase-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 9px;
+.rb-photo-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:9px;
 }
 
-.ingredient-photo-field {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 14px;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  background: #f7f7f3;
+.rb-photo-row img {
+  width:76px;
+  height:76px;
+  object-fit:cover;
+  border-radius:10px;
 }
 
-.ingredient-field-title {
-  width: 100%;
-  font-size: 12px;
-  font-weight: 700;
+.rb-photo-row img[hidden] {
+  display:none;
 }
 
-.ingredient-photo-preview {
-  width: 76px;
-  height: 76px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #e9e9e3;
-  color: #777;
+.rb-photo-button {
+  cursor:pointer;
 }
 
-.ingredient-photo-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.rb-category-tools {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:24px;
+  padding-top:18px;
+  border-top:1px solid var(--line);
 }
 
-.ingredient-photo-preview small {
-  font-size: 9px;
+.rb-category-tools b,
+.rb-category-tools small {
+  display:block;
 }
 
-.ingredient-category-tools {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+.rb-category-tools small {
+  color:var(--muted);
+  font:10px 'Prompt';
+  margin-top:4px;
 }
 
-.custom-category-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 11px;
+.rb-type-manager {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  margin-top:12px;
 }
 
-.custom-category-row span {
-  flex: 1;
+.rb-type-item {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px;
+  background:#f5f5f1;
+  font:11px 'Prompt';
+  min-width:0;
 }
 
-.custom-category-row button {
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: 700 9px 'Prompt';
+.rb-type-item small {
+  color:#888;
+  font-size:9px;
+  flex-shrink:0;
 }
 
-.ingredient-library-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.rb-type-item button {
+  border:0;
+  background:#e8e8e2;
+  padding:6px;
+  margin-left:4px;
+  font-size:9px;
 }
 
-.ingredient-thumb {
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
-  object-fit: cover;
-  border-radius: 10px;
-  background: #e9e9e3;
+.rb-library-item {
+  gap:10px;
+  min-width:0;
 }
 
-.ingredient-no-photo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
+.rb-library-photo,
+.rb-library-placeholder {
+  width:48px;
+  height:48px;
+  flex:0 0 48px;
+  border-radius:8px;
+  object-fit:cover;
 }
 
-.ingredient-library-info {
-  flex: 1;
-  min-width: 0;
+.rb-library-placeholder {
+  display:grid;
+  place-items:center;
+  background:#e8e8e2;
+  color:#777;
+  font-size:22px;
 }
 
-.ingredient-library-info b {
-  display: block;
-  overflow-wrap: anywhere;
+.rb-library-info {
+  min-width:0;
+  flex:1;
 }
 
-.ingredient-library-info small {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 10px;
-  overflow-wrap: anywhere;
+.rb-library-info b {
+  overflow-wrap:anywhere;
 }
 
-.ingredient-library-info .ingredient-aliases {
-  color: #777;
-  font-size: 9px;
+.rb-photo-modal[hidden] {
+  display:none!important;
 }
 
-.ingredient-image-modal[hidden] {
-  display: none !important;
+.rb-photo-modal {
+  position:fixed;
+  inset:0;
+  z-index:1100;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:15px;
+  padding:20px;
+  background:#000e;
 }
 
-.ingredient-image-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: rgba(0,0,0,.88);
+.rb-photo-modal img {
+  max-width:100%;
+  max-height:75vh;
+  object-fit:contain;
+  border-radius:12px;
 }
 
-.ingredient-image-modal img {
-  max-width: 100%;
-  max-height: 85dvh;
-  object-fit: contain;
-  border-radius: 12px;
+.rb-photo-modal button {
+  border:0;
+  padding:11px 20px;
+  background:white;
+  font-weight:800;
 }
 
-.ingredient-image-modal button {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 42px;
-  height: 42px;
-  border: 0;
-  border-radius: 50%;
-  background: white;
-  color: #111;
-  font-size: 26px;
-}
-
-@media(max-width:520px) {
-  .ingredient-purchase-row {
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 6px;
+@media(max-width:650px) {
+  .rb-ingredient-form {
+    grid-template-columns:1fr 1fr;
   }
 
-  .ingredient-purchase-row input,
-  .ingredient-purchase-row select {
-    padding: 8px 5px;
-    font-size: 11px;
+  .rb-ingredient-form label:first-child {
+    grid-column:1/-1;
   }
 
-  .ingredient-library-item {
-    gap: 8px;
+  .rb-type-manager {
+    grid-template-columns:1fr;
   }
 
-  .ingredient-thumb {
-    width: 48px;
-    height: 48px;
-    flex-basis: 48px;
-  }
-
-  .ingredient-library-item .library-actions {
-    gap: 3px;
-  }
-
-  .ingredient-library-item .library-actions button {
-    padding: 6px;
-    font-size: 9px;
+  .rb-library-item {
+    align-items:center;
   }
 }
