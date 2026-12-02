@@ -1124,10 +1124,21 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target.closest&&e.target.closest('#editor'))queueRecipeDraftSave();
-});
+});refresh();addIngredientRow();applyBrand();clearIngredientForm();initCurrency();
+
+// REBEL BAKER 10.3.3 FIX 2: Floating recipe action bar
+(function(){
+  const editor = document.getElementById('editor');
+  const actions = document.querySelector('#editor .recipe-actions');
+  if(editor && actions && actions.parentElement !== editor){
+    editor.appendChild(actions);
+  }
+})();
+
+
+
 
 // REBEL BAKER 10.3.3 INGREDIENT MODULE
-
 const RB_STANDARD_TYPES = [
   "Flour & Starch",
   "Dairy",
@@ -1157,19 +1168,16 @@ function rbEnsureIngredientData() {
 
 function rbTypeOptions(selected) {
   rbEnsureIngredientData();
-
-  const all = RB_STANDARD_TYPES.concat(db.ingredientTypes || []);
-
+  const custom = db.ingredientTypes || [];
+  const all = RB_STANDARD_TYPES.concat(custom);
   $("libType").innerHTML = all.map(function(type) {
     return '<option value="' + esc(type) + '">' + esc(type) + '</option>';
   }).join("");
-
   $("libType").value = all.includes(selected) ? selected : "Others";
 }
 
 function renderIngredientTypes() {
   rbEnsureIngredientData();
-
   const custom = db.ingredientTypes || [];
 
   $("ingredientTypeManager").innerHTML =
@@ -1191,10 +1199,9 @@ function renderIngredientTypes() {
 function addIngredientType() {
   const name = prompt("ชื่อหมวดหมู่ใหม่");
   if (!name || !name.trim()) return;
-
   const value = name.trim();
 
-  if (RB_STANDARD_TYPES.some(x => x.toLowerCase() === value.toLowerCase()) ||
+  if (RB_STANDARD_TYPES.includes(value) ||
       db.ingredientTypes.some(x => x.toLowerCase() === value.toLowerCase())) {
     alert("มีหมวดหมู่นี้แล้ว");
     return;
@@ -1214,8 +1221,7 @@ function editIngredientType(index) {
   if (!next || !next.trim()) return;
 
   const value = next.trim();
-
-  if (RB_STANDARD_TYPES.some(x => x.toLowerCase() === value.toLowerCase()) ||
+  if (RB_STANDARD_TYPES.includes(value) ||
       db.ingredientTypes.some((x, i) =>
         i !== index && x.toLowerCase() === value.toLowerCase())) {
     alert("ชื่อหมวดหมู่นี้มีอยู่แล้ว");
@@ -1223,11 +1229,8 @@ function editIngredientType(index) {
   }
 
   db.ingredients.forEach(function(item) {
-    if (item.ingredientType === oldName) {
-      item.ingredientType = value;
-    }
+    if (item.ingredientType === oldName) item.ingredientType = value;
   });
-
   db.ingredientTypes[index] = value;
 
   persist();
@@ -1240,7 +1243,6 @@ function deleteIngredientType(index) {
   if (!name) return;
 
   const used = db.ingredients.some(x => x.ingredientType === name);
-
   if (used) {
     alert("ยังลบไม่ได้ เพราะมีวัตถุดิบใช้หมวดหมู่นี้อยู่ กรุณาแก้หมวดหมู่ของวัตถุดิบก่อน");
     return;
@@ -1255,10 +1257,8 @@ function deleteIngredientType(index) {
 
 function clearIngredientPhoto() {
   rbPhotoDraft = "";
-
   const input = $("libPhotoInput");
   if (input) input.value = "";
-
   const preview = $("libPhotoPreview");
   if (preview) {
     preview.removeAttribute("src");
@@ -1269,7 +1269,6 @@ function clearIngredientPhoto() {
 function setupIngredientPhotoInput() {
   const input = $("libPhotoInput");
   if (!input || input.dataset.ready === "1") return;
-
   input.dataset.ready = "1";
 
   input.addEventListener("change", function() {
@@ -1283,34 +1282,24 @@ function setupIngredientPhotoInput() {
     }
 
     const reader = new FileReader();
-
     reader.onload = function() {
       const img = new Image();
-
       img.onload = function() {
         const maxSide = 360;
         const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
 
         const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          alert("ไม่สามารถประมวลผลรูปภาพได้");
-          return;
-        }
-
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
         let data = canvas.toDataURL("image/jpeg", 0.48);
-
         if (data.length > 110000) {
           data = canvas.toDataURL("image/jpeg", 0.32);
         }
-
         if (data.length > 110000) {
           alert("รูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่เล็กลง");
           return;
@@ -1320,18 +1309,14 @@ function setupIngredientPhotoInput() {
         $("libPhotoPreview").src = data;
         $("libPhotoPreview").hidden = false;
       };
-
       img.onerror = function() {
         alert("เปิดรูปภาพไม่สำเร็จ");
       };
-
       img.src = reader.result;
     };
-
     reader.onerror = function() {
       alert("อ่านไฟล์รูปภาพไม่สำเร็จ");
     };
-
     reader.readAsDataURL(file);
   });
 }
@@ -1339,7 +1324,6 @@ function setupIngredientPhotoInput() {
 function showIngredientPhoto(id) {
   const item = db.ingredients.find(x => String(x.id) === String(id));
   if (!item || !item.photoData) return;
-
   $("rbIngredientPhotoLarge").src = item.photoData;
   $("rbIngredientPhotoModal").hidden = false;
 }
@@ -1352,22 +1336,9 @@ function clearIngredientForm() {
   ["libName", "libBrand", "libPackQty", "libPackPrice"].forEach(function(id) {
     $(id).value = "";
   });
-
   $("libPackUnit").value = "g";
   rbTypeOptions("Others");
-
-  // Reset the form draft without changing any saved ingredient photo.
-  rbPhotoDraft = null;
-
-  const input = $("libPhotoInput");
-  if (input) input.value = "";
-
-  const preview = $("libPhotoPreview");
-  if (preview) {
-    preview.removeAttribute("src");
-    preview.hidden = true;
-  }
-
+  clearIngredientPhoto();
   editingIngredientId = null;
   $("saveIngredientButton").textContent = "＋ SAVE INGREDIENT";
   $("cancelIngredientEdit").hidden = true;
@@ -1382,28 +1353,23 @@ function editLibraryIngredient(id) {
   if (!item) return;
 
   editingIngredientId = id;
-
   $("libName").value = item.name || "";
   $("libBrand").value = item.brand || "";
-  $("libPackQty").value = item.packQty ?? "";
+  $("libPackQty").value = item.packQty || "";
   $("libPackUnit").value = item.packUnit || "g";
   $("libPackPrice").value = item.packPrice ?? "";
-
   rbTypeOptions(item.ingredientType || "Others");
 
   rbPhotoDraft = item.photoData || "";
-
   if (rbPhotoDraft) {
     $("libPhotoPreview").src = rbPhotoDraft;
     $("libPhotoPreview").hidden = false;
   } else {
-    $("libPhotoPreview").removeAttribute("src");
     $("libPhotoPreview").hidden = true;
   }
 
   $("saveIngredientButton").textContent = "SAVE CHANGES";
   $("cancelIngredientEdit").hidden = false;
-
   window.scrollTo(0, 0);
 }
 
@@ -1419,17 +1385,15 @@ function addLibraryIngredient() {
     alert("กรุณาใส่ชื่อวัตถุดิบ");
     return;
   }
-
   if (packQty < 0 || packPrice < 0) {
     alert("ตัวเลขต้องไม่ติดลบ");
     return;
   }
 
   const duplicate = db.ingredients.find(x =>
-    (x.name || "").toLowerCase() === name.toLowerCase() &&
+    x.name.toLowerCase() === name.toLowerCase() &&
     String(x.id) !== String(editingIngredientId)
   );
-
   if (duplicate) {
     alert("มีวัตถุดิบชื่อนี้ในคลังแล้ว กรุณาแก้ไขรายการเดิม");
     return;
@@ -1440,8 +1404,6 @@ function addLibraryIngredient() {
     : -1;
 
   const old = oldIndex >= 0 ? db.ingredients[oldIndex] : {};
-
-  // Preserve all existing fields, including density and tsp reference data.
   const item = Object.assign({}, old, {
     id: editingIngredientId || uid(),
     name: name,
@@ -1450,44 +1412,31 @@ function addLibraryIngredient() {
     packQty: packQty,
     packUnit: $("libPackUnit").value,
     packPrice: packPrice,
-    photoData: rbPhotoDraft !== null
-      ? rbPhotoDraft
-      : (old.photoData || "")
+    photoData: rbPhotoDraft !== null ? rbPhotoDraft : (old.photoData || "")
   });
 
-  if (oldIndex >= 0) {
-    db.ingredients[oldIndex] = item;
-  } else {
-    db.ingredients.push(item);
-  }
+  if (oldIndex >= 0) db.ingredients[oldIndex] = item;
+  else db.ingredients.push(item);
 
   try {
-    persist();
+    localStorage.setItem(KEY, JSON.stringify(db));
   } catch (error) {
     alert("พื้นที่จัดเก็บไม่เพียงพอ กรุณาลองลบรูปภาพบางรายการแล้วบันทึกอีกครั้ง");
     return;
   }
 
   clearIngredientForm();
+  refresh();
   renderLibrary();
   renderIngredientTypes();
-
   alert("บันทึกข้อมูลวัตถุดิบแล้ว");
 }
 
 function renderIngredientOptions() {
-  const target = $("ingredientOptions");
-  if (!target) return;
-
   const list = db.ingredients.slice().sort((a, b) =>
-    (a.name || "").localeCompare(
-      b.name || "",
-      undefined,
-      { sensitivity: "base" }
-    )
+    (a.name || "").localeCompare(b.name || "", undefined, {sensitivity:"base"})
   );
-
-  target.innerHTML = list.map(x =>
+  $("ingredientOptions").innerHTML = list.map(x =>
     '<option value="' + esc(x.name) + '"></option>'
   ).join("");
 }
@@ -1496,11 +1445,7 @@ function renderLibrary() {
   rbEnsureIngredientData();
 
   const list = db.ingredients.slice().sort((a, b) =>
-    (a.name || "").localeCompare(
-      b.name || "",
-      undefined,
-      { sensitivity: "base" }
-    )
+    (a.name || "").localeCompare(b.name || "", undefined, {sensitivity:"base"})
   );
 
   $("ingredientLibrary").innerHTML = list.length
@@ -1533,36 +1478,19 @@ function rbDeleteIngredient(id) {
   const item = db.ingredients.find(x => String(x.id) === String(id));
   if (!item) return;
 
-  if (!confirm('ลบ "' + item.name + '" ออกจากคลังใช่หรือไม่? สูตรที่บันทึกไว้จะไม่ถูกลบ')) {
-    return;
-  }
+  if (!confirm('ลบ "' + item.name + '" ออกจากคลังใช่หรือไม่? สูตรที่บันทึกไว้จะไม่ถูกลบ')) return;
 
   db.ingredients = db.ingredients.filter(x => String(x.id) !== String(id));
-
-  try {
-    persist();
-  } catch (error) {
-    alert("พื้นที่จัดเก็บไม่เพียงพอ ไม่สามารถบันทึกการลบได้");
-    return;
-  }
-
+  persist();
   renderLibrary();
 }
 
-// Initialize the new module before the original app startup sequence.
 rbEnsureIngredientData();
 setupIngredientPhotoInput();
 renderIngredientTypes();
 renderLibrary();
 
-
-refresh();addIngredientRow();applyBrand();clearIngredientForm();initCurrency();
-
-// REBEL BAKER 10.3.3 FIX 2: Floating recipe action bar
-(function(){
-  const editor = document.getElementById('editor');
-  const actions = document.querySelector('#editor .recipe-actions');
-  if(editor && actions && actions.parentElement !== editor){
-    editor.appendChild(actions);
-  }
-})();
+// Reconnect photo input after page is shown
+document.addEventListener("click", function() {
+  setupIngredientPhotoInput();
+});
