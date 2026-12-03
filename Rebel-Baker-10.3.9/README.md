@@ -1,22 +1,26 @@
 # REBEL BAKER 10.3.9
 
-Based on the verified V10.3.6 source files.
+Based on the V10.3.6 source files.
 
 ## Ingredient page
-- Purchase fields are ordered Price / Package Size / Unit.
-- Ingredient Name suggests existing Ingredient Library entries while typing.
-- Save actions remain visible above the bottom navigation.
-- Ingredient Library remains below the form on the same page.
-- Salt uses the Seasonings category; egg name variants are recognized as Eggs.
-- Brand remains manual and is never auto-filled.
-- Existing ingredient photos, aliases, conversion fields, recipes, and local data structure are preserved.
+- Purchase fields: Price / Package Size / Unit.
+- Ingredient Name uses the existing Ingredient Library suggestions.
+- Ingredient Type recognizes Egg and Salt categories.
+- Salt uses Seasonings.
+- Brand remains a manual field and is never auto-filled.
+- Ingredient Library is alphabetical and does not display aliases or Brand.
+- Ingredient Save actions stay visible above the bottom navigation.
+- Existing ingredient photos, aliases, conversion data, and recipe records are preserved.
 
 ## Smart Recipe Import
-- Matches Ingredient Library names and stored Thai/English aliases automatically.
-- Matched items do not require manual dropdown selection.
-- Only unmatched items show a short Create / Skip selector.
-- New ingredients are added only after review confirmation; Brand starts blank.
+- Matches Ingredient Library names and stored aliases first.
+- Supports Thai and English dictionary terms already present in the app.
+- Matched ingredients do not show a selection dropdown.
+- Only unmatched ingredients show Create / Skip.
+- New records are created only after the user confirms replacement/import.
+- Brand remains blank for newly created ingredients.
 
-## Important
-- This builder performs source-level checks only. It does not replace testing in Scriptable and Safari on iPhone.
-- Keep all five files together in the same folder. Export a local backup before replacing an existing deployed version.
+## Notes
+- Nutrition calculations and advanced measurement conversion are not changed.
+- Test on iPhone before replacing the currently deployed version.
+- Keep all five files together.

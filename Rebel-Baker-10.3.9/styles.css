@@ -1253,10 +1253,11 @@
 /* REBEL BAKER 10.3.6 verified ingredient form */
 
 
-/* REBEL BAKER 10.3.9: Ingredient save bar stays visible above bottom navigation. */
+/* REBEL BAKER 10.3.9 Ingredient page save bar */
 #ingredients.active {
-  padding-bottom: 155px !important;
+  padding-bottom: 165px !important;
 }
+
 #ingredients.active .ingredient-actions {
   position: fixed !important;
   left: 50% !important;
@@ -1267,6 +1268,7 @@
   width: min(760px, calc(100% - 24px)) !important;
   box-sizing: border-box !important;
   display: flex !important;
+  flex-wrap: nowrap !important;
   gap: 8px !important;
   margin: 0 !important;
   padding: 10px 12px !important;
@@ -1275,17 +1277,30 @@
   border-radius: 14px !important;
   box-shadow: 0 -5px 22px rgba(0,0,0,.12) !important;
 }
+
 #ingredients.active .ingredient-actions button {
   flex: 1 1 0 !important;
   min-width: 0 !important;
   min-height: 44px !important;
   margin: 0 !important;
 }
+
 #ingredients.active .ingredient-actions #cancelIngredientEdit[hidden] {
   display: none !important;
 }
+
 @media(max-width:520px) {
-  #ingredients.active { padding-bottom: 165px !important; }
-  #ingredients.active .ingredient-actions { padding: 9px 10px !important; gap: 7px !important; }
-  #ingredients.active .ingredient-actions button { font-size: 10px !important; padding: 9px 5px !important; }
+  #ingredients.active {
+    padding-bottom: 175px !important;
+  }
+
+  #ingredients.active .ingredient-actions {
+    padding: 9px 10px !important;
+    gap: 7px !important;
+  }
+
+  #ingredients.active .ingredient-actions button {
+    font-size: 10px !important;
+    padding: 9px 5px !important;
+  }
 }
