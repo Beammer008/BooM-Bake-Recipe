@@ -1,6 +1,6 @@
 # REBEL BAKER 10.3.6
 
-Based on REBEL BAKER 10.3.2.
+Based on REBEL BAKER 10.3.5.
 
 ## Ingredient Library update
 - Ingredient Type and Brand are separate fields.
@@ -19,7 +19,7 @@ Based on REBEL BAKER 10.3.2.
 - Export and keep all five files together in the same folder.
 
 
-V10.3.6: Smart Ingredient Recognition, multilingual aliases, brand/type suggestions, and alphabetical Ingredient Library.
+V10.3.6: Ingredient form refinement, silent Ingredient Type recognition, and alphabetical Ingredient Library. Brand remains a separate manual field and is never auto-filled.
 
 
 ## Ingredient form update in 10.3.6
