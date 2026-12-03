@@ -1582,7 +1582,7 @@ function rebelNormalize(value) {
   return String(value || "")
     .toLowerCase()
     .replace(/[.,()]/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
