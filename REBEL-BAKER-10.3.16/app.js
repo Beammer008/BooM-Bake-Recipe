@@ -1214,7 +1214,7 @@ function finishEntry(){activeEntry=null;$('entryToolbar').classList.remove('visi
 function setupEntryNavigation(){const toolbar=$('entryToolbar');if(window.visualViewport){const sync=()=>{const keyboard=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);toolbar.style.bottom=(keyboard+12)+'px'};window.visualViewport.addEventListener('resize',sync);window.visualViewport.addEventListener('scroll',sync)}document.addEventListener('focusin',e=>{if(e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){activeEntry=e.target;toolbar.classList.add('visible')}});document.addEventListener('focusout',e=>{if(e.target===activeEntry)setTimeout(()=>{if(!toolbar.matches(':hover')&&!document.activeElement?.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice'))toolbar.classList.remove('visible')},120)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){e.preventDefault();focusNextEntry()}})}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.',sub:'YOUR CREATIVE KITCHEN'};
 let brand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null')||{...brandDefaults};
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.15';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.16';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -2343,7 +2343,7 @@ function applySmartImportReview() {
 
 
 // ============================================================
-// REBEL BAKER 10.3.15 SMART RECIPE MATCHING
+// REBEL BAKER 10.3.16 SMART RECIPE MATCHING
 // ============================================================
 
 function rebelSmartCandidates(name) {
@@ -2635,7 +2635,7 @@ function applySmartImportReview() {
 
 
 // ============================================================
-// REBEL BAKER 10.3.15 FIT-TO-SCREEN
+// REBEL BAKER 10.3.16 FIT-TO-SCREEN
 // ============================================================
 
 (function() {
@@ -2733,18 +2733,17 @@ function applySmartImportReview() {
   });
 })();
 
-// END REBEL BAKER 10.3.15 PATCH
+// END REBEL BAKER 10.3.16 PATCH
 
 
-// ============================================================
-// REBEL BAKER 10.3.16 BILINGUAL INGREDIENT SYSTEM
-// ============================================================
-(function(){
+/* ============================================================
+   REBEL BAKER 10.3.16 BILINGUAL INGREDIENT SYSTEM
+   ============================================================ */
+(function() {
   const RB_LANG_KEY = "rb_ingredient_display_language";
   const originalClearIngredientForm = clearIngredientForm;
   const originalEditLibraryIngredient = editLibraryIngredient;
   const originalAddIngredientRow = addIngredientRow;
-  const originalIngredientPicked = ingredientPicked;
   function rbClean(value) {
     return String(value == null ? "" : value).trim();
   }
@@ -2795,7 +2794,9 @@ function applySmartImportReview() {
     return { th: th, en: en };
   }
   function rbPrimary(names, language) {
-    if (language === "en") return names.en || names.th || "";
+    if (language === "en") {
+      return names.en || names.th || "";
+    }
     return names.th || names.en || "";
   }
   function rbTerms(item) {
@@ -2804,7 +2805,8 @@ function applySmartImportReview() {
       item.name,
       names.th,
       names.en
-    ].concat(Array.isArray(item.aliases) ? item.aliases : [])
+    ]
+      .concat(Array.isArray(item.aliases) ? item.aliases : [])
       .map(function(value) {
         return rebelNormalize(value);
       })
@@ -2837,29 +2839,16 @@ function applySmartImportReview() {
       target.value = next;
       target.dataset.rbAutoValue = next;
     }
-    if (entry.type && $("libType") &&
-        Array.from($("libType").options).some(function(option) {
-          return option.value === entry.type;
-        })) {
-      $("libType").value = entry.type;
-    }
   }
   function rbSyncLegacyName() {
     const th = rbClean($("libNameTh").value);
     const en = rbClean($("libNameEn").value);
-    const language = rbLanguage();
-    if (editingIngredientId) {
-      const existing = db.ingredients.find(function(item) {
-        return item.id === editingIngredientId;
-      });
-      // Preserve the original canonical name for existing records.
-      $("libName").value = existing
-        ? existing.name
-        : (rbPrimary({ th: th, en: en }, language));
-    } else {
-      $("libName").value =
-        rbPrimary({ th: th, en: en }, language);
-    }
+    // Temporary recognition name only.
+    // Existing item.name is preserved in the save function.
+    $("libName").value = rbPrimary(
+      { th: th, en: en },
+      rbLanguage()
+    );
   }
   function rbSetIngredientDisplayLanguage(language) {
     const next = language === "en" ? "en" : "th";
@@ -2872,9 +2861,9 @@ function applySmartImportReview() {
   }
   window.rbSetIngredientDisplayLanguage =
     rbSetIngredientDisplayLanguage;
-  // ----------------------------------------------------------
-  // Form clear
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Clear form: preserve original reset and photo behavior.
+  // --------------------------------------------------------
   clearIngredientForm = function() {
     originalClearIngredientForm();
     ["libNameTh", "libNameEn"].forEach(function(id) {
@@ -2887,9 +2876,9 @@ function applySmartImportReview() {
     if ($("libName")) $("libName").value = "";
     if ($("libAliases")) $("libAliases").value = "";
   };
-  // ----------------------------------------------------------
-  // Edit existing record
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Edit: use original editor for all legacy fields and photo.
+  // --------------------------------------------------------
   editLibraryIngredient = function(id) {
     const item = db.ingredients.find(function(x) {
       return x.id === id;
@@ -2903,9 +2892,9 @@ function applySmartImportReview() {
     delete $("libNameTh").dataset.rbAutoValue;
     delete $("libNameEn").dataset.rbAutoValue;
   };
-  // ----------------------------------------------------------
-  // Save record without losing legacy fields or photo
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Save: preserve all legacy fields and existing photo data.
+  // --------------------------------------------------------
   addLibraryIngredient = function() {
     const nameTh = rbClean($("libNameTh").value);
     const nameEn = rbClean($("libNameEn").value);
@@ -2915,20 +2904,43 @@ function applySmartImportReview() {
     }
     const names = { th: nameTh, en: nameEn };
     const primaryName = rbPrimary(names, rbLanguage());
-    const packQty = Number($("libPackQty").value) || 0;
-    const packPrice = Number($("libPackPrice").value) || 0;
-    const density = Number($("libDensity").value) || 0;
-    const tspGrams = Number($("libTspGrams").value) || 0;
-    if (packQty < 0 || packPrice < 0 ||
-        density < 0 || tspGrams < 0) {
+    const oldIndex = editingIngredientId
+      ? db.ingredients.findIndex(function(item) {
+          return item.id === editingIngredientId;
+        })
+      : -1;
+    if (editingIngredientId && oldIndex < 0) {
+      alert("ไม่พบวัตถุดิบเดิม จึงยกเลิกการบันทึกเพื่อป้องกันข้อมูลสูญหาย");
+      return;
+    }
+    const previous = oldIndex >= 0
+      ? db.ingredients[oldIndex]
+      : {};
+    function readNumber(id, fallback) {
+      const field = $(id);
+      if (!field) return Number(fallback) || 0;
+      return Number(field.value) || 0;
+    }
+    function readText(id, fallback) {
+      const field = $(id);
+      return field ? rbClean(field.value) : (fallback || "");
+    }
+    const packQty = readNumber("libPackQty", previous.packQty);
+    const packPrice = readNumber("libPackPrice", previous.packPrice);
+    const density = readNumber("libDensity", previous.density);
+    const tspGrams = readNumber("libTspGrams", previous.tspGrams);
+    if ([packQty, packPrice, density, tspGrams].some(function(value) {
+      return value < 0;
+    })) {
       alert("ตัวเลขต้องไม่ติดลบ");
       return;
     }
+    const enteredNames = [nameTh, nameEn].filter(Boolean);
     const duplicate = db.ingredients.find(function(item) {
-      if (item.id === editingIngredientId) return false;
-      const existing = rbTerms(item);
-      return [nameTh, nameEn].filter(Boolean).some(function(value) {
-        return existing.includes(rebelNormalize(value));
+      if (oldIndex >= 0 && item.id === previous.id) return false;
+      const existingTerms = rbTerms(item);
+      return enteredNames.some(function(value) {
+        return existingTerms.includes(rebelNormalize(value));
       });
     });
     if (duplicate) {
@@ -2938,61 +2950,80 @@ function applySmartImportReview() {
       );
       return;
     }
-    const oldIndex = editingIngredientId
-      ? db.ingredients.findIndex(function(item) {
-          return item.id === editingIngredientId;
-        })
-      : -1;
-    const previous = oldIndex >= 0
-      ? db.ingredients[oldIndex]
-      : {};
     const recognition =
       recognizeRebelIngredient(nameTh || nameEn);
     const manualAliases = rbClean($("libAliases").value)
       .split(",")
-      .map(function(value) { return value.trim(); })
+      .map(function(value) {
+        return value.trim();
+      })
       .filter(Boolean);
-    const aliases = Array.from(new Set(
-      (previous.aliases || [])
-        .concat(manualAliases)
-        .concat((recognition && recognition.aliases) || [])
-        .filter(Boolean)
-    ));
+    const dictionaryAliases =
+      recognition && Array.isArray(recognition.aliases)
+        ? recognition.aliases
+        : [];
+    const aliasMap = new Map();
+    manualAliases.concat(dictionaryAliases).forEach(function(alias) {
+      const clean = rbClean(alias);
+      const key = rebelNormalize(clean);
+      if (clean && key && !aliasMap.has(key)) {
+        aliasMap.set(key, clean);
+      }
+    });
+    const unitField = $("libPackUnit");
+    const densitySource = readText(
+      "libDensitySource",
+      previous.densitySource
+    );
+    const tspSource = readText(
+      "libTspSource",
+      previous.tspSource
+    );
+    const densityReliability = $("libDensityReliability")
+      ? $("libDensityReliability").value
+      : (previous.densityReliability || "unknown");
+    const tspReliability = $("libTspReliability")
+      ? $("libTspReliability").value
+      : (previous.tspReliability || "unknown");
+    const imageData = rbIngredientPhotoCleared
+      ? ""
+      : (
+          rbIngredientPhotoChanged
+            ? ingredientPhotoDraft
+            : (previous.imageData || ingredientPhotoDraft || "")
+        );
     const item = {
       ...previous,
-      // Keep one stable ID and preserve old canonical name on edit.
-      id: editingIngredientId || uid(),
+      // Stable ID: never change an existing record ID.
+      id: oldIndex >= 0 ? previous.id : uid(),
+      // Canonical name is assigned once, never rewritten on language switch.
       name: oldIndex >= 0
         ? previous.name
         : primaryName,
       nameTh: nameTh,
       nameEn: nameEn,
-      type: $("libType").value ||
-        (recognition && recognition.type) ||
-        previous.type ||
-        "Others",
-      brand: rbClean($("libBrand").value),
-      aliases: aliases,
+      type: $("libType")
+        ? $("libType").value || recognition?.type || previous.type || "Others"
+        : previous.type || "Others",
+      brand: readText("libBrand", previous.brand),
+      aliases: Array.from(aliasMap.values()),
       packQty: packQty,
-      packUnit: $("libPackUnit").value || "g",
+      packUnit: unitField
+        ? unitField.value
+        : (previous.packUnit || "g"),
       packPrice: packPrice,
+      // Keep legacy reference values when their controls are absent.
       density: density,
       tspGrams: tspGrams,
-      densitySource: rbClean($("libDensitySource").value),
+      densitySource: densitySource,
       densityReliability: density
-        ? $("libDensityReliability").value
+        ? densityReliability
         : "unknown",
-      tspSource: rbClean($("libTspSource").value),
+      tspSource: tspSource,
       tspReliability: tspGrams
-        ? $("libTspReliability").value
+        ? tspReliability
         : "unknown",
-      imageData: rbIngredientPhotoCleared
-        ? ""
-        : (
-            rbIngredientPhotoChanged
-              ? ingredientPhotoDraft
-              : (previous.imageData || ingredientPhotoDraft || "")
-          )
+      imageData: imageData
     };
     if (oldIndex >= 0) {
       db.ingredients[oldIndex] = item;
@@ -3005,21 +3036,19 @@ function applySmartImportReview() {
     rbShowIngredientList();
     alert("บันทึกข้อมูลวัตถุดิบแล้ว");
   };
-  // ----------------------------------------------------------
-  // Ingredient list, preserve insertion order
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Library list: bilingual display, original insertion order.
+  // --------------------------------------------------------
   renderLibrary = function() {
     const list = $("ingredientLibrary");
     if (!list) return;
     const search = $("ingredientSearch");
     const term = search
-      ? search.value.trim().toLowerCase()
+      ? rebelNormalize(search.value)
       : "";
     const shown = db.ingredients.filter(function(item) {
       const searchable = rbTerms(item).join(" ");
-      return !term || searchable.includes(
-        rebelNormalize(term)
-      );
+      return !term || searchable.includes(term);
     });
     list.innerHTML = "";
     if (!shown.length) {
@@ -3089,19 +3118,23 @@ function applySmartImportReview() {
     }
     renderIngredientOptions();
   };
-  // ----------------------------------------------------------
-  // Ingredient datalist
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Datalist: all names and aliases are searchable.
+  // --------------------------------------------------------
   renderIngredientOptions = function() {
     const el = $("ingredientOptions");
     if (!el) return;
     const values = [];
+    const seen = new Set();
     db.ingredients.forEach(function(item) {
-      [item.name, rbNames(item).th, rbNames(item).en]
-        .concat(item.aliases || [])
+      const names = rbNames(item);
+      [item.name, names.th, names.en]
+        .concat(Array.isArray(item.aliases) ? item.aliases : [])
         .forEach(function(value) {
           const clean = rbClean(value);
-          if (clean && !values.includes(clean)) {
+          const key = rebelNormalize(clean);
+          if (clean && key && !seen.has(key)) {
+            seen.add(key);
             values.push(clean);
           }
         });
@@ -3110,9 +3143,9 @@ function applySmartImportReview() {
       return '<option value="' + esc(value) + '"></option>';
     }).join("");
   };
-  // ----------------------------------------------------------
-  // Recipe dropdown: bilingual labels, stable canonical value
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Recipe dropdown: one option per ingredient, bilingual label.
+  // --------------------------------------------------------
   ingredientSelectOptions = function(selectedName) {
     const selected = rbClean(selectedName);
     const matched = rbFind(selected);
@@ -3142,9 +3175,9 @@ function applySmartImportReview() {
     });
     return options;
   };
-  // ----------------------------------------------------------
-  // Recipe row: resolve Thai / English / Alias before calculate
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Recipe row: resolve ID before final cost calculation.
+  // --------------------------------------------------------
   addIngredientRow = function(value) {
     const v = Object.assign({}, value || {});
     const matched = v.ingredientId
@@ -3164,7 +3197,8 @@ function applySmartImportReview() {
       const select = row.querySelector(".name-input");
       if (select) select.value = matched.name;
     }
-    // Recalculate only after the stable ID is attached.
+    // Original function calculates once before this wrapper.
+    // This second calculation uses the stable Ingredient ID.
     calculate();
   };
   ingredientPicked = function(input) {
@@ -3178,9 +3212,9 @@ function applySmartImportReview() {
     calculate();
     maybeAppendIngredientRow(input);
   };
-  // ----------------------------------------------------------
-  // Smart Recipe matching across both names and aliases
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Smart Recipe: match both names, aliases and dictionary terms.
+  // --------------------------------------------------------
   rebelSmartCandidates = function(name) {
     const target = rebelNormalize(name);
     if (!target) return [];
@@ -3193,15 +3227,21 @@ function applySmartImportReview() {
         return rbTerms(item).some(rebelIsButterTerm);
       });
     }
+    const terms = new Set([target]);
     const recognition = recognizeRebelIngredient(name);
-    if (!recognition) return [];
-    const terms = new Set([
-      target,
-      rebelNormalize(recognition.canonical)
-    ]);
-    (recognition.aliases || []).forEach(function(alias) {
-      terms.add(rebelNormalize(alias));
-    });
+    const dictionary = rbDictionaryMatch(name);
+    if (recognition) {
+      terms.add(rebelNormalize(recognition.canonical));
+      (recognition.aliases || []).forEach(function(alias) {
+        terms.add(rebelNormalize(alias));
+      });
+    }
+    if (dictionary) {
+      terms.add(rebelNormalize(dictionary.name));
+      (dictionary.terms || []).forEach(function(term) {
+        terms.add(rebelNormalize(term));
+      });
+    }
     return db.ingredients.filter(function(item) {
       return rbTerms(item).some(function(value) {
         return terms.has(value);
@@ -3215,9 +3255,9 @@ function applySmartImportReview() {
       ? candidates[0]
       : null;
   };
-  // ----------------------------------------------------------
-  // Name field listeners and translation suggestions
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
+  // Translation input listeners.
+  // --------------------------------------------------------
   function handleNameInput(sourceId, targetId) {
     rbTranslate(sourceId, targetId);
     rbSyncLegacyName();
@@ -3238,8 +3278,7 @@ function applySmartImportReview() {
   if (languageSelector) {
     languageSelector.value = rbLanguage();
   }
-  // Keep the original photo preparation and clear-photo handlers.
-  // They remain responsible for setting imageData flags.
+  // Initial render after all overrides are installed.
   renderLibrary();
   renderIngredientOptions();
 })();
