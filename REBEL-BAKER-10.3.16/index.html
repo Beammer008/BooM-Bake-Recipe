@@ -2,11 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.16</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.16">
+<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.15</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.15">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.16</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
+<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.15</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
 <main>
 <section id="dashboard" class="page active">
   <div class="hero">
@@ -22,7 +22,7 @@
 
 <section id="editor" class="page">
   <div class="page-title">
-    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.16</span>
+    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.15</span>
     <h1 id="editorTitle">New recipe<span class="dot">.</span></h1>
     <button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button>
   </div>
@@ -214,46 +214,51 @@
       จัดการวัตถุดิบ แบรนด์ หมวดหมู่ และข้อมูลประกอบในคลังเดียว
     </p>
 
-    <div class="rb-language-setting"><label for="rbIngredientLanguage">แสดงชื่อหลัก / Display language</label><select id="rbIngredientLanguage" onchange="rbSetIngredientDisplayLanguage(this.value)"><option value="th">ไทย</option><option value="en">English</option></select></div><div id="ingredientListToolbar" class="ingredient-list-toolbar"><input id="ingredientSearch" type="search" placeholder="ค้นหาวัตถุดิบ..." autocomplete="off"><button type="button" id="ingredientAddButton" class="primary">＋ ADD INGREDIENT</button></div><div id="ingredientEditorHeading" class="ingredient-editor-heading" hidden><button type="button" id="ingredientBackButton" class="secondary">← BACK TO LIST</button><span id="ingredientEditorTitle">ADD INGREDIENT</span></div><div class="ingredient-form-v2">
+    <div class="rb-language-setting">
+      <label for="rbIngredientLanguage">
+        แสดงชื่อหลัก / Display language
+      </label>
+      <select id="rbIngredientLanguage"
+        onchange="rbSetIngredientDisplayLanguage(this.value)">
+        <option value="th">ไทย</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <div id="ingredientListToolbar" class="ingredient-list-toolbar"><input id="ingredientSearch" type="search" placeholder="ค้นหาวัตถุดิบ..." autocomplete="off"><button type="button" id="ingredientAddButton" class="primary">＋ ADD INGREDIENT</button></div><div id="ingredientEditorHeading" class="ingredient-editor-heading" hidden><button type="button" id="ingredientBackButton" class="secondary">← BACK TO LIST</button><span id="ingredientEditorTitle">ADD INGREDIENT</span></div><div class="ingredient-form-v2">
       <div class="ingredient-name-brand-row rb-bilingual-fields">
         <label>ชื่อภาษาไทย
-          <input id="libNameTh" type="text" placeholder="เช่น เนยจืด" autocomplete="off">
+          <input id="libNameTh" type="text"
+            placeholder="เช่น เนยจืด" autocomplete="off">
         </label>
         <label>English Name
-          <input id="libNameEn" type="text" placeholder="e.g. Unsalted Butter" autocomplete="off">
+          <input id="libNameEn" type="text"
+            placeholder="e.g. Unsalted Butter" autocomplete="off">
         </label>
       </div>
       <input id="libName" type="hidden">
-      <input id="libAliases" type="hidden">
-      <div id="ingredientRecognition" hidden></div>
       <label class="rb-brand-field">Brand
-        <input id="libBrand" type="text" placeholder="ระบุแบรนด์ (ถ้ามี)">
+        <input id="libBrand" type="text"
+          placeholder="ระบุแบรนด์ (ถ้ามี)">
       </label>
       <label class="ingredient-alias-field">
         Aliases (คั่นด้วยเครื่องหมายจุลภาค)
-        <input
-          id="libAliases"
-          type="text"
+        <input id="libAliases" type="text"
           placeholder="เช่น Cake Flour, แป้งเค้ก"
           autocomplete="off">
         <small class="muted">
-          เพิ่มชื่อภาษาอื่นหรือชื่อที่สูตรใช้
-          เพื่อให้ Smart Recipe จับคู่ได้
+          เพิ่มชื่ออื่นที่สูตรอาจใช้ เพื่อช่วยให้ Smart Recipe จับคู่ได้
         </small>
       </label>
-
-      <div
-        id="ingredientRecognition"
-        class="rebel-recognition-panel"
-        hidden>
-      </div>
-
+      <div id="ingredientRecognition"
+        class="rebel-recognition-panel" hidden></div>
       <div class="ingredient-purchase-row rb-purchase-row">
         <label>Price
-          <input id="libPackPrice" type="number" min="0" step="any" placeholder="195">
+          <input id="libPackPrice" type="number"
+            min="0" step="any" placeholder="195">
         </label>
         <label>Package Size
-          <input id="libPackQty" type="number" min="0" step="any" placeholder="1000">
+          <input id="libPackQty" type="number"
+            min="0" step="any" placeholder="1000">
         </label>
         <label>Unit
           <select id="libPackUnit">
@@ -331,5 +336,5 @@
 </main>
 <nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
 
-<script src="app.js?v=10.3.16"></script>
+<script src="app.js?v=10.3.15"></script>
 </body></html>

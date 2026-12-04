@@ -1348,105 +1348,104 @@
   }
 }
 
-/* REBEL BAKER 10.3.16 BILINGUAL INGREDIENTS */
-.rb-bilingual-fields{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:10px;
-  align-items:start;
+/* ==========================================================
+   REBEL BAKER 10.3.16 BILINGUAL INGREDIENT LIBRARY
+   ========================================================== */
+.rb-bilingual-fields {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
 }
-.rb-bilingual-fields > label,
-.rb-brand-field{
-  display:flex;
-  flex-direction:column;
-  gap:7px;
-  min-width:0;
-  font-size:12px;
-  font-weight:600;
+.rb-bilingual-fields label {
+  min-width: 0;
 }
-.rb-bilingual-fields input,
-.rb-brand-field input{
-  width:100%;
-  min-width:0;
-  min-height:46px;
-  height:auto;
-  padding:11px 10px;
-  line-height:1.4;
-  overflow-wrap:anywhere;
+.rb-bilingual-fields input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
-.rb-brand-field{
-  margin-top:12px;
+.rb-brand-field {
+  display: block;
+  margin-top: 10px;
 }
-.rb-purchase-row{
-  grid-template-columns:repeat(3,minmax(0,1fr));
+.rb-brand-field input {
+  width: 100%;
+  box-sizing: border-box;
 }
-.rb-purchase-row label{
-  min-width:0;
+.rb-purchase-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rb-purchase-row label {
+  min-width: 0;
 }
 .rb-purchase-row input,
-.rb-purchase-row select{
-  width:100%;
-  min-width:0;
+.rb-purchase-row select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
-.rb-language-setting{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin:4px 0 12px;
-  padding:10px 12px;
-  background:#f4f4f0;
-  border:1px solid var(--line);
-  border-radius:10px;
+.rb-language-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
 }
-.rb-language-setting label{
-  font-size:11px;
-  font-weight:700;
+.rb-language-setting label {
+  font-size: 13px;
+  font-weight: 600;
 }
-.rb-language-setting select{
-  width:auto;
-  min-width:105px;
-  min-height:38px;
-  margin:0;
+.rb-language-setting select {
+  max-width: 130px;
 }
-.rb-bilingual-list-name{
-  display:flex;
-  flex-direction:column;
-  gap:3px;
-  min-width:0;
-  overflow-wrap:anywhere;
+.rb-bilingual-list-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
 }
-.rb-bilingual-list-name b{
-  font-size:15px;
-  font-weight:800;
-  line-height:1.35;
+.rb-bilingual-list-name b {
+  overflow-wrap: anywhere;
 }
-.rb-bilingual-list-name small{
-  color:var(--muted);
-  font-size:12px;
-  line-height:1.4;
-  overflow-wrap:anywhere;
+.rb-bilingual-list-name small {
+  font-size: 12px;
+  opacity: .68;
+  overflow-wrap: anywhere;
 }
-#ingredientRecognition{
-  display:none!important;
+.rb-ingredient-thumb {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 9px;
+  flex: 0 0 46px;
+  cursor: pointer;
 }
-@media(max-width:480px){
-  .rb-bilingual-fields{
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    gap:8px;
+.rb-ingredient-no-photo {
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(127,127,127,.12);
+  flex: 0 0 46px;
+}
+.ingredient-library-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 380px) {
+  .rb-bilingual-fields {
+    gap: 7px;
   }
-  .rb-bilingual-fields input{
-    padding:9px 7px;
-    font-size:12px;
+  .rb-purchase-row {
+    gap: 6px;
   }
-  .rb-purchase-row{
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:7px;
-  }
-  .rb-purchase-row input,
-  .rb-purchase-row select{
-    padding:8px 5px;
-    font-size:11px;
+  .rb-language-setting {
+    align-items: flex-start;
   }
 }
-/* END REBEL BAKER 10.3.16 */
