@@ -50,40 +50,6 @@ jobs:
           page.on('pageerror', error => errors.push(error.message));
           page.on('dialog', dialog => dialog.accept());
 
-          await page.addInitScript(() => {
-            localStorage.setItem('rebel_baker_currency', 'THB');
-            localStorage.setItem('rebel_baker_v10_local', JSON.stringify({
-              ingredients: [
-                {
-                  id: 'flour-1',
-                  name: 'Flour',
-                  type: 'Flour & Starch',
-                  packQty: 1000,
-                  packUnit: 'g',
-                  packPrice: 40,
-                  brand: '',
-                  aliases: [],
-                  density: 0,
-                  tspGrams: 0
-                },
-                {
-                  id: 'butter-1',
-                  name: 'Butter',
-                  type: 'Dairy',
-                  packQty: 1000,
-                  packUnit: 'g',
-                  packPrice: 200,
-                  brand: '',
-                  aliases: [],
-                  density: 0,
-                  tspGrams: 0
-                }
-              ],
-              recipes: []
-            }));
-            localStorage.removeItem('rebel_baker_v10_recipe_draft');
-          });
-
           try {
             const response = await page.goto(
               'http://127.0.0.1:4173/',
@@ -91,6 +57,43 @@ jobs:
             );
 
             assert.equal(response.status(), 200, 'App must load');
+
+            // Seed data after the app origin is ready.
+            await page.evaluate(() => {
+              localStorage.setItem('rebel_baker_currency', 'THB');
+              localStorage.setItem('rebel_baker_v10_local', JSON.stringify({
+                ingredients: [
+                  {
+                    id: 'flour-1',
+                    name: 'Flour',
+                    type: 'Flour & Starch',
+                    packQty: 1000,
+                    packUnit: 'g',
+                    packPrice: 40,
+                    brand: '',
+                    aliases: [],
+                    density: 0,
+                    tspGrams: 0
+                  },
+                  {
+                    id: 'butter-1',
+                    name: 'Butter',
+                    type: 'Dairy',
+                    packQty: 1000,
+                    packUnit: 'g',
+                    packPrice: 200,
+                    brand: '',
+                    aliases: [],
+                    density: 0,
+                    tspGrams: 0
+                  }
+                ],
+                recipes: []
+              }));
+              localStorage.removeItem('rebel_baker_v10_recipe_draft');
+            });
+
+            await page.reload({ waitUntil: 'networkidle' });
 
             // 1. Ingredient Library navigation and sorting
             await page.locator(
@@ -163,7 +166,7 @@ jobs:
               hasText: 'Playwright Test Cookie'
             }).waitFor();
 
-            // 5. Smart Import: match existing items and add a new item
+            // 5. Smart Import
             await page.locator('#recipes button.primary').click();
             await page.locator('#rName').fill('Smart Import Test');
 
@@ -216,7 +219,7 @@ jobs:
               'New ingredient should be added to the Library'
             );
 
-            // 6. Draft auto-save and recovery after reload
+            // 6. Draft auto-save and recovery
             await page.locator('#rName').fill('Draft Persistence Test');
 
             await page.locator(
@@ -259,4 +262,3 @@ jobs:
             await browser.close();
           }
           EOF
-
