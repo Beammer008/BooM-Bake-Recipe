@@ -227,6 +227,7 @@ jobs:
             );
 
             // 5b. Thai recipe import using the user's Honey Toffee Cake format
+            await page.locator('#editor .page-title .text-btn').click();
             await page.locator('#recipes button.primary').click();
             await page.locator('#rName').fill('Honey Toffee Cake Thai Import');
             await page.locator('.smart-import-launch button').click();
