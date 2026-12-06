@@ -1487,3 +1487,21 @@
   overflow-wrap: anywhere;
 }
 .rb-bilingual-list-name small { display: none !important; }
+
+/* REBEL BAKER 10.3.23: stable iOS input scale and recipe components */
+#ingredients .ingredient-form-v2 input,
+#ingredients .ingredient-form-v2 select,
+#ingredients .ingredient-list-toolbar input {
+  font-size:16px !important;
+}
+.ingredient-group-row td{padding:12px 0 4px!important;border:0!important}
+.ingredient-group-heading{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#ecece5;border-radius:8px}
+.ingredient-group-heading:before{content:"COMPONENT";font:800 9px 'Prompt';letter-spacing:1px;color:#666;white-space:nowrap}
+.ingredient-group-name{flex:1;min-width:0;border:0;background:transparent;font:700 13px 'Prompt';color:#171717;padding:5px}
+.ingredient-group-heading .remove{flex:0 0 30px}
+.ingredient-add-bottom{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:650px){
+  .cost-table tr.ingredient-group-row{display:table-row;background:transparent;border:0;padding:0}
+  .cost-table tr.ingredient-group-row td{display:table-cell}
+  .cost-table tr.ingredient-group-row td:before{display:none}
+}
