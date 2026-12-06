@@ -333,7 +333,7 @@ function ingredientSelectOptions(selectedName=''){
   if(selected && !exists){
     options+='<option value="'+esc(selected)+'" selected>'+esc(selected)+' · ยังไม่มีในคลัง</option>';
   }
-  const sortedIngredients=db.ingredients.slice();
+  const sortedIngredients=db.ingredients.slice().sort((a,b)=>(a.name||'').localeCompare((b.name||''),undefined,{sensitivity:'base',numeric:true}));
   options+=sortedIngredients.map(x=>
     '<option value="'+esc(x.name)+'" '+(x.name.toLowerCase()===selected.toLowerCase()?'selected':'')+'>'+esc(x.name)+'</option>'
   ).join('');
@@ -1178,7 +1178,7 @@ function addLibraryIngredient(){
   renderLibrary();
   alert('บันทึกข้อมูลวัตถุดิบแล้ว');
 }
-function renderIngredientOptions(){$('ingredientOptions').innerHTML=db.ingredients.map(x=>`<option value="${esc(x.name)}"></option>`).join('')}
+function renderIngredientOptions(){const sorted=db.ingredients.slice().sort((a,b)=>(a.name||'').localeCompare((b.name||''),undefined,{sensitivity:'base',numeric:true}));$('ingredientOptions').innerHTML=sorted.map(x=>`<option value="${esc(x.name)}"></option>`).join('')}
 function reliabilityText(v){return ({label:'ฉลาก/ผู้ผลิต',reference:'แหล่งอ้างอิง',measured:'ทดลองวัดเอง',estimated:'ค่าประมาณ',unknown:'ยังไม่ระบุ'})[v]||'ยังไม่ระบุ'}
 function renderLibrary(){
   const sorted=db.ingredients.slice().sort((a,b)=>
