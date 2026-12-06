@@ -3074,6 +3074,14 @@ function applySmartImportReview() {
       const searchable = rbTerms(item).join(" ");
       return !term || searchable.includes(term);
     });
+    shown.sort(function(a, b) {
+      const nameA = rbPrimary(rbNames(a), rbLanguage()) || a.name || "";
+      const nameB = rbPrimary(rbNames(b), rbLanguage()) || b.name || "";
+      return nameA.localeCompare(nameB, undefined, {
+        sensitivity: "base",
+        numeric: true
+      });
+    });
     list.innerHTML = "";
     if (!shown.length) {
       const empty = document.createElement("div");
@@ -3163,6 +3171,12 @@ function applySmartImportReview() {
           }
         });
     });
+    values.sort(function(a, b) {
+      return a.localeCompare(b, undefined, {
+        sensitivity: "base",
+        numeric: true
+      });
+    });
     el.innerHTML = values.map(function(value) {
       return '<option value="' + esc(value) + '"></option>';
     }).join("");
@@ -3180,7 +3194,20 @@ function applySmartImportReview() {
         '<option value="' + esc(selected) + '" selected>' +
         esc(selected) + ' · ยังไม่มีในคลัง</option>';
     }
-    db.ingredients.forEach(function(item) {
+    const sortedIngredients = db.ingredients.slice().sort(function(a, b) {
+      function optionLabel(item) {
+        const names = rbNames(item);
+        const parts = [names.th, names.en].filter(function(value, index, array) {
+          return value && array.indexOf(value) === index;
+        });
+        return parts.length ? parts.join(" / ") : (item.name || "");
+      }
+      return optionLabel(a).localeCompare(optionLabel(b), undefined, {
+        sensitivity: "base",
+        numeric: true
+      });
+    });
+    sortedIngredients.forEach(function(item) {
       const names = rbNames(item);
       const labelParts = [names.th, names.en]
         .filter(function(value, index, array) {
