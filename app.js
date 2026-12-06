@@ -905,81 +905,74 @@ function parseRecipeAmount(value){
   return Number(s);
 }
 
+function parseSmartRecipeIngredients(raw){
+  const unitMap={
+    'g':'g','gram':'g','grams':'g','กรัม':'g',
+    'kg':'kg','kilogram':'kg','kilograms':'kg','กิโลกรัม':'kg',
+    'ml':'ml','milliliter':'ml','milliliters':'ml','มิลลิลิตร':'ml',
+    'l':'L','liter':'L','liters':'L','ลิตร':'L',
+    'tsp':'tsp','teaspoon':'tsp','teaspoons':'tsp','ช้อนชา':'tsp',
+    'tbsp':'tbsp','tablespoon':'tbsp','tablespoons':'tbsp','ช้อนโต๊ะ':'tbsp',
+    'cup':'cup','cups':'cup','ถ้วย':'cup',
+    'oz':'oz','ounce':'oz','ounces':'oz',
+    'lb':'lb','lbs':'lb','pound':'lb','pounds':'lb',
+    'pcs':'pcs','pc':'pcs','piece':'pcs','pieces':'pcs',
+    'dozen':'dozen','fl oz':'fl oz',
+    'ฟอง':'pcs','ชิ้น':'pcs','เม็ด':'pcs','ลูก':'pcs','แผ่น':'pcs','แท่ง':'pcs'
+  };
+  const unitNames=Object.keys(unitMap).sort((a,b)=>b.length-a.length);
+  const unitPattern=unitNames.map(x=>x.replace(/[.*+?^$()|[\]\\]/g,'\\$&')).join('|');
+  const amountPattern='(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)';
+  const startPattern=new RegExp('^'+amountPattern+'\\s*('+unitPattern+')?\\s+(.+)$','i');
+  const endPattern=new RegExp('^(.+?)(?:\\s*ประมาณ\\s*|\\s+)'+amountPattern+'\\s*('+unitPattern+')$','i');
+  const countable=/\b(eggs?|bananas?|apples?|oranges?|lemons?|limes?|pears?|peaches?|plums?|dates?|figs?|avocados?|potatoes?|tomatoes?|onions?|garlic cloves?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|biscuits?|cookies?)\b|ไข่(?:แดง|ขาว)?|ฟอง/i;
+  const fractions={
+    '½':'0.5','⅓':'0.3333333333','⅔':'0.6666666667',
+    '¼':'0.25','¾':'0.75','⅛':'0.125',
+    '⅜':'0.375','⅝':'0.625','⅞':'0.875'
+  };
+  const parsed=[];
+  raw.split(/\r?\n/).forEach(line=>{
+    let s=String(line||'').trim().replace(/^[-*•]+\s*/,'');
+    if(!s) return;
+    if(/^(?:HONEY\s+TOFFEE\s+CAKE|ส่วนที่\b|ส่วนผสม\b|วิธีทำ\b|yield\s*:)/i.test(s)) return;
+    if(/^\d+\s*[.)]\s*/.test(s)) return;
+    s=s.replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
+    let amount=null,unit=null,name='';
+    let m=s.match(startPattern);
+    if(m){
+      amount=parseRecipeAmount(m[1]);
+      const u=(m[2]||'').toLowerCase();
+      unit=unitMap[u]||null;
+      name=m[3].trim();
+    }else{
+      m=s.match(endPattern);
+      if(m){
+        name=m[1].trim().replace(/[,:;]+$/,'');
+        amount=parseRecipeAmount(m[2]);
+        unit=unitMap[(m[3]||'').toLowerCase()]||null;
+      }
+    }
+    if(amount!==null&&Number.isFinite(amount)&&amount>0&&name){
+      if(!unit){
+        if(countable.test(name)) unit='pcs';
+        else return;
+      }
+      parsed.push({name:name.trim(),used:Number(amount.toFixed(6)),usageUnit:unit});
+    }
+  });
+  return parsed;
+}
+
 function importSmartIngredients(){
   const raw=$('smartImportText').value.trim();
   if(!raw){
     alert('กรุณาวางสูตรที่ต้องการนำเข้าก่อน');
     return;
   }
-
-  const unitMap={
-    'g':'g','gram':'g','grams':'g',
-    'kg':'kg','kilogram':'kg','kilograms':'kg',
-    'ml':'ml','milliliter':'ml','milliliters':'ml',
-    'l':'L','liter':'L','liters':'L',
-    'tsp':'tsp','teaspoon':'tsp','teaspoons':'tsp',
-    'tbsp':'tbsp','tablespoon':'tbsp','tablespoons':'tbsp',
-    'cup':'cup','cups':'cup',
-    'oz':'oz','ounce':'oz','ounces':'oz',
-    'lb':'lb','lbs':'lb','pound':'lb','pounds':'lb',
-    'pcs':'pcs','pc':'pcs','piece':'pcs','pieces':'pcs',
-    'dozen':'dozen','fl oz':'fl oz'
-  };
-
-  const unitNames=Object.keys(unitMap).sort((a,b)=>b.length-a.length);
-  const countable=/\b(eggs?|bananas?|apples?|oranges?|lemons?|limes?|pears?|peaches?|plums?|dates?|figs?|avocados?|potatoes?|tomatoes?|onions?|garlic cloves?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|biscuits?|cookies?)\b/i;
-  const fractions={
-    '½':'0.5','⅓':'0.3333333333','⅔':'0.6666666667',
-    '¼':'0.25','¾':'0.75','⅛':'0.125',
-    '⅜':'0.375','⅝':'0.625','⅞':'0.875'
-  };
-
-  const parsed=[];
-
-  raw.split(/\r?\n/).forEach(line=>{
-    let s=line.trim().replace(/^[-*•]+\s*/,'');
-    if(!s || /^(ingredients?|ส่วนผสม)\s*:?$/i.test(s)) return;
-
-    s=s.replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
-
-    let amount=null,unit=null,name='';
-    let m=s.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lbs?|pounds?|pcs?|pieces?|dozen|fl oz)?\s+(.+)$/i);
-
-    if(m){
-      amount=parseRecipeAmount(m[1]);
-      const u=(m[2]||'').toLowerCase();
-      const found=unitNames.find(x=>u===x||u===x+'s');
-      unit=found?unitMap[found]:null;
-      name=m[3].trim();
-    }
-
-    if(amount===null||!Number.isFinite(amount)||amount<=0||!name){
-      m=s.match(/^(.+?)\s+(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lbs?|pounds?|pcs?|pieces?|dozen|fl oz)?$/i);
-
-      if(m){
-        name=m[1].trim();
-        amount=parseRecipeAmount(m[2]);
-        const u=(m[3]||'').toLowerCase();
-        const found=unitNames.find(x=>u===x||u===x+'s');
-        unit=found?unitMap[found]:null;
-      }
-    }
-
-    if(amount!==null&&Number.isFinite(amount)&&amount>0&&name){
-      if(!unit){
-        if(countable.test(name)) unit='pcs';
-        else return;
-      }
-      parsed.push({
-        name:name.trim(),
-        used:Number(amount.toFixed(6)),
-        usageUnit:unit
-      });
-    }
-  });
-
+  const parsed=parseSmartRecipeIngredients(raw);
   if(!parsed.length){
-    alert('ยังไม่พบรายการวัตถุดิบที่อ่านได้\nรองรับตัวอย่าง: 225 g butter, 1/2 cup sugar, 2 eggs, butter 225 g');
+    alert('ยังไม่พบรายการวัตถุดิบที่อ่านได้\\nรองรับสูตรภาษาไทยและอังกฤษ เช่น ไข่แดง 4 ฟอง, น้ำตาล 80 กรัม, 225 g butter');
     return;
   }
 
