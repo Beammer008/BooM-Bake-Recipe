@@ -101,7 +101,7 @@ jobs:
             ).click();
 
             const names = await page.locator(
-              '#ingredientLibrary .library-item b'
+              '#ingredientLibrary .ingredient-library-row b'
             ).allTextContents();
 
             assert.deepEqual(
