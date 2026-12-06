@@ -1208,7 +1208,7 @@ function finishEntry(){activeEntry=null;$('entryToolbar').classList.remove('visi
 function setupEntryNavigation(){const toolbar=$('entryToolbar');if(window.visualViewport){const sync=()=>{const keyboard=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);toolbar.style.bottom=(keyboard+12)+'px'};window.visualViewport.addEventListener('resize',sync);window.visualViewport.addEventListener('scroll',sync)}document.addEventListener('focusin',e=>{if(e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){activeEntry=e.target;toolbar.classList.add('visible')}});document.addEventListener('focusout',e=>{if(e.target===activeEntry)setTimeout(()=>{if(!toolbar.matches(':hover')&&!document.activeElement?.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice'))toolbar.classList.remove('visible')},120)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){e.preventDefault();focusNextEntry()}})}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.',sub:'YOUR CREATIVE KITCHEN'};
 let brand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null')||{...brandDefaults};
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.17';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.18';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -2645,6 +2645,7 @@ function applySmartImportReview() {
 
   let resetTimer = null;
   let keyboardWasOpen = false;
+  let ingredientFitRequested = false;
 
   function isKeyboardOpen() {
     if (!window.visualViewport) return false;
@@ -2663,8 +2664,9 @@ function applySmartImportReview() {
     if (active &&
         /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
 
-    const scrollPosition =
-      window.scrollY || window.pageYOffset || 0;
+    const scrollPosition = ingredientFitRequested
+      ? 0
+      : (window.scrollY || window.pageYOffset || 0);
 
     viewportMeta.setAttribute(
       "content",
@@ -2676,6 +2678,7 @@ function applySmartImportReview() {
 
       requestAnimationFrame(function() {
         window.scrollTo(0, scrollPosition);
+        ingredientFitRequested = false;
       });
     });
   }
@@ -2723,6 +2726,9 @@ function applySmartImportReview() {
     )) return;
 
     event.preventDefault();
+    if (target.closest("#ingredients")) {
+      ingredientFitRequested = true;
+    }
     target.blur();
     scheduleFitRestore();
   });
@@ -3324,4 +3330,129 @@ function applySmartImportReview() {
   renderLibrary();
   renderIngredientOptions();
 })();
-// END REBEL BAKER 10.3.17 BILINGUAL PATCH
+// END REBEL BAKER 10.3.18 BILINGUAL PATCH
+
+
+/* ============================================================
+   REBEL BAKER 10.3.18 INGREDIENT NAME AUTOCOMPLETE
+   ============================================================ */
+(function setupIngredientNameSuggestions() {
+  const fields = [
+    { id: "libNameTh", language: "th" },
+    { id: "libNameEn", language: "en" }
+  ];
+
+  function clean(value) {
+    return String(value == null ? "" : value).trim();
+  }
+
+  function normalize(value) {
+    return typeof rebelNormalize === "function"
+      ? rebelNormalize(value)
+      : clean(value).toLocaleLowerCase();
+  }
+
+  function getCandidates(query, language) {
+    const needle = normalize(query);
+    if (!needle || !Array.isArray(db.ingredients)) return [];
+
+    const results = [];
+    const seen = new Set();
+
+    db.ingredients.forEach(function(item) {
+      const thai = clean(item.nameTh) ||
+        (/[\u0E00-\u0E7F]/.test(item.name || "") ? clean(item.name) : "");
+      const english = clean(item.nameEn) ||
+        (!/[\u0E00-\u0E7F]/.test(item.name || "") ? clean(item.name) : "");
+      const aliases = Array.isArray(item.aliases) ? item.aliases : [];
+      const terms = [item.name, thai, english].concat(aliases).filter(Boolean);
+      const matched = terms.some(function(term) {
+        return normalize(term).includes(needle);
+      });
+      if (!matched) return;
+
+      const value = language === "th"
+        ? (thai || clean(item.name) || english)
+        : (english || clean(item.name) || thai);
+      const key = normalize(value);
+      if (!value || seen.has(key)) return;
+      seen.add(key);
+      const display = [thai, english].filter(function(name, index, all) {
+        return name && all.indexOf(name) === index;
+      }).join(" / ") || value;
+      results.push({ value: value, display: display });
+    });
+
+    return results.sort(function(a, b) {
+      const aStarts = normalize(a.display).startsWith(needle) ? 0 : 1;
+      const bStarts = normalize(b.display).startsWith(needle) ? 0 : 1;
+      return aStarts - bStarts ||
+        a.display.localeCompare(b.display, undefined, {
+          sensitivity: "base",
+          numeric: true
+        });
+    }).slice(0, 7);
+  }
+
+  fields.forEach(function(config) {
+    const input = document.getElementById(config.id);
+    if (!input || !input.parentElement) return;
+
+    const host = input.parentElement;
+    host.classList.add("rb-suggest-host");
+    input.setAttribute("autocomplete", "off");
+    input.setAttribute("autocorrect", "off");
+    input.setAttribute("aria-autocomplete", "list");
+
+    const panel = document.createElement("div");
+    panel.className = "rb-name-suggestions";
+    panel.setAttribute("role", "listbox");
+    panel.setAttribute("aria-label", "Ingredient suggestions");
+    host.appendChild(panel);
+
+    function close() {
+      panel.classList.remove("is-open");
+      panel.replaceChildren();
+    }
+
+    function render() {
+      const query = clean(input.value);
+      const candidates = getCandidates(query, config.language)
+        .filter(function(item) {
+          return normalize(item.value) !== normalize(query);
+        });
+      panel.replaceChildren();
+      if (!query || !candidates.length) {
+        close();
+        return;
+      }
+
+      candidates.forEach(function(candidate) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.setAttribute("role", "option");
+        option.textContent = candidate.display;
+        option.addEventListener("click", function() {
+          input.value = candidate.value;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          close();
+          input.focus();
+        });
+        panel.appendChild(option);
+      });
+      panel.classList.add("is-open");
+    }
+
+    input.addEventListener("input", render);
+    input.addEventListener("focus", render);
+    input.addEventListener("keydown", function(event) {
+      if (event.key === "Escape") close();
+    });
+    document.addEventListener("pointerdown", function(event) {
+      if (!host.contains(event.target)) close();
+    });
+    document.addEventListener("focusin", function(event) {
+      if (event.target !== input && !host.contains(event.target)) close();
+    });
+  });
+})();
