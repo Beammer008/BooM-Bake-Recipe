@@ -989,7 +989,7 @@ function parseSmartRecipeContent(raw){
     .replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
   const result={recipeName:'',yieldValue:'',ingredients:[],instructions:'',notes:'',website:'',youtube:''};
   const lines=String(raw||'').replace(/\r/g,'').split('\n');
-  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|ส่วนผสม|ส่วนที่|ไส้|หน้า|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก)/i;
+  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก)/i;
   let mode='ingredients',group='',seenIngredient=false,previousBlank=true;
   function parseIngredientPart(part,groupName){
     let source=String(part||'').trim().replace(/^[-*•]+\s*/,'');
