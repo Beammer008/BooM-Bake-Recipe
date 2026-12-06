@@ -3608,6 +3608,12 @@ function applySmartImportReview() {
     renderIngredientOptions();
   };
 
+  // Keep recognition diagnostics out of the main form UI.
+  renderIngredientRecognition = function () {
+    const panel = $("ingredientRecognition");
+    if (panel) { panel.hidden = true; panel.replaceChildren(); }
+  };
+
   // Type recognition consults both System Dictionary and saved My Dictionary terms.
   autoAssignIngredientType = function () {
     const field = $("libName"), type = $("libType");
