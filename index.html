@@ -2,11 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.23</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.23">
+<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.24</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.24">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.23</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
+<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.24</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
 <main>
 <section id="dashboard" class="page active">
   <div class="hero">
@@ -22,7 +22,7 @@
 
 <section id="editor" class="page">
   <div class="page-title">
-    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.23</span>
+    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.24</span>
     <h1 id="editorTitle">New recipe<span class="dot">.</span></h1>
     <button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button>
   </div>
@@ -67,7 +67,7 @@
       </div>
     </div>
 
-    <div class="helper-note">เลือกวัตถุดิบจาก Ingredient Library เพื่อใช้ราคาซื้อล่าสุด</div>
+    <div class="helper-note">เลือกวัตถุดิบจาก Ingredient Library ที่มีขนาดบรรจุและราคาซื้อครบ เพื่อคำนวณต้นทุนจากราคาล่าสุด</div>
 
     <div class="smart-import-launch">
       <button type="button" class="secondary" onclick="openSmartImport()">＋ IMPORT INGREDIENTS</button>
@@ -163,6 +163,9 @@
         <input id="rYoutube" type="url" placeholder="https://youtube.com/watch?v=...">
         <button type="button" class="text-btn reference-open" onclick="openRecipeReference('youtube')">OPEN YOUTUBE ↗</button>
       </label>
+      <label>Recipe Notes / หมายเหตุ
+        <textarea id="rNotes" rows="4" placeholder="ข้อสังเกต เคล็ดลับ หรือสิ่งที่ต้องจำ"></textarea>
+      </label>
     </div>
 
     <div class="actions recipe-actions">
@@ -194,6 +197,7 @@
       <div id="smartImportReview" hidden>
         <p>ตรวจสอบรายการที่นำเข้า และเลือกวิธีจัดการวัตถุดิบที่ยังไม่มีใน Library</p>
         <div id="smartImportReviewList"></div>
+        <div id="smartImportContentPreview" class="smart-import-content-preview" hidden></div>
         <div class="smart-modal-actions">
           <button type="button" class="secondary" onclick="backToSmartImport()">BACK</button>
           <button type="button" class="primary" onclick="applySmartImportReview()">ADD TO RECIPE ↗</button>
@@ -272,6 +276,13 @@
           </select>
         </label>
       </div>
+      <label>Remark / หมายเหตุ
+        <textarea id="libRemark" rows="2" placeholder="เช่น ราคาจากร้าน A, ใช้แทนยี่ห้ออื่นได้"></textarea>
+      </label>
+      <details id="ingredientPriceHistoryDetails" class="ingredient-price-history-details">
+        <summary>Price History / ประวัติราคา</summary>
+        <div id="ingredientPriceHistory"><small class="muted">ยังไม่มีประวัติการเปลี่ยนราคา</small></div>
+      </details>
 <label>Ingredient Type
         <select id="libType"></select>
         <small class="muted">ระบบเลือกหมวดหมู่ให้อัตโนมัติ และสามารถเปลี่ยนเองได้</small>
@@ -339,5 +350,5 @@
 </main>
 <nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
 
-<script src="app.js?v=10.3.23"></script>
+<script src="app.js?v=10.3.24"></script>
 </body></html>

@@ -1,37 +1,22 @@
-# REBEL BAKER 10.3.19
-Base: REBEL BAKER 10.3.18
+# REBEL BAKER 10.3.24
+
+## Recipe Editor
+- Smart Recipe Import reads ingredient groups/components and keeps repeated ingredients in their original sections.
+- Import extracts detailed Method / Instructions, Notes, recipe title, yield, and Website / YouTube links when present.
+- Recipe Components remain editable and each component keeps its own ingredient rows.
+- Recipe costing aggregates all component rows using stable Ingredient IDs and current Library purchase data.
+- Recipe selector displays one language according to the selected display language and only offers Library ingredients with a complete purchase price and package size. A currently selected legacy/imported ingredient remains visible to prevent formula data loss.
+- Recipe notes, instructions, links, components, and ingredient rows are retained in saved recipes and drafts.
 
 ## Ingredient Library
-- Thai and English names remain on one stable Ingredient ID.
-- Suggestions search saved Thai names, English names, aliases, and the built-in System Dictionary.
-- Selecting a saved Library match can fill its corresponding Thai / English name.
-- Brand is manual only and is never inferred or imported automatically.
-- Price / Package Size / Unit remain equal-width purchase fields.
-- Ingredient Type uses standard categories and expanded recognition for eggs and common seasonings.
-- Custom categories can be added, renamed, and safely reassigned before deletion.
-- Ingredient list is alphabetically sorted in the selected display language and shows only photo + primary name.
-- Search includes Thai, English, and My Dictionary aliases.
-- My Dictionary aliases are stored per ingredient in a collapsed form section.
-- Ingredient photos migrate to IndexedDB; legacy localStorage photos remain as fallback until IndexedDB confirms the write.
+- Ingredients are grouped by Ingredient Type in collapsible sections to keep the list compact.
+- Standard categories: Flour & Starch, Dairy, Sweeteners, Chocolate & Cocoa, Leavening Agents, Eggs, Nuts & Seeds, Flavorings, Seasonings, Others. Custom categories remain supported.
+- Each ingredient can store a manual Remark.
+- Missing purchase price / package size is visibly flagged in the Library.
+- Purchase price changes preserve the previous package price, package size, unit, and known effective date in Price History; the current price update date is recorded.
+- Thai / English names, aliases, Brand, photos, and existing ingredient IDs are preserved.
 
-## Data Preservation
-- Existing Ingredient IDs, recipes, ingredient links, and recipe cost calculations are preserved.
-- Existing Brand, purchase units, density, tsp weights, custom categories, and photos are retained.
-- Existing localStorage keys are unchanged.
-- Backup export includes hydrated ingredient photos.
-
-## iPhone Keyboard
-- Input suggestions are selectable while typing.
-- Leaving an Ingredient input through keyboard Done requests Fit-to-Screen restoration.
-- The page returns to the top after the keyboard closes.
-
-## Scope kept unchanged
-- Recipe Editor and cost calculation are not modified.
-- Recipe-side unit integration remains deferred to the Recipe phase.
-- Nutrition calculations remain deferred.
-- Density / tsp reference fields remain hidden; existing values and conversion logic are preserved.
-
-## Validation
-- JavaScript syntax, manifest JSON, and HTML ID uniqueness checks.
-- GitHub Playwright workflow must pass before this revision is considered CI-verified.
-- Physical iPhone keyboard behavior still requires device verification.
+## Data & Validation
+- Existing localStorage keys, recipe IDs, ingredient IDs, linked recipe ingredients, images, and legacy conversion values are preserved.
+- JavaScript syntax, parser behavior, manifest JSON, and HTML structure are checked.
+- Physical iPhone/Safari interaction still requires device verification.

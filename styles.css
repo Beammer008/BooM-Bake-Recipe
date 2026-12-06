@@ -1507,3 +1507,40 @@
 }
 
 .smart-review-group{display:block;font:800 9px 'Prompt';letter-spacing:.08em;color:#666;text-transform:uppercase;margin-bottom:4px}
+
+
+/* REBEL BAKER 10.3.24: grouped Ingredient Library, remarks and purchase-price history */
+.ingredient-category-group{border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden;background:#fff}
+.ingredient-category-group>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;padding:13px 12px;background:#f2f2ec;font-weight:800}
+.ingredient-category-group>summary::-webkit-details-marker{display:none}
+.ingredient-category-group>summary:after{content:"＋";font-weight:800}
+.ingredient-category-group[open]>summary:after{content:"−"}
+.ingredient-category-title{font-size:13px}
+.ingredient-category-count{font-size:10px;color:#666;font-weight:600;text-align:right}
+.ingredient-category-items{padding:0 12px}
+.ingredient-library-meta{display:block;margin-top:4px;font-size:10px;color:#666;line-height:1.5;overflow-wrap:anywhere}
+.ingredient-price-missing{display:inline-block;background:#fff0e6;color:#a34b16;border-radius:5px;padding:3px 6px;font-size:9px;font-weight:800}
+.ingredient-old-price,.ingredient-user-remark{display:block;margin-top:4px;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.ingredient-old-price{color:#777}
+.ingredient-user-remark{color:#3e5b28}
+.ingredient-price-history-details{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fafaf8}
+.ingredient-price-history-details summary{cursor:pointer;font-size:12px;font-weight:700}
+.ingredient-price-history-row{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11px}
+.ingredient-price-history-row small{grid-column:1/-1;color:#777}
+#libRemark,#rNotes{width:100%;box-sizing:border-box;min-height:70px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fafaf8;font:13px 'Prompt',sans-serif}
+.smart-import-content-preview{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f7f7f3;font-size:11px;line-height:1.65;max-height:240px;overflow:auto}
+.smart-import-content-preview p{white-space:pre-wrap;margin:5px 0 0}
+#editor #ingredientRows tr.ingredient-group-row{display:table-row!important;background:transparent!important;border:0!important}
+#editor #ingredientRows tr.ingredient-group-row td{display:table-cell!important;width:100%!important;padding:12px 2px 5px!important;border:0!important}
+#editor #ingredientRows tr.ingredient-group-row .ingredient-group-heading{display:flex;align-items:center;gap:9px;padding:10px 12px;background:#e9eddc;border-left:4px solid var(--lime);border-radius:8px}
+#editor #ingredientRows tr.ingredient-group-row .ingredient-group-heading:before{content:"COMPONENT";font:800 9px 'Prompt';letter-spacing:.08em;color:#647044;white-space:nowrap}
+#editor #ingredientRows tr.ingredient-group-row .ingredient-group-name{font:800 13px 'Prompt';color:#171717;background:transparent;border:0;min-width:0;flex:1}
+#editor #ingredientRows tr.ingredient-group-row .remove{min-width:30px}
+@media(max-width:650px){
+  .ingredient-category-group>summary{padding:12px 10px}
+  .ingredient-library-row{align-items:flex-start}
+  .ingredient-category-count{max-width:55%;font-size:9px}
+  #editor #ingredientRows tr.ingredient-group-row td{padding:10px 0 3px!important}
+  #editor #ingredientRows tr.ingredient-group-row .ingredient-group-heading:before{font-size:8px}
+  #editor #ingredientRows tr.ingredient-group-row .ingredient-group-name{font-size:12px}
+}
