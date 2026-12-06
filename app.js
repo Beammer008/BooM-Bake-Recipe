@@ -1079,7 +1079,7 @@ function renderSmartImportReview(){
     db.ingredients.forEach(lib=>{
       options+='<option value="lib:'+esc(lib.id)+'">ใช้ '+esc(lib.name)+' แทน</option>';
     });
-    return '<div class="smart-review-item"><b>'+esc(item.name)+'</b><small>'+item.used+' '+esc(item.usageUnit)+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b><small>'+item.used+' '+esc(item.usageUnit)+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
   }).join('');
 }
 
