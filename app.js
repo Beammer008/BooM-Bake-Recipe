@@ -69,7 +69,9 @@ function getRecipeDraftData(){
       ingredientId:tr.dataset.libraryId||'',
       used:tr.querySelector('.used-qty').value,
       usageUnit:tr.querySelector('.used-unit').value,
-      groupName:ingredientGroupForRow(tr)
+      groupName:ingredientGroupForRow(tr),
+      quantityNote:tr.dataset.quantityNote||'',
+      sourceText:tr.dataset.sourceText||''
     })),
     extras:[...document.querySelectorAll('.extra-row')].map(d=>{
       const x=d.querySelectorAll('input,select');
@@ -115,7 +117,9 @@ function recipeDraftHasChanges(d){
       ingredientId:String(x.ingredientId||''),
       used:String(x.used??''),
       usageUnit:String(x.usageUnit||x.unit||'g'),
-      groupName:String(x.groupName||'')
+      groupName:String(x.groupName||''),
+      quantityNote:String(x.quantityNote||''),
+      sourceText:String(x.sourceText||'')
     }));
 
   const cleanExtras=a=>(a||[])
@@ -391,6 +395,8 @@ function addIngredientRow(v={}){
   }
   const tr=document.createElement('tr');
   tr.className='ingredient-data-row';
+  tr.dataset.quantityNote=v.quantityNote||'';
+  tr.dataset.sourceText=v.sourceText||'';
   const oldUnit=v.usageUnit||v.unit||'g';
   const matched=db.ingredients.find(x=>
     x.name.toLowerCase()===(v.name||'').trim().toLowerCase()
@@ -653,7 +659,9 @@ function saveRecipe(){
         ingredientId:item?item.id:null,
         used:Number(tr.querySelector('.used-qty').value)||0,
         usageUnit:tr.querySelector('.used-unit').value,
-        groupName:ingredientGroupForRow(tr)
+        groupName:ingredientGroupForRow(tr),
+        quantityNote:tr.dataset.quantityNote||'',
+        sourceText:tr.dataset.sourceText||''
       };
     });
 
@@ -1019,7 +1027,7 @@ function parseSmartRecipeContent(raw){
       new RegExp('.+\\s+('+amountPattern+')\\s*('+unitPattern+')$','i').test(normalized);
   }
   function isSectionHeading(value){
-    return /^(?:ingredients?|ส่วนผสม|method|directions?|instructions?|วิธีทำ|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|references?|sources?)$/i.test(value);
+    return /^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|references?|sources?)$/i.test(value);
   }
   function addUnquantifiedIngredient(value){
     const name=String(value||'').replace(/^[-*•]+\s*/,'').trim();
@@ -1048,7 +1056,7 @@ function parseSmartRecipeContent(raw){
     }
     const yieldMatch=clean.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);
     if(yieldMatch){result.yieldValue=yieldMatch[1];previousBlank=false;continue;}
-    if(/^(?:method|directions?|instructions?|วิธีทำ)\s*[:：]?$/i.test(label)){
+    if(/^(?:method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?)\s*[:：]?$/i.test(label)){
       mode='instructions';previousBlank=false;continue;
     }
     if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){
