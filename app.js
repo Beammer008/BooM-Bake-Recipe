@@ -333,7 +333,7 @@ function ingredientSelectOptions(selectedName=''){
   if(selected && !exists){
     options+='<option value="'+esc(selected)+'" selected>'+esc(selected)+' · ยังไม่มีในคลัง</option>';
   }
-  const sortedIngredients=db.ingredients.slice();
+  const sortedIngredients=db.ingredients.slice().sort((a,b)=>(a.name||'').localeCompare((b.name||''),undefined,{sensitivity:'base',numeric:true}));
   options+=sortedIngredients.map(x=>
     '<option value="'+esc(x.name)+'" '+(x.name.toLowerCase()===selected.toLowerCase()?'selected':'')+'>'+esc(x.name)+'</option>'
   ).join('');
@@ -1178,7 +1178,7 @@ function addLibraryIngredient(){
   renderLibrary();
   alert('บันทึกข้อมูลวัตถุดิบแล้ว');
 }
-function renderIngredientOptions(){$('ingredientOptions').innerHTML=db.ingredients.map(x=>`<option value="${esc(x.name)}"></option>`).join('')}
+function renderIngredientOptions(){const sorted=db.ingredients.slice().sort((a,b)=>(a.name||'').localeCompare((b.name||''),undefined,{sensitivity:'base',numeric:true}));$('ingredientOptions').innerHTML=sorted.map(x=>`<option value="${esc(x.name)}"></option>`).join('')}
 function reliabilityText(v){return ({label:'ฉลาก/ผู้ผลิต',reference:'แหล่งอ้างอิง',measured:'ทดลองวัดเอง',estimated:'ค่าประมาณ',unknown:'ยังไม่ระบุ'})[v]||'ยังไม่ระบุ'}
 function renderLibrary(){
   const sorted=db.ingredients.slice().sort((a,b)=>
@@ -3074,6 +3074,14 @@ function applySmartImportReview() {
       const searchable = rbTerms(item).join(" ");
       return !term || searchable.includes(term);
     });
+    shown.sort(function(a, b) {
+      const nameA = rbPrimary(rbNames(a), rbLanguage()) || a.name || "";
+      const nameB = rbPrimary(rbNames(b), rbLanguage()) || b.name || "";
+      return nameA.localeCompare(nameB, undefined, {
+        sensitivity: "base",
+        numeric: true
+      });
+    });
     list.innerHTML = "";
     if (!shown.length) {
       const empty = document.createElement("div");
@@ -3163,6 +3171,12 @@ function applySmartImportReview() {
           }
         });
     });
+    values.sort(function(a, b) {
+      return a.localeCompare(b, undefined, {
+        sensitivity: "base",
+        numeric: true
+      });
+    });
     el.innerHTML = values.map(function(value) {
       return '<option value="' + esc(value) + '"></option>';
     }).join("");
@@ -3180,7 +3194,17 @@ function applySmartImportReview() {
         '<option value="' + esc(selected) + '" selected>' +
         esc(selected) + ' · ยังไม่มีในคลัง</option>';
     }
-    db.ingredients.forEach(function(item) {
+    const sortedIngredients = db.ingredients.slice().sort(function(a, b) {
+      function optionLabel(item) {
+        const names = rbNames(item);
+        return rbPrimary(names, rbLanguage()) || item.name || "";
+      }
+      return optionLabel(a).localeCompare(optionLabel(b), undefined, {
+        sensitivity: "base",
+        numeric: true
+      });
+    });
+    sortedIngredients.forEach(function(item) {
       const names = rbNames(item);
       const labelParts = [names.th, names.en]
         .filter(function(value, index, array) {
