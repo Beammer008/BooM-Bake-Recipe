@@ -1449,3 +1449,14 @@
     align-items: flex-start;
   }
 }
+
+
+/* REBEL BAKER 10.3.18: Ingredient name suggestions */
+.rb-bilingual-fields label.rb-suggest-host{position:relative;z-index:2}
+.rb-name-suggestions{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:80;display:none;max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;border:1px solid #d9d9d2;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px}
+.rb-name-suggestions.is-open{display:block}
+.rb-name-suggestions button{display:block;width:100%;min-height:42px;padding:8px 10px;border:0;border-radius:7px;background:#fff;text-align:left;color:#171717;font:12px 'Prompt',sans-serif}
+.rb-name-suggestions button:active,.rb-name-suggestions button:focus{background:#eef4d8;outline:none}
+.rb-name-suggestions small{display:block;color:#777;font-size:10px;margin-top:2px}
+.rb-bilingual-fields label.rb-suggest-host:focus-within{z-index:81}
+@media(max-width:520px){.rb-name-suggestions button{min-height:44px;font-size:12px}}
