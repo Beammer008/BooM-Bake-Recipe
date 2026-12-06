@@ -1208,7 +1208,7 @@ function finishEntry(){activeEntry=null;$('entryToolbar').classList.remove('visi
 function setupEntryNavigation(){const toolbar=$('entryToolbar');if(window.visualViewport){const sync=()=>{const keyboard=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);toolbar.style.bottom=(keyboard+12)+'px'};window.visualViewport.addEventListener('resize',sync);window.visualViewport.addEventListener('scroll',sync)}document.addEventListener('focusin',e=>{if(e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){activeEntry=e.target;toolbar.classList.add('visible')}});document.addEventListener('focusout',e=>{if(e.target===activeEntry)setTimeout(()=>{if(!toolbar.matches(':hover')&&!document.activeElement?.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice'))toolbar.classList.remove('visible')},120)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){e.preventDefault();focusNextEntry()}})}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.',sub:'YOUR CREATIVE KITCHEN'};
 let brand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null')||{...brandDefaults};
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.20';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.21';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -1544,8 +1544,8 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Bread Flour",type:"Flour & Starch",terms:["bread flour","แป้งขนมปัง"]},
   {name:"All-Purpose Flour",type:"Flour & Starch",terms:["all purpose flour","all-purpose flour","plain flour","ap flour","แป้งอเนกประสงค์","แป้งสาลีอเนกประสงค์"]},
   {name:"Cornstarch",type:"Flour & Starch",terms:["cornstarch","corn starch","แป้งข้าวโพด"]},
-  {name:"White Sugar",type:"Sweeteners",terms:["white sugar","granulated sugar","white granulated sugar","น้ำตาลทรายขาว","น้ำตาลทรายขาวบริสุทธิ์"]},
-  {name:"Sugar",type:"Sweeteners",terms:["sugar","น้ำตาล","น้ำตาลทราย"]},
+  {name:"Caster Sugar",type:"Sweeteners",terms:["caster sugar","bakery sugar","baking sugar","superfine sugar","น้ำตาลเบเกอรี่","น้ำตาลสำหรับเบเกอรี่"]},
+  {name:"Granulated Sugar",type:"Sweeteners",terms:["granulated sugar","white sugar","white granulated sugar","sugar","น้ำตาล","น้ำตาลขาว","น้ำตาลทราย","น้ำตาลทรายขาว","น้ำตาลทรายขาวบริสุทธิ์"]},
   {name:"Brown Sugar",type:"Sweeteners",terms:["brown sugar","น้ำตาลทรายแดง"]},
   {name:"Powdered Sugar",type:"Sweeteners",terms:["powdered sugar","icing sugar","confectioners sugar","น้ำตาลไอซิ่ง"]},
   {name:"Honey",type:"Sweeteners",terms:["honey","น้ำผึ้ง"]},
@@ -3358,11 +3358,11 @@ function applySmartImportReview() {
   renderLibrary();
   renderIngredientOptions();
 })();
-// END REBEL BAKER 10.3.20 BILINGUAL PATCH
+// END REBEL BAKER 10.3.21 BILINGUAL PATCH
 
 
 /* ============================================================
-   REBEL BAKER 10.3.20 INGREDIENT NAME AUTOCOMPLETE
+   REBEL BAKER 10.3.21 INGREDIENT NAME AUTOCOMPLETE
    ============================================================ */
 (function setupIngredientNameSuggestions() {
   const fields = [
@@ -3508,7 +3508,7 @@ function applySmartImportReview() {
 
 
 /* ============================================================
-   REBEL BAKER 10.3.20 INGREDIENTS RELIABILITY PATCH
+   REBEL BAKER 10.3.21 INGREDIENTS RELIABILITY PATCH
    ============================================================ */
 (function () {
   const RB_LANG_KEY = "rb_ingredient_display_language";
@@ -3798,11 +3798,11 @@ function applySmartImportReview() {
     });
   });
 })();
-/* END REBEL BAKER 10.3.20 INGREDIENTS RELIABILITY PATCH */
+/* END REBEL BAKER 10.3.21 INGREDIENTS RELIABILITY PATCH */
 
 
 /* ============================================================
-   REBEL BAKER 10.3.20: EGG CANONICALIZATION + INGREDIENT FIT
+   REBEL BAKER 10.3.21: EGG CANONICALIZATION + INGREDIENT FIT
    ============================================================ */
 (function () {
   // Egg yolk, egg white and whole egg are forms of the same Library ingredient.
@@ -3916,4 +3916,4 @@ function applySmartImportReview() {
     }, 90);
   }, true);
 })();
-/* END REBEL BAKER 10.3.20 PATCH */
+/* END REBEL BAKER 10.3.21 PATCH */
