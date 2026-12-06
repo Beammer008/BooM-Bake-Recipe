@@ -3686,7 +3686,7 @@ function applySmartImportReview() {
     unitSelector.value = unitSystem();
     unitSelector.addEventListener("change", window.saveIngredientUnitSystem);
   }
-  if ($("libPackUnit")) renderPurchaseUnits($("libPackUnit").value || "g");
+  if ($("libPackUnit")) renderPurchaseUnits(unitSystem() === "us" ? "oz" : "g");
   const originalEdit = editLibraryIngredient;
   editLibraryIngredient = function (id) {
     originalEdit(id);
@@ -3769,7 +3769,7 @@ function applySmartImportReview() {
     });
   };
   const originalExport = exportData;
-  exportData = function () { photoQueue.then(function () { originalExport(); }); };
+  exportData = function () { Promise.resolve(window.rbIngredientPhotosReady).then(function () { return photoQueue; }).then(function () { originalExport(); }); };
 
   window.rbIngredientPhotosReady = new Promise(function (resolve) {
     openPhotoDb().then(async function () {
