@@ -9,6 +9,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,33 +23,240 @@ jobs:
       - name: Install Playwright
         run: |
           npm init -y
-          npm install playwright
+          npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Test live website
+      - name: Start local app
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/rebel-baker-server.log 2>&1 &
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+
+      - name: Run functional tests
         run: |
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
 
-          const browser = await chromium.launch({headless: true});
+          const browser = await chromium.launch({ headless: true });
           const page = await browser.newPage();
           const errors = [];
 
           page.on('pageerror', error => errors.push(error.message));
+          page.on('dialog', dialog => dialog.accept());
 
-          const response = await page.goto(
-            'https://beammer008.github.io/BooM-Bake-Recipe/',
-            {waitUntil: 'networkidle', timeout: 60000}
-          );
+          await page.addInitScript(() => {
+            localStorage.setItem('rebel_baker_currency', 'THB');
+            localStorage.setItem('rebel_baker_v10_local', JSON.stringify({
+              ingredients: [
+                {
+                  id: 'flour-1',
+                  name: 'Flour',
+                  type: 'Flour & Starch',
+                  packQty: 1000,
+                  packUnit: 'g',
+                  packPrice: 40,
+                  brand: '',
+                  aliases: [],
+                  density: 0,
+                  tspGrams: 0
+                },
+                {
+                  id: 'butter-1',
+                  name: 'Butter',
+                  type: 'Dairy',
+                  packQty: 1000,
+                  packUnit: 'g',
+                  packPrice: 200,
+                  brand: '',
+                  aliases: [],
+                  density: 0,
+                  tspGrams: 0
+                }
+              ],
+              recipes: []
+            }));
+            localStorage.removeItem('rebel_baker_v10_recipe_draft');
+          });
 
-          if (!response || !response.ok()) {
-            throw new Error('Website failed to load');
+          try {
+            const response = await page.goto(
+              'http://127.0.0.1:4173/',
+              { waitUntil: 'networkidle' }
+            );
+
+            assert.equal(response.status(), 200, 'App must load');
+
+            // 1. Ingredient Library navigation and sorting
+            await page.locator(
+              '.bottom-nav button[data-page="ingredients"]'
+            ).click();
+
+            const names = await page.locator(
+              '#ingredientLibrary .library-item b'
+            ).allTextContents();
+
+            assert.deepEqual(
+              names,
+              ['Butter', 'Flour'],
+              'Ingredient Library must be alphabetically sorted'
+            );
+
+            // 2. Recipe creation and ingredient costing
+            await page.locator(
+              '.bottom-nav button[data-page="recipes"]'
+            ).click();
+
+            await page.locator('#recipes button.primary').click();
+            await page.locator('#rName').fill('Playwright Test Cookie');
+            await page.locator('#rYield').fill('10');
+
+            const firstRow = page.locator('#ingredientRows tr').first();
+
+            await firstRow.locator('.name-input').selectOption('Flour');
+            await firstRow.locator('.used-qty').fill('100');
+            await firstRow.locator('.used-unit').selectOption('g');
+
+            const ingredientCost = await page.locator(
+              '#ingredientTotal'
+            ).innerText();
+
+            assert.match(
+              ingredientCost,
+              /4\.00/,
+              '100 g flour at 40 THB per kg must cost 4 THB'
+            );
+
+            // 3. Save recipe and verify stored data
+            await page.locator(
+              '#editor button.primary[onclick="saveRecipe()"]'
+            ).click();
+
+            await page.locator('#recipeList .recipe-item').filter({
+              hasText: 'Playwright Test Cookie'
+            }).waitFor();
+
+            let saved = await page.evaluate(() =>
+              JSON.parse(localStorage.getItem('rebel_baker_v10_local'))
+            );
+
+            assert.equal(saved.recipes.length, 1);
+            assert.equal(saved.recipes[0].name, 'Playwright Test Cookie');
+            assert.equal(
+              saved.recipes[0].ingredients[0].ingredientId,
+              'flour-1'
+            );
+
+            // 4. Reload and verify recipe persistence
+            await page.reload({ waitUntil: 'networkidle' });
+
+            await page.locator(
+              '.bottom-nav button[data-page="recipes"]'
+            ).click();
+
+            await page.locator('#recipeList .recipe-item').filter({
+              hasText: 'Playwright Test Cookie'
+            }).waitFor();
+
+            // 5. Smart Import: match existing items and add a new item
+            await page.locator('#recipes button.primary').click();
+            await page.locator('#rName').fill('Smart Import Test');
+
+            await page.locator(
+              '.smart-import-launch button'
+            ).click();
+
+            await page.locator('#smartImportText').fill(
+              '100 g flour\n50 g butter\n5 g matcha powder'
+            );
+
+            await page.locator(
+              '#smartImportEntry button.primary'
+            ).click();
+
+            await page.locator('#smartImportReview').waitFor({
+              state: 'visible'
+            });
+
+            assert.equal(
+              await page.locator(
+                '#smartImportReviewList .smart-review-item'
+              ).count(),
+              3,
+              'Smart Import must parse all three ingredients'
+            );
+
+            await page.locator(
+              '#smartImportReview button.primary'
+            ).click();
+
+            const importedNames = await page.locator(
+              '#ingredientRows .name-input'
+            ).evaluateAll(elements =>
+              elements.map(element => element.value).filter(Boolean)
+            );
+
+            assert.deepEqual(
+              importedNames,
+              ['Flour', 'Butter', 'matcha powder']
+            );
+
+            saved = await page.evaluate(() =>
+              JSON.parse(localStorage.getItem('rebel_baker_v10_local'))
+            );
+
+            assert.equal(
+              saved.ingredients.length,
+              3,
+              'New ingredient should be added to the Library'
+            );
+
+            // 6. Draft auto-save and recovery after reload
+            await page.locator('#rName').fill('Draft Persistence Test');
+
+            await page.locator(
+              '.bottom-nav button[data-page="dashboard"]'
+            ).click();
+
+            const draftSaved = await page.evaluate(() => {
+              const drafts = JSON.parse(
+                localStorage.getItem('rebel_baker_v10_recipe_draft') || '[]'
+              );
+              return drafts.some(
+                draft => draft.name === 'Draft Persistence Test'
+              );
+            });
+
+            assert.equal(
+              draftSaved,
+              true,
+              'Leaving the editor must auto-save the draft'
+            );
+
+            await page.reload({ waitUntil: 'networkidle' });
+
+            await page.locator(
+              '.bottom-nav button[data-page="recipes"]'
+            ).click();
+
+            await page.locator('#recipeList .draft-item').filter({
+              hasText: 'Draft Persistence Test'
+            }).waitFor();
+
+            // 7. No uncaught JavaScript errors
+            assert.deepEqual(errors, [], 'No JavaScript errors expected');
+
+            console.log(
+              'PASS: navigation, ingredient sorting, costing, recipe save, reload persistence, Smart Import, new ingredient creation, draft auto-save and recovery.'
+            );
+
+          } finally {
+            await browser.close();
           }
-
-          if (errors.length) {
-            throw new Error(errors.join('\n'));
-          }
-
-          console.log('Website loaded successfully. No JavaScript errors.');
-          await browser.close();
           EOF
+
