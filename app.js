@@ -966,41 +966,41 @@ function parseSmartRecipeIngredients(raw){
     'ฟอง':'pcs','ชิ้น':'pcs','เม็ด':'pcs','ลูก':'pcs','แผ่น':'pcs','แท่ง':'pcs'
   };
   const unitNames=Object.keys(unitMap).sort((a,b)=>b.length-a.length);
-  const unitPattern=unitNames.map(x=>x.replace(/[.*+?^$()|[\\]\\\\]/g,'\\\\$&')).join('|');
-  const amountPattern='(\\\\d+\\\\s+\\\\d+\\\\/\\\\d+|\\\\d+\\\\/\\\\d+|\\\\d+(?:\\\\.\\\\d+)?)';
-  const startPattern=new RegExp('^'+amountPattern+'\\\\s*('+unitPattern+')?\\\\s+(.+)$','i');
-  const endPattern=new RegExp('^(.+?)(?:\\\\s*ประมาณ\\\\s*|\\\\s+)'+amountPattern+'\\\\s*('+unitPattern+')$','i');
-  const countable=/\\b(eggs?|bananas?|apples?|oranges?|lemons?|limes?|pears?|peaches?|plums?|dates?|figs?|avocados?|potatoes?|tomatoes?|onions?|garlic cloves?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|biscuits?|cookies?)\\b|ไข่(?:แดง|ขาว)?|ฟอง/i;
+  const unitPattern=unitNames.map(x=>x.replace(/[.*+?^$()|[\]\\]/g,'\\$&')).join('|');
+  const amountPattern='(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)';
+  const startPattern=new RegExp('^'+amountPattern+'\\s*('+unitPattern+')?\\s+(.+)$','i');
+  const endPattern=new RegExp('^(.+?)(?:\\s*ประมาณ\\s*|\\s+)'+amountPattern+'\\s*('+unitPattern+')$','i');
+  const countable=/\b(eggs?|bananas?|apples?|oranges?|lemons?|limes?|pears?|peaches?|plums?|dates?|figs?|avocados?|potatoes?|tomatoes?|onions?|garlic cloves?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|biscuits?|cookies?)\b|ไข่(?:แดง|ขาว)?|ฟอง/i;
   const fractions={'½':'0.5','⅓':'0.3333333333','⅔':'0.6666666667','¼':'0.25','¾':'0.75','⅛':'0.125','⅜':'0.375','⅝':'0.625','⅞':'0.875'};
-  const ignored=/^(?:ingredients?|ส่วนผสม|ส่วนที่|วิธีทำ|method|directions?|instructions?|yield\\s*:|honey\\s+toffee\\s+cake)$/i;
+  const ignored=/^(?:ingredients?|ส่วนผสม|ส่วนที่|วิธีทำ|method|directions?|instructions?|yield\s*:|honey\s+toffee\s+cake)$/i;
   const parsed=[];
   let currentGroup='';
   let inMethod=false;
-  String(raw||'').split(/[\\r\\n]+/).forEach(rawLine=>{
+  String(raw||'').split(/[\r\n]+/).forEach(rawLine=>{
     const line=String(rawLine||'').trim();
     if(!line)return;
-    const clean=line.replace(/^[-*•]+\\s*/,'').trim();
-    const heading=clean.replace(/^\\d+\\s*[.)]\\s*/,'').replace(/[:：]\\s*$/,'').trim();
-    if(/^(?:method|directions?|instructions?|วิธีทำ)\\s*:?$/i.test(heading)){
+    const clean=line.replace(/^[-*•]+\s*/,'').trim();
+    const heading=clean.replace(/^\d+\s*[.)]\s*/,'').replace(/[:：]\s*$/,'').trim();
+    if(/^(?:method|directions?|instructions?|วิธีทำ)\s*:?$/i.test(heading)){
       inMethod=true;
       return;
     }
     if(inMethod)return;
     if(ignored.test(heading))return;
-    const numbered=/^\\d+\\s*[.)]\\s*/.test(clean);
-    const body=numbered?clean.replace(/^\\d+\\s*[.)]\\s*/,''):clean;
-    const hasMeasure=new RegExp(amountPattern+'\\\\s*(?:'+unitPattern+')','i').test(body)||
-      new RegExp('(?:'+unitPattern+')\\\\s*'+amountPattern+'$','i').test(body);
+    const numbered=/^\d+\s*[.)]\s*/.test(clean);
+    const body=numbered?clean.replace(/^\d+\s*[.)]\s*/,''):clean;
+    const hasMeasure=new RegExp(amountPattern+'\\s*(?:'+unitPattern+')','i').test(body)||
+      new RegExp('(?:'+unitPattern+')\\s*'+amountPattern+'$','i').test(body);
     if(numbered&&!hasMeasure)return;
     if(!hasMeasure&&!numbered&&heading.length<=70&&!/[.!?]$/.test(heading)){
       currentGroup=heading;
       return;
     }
     body.split(/[,;]+/).forEach(part=>{
-      let s=String(part||'').trim().replace(/^[-*•]+\\s*/,'');
+      let s=String(part||'').trim().replace(/^[-*•]+\s*/,'');
       if(!s)return;
-      s=s.replace(/\\s*\\([^)]*\\)\\s*$/,'');
-      s=s.replace(/^(?:slightly less than|a little less than|just under|less than|about|approximately|approx\\.?|ประมาณ)\\s*/i,'');
+      s=s.replace(/\s*\([^)]*\)\s*$/,'');
+      s=s.replace(/^(?:slightly less than|a little less than|just under|less than|about|approximately|approx\.?|ประมาณ)\s*/i,'');
       s=s.replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
       let amount=null,unit=null,name='';
       let m=s.match(startPattern);
