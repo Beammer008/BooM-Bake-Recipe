@@ -993,7 +993,8 @@ function parseSmartRecipeIngredients(raw){
     if(inMethod)return;
     if(ignored.test(heading))return;
     const numbered=/^\d+\s*[.)]\s*/.test(clean);
-    const body=numbered?clean.replace(/^\d+\s*[.)]\s*/,''):clean;
+    const bodyRaw=numbered?clean.replace(/^\d+\s*[.)]\s*/,''):clean;
+    const body=normalizeFractions(bodyRaw);
     const hasMeasure=new RegExp(amountPattern+'\\s*(?:'+unitPattern+')','i').test(body)||
       new RegExp('(?:'+unitPattern+')\\s*'+amountPattern+'$','i').test(body);
     if(numbered&&!hasMeasure)return;
