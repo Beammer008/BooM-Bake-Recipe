@@ -3361,9 +3361,9 @@ function applySmartImportReview() {
 
     db.ingredients.forEach(function(item) {
       const thai = clean(item.nameTh) ||
-        (/[\\u0E00-\\u0E7F]/.test(item.name || "") ? clean(item.name) : "");
+        (/[\u0E00-\u0E7F]/.test(item.name || "") ? clean(item.name) : "");
       const english = clean(item.nameEn) ||
-        (!/[\\u0E00-\\u0E7F]/.test(item.name || "") ? clean(item.name) : "");
+        (!/[\u0E00-\u0E7F]/.test(item.name || "") ? clean(item.name) : "");
       const aliases = Array.isArray(item.aliases) ? item.aliases : [];
       const terms = [item.name, thai, english].concat(aliases).filter(Boolean);
       const matched = terms.some(function(term) {
