@@ -3197,10 +3197,7 @@ function applySmartImportReview() {
     const sortedIngredients = db.ingredients.slice().sort(function(a, b) {
       function optionLabel(item) {
         const names = rbNames(item);
-        const parts = [names.th, names.en].filter(function(value, index, array) {
-          return value && array.indexOf(value) === index;
-        });
-        return parts.length ? parts.join(" / ") : (item.name || "");
+        return rbPrimary(names, rbLanguage()) || item.name || "";
       }
       return optionLabel(a).localeCompare(optionLabel(b), undefined, {
         sensitivity: "base",
