@@ -75,6 +75,7 @@ jobs:
                     packPrice: 40,
                     brand: '',
                     aliases: [],
+                    imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZQAAAABJRU5ErkJggg==',
                     density: 0,
                     tspGrams: 0
                   },
@@ -112,6 +113,42 @@ jobs:
               ['Butter', 'Flour'],
               'Ingredient Library must be alphabetically sorted'
             );
+
+            // 1b. Ingredient photo migrates to IndexedDB without losing the preview.
+            await page.locator('#ingredientLibrary .rb-ingredient-thumb').first().waitFor();
+            await page.waitForFunction(() => {
+              const state = JSON.parse(localStorage.getItem('rebel_baker_v10_local'));
+              const flour = state.ingredients.find(item => item.id === 'flour-1');
+              return !!(flour && flour.imageKey && !Object.prototype.hasOwnProperty.call(flour, 'imageData'));
+            });
+            const storedPhoto = await page.locator('#ingredientLibrary .rb-ingredient-thumb').first().getAttribute('src');
+            assert.match(storedPhoto, /^data:image\//, 'Ingredient photo must hydrate from IndexedDB');
+
+            // 1c. System Dictionary suggestions, auto type, manual Brand, and My Dictionary.
+            await page.locator('#ingredientAddButton').click();
+            await page.locator('#libNameEn').fill('egg y');
+            await page.locator('.rb-name-suggestions.is-open').getByRole('button', { name: /Egg Yolk/ }).click();
+            assert.equal(await page.locator('#libNameTh').inputValue(), 'ไข่แดง');
+            assert.equal(await page.locator('#libType').inputValue(), 'Eggs');
+            assert.equal(await page.locator('#libBrand').inputValue(), '');
+            await page.locator('#ingredientDictionaryDetails summary').click();
+            await page.locator('#libAliases').fill('Yolk, ไข่แดงสด');
+            await page.locator('#saveIngredientButton').click();
+            await page.locator('#ingredientLibrary').getByText('Egg Yolk').waitFor();
+            const ingredientSaved = await page.evaluate(() => {
+              const state = JSON.parse(localStorage.getItem('rebel_baker_v10_local'));
+              return state.ingredients.find(item => item.nameEn === 'Egg Yolk');
+            });
+            assert.equal(ingredientSaved.type, 'Eggs');
+            assert.equal(ingredientSaved.brand, '');
+            assert.ok(ingredientSaved.aliases.includes('Yolk') && ingredientSaved.aliases.includes('ไข่แดงสด'), 'Manual aliases must be saved alongside System Dictionary aliases');
+
+            // 1d. Measurement preference updates Ingredient purchase-unit options.
+            await page.locator('.bottom-nav button[data-page="settings"]').click();
+            await page.locator('#ingredientUnitSystem').selectOption('us');
+            await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+            await page.locator('#ingredientAddButton').click();
+            assert.equal(await page.locator('#libPackUnit').inputValue(), 'oz');
 
             // 2. Recipe creation and ingredient costing
             await page.locator(

@@ -1460,3 +1460,30 @@
 .rb-name-suggestions small{display:block;color:#777;font-size:10px;margin-top:2px}
 .rb-bilingual-fields label.rb-suggest-host:focus-within{z-index:81}
 @media(max-width:520px){.rb-name-suggestions button{min-height:44px;font-size:12px}}
+
+
+/* REBEL BAKER 10.3.19: compact dictionary controls */
+.ingredient-dictionary-details {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: #fafaf8;
+}
+.ingredient-dictionary-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ingredient-dictionary-details > p {
+  margin: 12px 0;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.ingredient-dictionary-details .ingredient-alias-field { margin: 0; }
+.rb-bilingual-list-name {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.rb-bilingual-list-name small { display: none !important; }

@@ -1,10 +1,21 @@
 {
-  "name": "REBEL BAKER 10.3.17",
-  "short_name": "REBEL BAKER 10.3.17",
+  "name": "REBEL BAKER 10.3.19",
+  "short_name": "REBEL BAKER",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f4f4f0",
   "theme_color": "#171717",
-  "icons": [],
-  "version": "10.3.17"
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "version": "10.3.19"
 }
