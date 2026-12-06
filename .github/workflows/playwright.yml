@@ -288,8 +288,7 @@ Yield: ประมาณ 8 ชิ้น`);
               1,
               'Thai approximate quantities must be parsed'
             );
-            await page.locator('#smartImportReview button.secondary').click().catch(() => {});
-            await page.locator('#smartImportModal button.close').click().catch(() => {});
+            await page.locator('#smartImportModal .smart-modal-close').click();
 
             // 6. Draft auto-save and recovery
             await page.locator('#rName').fill('Draft Persistence Test');
