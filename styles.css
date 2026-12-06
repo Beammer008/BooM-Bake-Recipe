@@ -1505,3 +1505,5 @@
   .cost-table tr.ingredient-group-row td{display:table-cell}
   .cost-table tr.ingredient-group-row td:before{display:none}
 }
+
+.smart-review-group{display:block;font:800 9px 'Prompt';letter-spacing:.08em;color:#666;text-transform:uppercase;margin-bottom:4px}
