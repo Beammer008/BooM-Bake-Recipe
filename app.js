@@ -974,7 +974,7 @@ function parseSmartRecipeIngredients(raw){
   const fractions={'½':'1/2','⅓':'1/3','⅔':'2/3','¼':'1/4','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
   function normalizeFractions(value){
     return String(value||'')
-      .replace(/(\\d+)\\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,whole,fraction)=>whole+' '+fractions[fraction])
+      .replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,whole,fraction)=>whole+' '+fractions[fraction])
       .replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
   }
   const ignored=/^(?:ingredients?|ส่วนผสม|ส่วนที่|วิธีทำ|method|directions?|instructions?|yield\s*:|honey\s+toffee\s+cake)$/i;
