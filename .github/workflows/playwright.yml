@@ -122,7 +122,7 @@ jobs:
               return !!(flour && flour.imageKey && !Object.prototype.hasOwnProperty.call(flour, 'imageData'));
             });
             const storedPhoto = await page.locator('#ingredientLibrary .rb-ingredient-thumb').first().getAttribute('src');
-            assert.match(storedPhoto, /^data:image\\//, 'Ingredient photo must hydrate from IndexedDB');
+            assert.match(storedPhoto, /^data:image\//, 'Ingredient photo must hydrate from IndexedDB');
 
             // 1c. System Dictionary suggestions, auto type, manual Brand, and My Dictionary.
             await page.locator('#ingredientAddButton').click();
@@ -134,14 +134,14 @@ jobs:
             await page.locator('#ingredientDictionaryDetails summary').click();
             await page.locator('#libAliases').fill('Yolk, ไข่แดงสด');
             await page.locator('#saveIngredientButton').click();
-            await page.locator('#ingredientLibrary').getByText('ไข่แดง').waitFor();
+            await page.locator('#ingredientLibrary').getByText('Egg Yolk').waitFor();
             const ingredientSaved = await page.evaluate(() => {
               const state = JSON.parse(localStorage.getItem('rebel_baker_v10_local'));
               return state.ingredients.find(item => item.nameEn === 'Egg Yolk');
             });
             assert.equal(ingredientSaved.type, 'Eggs');
             assert.equal(ingredientSaved.brand, '');
-            assert.deepEqual(ingredientSaved.aliases, ['Yolk', 'ไข่แดงสด']);
+            assert.ok(ingredientSaved.aliases.includes('Yolk') && ingredientSaved.aliases.includes('ไข่แดงสด'), 'Manual aliases must be saved alongside System Dictionary aliases');
 
             // 1d. Measurement preference updates Ingredient purchase-unit options.
             await page.locator('.bottom-nav button[data-page="settings"]').click();
