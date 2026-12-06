@@ -1208,7 +1208,7 @@ function finishEntry(){activeEntry=null;$('entryToolbar').classList.remove('visi
 function setupEntryNavigation(){const toolbar=$('entryToolbar');if(window.visualViewport){const sync=()=>{const keyboard=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);toolbar.style.bottom=(keyboard+12)+'px'};window.visualViewport.addEventListener('resize',sync);window.visualViewport.addEventListener('scroll',sync)}document.addEventListener('focusin',e=>{if(e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){activeEntry=e.target;toolbar.classList.add('visible')}});document.addEventListener('focusout',e=>{if(e.target===activeEntry)setTimeout(()=>{if(!toolbar.matches(':hover')&&!document.activeElement?.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice'))toolbar.classList.remove('visible')},120)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){e.preventDefault();focusNextEntry()}})}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.',sub:'YOUR CREATIVE KITCHEN'};
 let brand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null')||{...brandDefaults};
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.19';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.20';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -1562,9 +1562,7 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Cashew",type:"Nuts & Seeds",terms:["cashew","cashews","เม็ดมะม่วงหิมพานต์"]},
   {name:"Macadamia",type:"Nuts & Seeds",terms:["macadamia","macadamias","แมคคาเดเมีย"]},
   {name:"Sesame",type:"Nuts & Seeds",terms:["sesame","sesame seed","งา"]},
-  {name:"Egg Yolk",type:"Eggs",terms:["egg yolk","egg yolks","ไข่แดง"]},
-  {name:"Egg White",type:"Eggs",terms:["egg white","egg whites","ไข่ขาว"]},
-  {name:"Whole Egg",type:"Eggs",terms:["whole egg","whole eggs","ไข่ทั้งฟอง"]},
+  {name:"Egg",type:"Eggs",terms:["egg","eggs","whole egg","whole eggs","egg yolk","egg yolks","egg white","egg whites","ไข่","ไข่ไก่","ไข่ทั้งฟอง","ไข่แดง","ไข่ขาว"]},
   {name:"Cinnamon",type:"Seasonings",terms:["cinnamon","ground cinnamon","ผงอบเชย","อบเชย"]},
   {name:"Nutmeg",type:"Seasonings",terms:["nutmeg","ground nutmeg","ลูกจันทน์เทศ","ผงลูกจันทน์"]},
   {name:"Ginger",type:"Seasonings",terms:["ginger","ground ginger","ขิง","ผงขิง"]},
@@ -3360,11 +3358,11 @@ function applySmartImportReview() {
   renderLibrary();
   renderIngredientOptions();
 })();
-// END REBEL BAKER 10.3.19 BILINGUAL PATCH
+// END REBEL BAKER 10.3.20 BILINGUAL PATCH
 
 
 /* ============================================================
-   REBEL BAKER 10.3.19 INGREDIENT NAME AUTOCOMPLETE
+   REBEL BAKER 10.3.20 INGREDIENT NAME AUTOCOMPLETE
    ============================================================ */
 (function setupIngredientNameSuggestions() {
   const fields = [
@@ -3510,7 +3508,7 @@ function applySmartImportReview() {
 
 
 /* ============================================================
-   REBEL BAKER 10.3.19 INGREDIENTS RELIABILITY PATCH
+   REBEL BAKER 10.3.20 INGREDIENTS RELIABILITY PATCH
    ============================================================ */
 (function () {
   const RB_LANG_KEY = "rb_ingredient_display_language";
@@ -3800,4 +3798,122 @@ function applySmartImportReview() {
     });
   });
 })();
-/* END REBEL BAKER 10.3.19 INGREDIENTS RELIABILITY PATCH */
+/* END REBEL BAKER 10.3.20 INGREDIENTS RELIABILITY PATCH */
+
+
+/* ============================================================
+   REBEL BAKER 10.3.20: EGG CANONICALIZATION + INGREDIENT FIT
+   ============================================================ */
+(function () {
+  // Egg yolk, egg white and whole egg are forms of the same Library ingredient.
+  // Keep them as aliases of Egg, never as separate auto-created ingredients.
+  const originalRecognize = recognizeRebelIngredient;
+  recognizeRebelIngredient = function (name) {
+    const key = rebelNormalize(name);
+    const eggTerms = [
+      "egg", "eggs", "whole egg", "whole eggs",
+      "egg yolk", "egg yolks", "egg white", "egg whites",
+      "ไข่", "ไข่ไก่", "ไข่ทั้งฟอง", "ไข่แดง", "ไข่ขาว"
+    ];
+    if (eggTerms.includes(key)) {
+      return {
+        canonical: "Egg",
+        type: "Eggs",
+        brand: "",
+        aliases: eggTerms.filter(function (term) { return term !== key && term !== "egg"; })
+      };
+    }
+    return originalRecognize(name);
+  };
+
+  // Match any egg form to the single canonical Egg record in the Library.
+  const originalCandidates = rebelSmartCandidates;
+  rebelSmartCandidates = function (name) {
+    const key = rebelNormalize(name);
+    const eggTerms = new Set([
+      "egg", "eggs", "whole egg", "whole eggs",
+      "egg yolk", "egg yolks", "egg white", "egg whites",
+      "ไข่", "ไข่ไก่", "ไข่ทั้งฟอง", "ไข่แดง", "ไข่ขาว"
+    ]);
+    if (eggTerms.has(key)) {
+      const canonical = db.ingredients.filter(function (item) {
+        const values = [
+          item.name, item.nameTh, item.nameEn
+        ].concat(Array.isArray(item.aliases) ? item.aliases : [])
+          .map(rebelNormalize);
+        return values.some(function (value) {
+          return value === "egg" || value === "eggs" ||
+            value === "ไข่" || value === "ไข่ไก่";
+        });
+      });
+      if (canonical.length) return canonical;
+    }
+    return originalCandidates(name);
+  };
+
+  // After saving/cancelling an Ingredient, explicitly close the keyboard,
+  // restore the page scale and return to the top-level fit position.
+  function forceIngredientFit() {
+    const active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA)$/.test(active.tagName)) active.blur();
+
+    const meta = document.querySelector('meta[name="viewport"]');
+    const original = meta
+      ? (meta.getAttribute("content") || "width=device-width,initial-scale=1,viewport-fit=cover")
+      : "";
+
+    function restore() {
+      if (window.visualViewport) {
+        const covered = window.innerHeight -
+          window.visualViewport.height -
+          window.visualViewport.offsetTop;
+        if (covered > 100) {
+          setTimeout(restore, 180);
+          return;
+        }
+      }
+      if (meta) {
+        meta.setAttribute("content",
+          "width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover");
+        requestAnimationFrame(function () {
+          meta.setAttribute("content", original);
+          requestAnimationFrame(function () {
+            window.scrollTo(0, 0);
+          });
+        });
+      } else {
+        window.scrollTo(0, 0);
+      }
+    }
+    [80, 280, 620].forEach(function (delay) {
+      setTimeout(restore, delay);
+    });
+  }
+
+  const originalSave = addLibraryIngredient;
+  addLibraryIngredient = function () {
+    originalSave();
+    const panel = document.querySelector("#ingredients .ingredient-panel");
+    if (panel && !panel.classList.contains("ingredient-editing")) {
+      forceIngredientFit();
+    }
+  };
+
+  const originalCancel = cancelIngredientEdit;
+  cancelIngredientEdit = function () {
+    originalCancel();
+    forceIngredientFit();
+  };
+
+  // Keyboard Done / Enter and iOS keyboard dismissal.
+  document.addEventListener("focusout", function (event) {
+    if (!event.target || !event.target.closest ||
+        !event.target.closest("#ingredients")) return;
+    setTimeout(function () {
+      const active = document.activeElement;
+      if (active && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
+      forceIngredientFit();
+    }, 90);
+  }, true);
+})();
+/* END REBEL BAKER 10.3.20 PATCH */
