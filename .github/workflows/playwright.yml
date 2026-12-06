@@ -198,16 +198,12 @@ jobs:
             );
 
             await page.locator(
+              '#smartImportReviewList select[data-smart-index="1"]'
+            ).selectOption('lib:butter-1');
+
+            await page.locator(
               '#smartImportReview button.primary'
             ).click();
-
-            await page.waitForTimeout(250);
-            const importDebug = await page.evaluate(() => ({
-              rows: document.querySelector('#ingredientRows')?.innerHTML || '',
-              library: JSON.parse(localStorage.getItem('rebel_baker_v10_local') || '{}').ingredients?.map(x => x.name) || [],
-              review: document.querySelector('#smartImportReviewList')?.innerText || ''
-            }));
-            console.log('SMART IMPORT DEBUG', JSON.stringify(importDebug));
 
             const importedNames = await page.locator(
               '#ingredientRows .name-input'
