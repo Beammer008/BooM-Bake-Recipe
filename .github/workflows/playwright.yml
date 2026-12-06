@@ -226,6 +226,71 @@ jobs:
               'New ingredient should be added to the Library'
             );
 
+            // 5b. Thai recipe import using the user's Honey Toffee Cake format
+            await page.locator('#recipes button.primary').click();
+            await page.locator('#rName').fill('Honey Toffee Cake Thai Import');
+            await page.locator('.smart-import-launch button').click();
+            await page.locator('#smartImportText').fill(`HONEY TOFFEE CAKE
+
+ส่วนที่ 1: เนื้อเค้ก
+
+ส่วนผสมไข่แดง
+
+* ไข่แดง 4 ฟอง
+* น้ำตาล Bakery Sugar 80 กรัม
+* นมสด 40 กรัม
+* น้ำ 60 กรัม
+* น้ำมันรำข้าว 75 กรัม
+* แป้งเค้ก 100 กรัม
+* ผงโกโก้ประมาณ 15 กรัม
+* ผงฟูประมาณ 4 กรัม
+* เกลือ ¼ ช้อนชา
+
+ส่วนผสมไข่ขาว
+
+* ไข่ขาว 4 ฟอง
+* น้ำตาล Bakery Sugar 60 กรัม
+
+วิธีทำ
+
+1. เตรียมพิมพ์ขนาด 8 × 8 นิ้ว รองกระดาษอบ
+2. ผสมไข่แดงกับน้ำตาลให้เข้ากัน
+
+ส่วนที่ 2: Toffee Topping
+
+ส่วนผสม
+
+* เนยเค็ม 96 กรัม
+* น้ำตาล Bakery Sugar 96 กรัม
+* น้ำผึ้ง 10 กรัม
+* นมสด 46 กรัม (แบ่งเป็น 26 + 20 กรัม)
+* แป้งเค้ก 10 กรัม
+* เม็ดมะม่วงหิมพานต์ 128 กรัม
+
+Yield: ประมาณ 8 ชิ้น`);
+            await page.locator('#smartImportEntry button.primary').click();
+            await page.locator('#smartImportReview').waitFor({ state: 'visible' });
+            assert.equal(
+              await page.locator('#smartImportReviewList .smart-review-item').count(),
+              17,
+              'Thai Honey Toffee Cake must import all 17 ingredient lines and ignore headings/instructions/yield'
+            );
+            const thaiNames = await page.locator(
+              '#smartImportReviewList .smart-review-item b'
+            ).allTextContents();
+            assert.deepEqual(thaiNames.slice(0, 3), [
+              'ไข่แดง', 'น้ำตาล Bakery Sugar', 'นมสด'
+            ]);
+            assert.equal(
+              await page.locator('#smartImportReviewList .smart-review-item').filter({
+                hasText: 'ผงโกโก้'
+              }).count(),
+              1,
+              'Thai approximate quantities must be parsed'
+            );
+            await page.locator('#smartImportReview button.secondary').click().catch(() => {});
+            await page.locator('#smartImportModal button.close').click().catch(() => {});
+
             // 6. Draft auto-save and recovery
             await page.locator('#rName').fill('Draft Persistence Test');
 
