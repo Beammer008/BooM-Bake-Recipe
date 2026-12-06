@@ -1038,6 +1038,7 @@ function parseSmartRecipeContent(raw){
     name=name
       .replace(/\s+(?:(?:slightly\s+less\s+than|a little less than|just under|less than|about|approximately|approx\.?|น้อยกว่า|มากกว่า|ประมาณ)\s*)?(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:ช้อนชา|ช้อนโต๊ะ|tsp|teaspoons?|tbsp|tablespoons?|g|grams?|ml)?\s*(?:เล็กน้อย|นิดหน่อย)?$/i,'')
       .replace(/\s+(?:เล็กน้อย|นิดหน่อย|ตามชอบ|ไม่ใส่ก็ได้|optional|to taste|a little|a pinch)$/i,'')
+      .replace(/\s+(?:สำหรับโรยหน้า|สำหรับโรย|for topping|for garnish|to garnish)$/i,'')
       .replace(/[,:;]+$/,'')
       .trim();
     if(!name||/^(?:ingredients?|yield|method|directions?|instructions?|notes?|tips?|references?)\b/i.test(name))return;
@@ -3240,7 +3241,7 @@ function applySmartImportReview() {
         const nb=rbPrimary(rbNames(b),rbLanguage())||b.name||'';
         return na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
       })
-    })).filter(group=>group.items.length);
+    }));
     list.innerHTML='';
     if(!shown.length){
       const empty=document.createElement('div');
@@ -3254,7 +3255,7 @@ function applySmartImportReview() {
         details.className='ingredient-category-group';
         details.open=!!term;
         const summary=document.createElement('summary');
-        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count">'+group.items.length+' รายการ'+(missing?' · ยังไม่มีราคา '+missing:'')+'</span>';
+        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count">'+group.items.length+' รายการ · ยังไม่ได้ใส่ราคา '+missing+'</span>';
         details.appendChild(summary);
         const rows=document.createElement('div');
         rows.className='ingredient-category-items';
