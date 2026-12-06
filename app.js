@@ -989,7 +989,7 @@ function parseSmartRecipeContent(raw){
     .replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
   const result={recipeName:'',yieldValue:'',ingredients:[],instructions:'',notes:'',website:'',youtube:''};
   const lines=String(raw||'').replace(/\r/g,'').split('\n');
-  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|ส่วนผสม|ส่วนที่|ไส้|หน้า|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก)/i;
+  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก)/i;
   let mode='ingredients',group='',seenIngredient=false,previousBlank=true;
   function parseIngredientPart(part,groupName){
     let source=String(part||'').trim().replace(/^[-*•]+\s*/,'');
@@ -1030,16 +1030,26 @@ function parseSmartRecipeContent(raw){
     return /^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|references?|sources?)$/i.test(value);
   }
   function addUnquantifiedIngredient(value){
-    const name=String(value||'').replace(/^[-*•]+\s*/,'').trim();
+    const source=String(value||'').replace(/^[-*•]+\s*/,'').trim();
+    if(!source)return;
+    let name=source.replace(/\s*\([^)]*\)\s*$/,'').trim();
+    // Keep the ingredient name clean when a source gives an imprecise amount.
+    // The original wording remains in sourceText for reference, never as the ingredient name.
+    name=name
+      .replace(/\s+(?:(?:slightly\s+less\s+than|a little less than|just under|less than|about|approximately|approx\.?|น้อยกว่า|มากกว่า|ประมาณ)\s*)?(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:ช้อนชา|ช้อนโต๊ะ|tsp|teaspoons?|tbsp|tablespoons?|g|grams?|ml)?\s*(?:เล็กน้อย|นิดหน่อย)?$/i,'')
+      .replace(/\s+(?:เล็กน้อย|นิดหน่อย|ตามชอบ|ไม่ใส่ก็ได้|optional|to taste|a little|a pinch)$/i,'')
+      .replace(/\s+(?:สำหรับโรยหน้า|สำหรับโรย|for topping|for garnish|to garnish)$/i,'')
+      .replace(/[,:;]+$/,'')
+      .trim();
     if(!name||/^(?:ingredients?|yield|method|directions?|instructions?|notes?|tips?|references?)\b/i.test(name))return;
     if(/[.!?]$/.test(name))return;
-    result.ingredients.push({name,used:'',usageUnit:'g',groupName:group||'',quantityNote:'',sourceText:name});
+    result.ingredients.push({name,used:'',usageUnit:'g',groupName:group||'',quantityNote:'',sourceText:source});
     seenIngredient=true;
   }
   for(let index=0;index<lines.length;index++){
     const rawLine=lines[index],line=String(rawLine||'').trim();
     if(!line){previousBlank=true;continue;}
-    const clean=line.replace(/^#{1,6}\s*/,'').replace(/^[-*•]+\s*/,'').trim();
+    const clean=line.replace(/^#{1,6}\s*/,'').replace(/^\d+[.)]\s*/,'').replace(/^[-*•]+\s*/,'').trim();
     const label=clean.replace(/[:：]\s*$/,'').trim();
     const nextLine=lines.slice(index+1).find(x=>String(x||'').trim())||'';
     const nextHasMeasure=nextLine?hasMeasure(String(nextLine).trim()):false;
@@ -3231,7 +3241,7 @@ function applySmartImportReview() {
         const nb=rbPrimary(rbNames(b),rbLanguage())||b.name||'';
         return na.localeCompare(nb,undefined,{sensitivity:'base',numeric:true});
       })
-    })).filter(group=>group.items.length);
+    }));
     list.innerHTML='';
     if(!shown.length){
       const empty=document.createElement('div');
@@ -3245,7 +3255,7 @@ function applySmartImportReview() {
         details.className='ingredient-category-group';
         details.open=!!term;
         const summary=document.createElement('summary');
-        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count">'+group.items.length+' รายการ'+(missing?' · ยังไม่มีราคา '+missing:'')+'</span>';
+        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count">'+group.items.length+' รายการ · ยังไม่ได้ใส่ราคา '+missing+'</span>';
         details.appendChild(summary);
         const rows=document.createElement('div');
         rows.className='ingredient-category-items';
