@@ -1025,7 +1025,7 @@ function parseSmartRecipeContent(raw){
     const name=String(value||'').replace(/^[-*•]+\s*/,'').trim();
     if(!name||/^(?:ingredients?|yield|method|directions?|instructions?|notes?|tips?|references?)\b/i.test(name))return;
     if(/[.!?]$/.test(name))return;
-    result.ingredients.push({name,used:0,usageUnit:'g',groupName:group||'',quantityNote:'',sourceText:name});
+    result.ingredients.push({name,used:'',usageUnit:'g',groupName:group||'',quantityNote:'',sourceText:name});
     seenIngredient=true;
   }
   for(let index=0;index<lines.length;index++){
@@ -1040,6 +1040,11 @@ function parseSmartRecipeContent(raw){
       const url=urlMatch[0].replace(/[.,;]+$/,'');
       if(/(?:youtube\.com|youtu\.be)/i.test(url))result.youtube=result.youtube||url;
       else result.website=result.website||url;
+    }
+    if(/^(?:website|source|recipe source|youtube|reference|references)\s*[:：]/i.test(clean) ||
+       (urlMatch && !clean.replace(urlMatch[0],'').trim())){
+      previousBlank=false;
+      continue;
     }
     const yieldMatch=clean.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);
     if(yieldMatch){result.yieldValue=yieldMatch[1];previousBlank=false;continue;}
