@@ -1,40 +1,37 @@
-# REBEL BAKER 10.3.17
-Base: REBEL-BAKER-10.3.16
-## Bilingual Ingredient Library
-- Thai and English names are stored on one Ingredient ID.
-- Translation suggestions use the existing ingredient dictionary.
-- Unknown translations remain editable and are not invented.
-- Brand remains optional and manually entered.
-- Price / Package Size / Unit are displayed in that order.
-- Original purchase-unit options are preserved.
-- Library list displays both languages.
-- Library insertion order is preserved.
-- Brand and Aliases are not shown in the list.
-## Recipe Matching
-- Recipe dropdown supports Thai and English names.
-- Saved Alias terms are searchable.
-- Recipe rows link to the stable Ingredient ID.
-- Cost calculation runs again after the ID is assigned.
-- Smart Recipe checks both language fields and aliases.
-- Existing Smart Import confirmation and alias-learning logic are retained.
-- Generic Butter is not guessed automatically.
+# REBEL BAKER 10.3.19
+Base: REBEL BAKER 10.3.18
+
+## Ingredient Library
+- Thai and English names remain on one stable Ingredient ID.
+- Suggestions search saved Thai names, English names, aliases, and the built-in System Dictionary.
+- Selecting a saved Library match can fill its corresponding Thai / English name.
+- Brand is manual only and is never inferred or imported automatically.
+- Price / Package Size / Unit remain equal-width purchase fields.
+- Ingredient Type uses standard categories and expanded recognition for eggs and common seasonings.
+- Custom categories can be added, renamed, and safely reassigned before deletion.
+- Ingredient list is alphabetically sorted in the selected display language and shows only photo + primary name.
+- Search includes Thai, English, and My Dictionary aliases.
+- My Dictionary aliases are stored per ingredient in a collapsed form section.
+- Ingredient photos migrate to IndexedDB; legacy localStorage photos remain as fallback until IndexedDB confirms the write.
+
 ## Data Preservation
-- Existing Ingredient IDs are preserved.
-- Existing canonical names are preserved when editing.
-- Existing recipes and ingredient links are retained.
-- Existing photos are retained unless explicitly changed or cleared.
-- Existing density and tsp values are retained when their controls are absent.
-- Existing custom types are retained.
-- Existing local storage keys are unchanged.
-## Files
-- index.html
-- app.js
-- styles.css
-- manifest.json
-- README.md
+- Existing Ingredient IDs, recipes, ingredient links, and recipe cost calculations are preserved.
+- Existing Brand, purchase units, density, tsp weights, custom categories, and photos are retained.
+- Existing localStorage keys are unchanged.
+- Backup export includes hydrated ingredient photos.
+
+## iPhone Keyboard
+- Input suggestions are selectable while typing.
+- Leaving an Ingredient input through keyboard Done requests Fit-to-Screen restoration.
+- The page returns to the top after the keyboard closes.
+
+## Scope kept unchanged
+- Recipe Editor and cost calculation are not modified.
+- Recipe-side unit integration remains deferred to the Recipe phase.
+- Nutrition calculations remain deferred.
+- Density / tsp reference fields remain hidden; existing values and conversion logic are preserved.
+
 ## Validation
-- JavaScript syntax check.
-- Manifest JSON check.
-- Duplicate HTML ID check.
-- Required field check.
-- Runtime behavior still requires manual iPhone testing.
+- JavaScript syntax, manifest JSON, and HTML ID uniqueness checks.
+- GitHub Playwright workflow must pass before this revision is considered CI-verified.
+- Physical iPhone keyboard behavior still requires device verification.
