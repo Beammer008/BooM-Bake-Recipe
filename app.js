@@ -937,6 +937,7 @@ function parseSmartRecipeIngredients(raw){
     if(!s) return;
     if(/^(?:HONEY\s+TOFFEE\s+CAKE|ส่วนที่\b|ส่วนผสม\b|วิธีทำ\b|yield\s*:)/i.test(s)) return;
     if(/^\d+\s*[.)]\s*/.test(s)) return;
+    s=s.replace(/\s*\([^)]*\)\s*$/,'');
     s=s.replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
     let amount=null,unit=null,name='';
     let m=s.match(startPattern);
