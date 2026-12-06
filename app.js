@@ -3281,7 +3281,10 @@ function applySmartImportReview() {
             badge.className='ingredient-price-missing';
             badge.textContent='ยังไม่ได้ใส่ราคาซื้อ';
             status.appendChild(badge);
-            status.appendChild(document.createTextNode(' ต้องกรอกขนาดบรรจุและราคาซื้อ'));
+            const missing=[];
+            if(!(Number(item.packQty)>0))missing.push('ขนาดบรรจุ');
+            if(!(Number(item.packPrice)>0))missing.push('ราคาซื้อ');
+            status.appendChild(document.createTextNode(' ต้องกรอก'+missing.join('และ')));
           }
           info.appendChild(status);
           const history=Array.isArray(item.priceHistory)?item.priceHistory:[];
