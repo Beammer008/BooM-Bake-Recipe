@@ -333,9 +333,7 @@ function ingredientSelectOptions(selectedName=''){
   if(selected && !exists){
     options+='<option value="'+esc(selected)+'" selected>'+esc(selected)+' · ยังไม่มีในคลัง</option>';
   }
-  const sortedIngredients=db.ingredients.slice().sort((a,b)=>
-    a.name.localeCompare(b.name,undefined,{sensitivity:'base'})
-  );
+  const sortedIngredients=db.ingredients.slice();
   options+=sortedIngredients.map(x=>
     '<option value="'+esc(x.name)+'" '+(x.name.toLowerCase()===selected.toLowerCase()?'selected':'')+'>'+esc(x.name)+'</option>'
   ).join('');
@@ -986,13 +984,17 @@ function importSmartIngredients(){
   }
 
   pendingSmartIngredients=parsed.map(item=>{
-    const match=db.ingredients.find(
-      x=>x.name.toLowerCase()===item.name.toLowerCase()
-    );
+    const candidates=rebelSmartCandidates(item.name);
+    const match=(candidates.length===1 && !rebelIsGenericButter(item.name))?candidates[0]:null;
+    const recognition=recognizeRebelIngredient(item.name);
     return {
       ...item,
       matchId:match?match.id:'',
-      choice:match?'matched':'new'
+      candidateIds:candidates.map(x=>x.id),
+      choice:match?'matched':(candidates.length?'ambiguous':'new'),
+      suggestedType:recognition?recognition.type:'Others',
+      suggestedBrand:recognition?recognition.brand:'',
+      suggestedAliases:recognition?recognition.aliases:[]
     };
   });
 
@@ -1048,6 +1050,9 @@ function applySmartImportReview(){
         lib={
           id:uid(),
           name:item.name,
+          type:item.suggestedType||'Others',
+          brand:item.suggestedBrand||'',
+          aliases:item.suggestedAliases||[],
           packQty:0,
           packUnit:(item.usageUnit==='ml'||item.usageUnit==='L')?'ml':'g',
           packPrice:0,
@@ -1094,13 +1099,107 @@ function applySmartImportReview(){
     '\nกรุณาตรวจสอบรายการใน Recipe Editor');
 }
 
-function clearIngredientForm(){['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource'].forEach(id=>$(id).value='');$('libPackUnit').value='g';$('libDensityReliability').value='unknown';$('libTspReliability').value='unknown';editingIngredientId=null;$('saveIngredientButton').textContent='＋ SAVE INGREDIENT';$('cancelIngredientEdit').hidden=true}
+function clearIngredientForm(){
+  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases'].forEach(id=>{
+    const el=$(id); if(el) el.value='';
+  });
+  $('libPackUnit').value='g';
+  $('libDensityReliability').value='unknown';
+  $('libTspReliability').value='unknown';
+  if(typeof renderIngredientTypes==='function') renderIngredientTypes('Others');
+  editingIngredientId=null;
+  $('saveIngredientButton').textContent='＋ SAVE INGREDIENT';
+  $('cancelIngredientEdit').hidden=true;
+  const panel=$('ingredientRecognition');
+  if(panel){panel.hidden=true;panel.innerHTML='';}
+}
 function cancelIngredientEdit(){clearIngredientForm()}
-function editLibraryIngredient(id){let x=db.ingredients.find(v=>v.id===id);if(!x)return;editingIngredientId=id;$('libName').value=x.name||'';$('libPackQty').value=x.packQty||'';$('libPackUnit').value=x.packUnit||'g';$('libPackPrice').value=x.packPrice??'';$('libDensity').value=x.density||'';$('libDensitySource').value=x.densitySource||'';$('libDensityReliability').value=x.densityReliability||'unknown';$('libTspGrams').value=x.tspGrams||'';$('libTspSource').value=x.tspSource||'';$('libTspReliability').value=x.tspReliability||'unknown';$('saveIngredientButton').textContent='SAVE CHANGES';$('cancelIngredientEdit').hidden=false;window.scrollTo(0,0)}
-function addLibraryIngredient(){let name=$('libName').value.trim(),packQty=+$('libPackQty').value||0,packPrice=+$('libPackPrice').value||0,density=+$('libDensity').value||0,tspGrams=+$('libTspGrams').value||0;if(!name){alert('กรุณาใส่ชื่อวัตถุดิบ');return}if(packQty<0||packPrice<0||density<0||tspGrams<0){alert('ตัวเลขต้องไม่ติดลบ');return}let duplicate=db.ingredients.find(x=>x.name.toLowerCase()===name.toLowerCase()&&x.id!==editingIngredientId);if(duplicate){alert('มีวัตถุดิบชื่อนี้ในคลังแล้ว กรุณาแก้ไขรายการเดิมแทน');return}let old=editingIngredientId?db.ingredients.findIndex(x=>x.id===editingIngredientId):-1;let item={id:editingIngredientId||uid(),name,packQty,packUnit:$('libPackUnit').value,packPrice,density,tspGrams,densitySource:$('libDensitySource').value.trim(),densityReliability:density?$('libDensityReliability').value:'unknown',tspSource:$('libTspSource').value.trim(),tspReliability:tspGrams?$('libTspReliability').value:'unknown'};if(old>=0)db.ingredients[old]=item;else db.ingredients.push(item);clearIngredientForm();persist();renderLibrary();alert('บันทึกข้อมูลวัตถุดิบแล้ว')}
+function editLibraryIngredient(id){
+  let x=db.ingredients.find(v=>v.id===id);
+  if(!x)return;
+  editingIngredientId=id;
+  $('libName').value=x.name||'';
+  $('libPackQty').value=x.packQty||'';
+  $('libPackUnit').value=x.packUnit||'g';
+  $('libPackPrice').value=x.packPrice??'';
+  $('libDensity').value=x.density||'';
+  $('libDensitySource').value=x.densitySource||'';
+  $('libDensityReliability').value=x.densityReliability||'unknown';
+  $('libTspGrams').value=x.tspGrams||'';
+  $('libTspSource').value=x.tspSource||'';
+  $('libTspReliability').value=x.tspReliability||'unknown';
+  $('libBrand').value=x.brand||'';
+  $('libAliases').value=(x.aliases||[]).join(', ');
+  if(typeof renderIngredientTypes==='function') renderIngredientTypes(x.type||'Others');
+  $('saveIngredientButton').textContent='SAVE CHANGES';
+  $('cancelIngredientEdit').hidden=false;
+  renderIngredientRecognition();
+  window.scrollTo(0,0);
+}
+function addLibraryIngredient(){
+  let name=$('libName').value.trim();
+  let packQty=+$('libPackQty').value||0;
+  let packPrice=+$('libPackPrice').value||0;
+  let density=+$('libDensity').value||0;
+  let tspGrams=+$('libTspGrams').value||0;
+  if(!name){alert('กรุณาใส่ชื่อวัตถุดิบ');return}
+  if(packQty<0||packPrice<0||density<0||tspGrams<0){
+    alert('ตัวเลขต้องไม่ติดลบ');return;
+  }
+  let duplicate=db.ingredients.find(x=>
+    x.name.toLowerCase()===name.toLowerCase()&&x.id!==editingIngredientId
+  );
+  if(duplicate){
+    alert('มีวัตถุดิบชื่อนี้ในคลังแล้ว กรุณาแก้ไขรายการเดิมแทน');
+    return;
+  }
+  let old=editingIngredientId
+    ?db.ingredients.findIndex(x=>x.id===editingIngredientId):-1;
+  let item={
+    id:editingIngredientId||uid(),
+    name:name,
+    type:$('libType').value||'Others',
+    brand:$('libBrand').value.trim(),
+    aliases:$('libAliases').value.split(',').map(x=>x.trim()).filter(Boolean),
+    packQty:packQty,
+    packUnit:$('libPackUnit').value,
+    packPrice:packPrice,
+    density:density,
+    tspGrams:tspGrams,
+    densitySource:$('libDensitySource').value.trim(),
+    densityReliability:density?$('libDensityReliability').value:'unknown',
+    tspSource:$('libTspSource').value.trim(),
+    tspReliability:tspGrams?$('libTspReliability').value:'unknown'
+  };
+  if(old>=0)db.ingredients[old]=item;
+  else db.ingredients.push(item);
+  clearIngredientForm();
+  persist();
+  renderLibrary();
+  alert('บันทึกข้อมูลวัตถุดิบแล้ว');
+}
 function renderIngredientOptions(){$('ingredientOptions').innerHTML=db.ingredients.map(x=>`<option value="${esc(x.name)}"></option>`).join('')}
 function reliabilityText(v){return ({label:'ฉลาก/ผู้ผลิต',reference:'แหล่งอ้างอิง',measured:'ทดลองวัดเอง',estimated:'ค่าประมาณ',unknown:'ยังไม่ระบุ'})[v]||'ยังไม่ระบุ'}
-function renderLibrary(){$('ingredientLibrary').innerHTML=db.ingredients.length?db.ingredients.map((x,i)=>`<div class="library-item"><div><b>${esc(x.name)}</b><small>${x.packQty||'ยังไม่ระบุ'} ${esc(x.packUnit||'')} · ${moneyText(x.packPrice||0)} ${x.density?`· Density ${x.density} g/ml (${reliabilityText(x.densityReliability)})${x.densitySource?' · '+esc(x.densitySource):''}`:''} ${x.tspGrams?`· ${x.tspGrams}g/tsp (${reliabilityText(x.tspReliability)})${x.tspSource?' · '+esc(x.tspSource):''}`:''}</small></div><div class="library-actions"><button class="edit-ingredient" onclick="editLibraryIngredient('${x.id}')">EDIT</button><button class="remove" aria-label="ลบวัตถุดิบ" onclick="if(confirm('ลบวัตถุดิบนี้ออกจากคลัง? สูตรที่บันทึกไว้จะไม่ถูกลบ')){db.ingredients.splice(${i},1);persist();renderLibrary()}">×</button></div></div>`).join(''):'<div class="empty">ยังไม่มีวัตถุดิบในคลัง</div>';renderIngredientOptions()}
+function renderLibrary(){
+  const sorted=db.ingredients.slice().sort((a,b)=>
+    (a.name||'').localeCompare((b.name||''),undefined,{sensitivity:'base'})
+  );
+  $('ingredientLibrary').innerHTML=sorted.length
+    ?sorted.map(x=>{
+      const originalIndex=db.ingredients.findIndex(v=>v.id===x.id);
+      const aliasText=(x.aliases||[]).length
+        ?'<small class="library-alias">'+esc(x.aliases.slice(0,2).join(' · '))+'</small>':'';
+      return '<div class="library-item"><div><b>'+esc(x.name)+'</b>'+aliasText+
+        '<small>'+ (x.packQty||'ยังไม่ระบุ')+' '+esc(x.packUnit||'')+
+        ' · '+moneyText(x.packPrice||0)+'</small></div>'+
+        '<div class="library-actions">'+
+        '<button class="edit-ingredient" onclick="editLibraryIngredient(\''+x.id+'\')">EDIT</button>'+
+        '<button class="remove" aria-label="ลบวัตถุดิบ" onclick="if(confirm(\'ลบวัตถุดิบนี้ออกจากคลัง? สูตรที่บันทึกไว้จะไม่ถูกลบ\')){db.ingredients.splice('+originalIndex+',1);persist();renderLibrary()}">×</button>'+
+        '</div></div>';
+    }).join('')
+    :'<div class="empty">ยังไม่มีวัตถุดิบในคลัง</div>';
+  renderIngredientOptions();
+}
 function exportData(){let a=document.createElement('a'),blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='rebel-baker-10.3-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let d=JSON.parse(rd.result);if(!d||!Array.isArray(d.recipes)||!Array.isArray(d.ingredients))throw Error();let nextIngredients=d.ingredients.map(x=>typeof x==='string'?{id:uid(),name:x,packQty:0,packUnit:'g',packPrice:0,density:0,tspGrams:0,densitySource:'',densityReliability:'unknown',tspSource:'',tspReliability:'unknown'}:{density:0,tspGrams:0,densitySource:'',densityReliability:'unknown',tspSource:'',tspReliability:'unknown',...x});let nextRecipes=d.recipes.map(r=>({...r,ingredients:(r.ingredients||[]).map(x=>({...x,buyUnit:x.buyUnit||x.unit||'g',usageUnit:x.usageUnit||x.unit||'g',densitySource:x.densitySource||'',densityReliability:x.densityReliability||'unknown',tspSource:x.tspSource||'',tspReliability:x.tspReliability||'unknown'})),extras:r.extras||[]}));if(!confirm('นำเข้าข้อมูลจะแทนที่ข้อมูลในเบราว์เซอร์นี้ ต้องการทำต่อหรือไม่? แนะนำให้ Export สำรองก่อน'))return;db={recipes:nextRecipes,ingredients:nextIngredients};persist();alert('นำเข้าข้อมูลสำเร็จ')}catch{alert('ไฟล์สำรองไม่ถูกต้อง หรือโครงสร้างข้อมูลไม่รองรับ')}e.target.value=''};rd.readAsText(f)}
 function money(n){return (+n||0).toFixed(2)}
@@ -1115,7 +1214,7 @@ function finishEntry(){activeEntry=null;$('entryToolbar').classList.remove('visi
 function setupEntryNavigation(){const toolbar=$('entryToolbar');if(window.visualViewport){const sync=()=>{const keyboard=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);toolbar.style.bottom=(keyboard+12)+'px'};window.visualViewport.addEventListener('resize',sync);window.visualViewport.addEventListener('scroll',sync)}document.addEventListener('focusin',e=>{if(e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){activeEntry=e.target;toolbar.classList.add('visible')}});document.addEventListener('focusout',e=>{if(e.target===activeEntry)setTimeout(()=>{if(!toolbar.matches(':hover')&&!document.activeElement?.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice'))toolbar.classList.remove('visible')},120)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){e.preventDefault();focusNextEntry()}})}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.',sub:'YOUR CREATIVE KITCHEN'};
 let brand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null')||{...brandDefaults};
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.3';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.17';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -1135,6 +1234,7 @@ const STANDARD_INGREDIENT_TYPES = [
   "Eggs",
   "Nuts & Seeds",
   "Flavorings",
+  "Seasonings",
   "Others"
 ];
 
@@ -1321,10 +1421,7 @@ function prepareIngredientPhoto(file) {
 }
 
 function clearIngredientForm() {
-  [
-    "libName", "libBrand", "libPackQty",
-    "libPackPrice", "libAliases"
-  ].forEach(id => {
+  ["libName", "libBrand", "libPackQty", "libPackPrice"].forEach(id => {
     const el = $(id);
     if (el) el.value = "";
   });
@@ -1358,7 +1455,6 @@ function editLibraryIngredient(id) {
   $("libPackQty").value = item.packQty || "";
   $("libPackUnit").value = item.packUnit || "g";
   $("libPackPrice").value = item.packPrice ?? "";
-  $("libAliases").value = (item.aliases || []).join(", ");
 
   ingredientPhotoDraft = item.imageData || "";
   renderIngredientPhotoPreview(ingredientPhotoDraft);
@@ -1400,10 +1496,11 @@ function addLibraryIngredient() {
 
   const previous = oldIndex >= 0 ? db.ingredients[oldIndex] : {};
 
-  const aliases = $("libAliases").value
-    .split(",")
-    .map(x => x.trim())
-    .filter(Boolean);
+  const recognition = recognizeRebelIngredient(name);
+  const aliases = Array.from(new Set([
+    ...(previous.aliases || []),
+    ...((recognition && recognition.aliases) || [])
+  ].map(x => String(x || "").trim()).filter(Boolean)));
 
   const item = {
     ...previous,
@@ -1439,6 +1536,188 @@ function addLibraryIngredient() {
   alert("บันทึกข้อมูลวัตถุดิบแล้ว");
 }
 
+
+const REBEL_INGREDIENT_DICTIONARY = [
+  {name:"Unsalted Butter",type:"Dairy",terms:["unsalted butter","เนยจืด","เนยชนิดจืด"]},
+  {name:"Salted Butter",type:"Dairy",terms:["salted butter","เนยเค็ม","เนยชนิดเค็ม"]},
+  {name:"Butter",type:"Dairy",terms:["butter","เนย","เนยสด"]},
+  {name:"Milk",type:"Dairy",terms:["milk","fresh milk","whole milk","นม","นมสด","นมวัว"]},
+  {name:"Milk Powder",type:"Dairy",terms:["milk powder","dried milk","นมผง"]},
+  {name:"Cream",type:"Dairy",terms:["cream","whipping cream","heavy cream","วิปปิ้งครีม","ครีม"]},
+  {name:"Cheese",type:"Dairy",terms:["cheese","cream cheese","ชีส","ครีมชีส"]},
+  {name:"Egg",type:"Eggs",terms:["egg","eggs","ไข่","ไข่ไก่"]},
+  {name:"Cake Flour",type:"Flour & Starch",terms:["cake flour","แป้งเค้ก"]},
+  {name:"Bread Flour",type:"Flour & Starch",terms:["bread flour","แป้งขนมปัง"]},
+  {name:"All-Purpose Flour",type:"Flour & Starch",terms:["all purpose flour","all-purpose flour","plain flour","ap flour","แป้งอเนกประสงค์","แป้งสาลีอเนกประสงค์"]},
+  {name:"Cornstarch",type:"Flour & Starch",terms:["cornstarch","corn starch","แป้งข้าวโพด"]},
+  {name:"White Sugar",type:"Sweeteners",terms:["white sugar","granulated sugar","white granulated sugar","น้ำตาลทรายขาว","น้ำตาลทรายขาวบริสุทธิ์"]},
+  {name:"Sugar",type:"Sweeteners",terms:["sugar","น้ำตาล","น้ำตาลทราย"]},
+  {name:"Brown Sugar",type:"Sweeteners",terms:["brown sugar","น้ำตาลทรายแดง"]},
+  {name:"Powdered Sugar",type:"Sweeteners",terms:["powdered sugar","icing sugar","confectioners sugar","น้ำตาลไอซิ่ง"]},
+  {name:"Honey",type:"Sweeteners",terms:["honey","น้ำผึ้ง"]},
+  {name:"Chocolate",type:"Chocolate & Cocoa",terms:["chocolate","dark chocolate","milk chocolate","ช็อกโกแลต","ดาร์กช็อกโกแลต"]},
+  {name:"Cocoa Powder",type:"Chocolate & Cocoa",terms:["cocoa powder","โกโก้ผง","ผงโกโก้"]},
+  {name:"Baking Soda",type:"Leavening Agents",terms:["baking soda","bicarbonate of soda","โซเดียมไบคาร์บอเนต","เบกกิ้งโซดา"]},
+  {name:"Baking Powder",type:"Leavening Agents",terms:["baking powder","ผงฟู"]},
+  {name:"Instant Yeast",type:"Leavening Agents",terms:["instant yeast","rapid rise yeast","ยีสต์อินสแตนท์","ยีสต์สำเร็จรูป"]},
+  {name:"Active Dry Yeast",type:"Leavening Agents",terms:["active dry yeast","ยีสต์แห้ง"]},
+  {name:"Vanilla",type:"Flavorings",terms:["vanilla","vanilla extract","vanilla essence","วานิลลา","กลิ่นวานิลลา"]},
+  {name:"Salt",type:"Seasonings",terms:["salt","เกลือ"]},
+  {name:"Walnut",type:"Nuts & Seeds",terms:["walnut","walnuts","วอลนัท","วอลนัต"]},
+  {name:"Almond",type:"Nuts & Seeds",terms:["almond","almonds","อัลมอนด์"]},
+  {name:"Cashew",type:"Nuts & Seeds",terms:["cashew","cashews","เม็ดมะม่วงหิมพานต์"]},
+  {name:"Macadamia",type:"Nuts & Seeds",terms:["macadamia","macadamias","แมคคาเดเมีย"]},
+  {name:"Sesame",type:"Nuts & Seeds",terms:["sesame","sesame seed","งา"]}
+];
+
+const REBEL_INGREDIENT_BRANDS = [
+  "Anchor","Elle & Vire","President","Mealmate","Arla",
+  "Magnolia","Dutch Mill","Foremost","Carnation","Nestle",
+  "McCormick","Van Houten","Hershey's","Callebaut",
+  "Lindt","Valrhona","Ghirardelli","Tropolite","Rich's",
+  "Imperial","Best Foods","Mitr Phol","Lin","Saf-Instant",
+  "Fermipan","Lesaffre"
+];
+
+function rebelNormalize(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[.,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function rebelFindDictionary(name) {
+  const target = rebelNormalize(name);
+  if (!target) return null;
+
+  for (const item of REBEL_INGREDIENT_DICTIONARY) {
+    for (const term of item.terms) {
+      if (rebelNormalize(term) === target) return item;
+    }
+  }
+
+  return null;
+}
+
+function recognizeRebelIngredient(originalName) {
+  const original = String(originalName || "").trim();
+  const normalized = rebelNormalize(original);
+  if (!normalized) return null;
+
+  let brand = "";
+  let remaining = normalized;
+
+  for (const candidate of REBEL_INGREDIENT_BRANDS) {
+    const b = rebelNormalize(candidate);
+    if (remaining.startsWith(b + " ")) {
+      brand = candidate;
+      remaining = remaining.slice(b.length).trim();
+      break;
+    }
+    if (remaining.endsWith(" " + b)) {
+      brand = candidate;
+      remaining = remaining.slice(0, -b.length).trim();
+      break;
+    }
+  }
+
+  let entry = rebelFindDictionary(remaining);
+  if (!entry) entry = rebelFindDictionary(normalized);
+  if (!entry) return null;
+
+  const aliases = Array.from(new Set(
+    entry.terms.filter(term => rebelNormalize(term) !== normalized)
+  ));
+
+  return {
+    canonical: entry.name,
+    type: entry.type,
+    brand: brand,
+    aliases: aliases
+  };
+}
+
+function autoAssignIngredientType() {
+  const nameField = $("libName");
+  const typeField = $("libType");
+  if (!nameField || !typeField) return;
+
+  const result = recognizeRebelIngredient(nameField.value);
+  if (!result || !result.type) return;
+
+  // เปลี่ยน Type เฉพาะเมื่อระบบจำแนกได้
+  // ชื่อที่ไม่รู้จักจะไม่เขียนทับ Custom Type
+  if ([...typeField.options].some(option => option.value === result.type)) {
+    typeField.value = result.type;
+  }
+}
+
+function findRebelSmartMatch(name) {
+  const target = rebelNormalize(name);
+  const recognition = recognizeRebelIngredient(name);
+  const candidates = new Set([target]);
+
+  if (recognition) {
+    candidates.add(rebelNormalize(recognition.canonical));
+    recognition.aliases.forEach(x => candidates.add(rebelNormalize(x)));
+  }
+
+  const matches = db.ingredients.filter(item => {
+    const names = [item.name].concat(item.aliases || [])
+      .map(rebelNormalize);
+    return names.some(x => candidates.has(x));
+  });
+
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function renderIngredientRecognition() {
+  const panel = $("ingredientRecognition");
+  const nameField = $("libName");
+  if (!panel || !nameField) return;
+
+  const result = recognizeRebelIngredient(nameField.value);
+  if (!result) {
+    panel.hidden = true;
+    panel.innerHTML = "";
+    return;
+  }
+
+  panel.hidden = false;
+  panel.innerHTML =
+    '<div class="rebel-recognition-title">SMART RECOGNITION</div>' +
+    '<div>Ingredient Type: <b>' + esc(result.type) + '</b></div>' +
+    '<div>Brand: <b>' + esc(result.brand || "ไม่พบแบรนด์") + '</b></div>' +
+    '<div class="rebel-recognition-alias">Aliases: ' +
+    esc(result.aliases.slice(0, 5).join(", ")) + '</div>' +
+    '<button type="button" onclick="applyIngredientRecognition()">APPLY SUGGESTION</button>';
+}
+
+function applyIngredientRecognition() {
+  const nameField = $("libName");
+  const result = recognizeRebelIngredient(nameField ? nameField.value : "");
+  if (!result) return;
+
+  const typeField = $("libType");
+  if (typeField && [...typeField.options].some(x => x.value === result.type)) {
+    typeField.value = result.type;
+  }
+
+  const brandField = $("libBrand");
+  if (brandField && result.brand) brandField.value = result.brand;
+
+  const aliasField = $("libAliases");
+  if (aliasField) {
+    const existing = aliasField.value.split(",")
+      .map(x => x.trim()).filter(Boolean);
+    const merged = Array.from(new Set(existing.concat(result.aliases)));
+    aliasField.value = merged.join(", ");
+  }
+
+  renderIngredientRecognition();
+}
+
 function findIngredientMatch(name) {
   const target = String(name || "").trim().toLowerCase();
   if (!target) return null;
@@ -1456,9 +1735,7 @@ function renderIngredientOptions() {
   const list = $("ingredientOptions");
   if (!list) return;
 
-  const sorted = db.ingredients.slice().sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-  );
+  const sorted = db.ingredients.slice();
 
   list.innerHTML = sorted.map(item =>
     '<option value="' + esc(item.name) + '"></option>'
@@ -1469,9 +1746,7 @@ function renderLibrary() {
   const list = $("ingredientLibrary");
   if (!list) return;
 
-  const sorted = db.ingredients.slice().sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-  );
+  const sorted = db.ingredients.slice();
 
   list.innerHTML = sorted.length
     ? sorted.map(item => {
@@ -1481,11 +1756,6 @@ function renderLibrary() {
             item.id + '\')">'
           : '<div class="ingredient-thumb ingredient-no-photo">✳</div>';
 
-        const aliases = (item.aliases || []).length
-          ? '<small class="ingredient-aliases">' +
-            esc(item.aliases.join(" · ")) + '</small>'
-          : "";
-
         return '<div class="library-item ingredient-library-item">' +
           image +
           '<div class="ingredient-library-info">' +
@@ -1494,7 +1764,6 @@ function renderLibrary() {
           (item.packQty || "ยังไม่ระบุ") + ' ' +
           esc(item.packUnit || "") + ' · ' +
           moneyText(item.packPrice || 0) + '</small>' +
-          aliases +
           '</div>' +
           '<div class="library-actions">' +
           '<button class="edit-ingredient" onclick="editLibraryIngredient(\'' +
@@ -1571,3 +1840,1470 @@ refresh();addIngredientRow();applyBrand();clearIngredientForm();initCurrency();
 
 
 
+
+
+// ==========================================================
+// REBEL BAKER 10.3.13 INGREDIENT LIST-FIRST PATCH
+// ==========================================================
+
+var rbIngredientPhotoChanged = false;
+var rbIngredientPhotoCleared = false;
+
+function rbIngredientPanel(){
+  return document.querySelector('#ingredients .ingredient-panel');
+}
+
+function rbShowIngredientList(){
+  const panel = rbIngredientPanel();
+  if(panel) panel.classList.remove('ingredient-editing');
+  const toolbar = $('ingredientListToolbar');
+  const heading = $('ingredientEditorHeading');
+  if(toolbar) toolbar.hidden = false;
+  if(heading) heading.hidden = true;
+  const form = document.querySelector('#ingredients .ingredient-form-v2');
+  if(form) form.hidden = true;
+  const actions = $('saveIngredientButton') ? $('saveIngredientButton').parentElement : null;
+  if(actions) actions.hidden = true;
+}
+
+function rbShowIngredientEditor(title){
+  const panel = rbIngredientPanel();
+  if(panel) panel.classList.add('ingredient-editing');
+  const toolbar = $('ingredientListToolbar');
+  const heading = $('ingredientEditorHeading');
+  if(toolbar) toolbar.hidden = true;
+  if(heading) heading.hidden = false;
+  const titleEl = $('ingredientEditorTitle');
+  if(titleEl) titleEl.textContent = title || 'ADD INGREDIENT';
+  const form = document.querySelector('#ingredients .ingredient-form-v2');
+  if(form) form.hidden = false;
+  const actions = $('saveIngredientButton') ? $('saveIngredientButton').parentElement : null;
+  if(actions) actions.hidden = false;
+  window.scrollTo(0,0);
+}
+
+function rbIngredientSearchText(item){
+  return [item.name].concat(item.aliases || []).join(' ').toLowerCase();
+}
+
+function renderLibrary(){
+  const list = $('ingredientLibrary');
+  if(!list) return;
+  const search = $('ingredientSearch');
+  const term = search ? search.value.trim().toLowerCase() : '';
+  const sorted = db.ingredients.slice();
+  const shown = sorted.filter(function(item){
+    return !term || rbIngredientSearchText(item).includes(term);
+  });
+  list.innerHTML = '';
+  if(!shown.length){
+    const empty = document.createElement('div');
+    empty.className = 'ingredient-list-empty';
+    empty.textContent = term ? 'ไม่พบวัตถุดิบที่ค้นหา' : 'ยังไม่มีวัตถุดิบในคลัง';
+    list.appendChild(empty);
+  } else {
+    shown.forEach(function(item){
+      const row = document.createElement('div');
+      row.className = 'ingredient-library-row';
+      const name = document.createElement('b');
+      name.textContent = item.name || '';
+      const actions = document.createElement('div');
+      actions.className = 'library-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'edit-ingredient';
+      edit.textContent = 'EDIT';
+      edit.addEventListener('click',function(){ editLibraryIngredient(item.id); });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label','ลบวัตถุดิบ');
+      remove.addEventListener('click',function(){ deleteLibraryIngredient(item.id); });
+      actions.appendChild(edit);
+      actions.appendChild(remove);
+      row.appendChild(name);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+  renderIngredientOptions();
+}
+
+function clearIngredientForm(){
+  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases'].forEach(function(id){
+    const el = $(id);
+    if(el) el.value = '';
+  });
+  if($('libPackUnit')) $('libPackUnit').value = 'g';
+  if($('libDensityReliability')) $('libDensityReliability').value = 'unknown';
+  if($('libTspReliability')) $('libTspReliability').value = 'unknown';
+  if(typeof renderIngredientTypes === 'function') renderIngredientTypes('Others');
+  editingIngredientId = null;
+  ingredientPhotoDraft = '';
+  rbIngredientPhotoChanged = false;
+  rbIngredientPhotoCleared = false;
+  if(typeof renderIngredientPhotoPreview === 'function') renderIngredientPhotoPreview('');
+  if($('ingredientPhotoInput')) $('ingredientPhotoInput').value = '';
+  if($('saveIngredientButton')) $('saveIngredientButton').textContent = '＋ SAVE INGREDIENT';
+  if($('cancelIngredientEdit')) $('cancelIngredientEdit').hidden = true;
+  const panel = $('ingredientRecognition');
+  if(panel){ panel.hidden = true; panel.innerHTML = ''; }
+}
+
+function cancelIngredientEdit(){
+  clearIngredientForm();
+  rbShowIngredientList();
+}
+
+function editLibraryIngredient(id){
+  const item = db.ingredients.find(function(x){ return x.id === id; });
+  if(!item) return;
+  editingIngredientId = id;
+  $('libName').value = item.name || '';
+  $('libPackQty').value = item.packQty || '';
+  $('libPackUnit').value = item.packUnit || 'g';
+  $('libPackPrice').value = item.packPrice == null ? '' : item.packPrice;
+  if($('libDensity')) $('libDensity').value = item.density || '';
+  if($('libDensitySource')) $('libDensitySource').value = item.densitySource || '';
+  if($('libDensityReliability')) $('libDensityReliability').value = item.densityReliability || 'unknown';
+  if($('libTspGrams')) $('libTspGrams').value = item.tspGrams || '';
+  if($('libTspSource')) $('libTspSource').value = item.tspSource || '';
+  if($('libTspReliability')) $('libTspReliability').value = item.tspReliability || 'unknown';
+  if($('libBrand')) $('libBrand').value = item.brand || '';
+  if($('libAliases')) $('libAliases').value = (item.aliases || []).join(', ');
+  if(typeof renderIngredientTypes === 'function') renderIngredientTypes(item.type || 'Others');
+  ingredientPhotoDraft = item.imageData || '';
+  rbIngredientPhotoChanged = false;
+  rbIngredientPhotoCleared = false;
+  if(typeof renderIngredientPhotoPreview === 'function') renderIngredientPhotoPreview(ingredientPhotoDraft);
+  if($('ingredientPhotoInput')) $('ingredientPhotoInput').value = '';
+  if($('saveIngredientButton')) $('saveIngredientButton').textContent = 'SAVE CHANGES';
+  if($('cancelIngredientEdit')) $('cancelIngredientEdit').hidden = false;
+  if(typeof renderIngredientRecognition === 'function') renderIngredientRecognition();
+  rbShowIngredientEditor('EDIT INGREDIENT');
+}
+
+function addLibraryIngredient(){
+  const name = $('libName').value.trim();
+  const packQty = Number($('libPackQty').value) || 0;
+  const packPrice = Number($('libPackPrice').value) || 0;
+  const density = $('libDensity') ? Number($('libDensity').value) || 0 : 0;
+  const tspGrams = $('libTspGrams') ? Number($('libTspGrams').value) || 0 : 0;
+  if(!name){ alert('กรุณาใส่ชื่อวัตถุดิบ'); return; }
+  if(packQty < 0 || packPrice < 0 || density < 0 || tspGrams < 0){
+    alert('ตัวเลขต้องไม่ติดลบ'); return;
+  }
+  const duplicate = db.ingredients.find(function(x){
+    return String(x.name || '').toLowerCase() === name.toLowerCase() && x.id !== editingIngredientId;
+  });
+  if(duplicate){ alert('มีวัตถุดิบชื่อนี้ในคลังแล้ว กรุณาแก้ไขรายการเดิมแทน'); return; }
+  const oldIndex = editingIngredientId ? db.ingredients.findIndex(function(x){ return x.id === editingIngredientId; }) : -1;
+  const previous = oldIndex >= 0 ? db.ingredients[oldIndex] : null;
+  const item = {
+    id: editingIngredientId || uid(),
+    name: name,
+    type: $('libType') ? $('libType').value || 'Others' : 'Others',
+    brand: $('libBrand') ? $('libBrand').value.trim() : '',
+    aliases: $('libAliases') ? $('libAliases').value.split(',').map(function(x){ return x.trim(); }).filter(Boolean) : [],
+    packQty: packQty,
+    packUnit: $('libPackUnit') ? $('libPackUnit').value : 'g',
+    packPrice: packPrice,
+    density: density,
+    tspGrams: tspGrams,
+    densitySource: $('libDensitySource') ? $('libDensitySource').value.trim() : '',
+    densityReliability: density && $('libDensityReliability') ? $('libDensityReliability').value : 'unknown',
+    tspSource: $('libTspSource') ? $('libTspSource').value.trim() : '',
+    tspReliability: tspGrams && $('libTspReliability') ? $('libTspReliability').value : 'unknown',
+    imageData: rbIngredientPhotoCleared ? '' : (rbIngredientPhotoChanged ? ingredientPhotoDraft : (previous ? previous.imageData || '' : ingredientPhotoDraft || ''))
+  };
+  if(oldIndex >= 0) db.ingredients[oldIndex] = item;
+  else db.ingredients.push(item);
+  clearIngredientForm();
+  persist();
+  renderLibrary();
+  rbShowIngredientList();
+  alert('บันทึกข้อมูลวัตถุดิบแล้ว');
+}
+
+function deleteLibraryIngredient(id){
+  const item = db.ingredients.find(function(x){ return x.id === id; });
+  if(!item) return;
+  if(!confirm('ลบ ' + item.name + ' ออกจากคลังหรือไม่? สูตรที่บันทึกไว้จะไม่ถูกลบ')) return;
+  db.ingredients = db.ingredients.filter(function(x){ return x.id !== id; });
+  persist();
+  renderLibrary();
+}
+
+function renderIngredientOptions(){
+  const el = $('ingredientOptions');
+  if(!el) return;
+  el.innerHTML = db.ingredients.map(function(x){
+    return '<option value="' + esc(x.name) + '"></option>';
+  }).join('');
+}
+
+(function setupIngredientListFirst(){
+  const list = $('ingredientLibrary');
+  const toolbar = $('ingredientListToolbar');
+  const panel = rbIngredientPanel();
+  const form = document.querySelector('#ingredients .ingredient-form-v2');
+  if(list && form && form.parentElement){
+    form.parentElement.insertBefore(list, form);
+  }
+  const intro = panel ? panel.querySelector(':scope > .muted') : null;
+  if(intro) intro.textContent = 'คลังวัตถุดิบของคุณ';
+  const add = $('ingredientAddButton');
+  if(add) add.addEventListener('click',function(){
+    clearIngredientForm();
+    rbShowIngredientEditor('ADD INGREDIENT');
+    if($('libName')) $('libName').focus();
+  });
+  const back = $('ingredientBackButton');
+  if(back) back.addEventListener('click',cancelIngredientEdit);
+  const search = $('ingredientSearch');
+  if(search) search.addEventListener('input',renderLibrary);
+
+  const ingredientName = $('libName');
+
+  if(ingredientName) {
+    ingredientName.addEventListener('input',function(){
+      if(typeof renderIngredientRecognition === 'function') {
+        renderIngredientRecognition();
+      }
+    });
+  }
+
+  const photo = $('ingredientPhotoInput');
+  if(photo) photo.addEventListener('change',function(){
+    if(photo.files && photo.files.length){
+      rbIngredientPhotoChanged = true;
+      rbIngredientPhotoCleared = false;
+    }
+  });
+  const oldClearPhoto = clearIngredientPhoto;
+  clearIngredientPhoto = function(){
+    oldClearPhoto();
+    rbIngredientPhotoChanged = true;
+    rbIngredientPhotoCleared = true;
+  };
+  renderLibrary();
+  rbShowIngredientList();
+})();
+
+
+
+// ============================================================
+// REBEL BAKER 10.3.14 SMART RECIPE MATCHING
+// ============================================================
+
+function rebelIsGenericButter(name) {
+  const value = rebelNormalize(name);
+  return ["butter", "เนย", "เนยสด"].includes(value);
+}
+
+function rebelIsButterTerm(name) {
+  const value = rebelNormalize(name);
+  return /\bbutter\b/.test(value) || value.includes("เนย");
+}
+
+function rebelSmartCandidates(name) {
+  const target = rebelNormalize(name);
+  const recognition = recognizeRebelIngredient(name);
+  const terms = new Set([target]);
+
+  if (recognition) {
+    terms.add(rebelNormalize(recognition.canonical));
+    (recognition.aliases || []).forEach(function(alias) {
+      terms.add(rebelNormalize(alias));
+    });
+  }
+
+  const genericButter = rebelIsGenericButter(name);
+
+  return db.ingredients.filter(function(item) {
+    const names = [item.name].concat(item.aliases || []).map(rebelNormalize);
+    if (genericButter) return names.some(rebelIsButterTerm);
+    return names.some(function(value) { return terms.has(value); });
+  });
+}
+
+function findRebelSmartMatch(name) {
+  const candidates = rebelSmartCandidates(name);
+  if (candidates.length !== 1 || rebelIsGenericButter(name)) return null;
+  return candidates[0];
+}
+
+function rebelLearnAlias(item, importedName) {
+  if (!item) return false;
+  const alias = String(importedName || "").trim();
+  if (!alias) return false;
+
+  const normalized = rebelNormalize(alias);
+  const existingNames = [item.name].concat(item.aliases || []).map(rebelNormalize);
+  if (existingNames.includes(normalized)) return false;
+
+  if (!Array.isArray(item.aliases)) item.aliases = [];
+  item.aliases.push(alias);
+  return true;
+}
+
+function renderSmartImportReview() {
+  const list = $("smartImportReviewList");
+  if (!list) return;
+
+  list.innerHTML = pendingSmartIngredients.map(function(item, index) {
+    const matched = !!item.matchId;
+    let options = "";
+
+    if (matched) {
+      const libraryItem = db.ingredients.find(x => x.id === item.matchId);
+      options += '<option value="matched" selected>จับคู่แล้ว · ' +
+        esc(libraryItem ? libraryItem.name : item.name) + '</option>';
+    } else if (item.choice === "ambiguous") {
+      options += '<option value="" selected>กรุณาเลือกวัตถุดิบที่ถูกต้อง</option>';
+    } else {
+      options += '<option value="new" selected>เพิ่ม "' + esc(item.name) +
+        '" เป็นวัตถุดิบใหม่</option>';
+    }
+
+    if (item.choice === "ambiguous") {
+      (item.candidateIds || []).forEach(function(id) {
+        const candidate = db.ingredients.find(x => x.id === id);
+        if (candidate) {
+          options += '<option value="lib:' + esc(candidate.id) + '">ใช้ ' +
+            esc(candidate.name) + ' แทน</option>';
+        }
+      });
+      options += '<option value="new">เพิ่มเป็นวัตถุดิบใหม่</option>';
+    } else if (matched) {
+      options += '<option value="lib:' + esc(item.matchId) +
+        '">เลือกวัตถุดิบอื่นจาก Library</option>';
+    } else {
+      db.ingredients.forEach(function(candidate) {
+        options += '<option value="lib:' + esc(candidate.id) + '">ใช้ ' +
+          esc(candidate.name) + ' แทน</option>';
+      });
+    }
+
+    options += '<option value="skip">ไม่ใส่รายการนี้</option>';
+
+    const status = matched ? "พบรายการที่ตรงกัน" :
+      (item.choice === "ambiguous" ? "พบหลายรายการ ต้องยืนยันก่อน" : "ยังไม่มีใน Library");
+
+    return '<div class="smart-review-item"><b>' + esc(item.name) +
+      '</b><small>' + item.used + ' ' + esc(item.usageUnit) + ' · ' + status +
+      '</small><select data-smart-index="' + index + '">' + options +
+      '</select></div>';
+  }).join("");
+}
+
+function applySmartImportReview() {
+  const selects = [...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")];
+  const decisions = [];
+
+  for (const select of selects) {
+    const index = Number(select.dataset.smartIndex);
+    const item = pendingSmartIngredients[index];
+    const choice = select.value;
+
+    if (!item || choice === "skip") continue;
+
+    if (item.choice === "ambiguous" && !choice) {
+      alert('กรุณาเลือกวัตถุดิบให้ตรงกับ "' + item.name + '" หรือเลือกเพิ่มเป็นรายการใหม่');
+      select.focus();
+      return;
+    }
+
+    if (choice === "matched") {
+      decisions.push({ item: item, choice: "matched", id: item.matchId });
+    } else if (choice.startsWith("lib:")) {
+      decisions.push({ item: item, choice: "library", id: choice.slice(4) });
+    } else if (choice === "new") {
+      decisions.push({ item: item, choice: "new" });
+    }
+  }
+
+  if (!decisions.length) {
+    alert("ไม่มีรายการที่เลือกให้นำเข้า");
+    return;
+  }
+
+  const hasRows = [...$("ingredientRows").rows].some(function(row) {
+    return row.querySelector(".name-input").value.trim() ||
+      row.querySelector(".used-qty").value.trim();
+  });
+
+  if (hasRows && !confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?")) {
+    return;
+  }
+
+  const chosen = [];
+
+  decisions.forEach(function(decision) {
+    const item = decision.item;
+    let libraryItem = null;
+    let wasNew = false;
+
+    if (decision.choice === "matched" || decision.choice === "library") {
+      libraryItem = db.ingredients.find(x => x.id === decision.id) || null;
+      if (!libraryItem) return;
+      rebelLearnAlias(libraryItem, item.name);
+    } else {
+      libraryItem = db.ingredients.find(function(x) {
+        return rebelNormalize(x.name) === rebelNormalize(item.name);
+      }) || null;
+
+      if (!libraryItem) {
+        libraryItem = {
+          id: uid(),
+          name: item.name,
+          type: item.suggestedType || "Others",
+          brand: item.suggestedBrand || "",
+          aliases: (item.suggestedAliases || []).slice(),
+          packQty: 0,
+          packUnit: (item.usageUnit === "ml" || item.usageUnit === "L") ? "ml" : "g",
+          packPrice: 0,
+          density: 0,
+          tspGrams: 0,
+          densitySource: "",
+          densityReliability: "unknown",
+          tspSource: "",
+          tspReliability: "unknown"
+        };
+        db.ingredients.push(libraryItem);
+        wasNew = true;
+      }
+      rebelLearnAlias(libraryItem, item.name);
+    }
+
+    chosen.push({
+      ...item,
+      name: libraryItem.name,
+      ingredientId: libraryItem.id,
+      wasNew: wasNew
+    });
+  });
+
+  if (!chosen.length) {
+    alert("ไม่พบวัตถุดิบที่เลือกใน Library");
+    return;
+  }
+
+  $("ingredientRows").innerHTML = "";
+  chosen.forEach(function(item) { addIngredientRow(item); });
+  addIngredientRow();
+
+  persist();
+  renderLibrary();
+  calculate();
+  closeSmartImport();
+
+  const newCount = chosen.filter(x => x.wasNew).length;
+  alert("นำเข้า " + chosen.length + " รายการเรียบร้อยแล้ว" +
+    (newCount ? "\nมีวัตถุดิบใหม่ " + newCount +
+      " รายการ ซึ่งยังต้องกรอกขนาดบรรจุและราคาซื้อใน Ingredient Library" : "") +
+    "\nระบบบันทึกชื่อที่ยืนยันแล้วเป็น Alias เพื่อช่วยจับคู่ครั้งต่อไป");
+}
+
+// ============================================================
+// REBEL BAKER 10.3.14 KEYBOARD
+// ============================================================
+
+(function() {
+  document.querySelectorAll("input").forEach(function(input) {
+    if (!input.hasAttribute("enterkeyhint")) input.setAttribute("enterkeyhint", "done");
+  });
+
+  document.addEventListener("keydown", function(event) {
+    const target = event.target;
+    if (event.key !== "Enter" || !target || target.tagName !== "INPUT") return;
+
+    // Recipe numeric-entry fields keep their existing Next-field behavior.
+    if (target.matches("#editor .entry-input, #editor #rYield, #editor #sellingPrice")) return;
+
+    event.preventDefault();
+    target.blur();
+    window.scrollTo(0, window.scrollY);
+  });
+
+  document.addEventListener("focusout", function(event) {
+    if (!event.target || event.target.tagName !== "INPUT") return;
+    setTimeout(function() {
+      const active = document.activeElement;
+      if (!active || !/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+        window.scrollTo(0, window.scrollY);
+      }
+    }, 80);
+  });
+})();
+
+
+// END REBEL BAKER 10.3.14 PATCH
+
+
+
+// ============================================================
+// REBEL BAKER 10.3.16 SMART RECIPE MATCHING
+// ============================================================
+
+function rebelSmartCandidates(name) {
+  const target = rebelNormalize(name);
+  if (!target) return [];
+
+  // Exact Library name / Alias has priority.
+  const direct = db.ingredients.filter(function(item) {
+    const names = [item.name]
+      .concat(Array.isArray(item.aliases) ? item.aliases : [])
+      .map(rebelNormalize);
+    return names.includes(target);
+  });
+
+  if (direct.length) return direct;
+
+  // Generic butter must never be guessed.
+  if (rebelIsGenericButter(name)) {
+    return db.ingredients.filter(function(item) {
+      const names = [item.name]
+        .concat(Array.isArray(item.aliases) ? item.aliases : [])
+        .map(rebelNormalize);
+      return names.some(rebelIsButterTerm);
+    });
+  }
+
+  const recognition = recognizeRebelIngredient(name);
+  if (!recognition) return [];
+
+  const terms = new Set([
+    rebelNormalize(recognition.canonical)
+  ]);
+
+  (recognition.aliases || []).forEach(function(term) {
+    terms.add(rebelNormalize(term));
+  });
+
+  return db.ingredients.filter(function(item) {
+    const names = [item.name]
+      .concat(Array.isArray(item.aliases) ? item.aliases : [])
+      .map(rebelNormalize);
+
+    return names.some(function(value) {
+      return terms.has(value);
+    });
+  });
+}
+
+function findRebelSmartMatch(name) {
+  const candidates = rebelSmartCandidates(name);
+  return candidates.length === 1 &&
+    !rebelIsGenericButter(name) ? candidates[0] : null;
+}
+
+
+// ------------------------------------------------------------
+// Smart Recipe review
+// ------------------------------------------------------------
+
+function renderSmartImportReview() {
+  const list = $("smartImportReviewList");
+  if (!list) return;
+
+  list.innerHTML = pendingSmartIngredients.map(function(item, index) {
+    const matched = !!item.matchId;
+    const libraryItem = matched
+      ? db.ingredients.find(function(x) {
+          return x.id === item.matchId;
+        })
+      : null;
+
+    let control = "";
+
+    if (matched && libraryItem) {
+      control =
+        '<input type="hidden" data-smart-index="' + index +
+        '" value="matched">' +
+        '<div class="smart-auto-match">✓ จับคู่อัตโนมัติ: <b>' +
+        esc(libraryItem.name) + '</b></div>';
+
+    } else {
+      let options = "";
+
+      if (item.choice === "ambiguous") {
+        options =
+          '<option value="" selected>กรุณาเลือกวัตถุดิบที่ถูกต้อง</option>';
+
+        (item.candidateIds || []).forEach(function(id) {
+          const candidate = db.ingredients.find(function(x) {
+            return x.id === id;
+          });
+
+          if (candidate) {
+            options +=
+              '<option value="lib:' + esc(candidate.id) + '">' +
+              'ใช้ ' + esc(candidate.name) + '</option>';
+          }
+        });
+
+        options +=
+          '<option value="new">เพิ่มเป็นวัตถุดิบใหม่</option>';
+
+      } else {
+        options =
+          '<option value="new" selected>เพิ่ม "' +
+          esc(item.name) + '" เป็นวัตถุดิบใหม่</option>';
+
+        db.ingredients.forEach(function(candidate) {
+          options +=
+            '<option value="lib:' + esc(candidate.id) + '">' +
+            'ใช้ ' + esc(candidate.name) + ' แทน</option>';
+        });
+      }
+
+      options +=
+        '<option value="skip">ไม่ใส่รายการนี้</option>';
+
+      control =
+        '<select data-smart-index="' + index + '">' +
+        options + '</select>';
+    }
+
+    const status = matched
+      ? "จับคู่อัตโนมัติแล้ว"
+      : (item.choice === "ambiguous"
+        ? "พบหลายรายการ ต้องยืนยันก่อน"
+        : "ยังไม่มีใน Library");
+
+    return '<div class="smart-review-item">' +
+      '<b>' + esc(item.name) + '</b>' +
+      '<small>' + item.used + ' ' +
+      esc(item.usageUnit) + ' · ' + status + '</small>' +
+      control +
+      '</div>';
+  }).join("");
+}
+
+
+// ------------------------------------------------------------
+// Apply Smart Recipe import
+// ------------------------------------------------------------
+
+function applySmartImportReview() {
+  const controls = [
+    ...$("smartImportReviewList")
+      .querySelectorAll("[data-smart-index]")
+  ];
+
+  const decisions = [];
+
+  for (const control of controls) {
+    const index = Number(control.dataset.smartIndex);
+    const item = pendingSmartIngredients[index];
+    const choice = control.value;
+
+    if (!item || choice === "skip") continue;
+
+    if (item.choice === "ambiguous" && !choice) {
+      alert('กรุณาเลือกวัตถุดิบให้ตรงกับ "' +
+        item.name + '" หรือเลือกเพิ่มเป็นรายการใหม่');
+      control.focus();
+      return;
+    }
+
+    if (choice === "matched") {
+      decisions.push({
+        item: item,
+        choice: "matched",
+        id: item.matchId
+      });
+    } else if (choice.startsWith("lib:")) {
+      decisions.push({
+        item: item,
+        choice: "library",
+        id: choice.slice(4)
+      });
+    } else if (choice === "new") {
+      decisions.push({
+        item: item,
+        choice: "new"
+      });
+    }
+  }
+
+  if (!decisions.length) {
+    alert("ไม่มีรายการที่เลือกให้นำเข้า");
+    return;
+  }
+
+  const hasRows = [...$("ingredientRows").rows].some(function(row) {
+    return row.querySelector(".name-input").value.trim() ||
+      row.querySelector(".used-qty").value.trim();
+  });
+
+  if (hasRows && !confirm(
+    "แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"
+  )) return;
+
+  const chosen = [];
+
+  decisions.forEach(function(decision) {
+    const item = decision.item;
+    let libraryItem = null;
+    let wasNew = false;
+
+    if (decision.choice === "matched" ||
+        decision.choice === "library") {
+
+      libraryItem = db.ingredients.find(function(x) {
+        return x.id === decision.id;
+      }) || null;
+
+      if (!libraryItem) return;
+
+      rebelLearnAlias(libraryItem, item.name);
+
+    } else {
+      libraryItem = db.ingredients.find(function(x) {
+        return rebelNormalize(x.name) ===
+          rebelNormalize(item.name);
+      }) || null;
+
+      if (!libraryItem) {
+        libraryItem = {
+          id: uid(),
+          name: item.name,
+          type: item.suggestedType || "Others",
+          brand: item.suggestedBrand || "",
+          aliases: (item.suggestedAliases || []).slice(),
+          packQty: 0,
+          packUnit:
+            (item.usageUnit === "ml" || item.usageUnit === "L")
+              ? "ml" : "g",
+          packPrice: 0,
+          density: 0,
+          tspGrams: 0,
+          densitySource: "",
+          densityReliability: "unknown",
+          tspSource: "",
+          tspReliability: "unknown"
+        };
+
+        db.ingredients.push(libraryItem);
+        wasNew = true;
+      }
+
+      rebelLearnAlias(libraryItem, item.name);
+    }
+
+    chosen.push({
+      ...item,
+      name: libraryItem.name,
+      ingredientId: libraryItem.id,
+      wasNew: wasNew
+    });
+  });
+
+  if (!chosen.length) {
+    alert("ไม่พบวัตถุดิบที่เลือกใน Library");
+    return;
+  }
+
+  $("ingredientRows").innerHTML = "";
+
+  chosen.forEach(function(item) {
+    addIngredientRow(item);
+  });
+
+  addIngredientRow();
+
+  persist();
+  renderLibrary();
+  calculate();
+  closeSmartImport();
+
+  const newCount = chosen.filter(function(x) {
+    return x.wasNew;
+  }).length;
+
+  alert(
+    "นำเข้า " + chosen.length + " รายการเรียบร้อยแล้ว" +
+    (newCount
+      ? "\nมีวัตถุดิบใหม่ " + newCount +
+        " รายการ ซึ่งยังต้องกรอกขนาดบรรจุและราคาซื้อใน Ingredient Library"
+      : "") +
+    "\nระบบบันทึกชื่อที่ยืนยันแล้วเป็น Alias เพื่อช่วยจับคู่ครั้งต่อไป"
+  );
+}
+
+
+// ============================================================
+// REBEL BAKER 10.3.16 FIT-TO-SCREEN
+// ============================================================
+
+(function() {
+  const viewportMeta =
+    document.querySelector('meta[name="viewport"]');
+
+  if (!viewportMeta) return;
+
+  const originalViewport =
+    viewportMeta.getAttribute("content") ||
+    "width=device-width,initial-scale=1,viewport-fit=cover";
+
+  let resetTimer = null;
+  let keyboardWasOpen = false;
+
+  function isKeyboardOpen() {
+    if (!window.visualViewport) return false;
+
+    const covered =
+      window.innerHeight -
+      window.visualViewport.height -
+      window.visualViewport.offsetTop;
+
+    return covered > 120;
+  }
+
+  function restoreFitToScreen() {
+    const active = document.activeElement;
+
+    if (active &&
+        /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
+
+    const scrollPosition =
+      window.scrollY || window.pageYOffset || 0;
+
+    viewportMeta.setAttribute(
+      "content",
+      "width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"
+    );
+
+    requestAnimationFrame(function() {
+      viewportMeta.setAttribute("content", originalViewport);
+
+      requestAnimationFrame(function() {
+        window.scrollTo(0, scrollPosition);
+      });
+    });
+  }
+
+  function scheduleFitRestore() {
+    if (resetTimer) clearTimeout(resetTimer);
+
+    resetTimer = setTimeout(function() {
+      if (!isKeyboardOpen()) restoreFitToScreen();
+    }, 350);
+  }
+
+  document.addEventListener("focusout", function(event) {
+    if (!event.target ||
+        !/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
+
+    scheduleFitRestore();
+  });
+
+  if (window.visualViewport) {
+    keyboardWasOpen = isKeyboardOpen();
+
+    window.visualViewport.addEventListener("resize", function() {
+      const open = isKeyboardOpen();
+
+      if (keyboardWasOpen && !open) {
+        scheduleFitRestore();
+      }
+
+      keyboardWasOpen = open;
+    });
+  }
+
+  // Ordinary single-line fields: Done / Enter closes keyboard.
+  // Recipe numeric fields retain existing Next-field behavior.
+  document.addEventListener("keydown", function(event) {
+    const target = event.target;
+
+    if (event.key !== "Enter" ||
+        !target ||
+        target.tagName !== "INPUT") return;
+
+    if (target.matches(
+      "#editor .entry-input, #editor #rYield, #editor #sellingPrice"
+    )) return;
+
+    event.preventDefault();
+    target.blur();
+    scheduleFitRestore();
+  });
+})();
+
+// END REBEL BAKER 10.3.16 PATCH
+
+
+/* ============================================================
+   REBEL BAKER 10.3.16 BILINGUAL INGREDIENT SYSTEM
+   ============================================================ */
+(function() {
+  const RB_LANG_KEY = "rb_ingredient_display_language";
+  const originalClearIngredientForm = clearIngredientForm;
+  const originalEditLibraryIngredient = editLibraryIngredient;
+  const originalAddIngredientRow = addIngredientRow;
+  function rbClean(value) {
+    return String(value == null ? "" : value).trim();
+  }
+  function rbHasThai(value) {
+    return /[\u0E00-\u0E7F]/.test(String(value || ""));
+  }
+  function rbLanguage() {
+    return localStorage.getItem(RB_LANG_KEY) === "en"
+      ? "en"
+      : "th";
+  }
+  function rbDictionaryMatch(value) {
+    const raw = rbClean(value);
+    if (!raw ||
+        typeof REBEL_INGREDIENT_DICTIONARY === "undefined") {
+      return null;
+    }
+    const normalized = rebelNormalize(raw);
+    return REBEL_INGREDIENT_DICTIONARY.find(function(entry) {
+      return Array.isArray(entry.terms) &&
+        entry.terms.some(function(term) {
+          return rebelNormalize(term) === normalized;
+        });
+    }) || null;
+  }
+  function rbNames(item) {
+    if (!item) return { th: "", en: "" };
+    let th = rbClean(item.nameTh);
+    let en = rbClean(item.nameEn);
+    const oldName = rbClean(item.name);
+    if (!th && !en && oldName) {
+      const entry = rbDictionaryMatch(oldName);
+      if (entry) {
+        th = entry.terms.find(rbHasThai) || "";
+        en = rbClean(entry.name);
+      } else if (rbHasThai(oldName)) {
+        th = oldName;
+      } else {
+        en = oldName;
+      }
+    }
+    if (!th && oldName && rbHasThai(oldName)) {
+      th = oldName;
+    }
+    if (!en && oldName && !rbHasThai(oldName)) {
+      en = oldName;
+    }
+    return { th: th, en: en };
+  }
+  function rbPrimary(names, language) {
+    if (language === "en") {
+      return names.en || names.th || "";
+    }
+    return names.th || names.en || "";
+  }
+  function rbTerms(item) {
+    const names = rbNames(item);
+    return [
+      item.name,
+      names.th,
+      names.en
+    ]
+      .concat(Array.isArray(item.aliases) ? item.aliases : [])
+      .map(function(value) {
+        return rebelNormalize(value);
+      })
+      .filter(Boolean);
+  }
+  function rbFind(value) {
+    const target = rebelNormalize(value);
+    if (!target) return null;
+    const matches = db.ingredients.filter(function(item) {
+      return rbTerms(item).includes(target);
+    });
+    return matches.length === 1 ? matches[0] : null;
+  }
+  function rbTranslate(sourceId, targetId) {
+    const source = $(sourceId);
+    const target = $(targetId);
+    if (!source || !target) return;
+
+    function clearAutoTranslation() {
+      if (target.dataset.rbAutoValue) {
+        if (target.value === target.dataset.rbAutoValue) {
+          target.value = "";
+        }
+        delete target.dataset.rbAutoValue;
+      }
+    }
+
+    const raw = rbClean(source.value);
+    if (!raw) {
+      clearAutoTranslation();
+      return;
+    }
+
+    const entry = rbDictionaryMatch(raw);
+    if (!entry) {
+      clearAutoTranslation();
+      return;
+    }
+
+    const thai = entry.terms.find(rbHasThai) || "";
+    const english = rbClean(entry.name);
+    const next = sourceId === "libNameTh"
+      ? english
+      : thai;
+
+    if (!next) {
+      clearAutoTranslation();
+      return;
+    }
+
+    if (!target.value ||
+        target.value === target.dataset.rbAutoValue) {
+      target.value = next;
+      target.dataset.rbAutoValue = next;
+    }
+  }
+  function rbSyncLegacyName() {
+    const th = rbClean($("libNameTh").value);
+    const en = rbClean($("libNameEn").value);
+    // Temporary recognition name only.
+    // Existing item.name is preserved in the save function.
+    $("libName").value = rbPrimary(
+      { th: th, en: en },
+      rbLanguage()
+    );
+  }
+  function rbSetIngredientDisplayLanguage(language) {
+    const next = language === "en" ? "en" : "th";
+    localStorage.setItem(RB_LANG_KEY, next);
+    const selector = $("rbIngredientLanguage");
+    if (selector) selector.value = next;
+    renderLibrary();
+    renderIngredientOptions();
+    calculate();
+  }
+  window.rbSetIngredientDisplayLanguage =
+    rbSetIngredientDisplayLanguage;
+  // --------------------------------------------------------
+  // Clear form: preserve original reset and photo behavior.
+  // --------------------------------------------------------
+  clearIngredientForm = function() {
+    originalClearIngredientForm();
+    ["libNameTh", "libNameEn"].forEach(function(id) {
+      const field = $(id);
+      if (field) {
+        field.value = "";
+        delete field.dataset.rbAutoValue;
+      }
+    });
+    if ($("libName")) $("libName").value = "";
+    if ($("libAliases")) $("libAliases").value = "";
+  };
+  // --------------------------------------------------------
+  // Edit: use original editor for all legacy fields and photo.
+  // --------------------------------------------------------
+  editLibraryIngredient = function(id) {
+    const item = db.ingredients.find(function(x) {
+      return x.id === id;
+    });
+    if (!item) return;
+    originalEditLibraryIngredient(id);
+    const names = rbNames(item);
+    $("libNameTh").value = names.th;
+    $("libNameEn").value = names.en;
+    $("libName").value = item.name || "";
+    delete $("libNameTh").dataset.rbAutoValue;
+    delete $("libNameEn").dataset.rbAutoValue;
+  };
+  // --------------------------------------------------------
+  // Save: preserve all legacy fields and existing photo data.
+  // --------------------------------------------------------
+  addLibraryIngredient = function() {
+    const nameTh = rbClean($("libNameTh").value);
+    const nameEn = rbClean($("libNameEn").value);
+    if (!nameTh && !nameEn) {
+      alert("กรุณากรอกชื่อวัตถุดิบภาษาไทยหรือภาษาอังกฤษ");
+      return;
+    }
+    const names = { th: nameTh, en: nameEn };
+    const primaryName = rbPrimary(names, rbLanguage());
+    const oldIndex = editingIngredientId
+      ? db.ingredients.findIndex(function(item) {
+          return item.id === editingIngredientId;
+        })
+      : -1;
+    if (editingIngredientId && oldIndex < 0) {
+      alert("ไม่พบวัตถุดิบเดิม จึงยกเลิกการบันทึกเพื่อป้องกันข้อมูลสูญหาย");
+      return;
+    }
+    const previous = oldIndex >= 0
+      ? db.ingredients[oldIndex]
+      : {};
+    function readNumber(id, fallback) {
+      const field = $(id);
+      if (!field) return Number(fallback) || 0;
+      return Number(field.value) || 0;
+    }
+    function readText(id, fallback) {
+      const field = $(id);
+      return field ? rbClean(field.value) : (fallback || "");
+    }
+    const packQty = readNumber("libPackQty", previous.packQty);
+    const packPrice = readNumber("libPackPrice", previous.packPrice);
+    const density = readNumber("libDensity", previous.density);
+    const tspGrams = readNumber("libTspGrams", previous.tspGrams);
+    if ([packQty, packPrice, density, tspGrams].some(function(value) {
+      return value < 0;
+    })) {
+      alert("ตัวเลขต้องไม่ติดลบ");
+      return;
+    }
+    const enteredNames = [nameTh, nameEn].filter(Boolean);
+    const duplicate = db.ingredients.find(function(item) {
+      if (oldIndex >= 0 && item.id === previous.id) return false;
+      const existingTerms = rbTerms(item);
+      return enteredNames.some(function(value) {
+        return existingTerms.includes(rebelNormalize(value));
+      });
+    });
+    if (duplicate) {
+      alert(
+        "พบชื่อหรือชื่อแปลนี้อยู่ใน Library แล้ว " +
+        "กรุณาแก้ไขรายการเดิมแทนการสร้างรายการซ้ำ"
+      );
+      return;
+    }
+    const recognition =
+      recognizeRebelIngredient(nameTh || nameEn);
+    const manualAliases = rbClean($("libAliases").value)
+      .split(",")
+      .map(function(value) {
+        return value.trim();
+      })
+      .filter(Boolean);
+    const dictionaryAliases =
+      recognition && Array.isArray(recognition.aliases)
+        ? recognition.aliases
+        : [];
+    const aliasMap = new Map();
+    manualAliases.concat(dictionaryAliases).forEach(function(alias) {
+      const clean = rbClean(alias);
+      const key = rebelNormalize(clean);
+      if (clean && key && !aliasMap.has(key)) {
+        aliasMap.set(key, clean);
+      }
+    });
+    const unitField = $("libPackUnit");
+    const densitySource = readText(
+      "libDensitySource",
+      previous.densitySource
+    );
+    const tspSource = readText(
+      "libTspSource",
+      previous.tspSource
+    );
+    const densityReliability = $("libDensityReliability")
+      ? $("libDensityReliability").value
+      : (previous.densityReliability || "unknown");
+    const tspReliability = $("libTspReliability")
+      ? $("libTspReliability").value
+      : (previous.tspReliability || "unknown");
+    const imageData = rbIngredientPhotoCleared
+      ? ""
+      : (
+          rbIngredientPhotoChanged
+            ? ingredientPhotoDraft
+            : (previous.imageData || ingredientPhotoDraft || "")
+        );
+    const item = {
+      ...previous,
+      // Stable ID: never change an existing record ID.
+      id: oldIndex >= 0 ? previous.id : uid(),
+      // Canonical name is assigned once, never rewritten on language switch.
+      name: oldIndex >= 0
+        ? previous.name
+        : primaryName,
+      nameTh: nameTh,
+      nameEn: nameEn,
+      type: $("libType")
+        ? $("libType").value || recognition?.type || previous.type || "Others"
+        : previous.type || "Others",
+      brand: readText("libBrand", previous.brand),
+      aliases: Array.from(aliasMap.values()),
+      packQty: packQty,
+      packUnit: unitField
+        ? unitField.value
+        : (previous.packUnit || "g"),
+      packPrice: packPrice,
+      // Keep legacy reference values when their controls are absent.
+      density: density,
+      tspGrams: tspGrams,
+      densitySource: densitySource,
+      densityReliability: density
+        ? densityReliability
+        : "unknown",
+      tspSource: tspSource,
+      tspReliability: tspGrams
+        ? tspReliability
+        : "unknown",
+      imageData: imageData
+    };
+    if (oldIndex >= 0) {
+      db.ingredients[oldIndex] = item;
+    } else {
+      db.ingredients.push(item);
+    }
+    clearIngredientForm();
+    persist();
+    renderLibrary();
+    rbShowIngredientList();
+    alert("บันทึกข้อมูลวัตถุดิบแล้ว");
+  };
+  // --------------------------------------------------------
+  // Library list: bilingual display, original insertion order.
+  // --------------------------------------------------------
+  renderLibrary = function() {
+    const list = $("ingredientLibrary");
+    if (!list) return;
+    const search = $("ingredientSearch");
+    const term = search
+      ? rebelNormalize(search.value)
+      : "";
+    const shown = db.ingredients.filter(function(item) {
+      const searchable = rbTerms(item).join(" ");
+      return !term || searchable.includes(term);
+    });
+    list.innerHTML = "";
+    if (!shown.length) {
+      const empty = document.createElement("div");
+      empty.className = "ingredient-list-empty";
+      empty.textContent = term
+        ? "ไม่พบวัตถุดิบที่ค้นหา"
+        : "ยังไม่มีวัตถุดิบในคลัง";
+      list.appendChild(empty);
+    } else {
+      shown.forEach(function(item) {
+        const names = rbNames(item);
+        const primary = rbPrimary(names, rbLanguage());
+        const secondary = rbLanguage() === "en"
+          ? names.th
+          : names.en;
+        const row = document.createElement("div");
+        row.className = "ingredient-library-row";
+        if (item.imageData) {
+          const image = document.createElement("img");
+          image.className = "rb-ingredient-thumb";
+          image.src = item.imageData;
+          image.alt = primary || item.name || "Ingredient";
+          image.addEventListener("click", function() {
+            openIngredientImageById(item.id);
+          });
+          row.appendChild(image);
+        } else {
+          const noPhoto = document.createElement("div");
+          noPhoto.className = "rb-ingredient-no-photo";
+          noPhoto.textContent = "＋";
+          row.appendChild(noPhoto);
+        }
+        const nameBox = document.createElement("div");
+        nameBox.className = "rb-bilingual-list-name";
+        const main = document.createElement("b");
+        main.textContent = primary || item.name || "";
+        nameBox.appendChild(main);
+        if (secondary && secondary !== primary) {
+          const sub = document.createElement("small");
+          sub.textContent = secondary;
+          nameBox.appendChild(sub);
+        }
+        const actions = document.createElement("div");
+        actions.className = "library-actions";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "edit-ingredient";
+        edit.textContent = "EDIT";
+        edit.addEventListener("click", function() {
+          editLibraryIngredient(item.id);
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "ลบวัตถุดิบ");
+        remove.addEventListener("click", function() {
+          deleteLibraryIngredient(item.id);
+        });
+        actions.appendChild(edit);
+        actions.appendChild(remove);
+        row.appendChild(nameBox);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+    renderIngredientOptions();
+  };
+  // --------------------------------------------------------
+  // Datalist: all names and aliases are searchable.
+  // --------------------------------------------------------
+  renderIngredientOptions = function() {
+    const el = $("ingredientOptions");
+    if (!el) return;
+    const values = [];
+    const seen = new Set();
+    db.ingredients.forEach(function(item) {
+      const names = rbNames(item);
+      [item.name, names.th, names.en]
+        .concat(Array.isArray(item.aliases) ? item.aliases : [])
+        .forEach(function(value) {
+          const clean = rbClean(value);
+          const key = rebelNormalize(clean);
+          if (clean && key && !seen.has(key)) {
+            seen.add(key);
+            values.push(clean);
+          }
+        });
+    });
+    el.innerHTML = values.map(function(value) {
+      return '<option value="' + esc(value) + '"></option>';
+    }).join("");
+  };
+  // --------------------------------------------------------
+  // Recipe dropdown: one option per ingredient, bilingual label.
+  // --------------------------------------------------------
+  ingredientSelectOptions = function(selectedName) {
+    const selected = rbClean(selectedName);
+    const matched = rbFind(selected);
+    let options =
+      '<option value="">เลือกวัตถุดิบจากคลัง</option>';
+    if (selected && !matched) {
+      options +=
+        '<option value="' + esc(selected) + '" selected>' +
+        esc(selected) + ' · ยังไม่มีในคลัง</option>';
+    }
+    db.ingredients.forEach(function(item) {
+      const names = rbNames(item);
+      const labelParts = [names.th, names.en]
+        .filter(function(value, index, array) {
+          return value && array.indexOf(value) === index;
+        });
+      const label = labelParts.length
+        ? labelParts.join(" / ")
+        : item.name;
+      const isSelected = matched
+        ? matched.id === item.id
+        : item.name === selected;
+      options +=
+        '<option value="' + esc(item.name) + '"' +
+        (isSelected ? " selected" : "") +
+        '>' + esc(label || item.name) + '</option>';
+    });
+    return options;
+  };
+  // --------------------------------------------------------
+  // Recipe row: resolve ID before final cost calculation.
+  // --------------------------------------------------------
+  addIngredientRow = function(value) {
+    const v = Object.assign({}, value || {});
+    const matched = v.ingredientId
+      ? db.ingredients.find(function(item) {
+          return item.id === v.ingredientId;
+        })
+      : rbFind(v.name);
+    if (matched) {
+      v.ingredientId = matched.id;
+      v.name = matched.name;
+    }
+    originalAddIngredientRow(v);
+    const rows = $("ingredientRows");
+    const row = rows && rows.lastElementChild;
+    if (row && matched) {
+      row.dataset.libraryId = matched.id;
+      const select = row.querySelector(".name-input");
+      if (select) select.value = matched.name;
+    }
+    // Original function calculates once before this wrapper.
+    // This second calculation uses the stable Ingredient ID.
+    calculate();
+  };
+  ingredientPicked = function(input) {
+    const row = input.closest("tr");
+    if (!row) return;
+    const item = rbFind(input.value);
+    row.dataset.libraryId = item ? item.id : "";
+    if (item) {
+      input.value = item.name;
+    }
+    calculate();
+    maybeAppendIngredientRow(input);
+  };
+  // --------------------------------------------------------
+  // Smart Recipe: match both names, aliases and dictionary terms.
+  // --------------------------------------------------------
+  rebelSmartCandidates = function(name) {
+    const target = rebelNormalize(name);
+    if (!target) return [];
+    const direct = db.ingredients.filter(function(item) {
+      return rbTerms(item).includes(target);
+    });
+    if (direct.length) return direct;
+    if (rebelIsGenericButter(name)) {
+      return db.ingredients.filter(function(item) {
+        return rbTerms(item).some(rebelIsButterTerm);
+      });
+    }
+    const terms = new Set([target]);
+    const recognition = recognizeRebelIngredient(name);
+    const dictionary = rbDictionaryMatch(name);
+    if (recognition) {
+      terms.add(rebelNormalize(recognition.canonical));
+      (recognition.aliases || []).forEach(function(alias) {
+        terms.add(rebelNormalize(alias));
+      });
+    }
+    if (dictionary) {
+      terms.add(rebelNormalize(dictionary.name));
+      (dictionary.terms || []).forEach(function(term) {
+        terms.add(rebelNormalize(term));
+      });
+    }
+    return db.ingredients.filter(function(item) {
+      return rbTerms(item).some(function(value) {
+        return terms.has(value);
+      });
+    });
+  };
+  findRebelSmartMatch = function(name) {
+    const candidates = rebelSmartCandidates(name);
+    return candidates.length === 1 &&
+      !rebelIsGenericButter(name)
+      ? candidates[0]
+      : null;
+  };
+  // --------------------------------------------------------
+  // Translation input listeners.
+  // --------------------------------------------------------
+  function handleNameInput(sourceId, targetId) {
+    rbTranslate(sourceId, targetId);
+    rbSyncLegacyName();
+    if (typeof autoAssignIngredientType === "function") {
+      autoAssignIngredientType();
+    }
+    if (typeof renderIngredientRecognition === "function") {
+      renderIngredientRecognition();
+    }
+  }
+  $("libNameTh").addEventListener("input", function() {
+    handleNameInput("libNameTh", "libNameEn");
+  });
+  $("libNameEn").addEventListener("input", function() {
+    handleNameInput("libNameEn", "libNameTh");
+  });
+  const languageSelector = $("rbIngredientLanguage");
+  if (languageSelector) {
+    languageSelector.value = rbLanguage();
+  }
+  // Initial render after all overrides are installed.
+  renderLibrary();
+  renderIngredientOptions();
+})();
+// END REBEL BAKER 10.3.17 BILINGUAL PATCH
