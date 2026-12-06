@@ -1030,16 +1030,25 @@ function parseSmartRecipeContent(raw){
     return /^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|references?|sources?)$/i.test(value);
   }
   function addUnquantifiedIngredient(value){
-    const name=String(value||'').replace(/^[-*•]+\s*/,'').trim();
+    const source=String(value||'').replace(/^[-*•]+\s*/,'').trim();
+    if(!source)return;
+    let name=source.replace(/\s*\([^)]*\)\s*$/,'').trim();
+    // Keep the ingredient name clean when a source gives an imprecise amount.
+    // The original wording remains in sourceText for reference, never as the ingredient name.
+    name=name
+      .replace(/\s+(?:(?:slightly\s+less\s+than|a little less than|just under|less than|about|approximately|approx\.?|น้อยกว่า|มากกว่า|ประมาณ)\s*)?(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:ช้อนชา|ช้อนโต๊ะ|tsp|teaspoons?|tbsp|tablespoons?|g|grams?|ml)?\s*(?:เล็กน้อย|นิดหน่อย)?$/i,'')
+      .replace(/\s+(?:เล็กน้อย|นิดหน่อย|ตามชอบ|ไม่ใส่ก็ได้|optional|to taste|a little|a pinch)$/i,'')
+      .replace(/[,:;]+$/,'')
+      .trim();
     if(!name||/^(?:ingredients?|yield|method|directions?|instructions?|notes?|tips?|references?)\b/i.test(name))return;
     if(/[.!?]$/.test(name))return;
-    result.ingredients.push({name,used:'',usageUnit:'g',groupName:group||'',quantityNote:'',sourceText:name});
+    result.ingredients.push({name,used:'',usageUnit:'g',groupName:group||'',quantityNote:'',sourceText:source});
     seenIngredient=true;
   }
   for(let index=0;index<lines.length;index++){
     const rawLine=lines[index],line=String(rawLine||'').trim();
     if(!line){previousBlank=true;continue;}
-    const clean=line.replace(/^#{1,6}\s*/,'').replace(/^[-*•]+\s*/,'').trim();
+    const clean=line.replace(/^#{1,6}\s*/,'').replace(/^\d+[.)]\s*/,'').replace(/^[-*•]+\s*/,'').trim();
     const label=clean.replace(/[:：]\s*$/,'').trim();
     const nextLine=lines.slice(index+1).find(x=>String(x||'').trim())||'';
     const nextHasMeasure=nextLine?hasMeasure(String(nextLine).trim()):false;
