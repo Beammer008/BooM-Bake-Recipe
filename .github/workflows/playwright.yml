@@ -63,6 +63,7 @@ jobs:
             // Seed data after the app origin is ready.
             await page.evaluate(() => {
               localStorage.setItem('rebel_baker_currency', 'THB');
+              localStorage.setItem('rb_ingredient_display_language', 'en');
               localStorage.setItem('rebel_baker_v10_local', JSON.stringify({
                 ingredients: [
                   {
