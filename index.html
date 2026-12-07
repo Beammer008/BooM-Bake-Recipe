@@ -2,11 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.27</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.27">
+<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.28</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.28">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.27</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
+<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.28</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
 <main>
 <section id="dashboard" class="page active">
   <div class="hero">
@@ -24,7 +24,7 @@
 
 <section id="editor" class="page">
   <div class="page-title">
-    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.27</span>
+    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.28</span>
     <h1 id="editorTitle">New recipe<span class="dot">.</span></h1>
     <button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button>
   </div>
@@ -288,8 +288,11 @@
           </select>
         </label>
       </div>
-      <label>Remark / หมายเหตุ
+      <label>Remark / หมายเหตุทั่วไป
         <textarea id="libRemark" rows="2" placeholder="เช่น ราคาจากร้าน A, ใช้แทนยี่ห้ออื่นได้"></textarea>
+      </label>
+      <label>Remark การเปลี่ยนราคา (ไม่บังคับ)
+        <textarea id="libPriceChangeRemark" rows="2" placeholder="เช่น ร้านปรับราคาขึ้น, เปลี่ยนขนาดบรรจุ, เปลี่ยนผู้จำหน่าย"></textarea>
       </label>
       <details id="ingredientPriceHistoryDetails" class="ingredient-price-history-details">
         <summary>Price History / ประวัติราคา</summary>
@@ -362,5 +365,5 @@
 </main>
 <nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
 
-<script src="app.js?v=10.3.27"></script>
+<script src="app.js?v=10.3.28"></script>
 </body></html>
