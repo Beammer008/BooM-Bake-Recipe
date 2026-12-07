@@ -270,16 +270,16 @@ Implemented in the current feature branch:
 - Restore validation, explicit confirmation, legacy JSON import support, and app settings/draft inclusion.
 - Backup center and matching Dual Storage folder guide for iCloud Drive and On My iPhone.
 - Service Worker for offline application-shell caching.
-- Recipe scaling preview (½, 1, 2, 3, custom), with no proportional bake-time scaling.
+- Recipe scaling preview (½, 1, 2, 3, custom), including scaled nutrition and approximate dough/batter ingredient weight, with no proportional bake-time scaling.
 - Baking Plan records with editable preparation, rest/proof, baking, cooling, approximate temperature, cooling method, oven and pan selections.
 - Equipment and container records with dimensions, geometric volume estimate, material, lid, optional purchase and warranty details.
 - Oven profiles with capacity, heating mode, fan, rack position, tray capacity and measured temperature.
-- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, FEFO/FIFO ordering, and automatic FEFO stock consumption with production-batch lot traceability.
-- Baking Journal for actual bake temperature/time, oven, pan, quantity, result and notes.
+- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, FEFO/FIFO ordering, automatic FEFO stock consumption with production-batch lot traceability, and planned-production shopping list.
+- Baking Journal for actual bake temperature/time, oven, pan, quantity, result and notes; multiple local timers with pause/resume/reset.
 - Production batch records with quantity produced/sold, best-before date, storage condition, consumed lot links, batch cost, revenue and realized gross-profit calculation.
 - Ingredient-specific density/spoon-weight conversion when data exists, including the recorded measurement state; unsupported conversions are not guessed.
 - Ingredient nutrition data fields with source attribution and recipe-level calculated batch/per-piece nutrition, clearly marked incomplete if source data is missing.
-- Automatic snapshots of previous recipe versions on edit-save, with change notes and a rule-based ingredient-change advisor.
+- Automatic snapshots of previous recipe versions on edit-save, with change notes, load/restore-to-editor support, and a rule-based ingredient-change advisor.
 - Playwright coverage updated for IndexedDB seeding, editable ingredient entry, and full backup export.
 - Master Specification maintained as the requirements source of truth.
 
