@@ -706,6 +706,7 @@ async function saveRecipe(){
   };
 
   const i=db.recipes.findIndex(x=>String(x.id)===String(r.id));
+  const previousRecipe=i>=0?JSON.parse(JSON.stringify(db.recipes[i])):null;
 
   if(i>=0){
     db.recipes[i]=r;
@@ -723,6 +724,8 @@ async function saveRecipe(){
     persist();
     if(typeof window.rbWaitForCorePersistence==='function') await window.rbWaitForCorePersistence();
   } catch(error) {
+    if(i>=0) db.recipes[i]=previousRecipe;
+    else db.recipes=db.recipes.filter(x=>String(x.id)!==String(r.id));
     alert('ยังบันทึกลงฐานข้อมูลหลักไม่สำเร็จ ฉบับร่างยังคงอยู่ กรุณาลองอีกครั้ง: '+(error&&error.message?error.message:'Storage error'));
     return;
   }
@@ -3101,6 +3104,7 @@ function applySmartImportReview() {
     const previous = oldIndex >= 0
       ? db.ingredients[oldIndex]
       : {};
+    const previousIngredient=oldIndex>=0?JSON.parse(JSON.stringify(previous)):null;
     function readNumber(id, fallback) {
       const field = $(id);
       if (!field) return Number(fallback) || 0;
@@ -3265,6 +3269,8 @@ function applySmartImportReview() {
       persist();
       if(typeof window.rbWaitForCorePersistence==='function') await window.rbWaitForCorePersistence();
     } catch(error) {
+      if(oldIndex>=0) db.ingredients[oldIndex]=previousIngredient;
+      else db.ingredients=db.ingredients.filter(function(x){return String(x.id)!==String(item.id);});
       alert('ยังบันทึกวัตถุดิบลงฐานข้อมูลหลักไม่สำเร็จ ข้อมูลยังอยู่ในฟอร์ม กรุณาลองอีกครั้ง: '+(error&&error.message?error.message:'Storage error'));
       return;
     }
