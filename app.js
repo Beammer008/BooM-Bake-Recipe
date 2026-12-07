@@ -5426,3 +5426,66 @@ const btn=e.target.closest("[data-rb-version]");if(!btn)return;
 const pre=$("rbVersion-"+btn.dataset.rbVersion);if(pre)pre.hidden=!pre.hidden;
 });
 })();
+
+/* REBEL BAKER 10.4.0 · Recipe adjustment advisor */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const previousEdit=editRecipe;
+window.rbEditingOriginalSnapshot=null;
+editRecipe=function(id){
+window.rbEditingOriginalSnapshot=JSON.parse(JSON.stringify(db.recipes.find(x=>String(x.id)===String(id))||null));
+previousEdit(id);
+};
+const previousRestore=restoreRecipeDraft;
+restoreRecipeDraft=function(id){
+const draft=readRecipeDrafts().find(x=>x.draftId===id);
+window.rbEditingOriginalSnapshot=draft&&draft.editing?JSON.parse(JSON.stringify(db.recipes.find(x=>String(x.id)===String(draft.editing))||null)):null;
+return previousRestore(id);
+};
+function role(name){
+const s=String(name||"").toLowerCase();
+if(/sugar|น้ำตาล|honey|น้ำผึ้ง|syrup|ไซรัป/.test(s))return "sweetener";
+if(/butter|เนย|oil|น้ำมัน|shortening/.test(s))return "fat";
+if(/flour|แป้ง|starch/.test(s))return "structure";
+if(/egg|ไข่/.test(s))return "binder";
+if(/milk|นม|water|น้ำ|cream|ครีม|yogurt|โยเกิร์ต/.test(s))return "liquid";
+if(/yeast|ยีสต์|baking powder|ผงฟู|baking soda|เบกกิ้ง/.test(s))return "leavener";
+if(/salt|เกลือ/.test(s))return "seasoning";
+return "other";
+}
+function adviceFor(r){
+const advice={
+sweetener:"น้ำตาลและสารให้ความหวานมีผลต่อความหวาน สี การเก็บความชื้น และการแผ่ตัวของขนม ตรวจสีและเนื้อสัมผัสหลังอบ",
+fat:"ไขมันมีผลต่อความนุ่ม ความร่วน การแผ่ตัว และความรู้สึกในปาก หากเปลี่ยนชนิดไขมันให้ตรวจปริมาณน้ำและสถานะของไขมันด้วย",
+structure:"แป้งและสตาร์ชกำหนดโครงสร้างและการดูดซับของเหลว ตรวจความชื้นและความแน่นของเนื้อขนม",
+binder:"ไข่ช่วยยึดเกาะ เพิ่มความชื้นและโครงสร้าง การเปลี่ยนจำนวนหรือขนาดไข่อาจเปลี่ยนสัดส่วนของเหลว",
+liquid:"ของเหลวมีผลต่อ hydration ความข้น และเวลาการอบ ปรับแล้วควรตรวจความข้นของ batter/dough",
+leavener:"สารขึ้นฟูมีผลต่อการขยายตัวและรสชาติ ควรระวังการเพิ่มหรือลดมากเกินไป",
+seasoning:"เครื่องปรุงและเกลือเปลี่ยนสมดุลรสชาติ แม้ใช้ปริมาณไม่มาก",
+other:"ตรวจหน้าที่เฉพาะของวัตถุดิบนี้จากสูตรต้นฉบับและทดลองเป็น batch เล็กก่อน"
+};
+return advice[r]||advice.other;
+}
+window.rbAnalyzeRecipeChanges=function(){
+const target=$("rbAdjustmentAdvice"),original=window.rbEditingOriginalSnapshot;
+if(!original){target.textContent="This recipe has no saved original to compare. Save it first, then reopen it to analyze changes.";return;}
+const current=[...$("ingredientRows").querySelectorAll(".ingredient-data-row")].map(row=>({
+name:row.querySelector(".name-input").value.trim(),
+qty:Number(row.querySelector(".used-qty").value||0),
+unit:row.querySelector(".used-unit").value
+})).filter(x=>x.name);
+const old=original.ingredients||[];
+const changes=[];
+current.forEach(item=>{
+const prior=old.find(x=>String(x.ingredientId||"")===String(db.ingredients.find(y=>y.name.toLowerCase()===item.name.toLowerCase())?.id||"")&&String(x.name).toLowerCase()===item.name.toLowerCase())||old.find(x=>String(x.name).toLowerCase()===item.name.toLowerCase());
+if(!prior)changes.push({kind:"added",name:item.name,role:role(item.name)});
+else if(Number(prior.used)!==item.qty||String(prior.usageUnit||"g")!==item.unit)changes.push({kind:"changed",name:item.name,role:role(item.name),before:prior.used+" "+(prior.usageUnit||"g"),after:item.qty+" "+item.unit});
+});
+old.forEach(item=>{if(!current.some(x=>x.name.toLowerCase()===String(item.name).toLowerCase()))changes.push({kind:"removed",name:item.name,role:role(item.name)});});
+if(!changes.length){target.innerHTML="<b>No ingredient changes detected.</b><p>Other recipe details such as mixing, proofing, pan and oven settings may still affect the result.</p>";return;}
+const rows=changes.map(x=>'<div class="studio-line"><span><b>'+x.kind.toUpperCase()+' · '+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+(x.before?x.before+" → "+x.after:"")+'</small></span></div>').join("");
+const roles=[...new Set(changes.map(x=>x.role))];
+target.innerHTML=rows+'<h4>Possible effects to review</h4>'+roles.map(x=>'<p>'+adviceFor(x)+'</p>').join("")+'<p class="studio-note">These are baking-principle observations, not a guaranteed correction. Test a small batch, record actual oven/pan/time, then save the tested version in Recipe History.</p>';
+};
+})();
