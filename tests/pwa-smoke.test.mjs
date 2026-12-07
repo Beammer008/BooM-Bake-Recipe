@@ -128,6 +128,11 @@ try {
     rowBoxes[0].x < rowBoxes[1].x && rowBoxes[1].x < rowBoxes[2].x,
     "Recipe ingredient fields must appear in name, quantity, unit order"
   );
+  await firstRow.locator(".name-input").fill("Butter");
+  await page.locator(".cost-missing-summary").waitFor({ state: "visible" });
+  assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter/);
+  assert.equal(await page.locator("#batchTotal").innerText(), "รอข้อมูลซื้อ",
+    "Purchase gaps must keep costing totals pending even before usage quantity is entered");
 
   // Smart Import: recipe-only must not create a Library record.
   await page.locator(".smart-import-launch button").click();
