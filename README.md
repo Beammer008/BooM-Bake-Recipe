@@ -30,4 +30,4 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Container suitability and baking time/temperature remain estimates and need user testing.
 - Full Playwright and physical iPhone testing are still pending.
 
-The 10.4.1 hardening branch is not merged into `main`; production GitHub Pages remains unchanged until automated and physical-device checks are complete.
+REBEL BAKER 10.4.1 has been merged into `main`. The source and PWA shell are updated; physical iPhone Safari/PWA checks and public Pages propagation still need confirmation.
