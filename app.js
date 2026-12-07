@@ -5321,10 +5321,10 @@ ensure();const item=db.ingredients.find(x=>String(x.id)===$("rbConvertIngredient
 if(!item||!amount){$("rbConvertResult").textContent="Choose an ingredient and quantity.";return;}
 const density=Number(item.density||0),tsp=Number(item.tspGrams||0),vol={ml:1,tsp:5,tbsp:15,cup_metric:250,cup_us:236.588},mass={g:1,kg:1000};
 let grams=null,ml=null,approx=false;
-if(mass[from])grams=amount*mass[from];else if(vol[from]){ml=amount*vol[from];if(density>0)grams=ml*density;else if(from==="tsp"&&tsp>0)grams=amount*tsp;}
+if(mass[from])grams=amount*mass[from];else if(vol[from]){ml=amount*vol[from];if(from==="tsp"&&tsp>0)grams=amount*tsp;else if(from==="tbsp"&&tsp>0)grams=amount*3*tsp;else if(density>0)grams=ml*density;}
 let result=null;
 if(mass[to]&&grams!==null)result=grams/mass[to];
-else if(vol[to]){if(ml!==null)result=ml/vol[to];else if(grams!==null&&density>0){result=(grams/density)/vol[to];approx=true;}else if(to==="tsp"&&grams!==null&&tsp>0){result=grams/tsp;approx=true;}}
+else if(vol[to]){if(to==="tsp"&&grams!==null&&tsp>0){result=grams/tsp;approx=true;}else if(to==="tbsp"&&grams!==null&&tsp>0){result=grams/(3*tsp);approx=true;}else if(ml!==null)result=ml/vol[to];else if(grams!==null&&density>0){result=(grams/density)/vol[to];approx=true;}}
 if(result===null||!Number.isFinite(result)){$("rbConvertResult").textContent="No reliable density or spoon-weight data is available for this ingredient and preparation state. No estimate shown.";return;}
 $("rbConvertResult").innerHTML='<b>'+fraction(result)+' '+esc(to.replace("_"," "))+'</b><p>'+(approx?"Approximate, density-based conversion":"Direct unit conversion")+'</p>';
 };
