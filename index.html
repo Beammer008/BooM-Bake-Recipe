@@ -259,39 +259,26 @@
     <div id="ingredientListToolbar" class="ingredient-list-toolbar"><input id="ingredientSearch" type="search" placeholder="ค้นหาวัตถุดิบ..." autocomplete="off"><button type="button" id="ingredientAddButton" class="primary">＋ ADD INGREDIENT</button></div><div id="ingredientEditorHeading" class="ingredient-editor-heading" hidden><button type="button" id="ingredientBackButton" class="secondary">← BACK TO LIST</button><span id="ingredientEditorTitle">ADD INGREDIENT</span></div><div class="ingredient-form-v2">
       <div class="ingredient-name-brand-row rb-bilingual-fields">
         <label>ชื่อภาษาไทย
-          <input id="libNameTh" type="text"
+          <input id="libNameTh" type="text" list="ingredientThaiOptions"
             placeholder="เช่น เนยจืด" autocomplete="off">
         </label>
         <label>English Name
-          <input id="libNameEn" type="text"
+          <input id="libNameEn" type="text" list="ingredientEnglishOptions"
             placeholder="e.g. Unsalted Butter" autocomplete="off">
         </label>
       </div>
+      <datalist id="ingredientThaiOptions"></datalist>
+      <datalist id="ingredientEnglishOptions"></datalist>
       <input id="libName" type="hidden">
       <label class="rb-brand-field">Brand
-        <input id="libBrand" type="text"
-          placeholder="ระบุแบรนด์ (ถ้ามี)">
+        <input id="libBrand" type="text" placeholder="ระบุแบรนด์ (ถ้ามี)">
       </label>
-      <details id="ingredientDictionaryDetails" class="ingredient-dictionary-details">
-        <summary>Dictionary &amp; Aliases · System + My Dictionary</summary>
-        <p class="muted">System Dictionary ช่วยแนะนำชื่อไทยและอังกฤษ ส่วน My Dictionary ใช้บันทึกชื่อเรียกเพิ่มเติมของวัตถุดิบนี้ เพื่อให้ Smart Recipe จับคู่ได้แม่นยำขึ้น</p>
-        <label class="ingredient-alias-field">
-          My Dictionary Aliases
-          <input id="libAliases" type="text"
-            placeholder="เช่น ชื่อเรียกอื่น, alternate name"
-            autocomplete="off">
-          <small class="muted">คั่นแต่ละชื่อด้วยเครื่องหมายจุลภาค ชื่อเหล่านี้จะถูกบันทึกไว้กับวัตถุดิบรายการนี้</small>
-        </label>
-      </details>
-      <div id="ingredientRecognition" class="rebel-recognition-panel" hidden></div>
       <div class="ingredient-purchase-row rb-purchase-row">
         <label>Price
-          <input id="libPackPrice" type="number"
-            min="0" step="any" placeholder="195">
+          <input id="libPackPrice" type="number" min="0" step="any" placeholder="195">
         </label>
         <label>Package Size
-          <input id="libPackQty" type="number"
-            min="0" step="any" placeholder="1000">
+          <input id="libPackQty" type="number" min="0" step="any" placeholder="1000">
         </label>
         <label>Unit
           <select id="libPackUnit">
@@ -303,69 +290,74 @@
           </select>
         </label>
       </div>
-      <label>Measurement state for density / สถานะที่ใช้วัด
-        <select id="libMeasurementState">
-          <option value="">Not specified</option>
-          <option value="as packaged">As packaged</option>
-          <option value="sifted">Sifted</option>
-          <option value="spooned">Spoon-and-level</option>
-          <option value="packed">Packed</option>
-          <option value="melted">Melted</option>
-          <option value="softened">Softened</option>
-          <option value="solid">Solid</option>
-          <option value="chopped">Chopped</option>
-          <option value="ground">Ground</option>
-          <option value="drained">Drained</option>
-        </select>
-        <small class="muted">Density and spoon-weight values apply to this state only.</small>
-      </label>
-      <div class="rb-nutrition-inputs">
-        <span class="eyebrow">NUTRITION DATA · PER 100 g</span>
-        <div class="field-grid">
-          <label>Energy (kcal)<input id="libKcalPer100g" type="number" min="0" step="any"></label>
-          <label>Carbohydrate (g)<input id="libCarbsPer100g" type="number" min="0" step="any"></label>
-          <label>Protein (g)<input id="libProteinPer100g" type="number" min="0" step="any"></label>
-          <label>Fat (g)<input id="libFatPer100g" type="number" min="0" step="any"></label>
-        </div>
-        <label>Nutrition source (required to use values)<input id="libNutritionSource" placeholder="Product label / reliable database reference"></label>
-      </div>
-      <label>Remark / หมายเหตุทั่วไป
-        <textarea id="libRemark" rows="2" placeholder="เช่น ราคาจากร้าน A, ใช้แทนยี่ห้ออื่นได้"></textarea>
-      </label>
-      <label>Remark การเปลี่ยนราคา (ไม่บังคับ)
-        <textarea id="libPriceChangeRemark" rows="2" placeholder="เช่น ร้านปรับราคาขึ้น, เปลี่ยนขนาดบรรจุ, เปลี่ยนผู้จำหน่าย"></textarea>
-      </label>
-      <details id="ingredientPriceHistoryDetails" class="ingredient-price-history-details">
-        <summary>Price History / ประวัติราคา</summary>
-        <div id="ingredientPriceHistory"><small class="muted">ยังไม่มีประวัติการเปลี่ยนราคา</small></div>
-      </details>
-<label>Ingredient Type
+      <label>Ingredient Type
         <select id="libType"></select>
         <small class="muted">ระบบเลือกหมวดหมู่ให้อัตโนมัติ และสามารถเปลี่ยนเองได้</small>
       </label>
-
       <div class="ingredient-photo-field">
         <span class="ingredient-field-title">Ingredient Photo</span>
         <div id="ingredientPhotoPreview" class="ingredient-photo-preview">
           <span>＋</span>
           <small>No photo</small>
         </div>
-        <label class="photo-upload-button" for="ingredientPhotoInput">
-          ＋ UPLOAD PHOTO
-        </label>
+        <label class="photo-upload-button" for="ingredientPhotoInput">＋ UPLOAD PHOTO</label>
         <input id="ingredientPhotoInput" type="file" accept="image/*" hidden>
-        <button type="button" class="text-btn" onclick="clearIngredientPhoto()">
-          REMOVE PHOTO
-        </button>
+        <button type="button" class="text-btn" onclick="clearIngredientPhoto()">REMOVE PHOTO</button>
         <small>รูปจะถูกย่อขนาดก่อนจัดเก็บในข้อมูลของแอป</small>
       </div>
-
+      <details class="ingredient-advanced-details">
+        <summary>Advanced ingredient data · ข้อมูลเพิ่มเติม</summary>
+        <details id="ingredientDictionaryDetails" class="ingredient-dictionary-details">
+          <summary>Dictionary &amp; Aliases · System + My Dictionary</summary>
+          <p class="muted">System Dictionary ช่วยแนะนำชื่อไทยและอังกฤษ ส่วน My Dictionary ใช้บันทึกชื่อเรียกเพิ่มเติมของวัตถุดิบนี้ เพื่อให้ Smart Recipe จับคู่ได้แม่นยำขึ้น</p>
+          <label class="ingredient-alias-field">
+            My Dictionary Aliases
+            <input id="libAliases" type="text" placeholder="เช่น ชื่อเรียกอื่น, alternate name" autocomplete="off">
+            <small class="muted">คั่นแต่ละชื่อด้วยเครื่องหมายจุลภาค ชื่อเหล่านี้จะถูกบันทึกไว้กับวัตถุดิบรายการนี้</small>
+          </label>
+        </details>
+        <div id="ingredientRecognition" class="rebel-recognition-panel" hidden></div>
+        <label>Measurement state for density / สถานะที่ใช้วัด
+          <select id="libMeasurementState">
+            <option value="">Not specified</option>
+            <option value="as packaged">As packaged</option>
+            <option value="sifted">Sifted</option>
+            <option value="spooned">Spoon-and-level</option>
+            <option value="packed">Packed</option>
+            <option value="melted">Melted</option>
+            <option value="softened">Softened</option>
+            <option value="solid">Solid</option>
+            <option value="chopped">Chopped</option>
+            <option value="ground">Ground</option>
+            <option value="drained">Drained</option>
+          </select>
+          <small class="muted">Density and spoon-weight values apply to this state only.</small>
+        </label>
+        <div class="rb-nutrition-inputs">
+          <span class="eyebrow">NUTRITION DATA · PER 100 g</span>
+          <div class="field-grid">
+            <label>Energy (kcal)<input id="libKcalPer100g" type="number" min="0" step="any"></label>
+            <label>Carbohydrate (g)<input id="libCarbsPer100g" type="number" min="0" step="any"></label>
+            <label>Protein (g)<input id="libProteinPer100g" type="number" min="0" step="any"></label>
+            <label>Fat (g)<input id="libFatPer100g" type="number" min="0" step="any"></label>
+          </div>
+          <label>Nutrition source (required to use values)<input id="libNutritionSource" placeholder="Product label / reliable database reference"></label>
+        </div>
+        <label>Remark / หมายเหตุทั่วไป
+          <textarea id="libRemark" rows="2" placeholder="เช่น ราคาจากร้าน A, ใช้แทนยี่ห้ออื่นได้"></textarea>
+        </label>
+        <label>Remark การเปลี่ยนราคา (ไม่บังคับ)
+          <textarea id="libPriceChangeRemark" rows="2" placeholder="เช่น ร้านปรับราคาขึ้น, เปลี่ยนขนาดบรรจุ, เปลี่ยนผู้จำหน่าย"></textarea>
+        </label>
+        <details id="ingredientPriceHistoryDetails" class="ingredient-price-history-details">
+          <summary>Price History / ประวัติราคา</summary>
+          <div id="ingredientPriceHistory"><small class="muted">ยังไม่มีประวัติการเปลี่ยนราคา</small></div>
+        </details>
+      </details>
       <details class="ingredient-category-details">
         <summary>จัดการ Custom Types</summary>
         <div class="ingredient-category-tools">
-          <button type="button" class="secondary" onclick="addCustomIngredientCategory()">
-            ＋ ADD CUSTOM TYPE
-          </button>
+          <button type="button" class="secondary" onclick="addCustomIngredientCategory()">＋ ADD CUSTOM TYPE</button>
           <div id="customIngredientCategories"></div>
         </div>
       </details>
