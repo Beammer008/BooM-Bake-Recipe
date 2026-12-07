@@ -4954,6 +4954,7 @@ function applySmartImportReview() {
     const selectedCategory=$("libType")?$("libType").value:"others";
     saveLibraryRecord();
     const edited=editingId?db.ingredients.find(function(x){return x.id===editingId;}):null;
+    window.rbLastIngredientSave={editingId:editingId,selectedCategory:selectedCategory,editingAfter:editingIngredientId,editedFound:!!edited,buttonText:$("saveIngredientButton")?$("saveIngredientButton").textContent:""};
     if(editingId && editingIngredientId!==editingId && edited){
       edited.categoryId=selectedCategory||(edited.categoryId||edited.type||"others");
       edited.type=edited.categoryId;
