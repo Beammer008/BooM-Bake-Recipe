@@ -5655,3 +5655,33 @@ batch.stockTraceabilityStatus="not-recorded";
 persist();
 };
 })();
+
+/* REBEL BAKER 10.4.0 · Batch cost and traceability summary */
+(function(){
+const oldSave=window.rbSaveProductBatch;
+window.rbSaveProductBatch=function(){
+const recipe=db.recipes.find(x=>String(x.id)===String(document.getElementById("rbProductRecipe").value));
+const before=db.productBatches.length;
+const qty=Number(document.getElementById("rbProductQty").value||0);
+const sold=Number(document.getElementById("rbProductSold").value||0);
+oldSave();
+if(db.productBatches.length===before||!recipe)return;
+const batch=db.productBatches[db.productBatches.length-1];
+const yieldCount=Number(recipe.yield||0);
+batch.unitCost=yieldCount>0&&recipe.cost!=null?Number(recipe.cost)/yieldCount:null;
+batch.batchCost=batch.unitCost===null?null:batch.unitCost*qty;
+batch.grossRevenue=Number(recipe.sellingPrice||0)*sold;
+batch.realizedGrossProfit=batch.unitCost===null?null:(Number(recipe.sellingPrice||0)-batch.unitCost)*sold;
+persist();
+};
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();
+const list=document.getElementById("rbProductBatchList");
+if(!list)return;
+list.innerHTML=db.productBatches.slice().reverse().map(x=>{
+const lots=(x.consumedLots||[]).map(l=>l.ingredientName+" "+Number(l.quantity).toFixed(2)+" "+l.unit).join(" · ");
+return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+String(x.recipeName).replace(/[&<>"]/g,"")+' · '+x.quantityProduced+' produced · '+x.quantitySold+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>'+lots.replace(/[&<>"]/g,"")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
+}).join("")||'<p class="muted">No production batches yet.</p>';
+};
+})();
