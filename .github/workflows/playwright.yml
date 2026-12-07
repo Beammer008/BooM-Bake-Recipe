@@ -61,11 +61,18 @@ jobs:
 
             assert.equal(response.status(), 200, 'App must load');
 
-            // Seed data after the app origin is ready.
-            await page.evaluate(() => {
+            // Seed the authoritative IndexedDB record after the startup gate opens.
+            await page.locator('#rbStartupGate').waitFor({ state: 'hidden' });
+            await page.evaluate(async () => {
               localStorage.setItem('rebel_baker_currency', 'THB');
               localStorage.setItem('rb_ingredient_display_language', 'en');
-              localStorage.setItem('rebel_baker_v10_local', JSON.stringify({
+              localStorage.removeItem('rebel_baker_v10_recipe_draft');
+              const database = await new Promise((resolve, reject) => {
+                const request = indexedDB.open('rebel_baker_core_v1', 1);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              });
+              const data = {
                 ingredients: [
                   {
                     id: 'flour-1',
@@ -94,8 +101,20 @@ jobs:
                   }
                 ],
                 recipes: []
-              }));
-              localStorage.removeItem('rebel_baker_v10_recipe_draft');
+              };
+              await new Promise((resolve, reject) => {
+                const transaction = database.transaction('application', 'readwrite');
+                transaction.objectStore('application').put({
+                  key: 'primary',
+                  schemaVersion: 1,
+                  updatedAt: new Date().toISOString(),
+                  data
+                });
+                transaction.oncomplete = resolve;
+                transaction.onerror = () => reject(transaction.error);
+                transaction.onabort = () => reject(transaction.error);
+              });
+              database.close();
             });
 
             await page.reload({ waitUntil: 'networkidle' });
