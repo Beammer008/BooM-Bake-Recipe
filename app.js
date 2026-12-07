@@ -5232,7 +5232,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const n=id=>Number($(id).value||0);
 const dateNow=()=>new Date().toISOString().slice(0,10);
 function ensure(){
-["equipment","ovenProfiles","stockLots","stockMovements","purchaseRecords","bakeLogs","products","productBatches","recipeVersions"].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
+["equipment","ovenProfiles","stockLots","stockMovements","purchaseRecords","bakeLogs","products","productBatches","recipeVersions","bakingTimers"].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
 }
 function fill(id,items,label){
 const el=$(id);if(!el)return;const old=el.value;
@@ -5762,4 +5762,56 @@ document.addEventListener("click",function(e){
 const restore=e.target.closest("[data-rb-restore]");
 if(restore)window.rbRestoreRecipeVersion(restore.dataset.rbRestore);
 });
+})();
+
+/* REBEL BAKER 10.4.0 · Multiple baking timers */
+(function(){
+function ensureTimers(){if(!Array.isArray(db.bakingTimers))db.bakingTimers=[];}
+function remaining(t){
+if(t.status==="running"&&t.endsAt)return Math.max(0,Math.ceil((Number(t.endsAt)-Date.now())/1000));
+return Math.max(0,Number(t.remainingSeconds||0));
+}
+function clock(seconds){
+const s=Math.max(0,seconds|0),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
+return (h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");
+}
+function render(){
+ensureTimers();const node=document.getElementById("rbTimerList");if(!node)return;
+node.innerHTML=db.bakingTimers.map(t=>{
+const left=remaining(t),done=left<=0;
+return '<div class="studio-line rb-timer-line"><span><b>'+String(t.name).replace(/[&<>"]/g,"")+'</b><small class="rb-timer-count">'+clock(left)+(done?" · FINISHED":t.status==="running"?" · RUNNING":" · PAUSED")+'</small></span><div class="rb-timer-actions">'+
+(t.status==="running"&&!done?'<button data-timer-action="pause" data-timer-id="'+t.id+'">PAUSE</button>':'<button data-timer-action="start" data-timer-id="'+t.id+'">START</button>')+
+'<button data-timer-action="reset" data-timer-id="'+t.id+'">RESET</button><button data-timer-action="delete" data-timer-id="'+t.id+'">×</button></div></div>';
+}).join("")||'<p class="muted">No active timers yet.</p>';
+}
+window.rbAddTimer=function(){
+ensureTimers();const name=document.getElementById("rbTimerName").value.trim(),minutes=Number(document.getElementById("rbTimerMinutes").value);
+if(!name||!(minutes>0)){alert("Enter a timer name and a positive duration.");return;}
+const seconds=Math.round(minutes*60);
+db.bakingTimers.push({id:uid(),name,durationSeconds:seconds,remainingSeconds:seconds,status:"paused",createdAt:new Date().toISOString()});
+document.getElementById("rbTimerName").value="";persist();render();
+};
+document.addEventListener("click",function(e){
+const btn=e.target.closest("[data-timer-action]");if(!btn)return;
+ensureTimers();const t=db.bakingTimers.find(x=>String(x.id)===String(btn.dataset.timerId));if(!t)return;
+const action=btn.dataset.timerAction;
+if(action==="delete"){db.bakingTimers=db.bakingTimers.filter(x=>x.id!==t.id);persist();render();return;}
+if(action==="reset"){t.remainingSeconds=t.durationSeconds;t.endsAt=null;t.status="paused";}
+if(action==="start"){const left=remaining(t);if(left<=0){alert("Reset this timer before starting it again.");return;}t.remainingSeconds=left;t.endsAt=Date.now()+left*1000;t.status="running";}
+if(action==="pause"){t.remainingSeconds=remaining(t);t.endsAt=null;t.status="paused";}
+persist();render();
+});
+const previousRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){previousRender();render();};
+let lastAlerted=[];
+setInterval(function(){
+ensureTimers();let completed=[];
+db.bakingTimers.forEach(t=>{
+if(t.status==="running"&&remaining(t)<=0&&!t.alertedAt){
+t.remainingSeconds=0;t.endsAt=null;t.status="complete";t.alertedAt=new Date().toISOString();completed.push(t.name);
+}
+});
+if(completed.length){persist();render();alert("Baking timer finished:\n"+completed.join("\n"));}
+else render();
+},1000);
 })();
