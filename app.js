@@ -6566,6 +6566,14 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     if(!id)return;
     window.rbRecipeIngredientReturn={scrollY:window.scrollY,ingredientId:id};
     if(typeof saveRecipeDraft==="function")saveRecipeDraft();
+    if(typeof showPage==="function")showPage("ingredients");
+    requestAnimationFrame(function(){
+      if(typeof editLibraryIngredient==="function")editLibraryIngredient(id);
+      const form=document.querySelector("#ingredients .ingredient-form-v2");
+      if(form)form.scrollIntoView({block:"start",behavior:"auto"});
+    });
+    event.preventDefault();
+    event.stopImmediatePropagation();
   },true);
 
   const saveIngredient=addLibraryIngredient;
