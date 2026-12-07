@@ -85,7 +85,12 @@ jobs:
                     aliases: [],
                     imageData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZQAAAABJRU5ErkJggg==',
                     density: 0,
-                    tspGrams: 0
+                    tspGrams: 0,
+                    kcalPer100g: 364,
+                    carbsPer100g: 76,
+                    proteinPer100g: 10,
+                    fatPer100g: 1,
+                    nutritionSource: 'Playwright fixture'
                   },
                   {
                     id: 'butter-1',
@@ -97,7 +102,12 @@ jobs:
                     brand: '',
                     aliases: [],
                     density: 0,
-                    tspGrams: 0
+                    tspGrams: 0,
+                    kcalPer100g: 717,
+                    carbsPer100g: 0.1,
+                    proteinPer100g: 0.9,
+                    fatPer100g: 81,
+                    nutritionSource: 'Playwright fixture'
                   }
                 ],
                 recipes: []
@@ -241,6 +251,67 @@ jobs:
             assert.equal(backupFile.payload.database.recipes.length, 1);
             assert.ok(backupFile.payload.database.ingredients.some(item => item.id === 'flour-1'));
 
+            // 4c. Nutrition calculation and recipe version snapshots.
+            await page.locator('#recipeList .recipe-item').filter({ hasText: 'Playwright Test Cookie' }).getByRole('button', { name: 'EDIT' }).click();
+            await page.locator('#rbNutritionOutput').waitFor();
+            assert.match(await page.locator('#rbNutritionOutput').innerText(), /364\.0 kcal/);
+            await page.locator('#rName').fill('Playwright Test Cookie');
+            await page.locator('#ingredientRows .used-qty').first().fill('120');
+            await page.locator('#rbVersionNote').fill('Increase flour for version history test');
+            await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+            const versionState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(versionState.recipeVersions.length, 1, 'Previous recipe must be archived before overwriting');
+            assert.equal(versionState.recipeVersions[0].snapshot.ingredients[0].used, 100);
+
+            // 4d. Equipment, oven, stock lot, movement, scaling, journal and production batch.
+            await page.locator('.bottom-nav button[data-page="studio"]').click();
+            await page.locator('[data-studio-tab="equipment"]').click();
+            await page.locator('#rbEquipName').fill('Test Round Pan');
+            await page.locator('#rbEquipShape').selectOption('round');
+            await page.locator('#rbEquipDiameter').fill('20');
+            await page.locator('#rbEquipHeight').fill('5');
+            await page.locator('#rbSaveEquipmentButton').click().catch(async () => {
+              await page.locator('#rbEquipName').press('Tab');
+            });
+            await page.locator('#rbOvenName').fill('Test Oven');
+            await page.locator('#rbOvenCapacity').fill('40');
+            await page.locator('#rbOvenMode').fill('Top and bottom heat');
+            await page.locator('button[onclick="rbSaveOven()"]').click();
+            let studioState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(studioState.equipment.length, 1);
+            assert.equal(studioState.ovenProfiles.length, 1);
+            await page.locator('[data-studio-tab="stock"]').click();
+            await page.locator('#rbStockIngredient').selectOption('flour-1');
+            await page.locator('#rbStockQty').fill('1000');
+            await page.locator('#rbStockPrice').fill('40');
+            await page.locator('#rbStockExpiry').fill('2027-01-31');
+            await page.locator('button[onclick="rbReceiveStock()"]').click();
+            await page.locator('#rbMoveLot').selectOption({ index: 1 });
+            await page.locator('#rbMoveQty').fill('100');
+            await page.locator('button[onclick="rbRecordMovement()"]').click();
+            studioState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(studioState.stockLots[0].remaining, 900);
+            await page.locator('[data-studio-tab="planner"]').click();
+            await page.locator('#rbPlanRecipe').selectOption({ label: 'Playwright Test Cookie' });
+            await page.locator('#rbPlanMultiplier').selectOption('2');
+            assert.match(await page.locator('#rbScaleOutput').innerText(), /240/);
+            await page.locator('button[onclick="rbSaveBakePlan()"]').click();
+            await page.locator('[data-studio-tab="journal"]').click();
+            await page.locator('#rbJournalRecipe').selectOption({ label: 'Playwright Test Cookie' });
+            await page.locator('#rbJournalTemp').fill('180');
+            await page.locator('#rbJournalTime').fill('28');
+            await page.locator('#rbJournalYield').fill('10');
+            await page.locator('button[onclick="rbSaveJournal()"]').click();
+            await page.locator('.bottom-nav button[data-page="products"]').click();
+            await page.locator('#rbProductName').fill('Test Cookie Product');
+            await page.locator('#rbProductRecipe').selectOption({ label: 'Playwright Test Cookie' });
+            await page.locator('#rbProductQty').fill('10');
+            await page.locator('#rbProductSold').fill('3');
+            await page.locator('button[onclick="rbSaveProductBatch()"]').click();
+            studioState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(studioState.bakeLogs.length, 2);
+            assert.equal(studioState.productBatches.length, 1);
+
             // 5. Smart Import
             await page.locator('#recipes button.primary').click();
             await page.locator('#rName').fill('Smart Import Test');
@@ -294,8 +365,8 @@ jobs:
 
             assert.equal(
               saved.ingredients.length,
-              3,
-              'New ingredient should be added to the Library'
+              4,
+              'New ingredient should be added to the Library alongside the existing Egg Yolk'
             );
 
             // 5b. Thai recipe import using the user's Honey Toffee Cake format
