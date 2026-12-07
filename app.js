@@ -6500,7 +6500,7 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     const list=document.getElementById("ingredientLibrary");
     const group=row.closest(".ingredient-category-group");
     const groupId=group&&group.dataset.categoryId;
-    const rows=list?Array.from(list.querySelectorAll(".ingredient-library-row")):[];
+    const rows=group?Array.from(group.querySelectorAll(".ingredient-library-row")):(list?Array.from(list.querySelectorAll(".ingredient-library-row")):[]);
     const rowIndex=rows.indexOf(row);
     const restoring=!!item.hidden;
     let anchorId=restoring?String(item.id):"";
