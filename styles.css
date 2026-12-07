@@ -1865,3 +1865,91 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 #ingredients .ingredient-advanced-details > details {
   margin: 0;
 }
+
+
+/* Side-by-side recipe version comparison */
+.rb-version-compare-wrap {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel, #fff);
+}
+.rb-version-compare-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.rb-version-compare-heading b { font-size: 13px; }
+.rb-version-compare-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.rb-version-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(250px, 1fr));
+  gap: 12px;
+  min-width: 532px;
+}
+.rb-version-compare-column {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, #fafafa);
+}
+.rb-version-compare-column h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.rb-version-compare-meta {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.rb-version-compare-field {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.rb-version-compare-field > small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.rb-version-compare-field > div {
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rb-version-ingredient-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rb-version-ingredient-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 11px;
+}
+.rb-version-ingredient-list li:last-child { border-bottom: 0; }
+.rb-version-ingredient-list li small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 10px;
+}
+.rb-version-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.rb-version-compare-button { margin-inline: 4px; }
