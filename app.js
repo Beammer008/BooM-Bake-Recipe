@@ -4606,7 +4606,7 @@ function applySmartImportReview() {
     const result=baseParser(raw);
     result.ingredients=(result.ingredients||[]).map(function(item){
       let name=String(item.name||"").trim(),extra=[];
-      const approx=name.match(/\s+(approximately|approx\.?|about|around|roughly|ประมาณ)$/i);
+      const approx=name.match(/\s+(approximately|approx\.?|about|around|roughly)$/i)||name.match(/(ประมาณ)$/i);
       if(approx){name=name.slice(0,approx.index).trim();item.quantityNote=[item.quantityNote,approx[1]].filter(Boolean).join("; ");}
       let canonical=name;
       const butter=/^(?:(?:cold|melted|softened|room[- ]temperature|unsalted|salted)\s+)*butter$/i.test(name)||/^เนย(?:ละลาย|เย็น|จืด|เค็ม)?$/.test(name);
