@@ -76,6 +76,8 @@ try {
   // Default ingredients can be edited and hidden, but never deleted.
   await page.locator("#ingredientBackButton").click();
   const defaultButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await defaultButter.waitFor({ state: "attached" });
+  await defaultButter.locator("xpath=ancestor::details/summary").click();
   await defaultButter.waitFor({ state: "visible" });
   await defaultButter.locator(".edit-ingredient").click();
   await page.locator("#saveIngredientButton").waitFor();
@@ -92,11 +94,16 @@ try {
   await visibleButter.waitFor({ state: "detached" });
   await page.locator("#rbToggleHiddenIngredients").click();
   const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await hiddenButter.waitFor({ state: "attached" });
+  await hiddenButter.locator("xpath=ancestor::details/summary").click();
   await hiddenButter.waitFor({ state: "visible" });
   assert.equal(await hiddenButter.locator(".ingredient-hide-button").innerText(), "SHOW");
   await hiddenButter.locator(".ingredient-hide-button").click();
   await page.locator("#rbToggleHiddenIngredients").click();
-  await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "visible" });
+  const restoredButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await restoredButter.waitFor({ state: "attached" });
+  await restoredButter.locator("xpath=ancestor::details/summary").click();
+  await restoredButter.waitFor({ state: "visible" });
 
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
