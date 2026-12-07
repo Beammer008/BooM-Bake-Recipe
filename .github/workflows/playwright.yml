@@ -3,7 +3,7 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [main, feature/rebel-baker-10.4.1-final]
+    branches: [main, feature/rebel-baker-10.4.1-final, "fix/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
