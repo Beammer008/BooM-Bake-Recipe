@@ -4521,14 +4521,19 @@ function applySmartImportReview() {
       });
       if(!item){
         item={id:"sys_"+id,name:en,nameTh:th,nameEn:en,type:cat,categoryId:cat,
-          systemId:id,systemDefault:true,source:"system",aliases:aliases.slice(),
+          systemId:id,systemCategoryId:cat,systemDefault:true,source:"system",aliases:aliases.slice(),
           brand:"",packQty:0,packUnit:"g",packPrice:0,density:0,tspGrams:0,
           densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
         db.ingredients.push(item);
       }else{
         item.systemId=id;item.systemDefault=true;item.source=item.source||"system";
         item.name=en;item.nameTh=item.nameTh||th;item.nameEn=item.nameEn||en;
-        item.categoryId=cat;item.type=cat;
+        if(!item.systemCategoryId)item.systemCategoryId=cat;
+        if(!item.categoryId||item.categoryId===item.systemCategoryId){
+          item.categoryId=cat;item.type=cat;item.systemCategoryId=cat;
+        }else{
+          item.type=item.categoryId;
+        }
         item.aliases=Array.isArray(item.aliases)?item.aliases:[];
         aliases.forEach(function(alias){if(!item.aliases.some(function(v){return norm(v)===norm(alias);}))item.aliases.push(alias);});
       }
