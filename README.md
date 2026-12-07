@@ -1,8 +1,8 @@
-# REBEL BAKER 10.4.1
+# REBEL BAKER 10.4.2
 
 See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
-## Current Feature Set
+## Available Modules (not all end-to-end verified)
 - IndexedDB primary database, one-time localStorage migration, compatibility fallback, and preserved ingredient-photo storage.
 - Full backup/restore with SHA-256 validation, record relationship checks, staged atomic IndexedDB replacement, rollback, legacy import and photo inclusion.
 - Dual Storage folder guide for iCloud Drive and On My iPhone. iOS Files destinations must be selected by the user.
@@ -28,6 +28,8 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Expiry and warranty alerts are currently in-app indicators, not scheduled iOS notifications.
 - Nutrition values must be entered from verified labels/references. Missing data is not guessed.
 - Container suitability and baking time/temperature remain estimates and need user testing.
-- Full Playwright and physical iPhone testing are still pending.
+- The Syntax Check and static recipe/ingredient regression checks pass. The Playwright workflow has not produced a usable functional-test result; do not treat that as a pass.
+- Real iPhone Safari/PWA testing, offline behavior, and iOS Files backup/restore testing remain pending.
+- Some advanced modules are present in source but remain incomplete or unverified, including arbitrary-webpage Smart Import, guided substitutions/formula adjustments, source-backed nutrition lookup, food-safety references, and full bakery sales/reporting.
 
-REBEL BAKER 10.4.1 has been merged into `main`. The source and PWA shell are updated; physical iPhone Safari/PWA checks and public Pages propagation still need confirmation.
+REBEL BAKER 10.4.2 has been merged into `main`. GitHub Pages deployment completed successfully for the 10.4.2 source. Physical iPhone Safari/PWA and iOS Files checks are still pending.
