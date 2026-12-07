@@ -5815,3 +5815,44 @@ if(completed.length){persist();render();alert("Baking timer finished:\n"+complet
 else render();
 },1000);
 })();
+
+/* REBEL BAKER 10.4.0 · Planned production shopping list */
+(function(){
+const $=id=>document.getElementById(id);
+function info(unit){
+const u=String(unit||"g").toLowerCase(),m={g:1,kg:1000,oz:28.349523125,lb:453.59237},v={ml:1,l:1000,tsp:5,tbsp:15,cup:240,cup_metric:250,cup_us:236.588,["fl oz"]:29.5735};
+if(m[u])return {family:"mass",factor:m[u]};if(v[u])return {family:"volume",factor:v[u]};if(u==="pcs")return {family:"count",factor:1};if(u==="dozen")return {family:"count",factor:12};return null;
+}
+function factor(i,target,item){
+if(!i)return null;if(i.family===target)return i.factor;
+const d=Number(item.density||0);if(!(d>0))return null;
+if(i.family==="volume"&&target==="mass")return i.factor*d;
+if(i.family==="mass"&&target==="volume")return i.factor/d;
+return null;
+}
+window.rbGenerateShoppingList=function(){
+const recipe=db.recipes.find(x=>String(x.id)===$("rbShoppingRecipe").value),qty=Number($("rbShoppingQty").value||0);
+if(!recipe||qty<=0){$("rbShoppingOutput").textContent="Choose a recipe and a positive planned quantity.";return;}
+const scale=qty/Number(recipe.yield||1),items=[];
+(recipe.ingredients||[]).forEach(line=>{
+const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId)),u=info(line.usageUnit||"g");
+if(!item||!u){items.push({name:line.name,status:"Cannot calculate: missing ingredient link or unit"});return;}
+const needed=Number(line.used||0)*scale*u.factor;
+let available=0,valid=true;
+db.stockLots.filter(x=>String(x.ingredientId)===String(item.id)&&Number(x.remaining)>0).forEach(lot=>{
+const f=factor(info(lot.unit),u.family,item);if(f===null){valid=false;return;}available+=Number(lot.remaining)*f;
+});
+const short=Math.max(0,needed-available);
+items.push({name:item.name,unit:line.usageUnit||"g",needed:needed/u.factor,available:available/u.factor,short:short/u.factor,status:!valid?"Partial comparison: some stock units could not be converted":short>1e-7?"Buy more":"In stock"});
+});
+$("rbShoppingOutput").innerHTML=items.map(x=>'<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>Need '+(x.needed==null?"—":x.needed.toFixed(2)+" "+x.unit)+' · Available '+(x.available==null?"—":x.available.toFixed(2)+" "+x.unit)+'</small></span><b>'+(x.short==null?x.status:x.short.toFixed(2)+" "+x.unit+" short")+'</b></div>').join("")+'<p class="studio-note">Calculated from recorded stock lots. Unit conversions require compatible units or an ingredient density profile. This is a planning estimate, not a purchase order.</p>';
+};
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();
+const el=$("rbShoppingRecipe");if(!el)return;
+const old=el.value;
+el.innerHTML='<option value="">Select a recipe</option>'+db.recipes.map(x=>'<option value="'+String(x.id).replace(/[&<>"]/g,"")+'">'+String(x.name).replace(/[&<>"]/g,"")+'</option>').join("");
+if(db.recipes.some(x=>String(x.id)===String(old)))el.value=old;
+};
+})();
