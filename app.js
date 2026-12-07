@@ -401,6 +401,7 @@ function addIngredientRow(v={}){
     }
   }
   const tr=document.createElement('tr');
+  const trId='rb-ing-'+uid();
   tr.className='ingredient-data-row';
   tr.dataset.quantityNote=v.quantityNote||'';
   tr.dataset.sourceText=v.sourceText||'';
@@ -412,10 +413,16 @@ function addIngredientRow(v={}){
   tr.dataset.libraryId=linkedId;
   tr.innerHTML=`
     <td data-label="วัตถุดิบ">
-      <select class="name-input ingredient-select"
+      <input class="name-input ingredient-select"
+        type="text"
+        list="ingredient-options-${trId}"
+        autocomplete="off"
+        placeholder="พิมพ์ชื่อหรือเลือกจากคลัง"
+        value="${esc(v.name||'')}"
         onchange="ingredientPicked(this)">
+      <datalist id="ingredient-options-${trId}">
         ${ingredientSelectOptions(v.name||'')}
-      </select>
+      </datalist>
     </td>
     <td data-label="ปริมาณการใช้">
       <input class="used-qty entry-input"
@@ -4113,6 +4120,7 @@ function applySmartImportReview() {
  ["recipeSearch","recipeCategoryFilter"].forEach(id=>{const el=$(id);if(el)el.addEventListener(id==="recipeSearch"?"input":"change",renderRecipes)});
  function canonical(raw){
   const n=clean(raw);let note="";
+  if(/^bakery\s+sugar$/i.test(n)||/^น้ำตาลเบเกอรี่$/.test(n))return {name:"Caster Sugar",note:""};
   if(/^(?:(?:cold|melted|softened|room[- ]temperature|unsalted|salted)\s+)*butter$/i.test(n)||/^เนย(?:ละลาย|เย็น|จืด|เค็ม)?$/.test(n)){if(/cold|เย็น/i.test(n))note="Cold";if(/melted|ละลาย/i.test(n))note+=(note?", ":"")+"Melted";if(/softened/i.test(n))note+=(note?", ":"")+"Softened";if(/unsalted|จืด/i.test(n))note+=(note?", ":"")+"Unsalted";if(/(?:^|\\s)salted\\b|เค็ม/i.test(n))note+=(note?", ":"")+"Salted";return {name:/เนย/.test(n)?"เนย":"Butter",note}}
   if(/yogurt|โยเกิร์ต/i.test(n)){if(/greek/i.test(n))note="Greek-style";else if(/0\s*%|non.?fat/i.test(n))note="0% / Nonfat";else if(/low.?fat|less.?fat|reduced.?fat/i.test(n))note="Less fat";else if(/plain|unsweetened/i.test(n))note="Plain / Unsweetened";else if(/โยเกิร์ต/.test(n))note=n.replace("โยเกิร์ต","").trim();return {name:/โยเกิร์ต/.test(n)?"โยเกิร์ต":"Yogurt",note}}
   if(/^(?:(?:neutral[- ]flavou?red|neutral|flavou?rless)\s+)?vegetable\s+oil$/i.test(n)||/^neutral\s+oil$/i.test(n)||/^น้ำมันพืช(?:รสกลาง)?$/.test(n))return {name:/น้ำมัน/.test(n)?"น้ำมันพืช":"Vegetable Oil",note:/neutral|รสกลาง/i.test(n)?"Neutral-flavored":""};
