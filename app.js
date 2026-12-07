@@ -5163,6 +5163,9 @@ function applySmartImportReview() {
     const gate = document.getElementById("rbStartupGate");
     const status = document.getElementById("rbDataStorageStatus");
     try {
+      // Complete legacy IndexedDB photo hydration before migrating the full
+      // database, so existing photos cannot be missed during first launch.
+      if (window.rbIngredientPhotosReady) await window.rbIngredientPhotosReady;
       await openDatabase();
       const record = await readPrimary();
       if (record && record.data &&
