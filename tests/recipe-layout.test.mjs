@@ -24,6 +24,8 @@ assert.match(app, /\{id:"eggs",en:"Eggs"/, "Eggs must remain a supported ingredi
 assert.match(app, /if\(choice==='recipe'\)/, "Unmatched Smart Import items must remain recipe-only by default");
 assert.match(app, /if\(choice==='create'\|\|choice==='new'\)/, "Explicit Create choice must create an Ingredient Library item");
 assert.match(app, /window\.rbIngredientClassify\(rawName\)/, "Smart Import-created ingredients must use canonical category IDs");
+assert.match(app, /selectedTargets\.set\(index,item\.matchId\)/, "Smart Import must remember only explicitly linked existing items for alias updates");
+assert.match(app, /if\(!targetId\|\|!x\.originalName/, "Skipped and recipe-only items must not mutate Library aliases");
 assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds"/, "Peanut Butter must be a distinct canonical ingredient, not a Butter alias");
 
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
