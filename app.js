@@ -5217,8 +5217,17 @@ function applySmartImportReview() {
       return writePrimary();
     }).then(function () {
       writeError = null;
+      const status = document.getElementById("rbDataStorageStatus");
+      if (status && window.rbCoreStorageMode === "indexeddb") {
+        status.textContent = "Primary database: IndexedDB · Offline local storage";
+      }
     }).catch(function (error) {
       writeError = error;
+      window.rbStorageError = error;
+      const status = document.getElementById("rbDataStorageStatus");
+      if (status) {
+        status.textContent = "Storage write error · " + (error && error.message ? error.message : "Unknown error") + " · Export a backup before continuing";
+      }
       console.error("REBEL BAKER IndexedDB write failed", error);
     });
     return writeQueue;
