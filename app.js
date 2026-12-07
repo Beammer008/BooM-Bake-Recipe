@@ -1235,7 +1235,7 @@ function applySmartImportReview(){
       let wasNew=false;
       if(!lib){
         const rawName=String(item.name||"").trim();
-        const isThai=/[\\u0E00-\\u0E7F]/.test(rawName);
+        const isThai=/[\u0E00-\u0E7F]/.test(rawName);
         const category=typeof classify==="function"?classify(rawName):"others";
         lib={
           id:uid(),
