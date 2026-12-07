@@ -17,5 +17,9 @@ assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+6ch\s+6ch\s+36p
 assert.match(app, /maxlength="4"/, "Recipe quantity field must cap entry at four characters");
 assert.match(app, /addBtn\.textContent="＋"/, "Add-to-library action must remain compact");
 assert.match(app, /aria-label","Add to Ingredient Library"/, "Inline add-to-library control must remain accessible");
+assert.match(app, /legacyType\s*\|\|\s*classify\(field\.value\)/, "New ingredients must be classified into canonical category IDs");
+assert.match(app, /inferredType !== "others"/, "Unknown names must not overwrite a user's chosen category");
+assert.match(app, /\{id:"fats_oils",en:"Fats & Oils"/, "Fats & Oils must be a supported ingredient category");
+assert.match(app, /\{id:"eggs",en:"Eggs"/, "Eggs must remain a supported ingredient category");
 
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
