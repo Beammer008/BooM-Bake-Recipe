@@ -4378,7 +4378,7 @@ function applySmartImportReview() {
         const found=DEFAULTS.find(function(d){return [d[1],d[2]].concat(d[4]||[]).some(function(v){return norm(v)===norm(item.name)||norm(v)===norm(item.nameTh)||norm(v)===norm(item.nameEn);});});
         category=custom?custom.id:(found?found[3]:classify(item.nameTh||item.nameEn||item.name));
       }
-      if(!CATEGORY_DEFS.some(function(c){return c.id===category;}))category="others";
+      if(!CATEGORY_DEFS.some(function(c){return c.id===category;})&&!ingredientCustomCategories.some(function(c){return c.id===category;}))category="others";
       item.categoryId=category;item.type=category;
     });
     // Link legacy recipe rows to the new canonical records without changing quantities.
