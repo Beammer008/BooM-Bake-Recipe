@@ -4291,6 +4291,7 @@ function applySmartImportReview() {
     ["coconut_oil","น้ำมันมะพร้าว","Coconut Oil","fats_oils"],
     ["lard","น้ำมันหมู","Lard","fats_oils"],
     ["ghee","เนยกี","Ghee","fats_oils"],
+    ["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds",["smooth peanut butter","crunchy peanut butter","peanut spread","พีนัทบัตเตอร์"]],
     ["whole_milk","นมสด","Whole Milk","dairy",["milk","fresh milk","whole fresh milk","นม","นมวัว"]],
     ["skim_milk","นมพร่องมันเนย","Skim Milk","dairy"],
     ["milk_powder","นมผง","Milk Powder","dairy",["dried milk"]],
