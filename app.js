@@ -4539,13 +4539,17 @@ function applySmartImportReview() {
     ingredientCustomCategories.splice(index,1);saveCustom();persist();renderIngredientTypes();renderLibrary();
   };
   function renderOptions(){
-    const el=$("ingredientOptions");if(!el)return;
     const sorted=db.ingredients.slice().sort(function(a,b){
       return displayName(a).localeCompare(displayName(b),undefined,{sensitivity:"base",numeric:true});
     });
-    el.innerHTML=sorted.map(function(item){
+    const el=$("ingredientOptions");
+    if(el)el.innerHTML=sorted.map(function(item){
       return '<option value="'+esc(displayName(item))+'" label="'+esc(language()==="en"?(item.nameTh||""):(item.nameEn||""))+'"></option>';
     }).join("");
+    const thai=$("ingredientThaiOptions"),english=$("ingredientEnglishOptions");
+    const unique=function(values){return Array.from(new Set(values.map(function(v){return String(v||"").trim();}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:"base",numeric:true});});};
+    if(thai)thai.innerHTML=unique(db.ingredients.map(function(item){return item.nameTh||(/^[\\u0E00-\\u0E7F]/.test(item.name||"")?item.name:"");})).map(function(name){return '<option value="'+esc(name)+'"></option>';}).join("");
+    if(english)english.innerHTML=unique(db.ingredients.map(function(item){return item.nameEn||(!/^[\\u0E00-\\u0E7F]/.test(item.name||"")?item.name:"");})).map(function(name){return '<option value="'+esc(name)+'"></option>';}).join("");
   }
   renderIngredientOptions=renderOptions;
   window.rbSetIngredientDisplayLanguage=function(value){
