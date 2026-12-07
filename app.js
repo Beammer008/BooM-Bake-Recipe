@@ -4954,7 +4954,7 @@ function applySmartImportReview() {
     const selectedCategory=$("libType")?$("libType").value:"others";
     saveLibraryRecord();
     const edited=editingId?db.ingredients.find(function(x){return x.id===editingId;}):null;
-    window.rbLastIngredientSave={editingId:editingId,selectedCategory:selectedCategory,editingAfter:editingIngredientId,editedFound:!!edited,buttonText:$("saveIngredientButton")?$("saveIngredientButton").textContent:"",name:$("libName")?$("libName").value:"",packQty:$("libPackQty")?$("libPackQty").value:"",packPrice:$("libPackPrice")?$("libPackPrice").value:"",categoryBeforeSave:selectedCategory};
+    window.rbLastIngredientSave={editingId:editingId,selectedCategory:selectedCategory,editingAfter:editingIngredientId,editedFound:!!edited,buttonText:$("saveIngredientButton")?$("saveIngredientButton").textContent:"",name:$("libName")?$("libName").value:"",packQty:$("libPackQty")?$("libPackQty").value:"",packPrice:$("libPackPrice")?$("libPackPrice").value:"",categoryBeforeSave:selectedCategory,duplicates:db.ingredients.filter(function(x){return x.id!==editingId&&String(x.name||"").toLowerCase()===String($("libName").value||"").toLowerCase();}).map(function(x){return {id:x.id,name:x.name,systemId:x.systemId,systemDefault:x.systemDefault};})};
     if(editingId && editingIngredientId!==editingId && edited){
       edited.categoryId=selectedCategory||(edited.categoryId||edited.type||"others");
       edited.type=edited.categoryId;
