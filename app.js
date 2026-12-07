@@ -634,7 +634,7 @@ function calculate(){
   };
 }
 
-function saveRecipe(){
+async function saveRecipe(){
   const name=$('rName').value.trim();
   if(!name){
     alert('กรุณาใส่ชื่อสูตรก่อนบันทึก');
@@ -722,7 +722,13 @@ function saveRecipe(){
   if(draftSaveTimer) clearTimeout(draftSaveTimer);
 
   const completedDraftId=activeDraftId;
-  persist();
+  try {
+    persist();
+    if(typeof window.rbWaitForCorePersistence==='function') await window.rbWaitForCorePersistence();
+  } catch(error) {
+    alert('ยังบันทึกลงฐานข้อมูลหลักไม่สำเร็จ ฉบับร่างยังคงอยู่ กรุณาลองอีกครั้ง: '+(error&&error.message?error.message:'Storage error'));
+    return;
+  }
   clearRecipeDraft(completedDraftId);
 
   activeDraftId=null;
@@ -3075,7 +3081,7 @@ function applySmartImportReview() {
   // --------------------------------------------------------
   // Save: preserve all legacy fields and existing photo data.
   // --------------------------------------------------------
-  addLibraryIngredient = function() {
+  addLibraryIngredient = async function() {
     const nameTh = rbClean($("libNameTh").value);
     const nameEn = rbClean($("libNameEn").value);
     if (!nameTh && !nameEn) {
@@ -3233,6 +3239,12 @@ function applySmartImportReview() {
       tspReliability: tspGrams
         ? tspReliability
         : "unknown",
+      kcalPer100g:$('libKcalPer100g').value===''?null:Number($('libKcalPer100g').value),
+      carbsPer100g:$('libCarbsPer100g').value===''?null:Number($('libCarbsPer100g').value),
+      proteinPer100g:$('libProteinPer100g').value===''?null:Number($('libProteinPer100g').value),
+      fatPer100g:$('libFatPer100g').value===''?null:Number($('libFatPer100g').value),
+      nutritionSource:readText('libNutritionSource',previous.nutritionSource),
+      measurementState:readText('libMeasurementState',previous.measurementState),
       imageData: imageData
     };
     if (oldIndex >= 0) {
@@ -3240,8 +3252,14 @@ function applySmartImportReview() {
     } else {
       db.ingredients.push(item);
     }
+    try {
+      persist();
+      if(typeof window.rbWaitForCorePersistence==='function') await window.rbWaitForCorePersistence();
+    } catch(error) {
+      alert('ยังบันทึกวัตถุดิบลงฐานข้อมูลหลักไม่สำเร็จ ข้อมูลยังอยู่ในฟอร์ม กรุณาลองอีกครั้ง: '+(error&&error.message?error.message:'Storage error'));
+      return;
+    }
     clearIngredientForm();
-    persist();
     renderLibrary();
     rbShowIngredientList();
     alert("บันทึกข้อมูลวัตถุดิบแล้ว");
@@ -5304,13 +5322,17 @@ function applySmartImportReview() {
   // Keep the existing synchronous UI refresh and legacy fallback, while IndexedDB
   // becomes the authoritative database after startup hydration.
   persist = function () {
-    try {
-      originalPersist();
-    } catch (error) {
-      console.warn("Local compatibility mirror could not be updated", error);
+    let mirrorError = null;
+    try { originalPersist(); }
+    catch (error) {
+      mirrorError = error;
+      if (ready) console.warn("Local compatibility mirror could not be updated", error);
     }
     if (ready) queueWrite();
-    else pendingWrite = true;
+    else {
+      pendingWrite = true;
+      if (mirrorError) throw mirrorError;
+    }
   };
 
   async function initializeCoreDatabase() {
