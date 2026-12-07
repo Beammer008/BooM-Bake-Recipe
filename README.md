@@ -1,19 +1,38 @@
 # REBEL BAKER 10.4.0
 
-## Dual Storage & Backup Foundation
-- Adds a full-data JSON backup envelope with timestamp, schema version, app version, record counts, and SHA-256 integrity verification.
-- Includes recipes, ingredient records, recipe drafts and app preferences stored under REBEL BAKER local keys.
-- Includes ingredient photos loaded from the existing IndexedDB photo store and recipe photos embedded in recipe records.
-- Restore validates the backup format and checksum before asking for confirmation.
-- Legacy JSON backups remain importable with a clear warning that legacy files may not include IndexedDB photos or integrity metadata.
-- Restore preserves existing data until validation and explicit confirmation; on an error, the prior in-memory database and app settings are restored.
-- Adds a Dual Storage guide for matching iCloud Drive and On My iPhone folder structures.
-- Adds a Service Worker for offline caching of the application shell.
+## Project Source of Truth
+See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the consolidated product requirements, architecture decisions, feature roadmap, development rules, and current implementation status.
 
-## Important iOS PWA Limitation
-The PWA cannot freely create or write to arbitrary Files folders. Exported backup files must be saved/moved by the user through the iOS Files interface into both storage locations. The two locations do not automatically synchronize with each other.
+## 10.4.0: Dual Storage & Backup Foundation
+- IndexedDB is the authoritative local database for recipes and ingredients.
+- Existing localStorage data is migrated into IndexedDB on first launch; localStorage remains a compatibility mirror/fallback.
+- Existing ingredient photo storage in IndexedDB remains supported.
+- Full-data JSON backups include recipes, ingredients, drafts, preferences, and hydrated photos.
+- SHA-256 integrity verification is required before restoring new-format backups.
+- Restore validates the data structure and requires explicit confirmation before replacing the current dataset.
+- Older JSON backups remain importable with a legacy-format warning.
+- Adds a Backup & Restore center and matching folder structure guide for iCloud Drive and On My iPhone.
+- Adds Service Worker caching for the application shell.
 
-## Existing Application
-- Continues from the 10.3.28 working branch and preserves existing Recipe and Ingredient Library behavior.
-- Existing localStorage records and the separate IndexedDB ingredient-photo store are retained.
-- Physical iPhone/Safari testing is still required before production use.
+## Dual Storage Notes
+The live working database remains on-device in IndexedDB. The Files folders are used for backup, import, export, and restore. A PWA cannot freely create and manage arbitrary Files folders, so the user saves or moves the exported backup through iOS Files. iCloud Drive and On My iPhone are separate destinations and do not automatically synchronize with one another.
+
+## Existing Recipe and Ingredient Features
+- Recipe components/groups and Smart Recipe Import.
+- Recipe instructions, notes, references, and drafts.
+- Ingredient Library with Thai/English names, aliases, standard/custom categories, Brand, photos, and purchase data.
+- Ingredient purchase price history and change remarks.
+- Recipe costing, packaging/other costs, and per-piece cost.
+- Measurement preferences and ingredient-specific conversion metadata.
+
+## Validation Status
+- JavaScript syntax: checked.
+- Service Worker syntax: checked.
+- Manifest JSON: checked.
+- Playwright: pending workflow result.
+- iPhone Safari, PWA installation, offline mode, and Files workflow: pending physical-device verification.
+
+## Development Safety
+- Do not merge or publish this feature branch until its automated and device tests are reviewed.
+- Preserve all existing recipe, ingredient, photo, draft, and settings data.
+- Do not label planned modules as implemented.
