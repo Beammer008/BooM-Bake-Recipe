@@ -2,16 +2,14 @@ const KEY='rebel_baker_v10_local';
 const LEGACY_KEY='rebel_baker_v2_preview';
 const BRAND_KEY='rebel_baker_v2_brand';
 const CURRENCY_KEY='rebel_baker_currency';
-let currency=localStorage.getItem(CURRENCY_KEY)||'THB';
-let storedV10=localStorage.getItem(KEY);
-if(!storedV10){
-  const oldV9=localStorage.getItem(LEGACY_KEY);
-  if(oldV9){
-    storedV10=oldV9;
-    localStorage.setItem(KEY,oldV9);
-  }
-}
-let db=JSON.parse(storedV10||'{"recipes":[],"ingredients":[]}'), editing=null, editingIngredientId=null;
+let currency='THB';
+let storedV10=null;
+try{currency=localStorage.getItem(CURRENCY_KEY)||'THB';}catch(e){}
+try{storedV10=localStorage.getItem(KEY);}catch(e){}
+if(!storedV10){try{const oldV9=localStorage.getItem(LEGACY_KEY);if(oldV9){storedV10=oldV9;try{localStorage.setItem(KEY,oldV9);}catch(e){}}}catch(e){}}
+let db;
+try{db=JSON.parse(storedV10||'{"recipes":[],"ingredients":[]}');}catch(e){db={recipes:[],ingredients:[]};window.rbStartupDataError=e;}
+let editing=null, editingIngredientId=null;
 const $=id=>document.getElementById(id);
 let recipeImageData='';
 // Upgrade the old name-only Ingredient Library without discarding existing recipes.
@@ -5424,8 +5422,8 @@ db.bakeLogs.push({id:uid(),type:"plan",recipeId:recipe.id,recipeName:recipe.name
 persist();rbRenderStudio();alert("Approximate baking plan saved.");
 };
 window.rbReceiveStock=function(){
-ensure();const ingredient=db.ingredients.find(x=>String(x.id)===$("rbStockIngredient").value),qty=n("rbStockQty"),price=n("rbStockPrice");
-if(!ingredient||qty<=0||price<0){alert("Choose an ingredient and enter a valid quantity and price.");return;}
+ensure();const ingredient=db.ingredients.find(x=>String(x.id)===$("rbStockIngredient").value),qty=n("rbStockQty"),priceField=$("rbStockPrice"),price=priceField.value.trim()===""?null:Number(priceField.value);
+if(!ingredient||!Number.isFinite(qty)||qty<=0||(price!==null&&(!Number.isFinite(price)||price<0))){alert("Choose an ingredient, enter a positive quantity, and enter a valid price or leave it blank.");return;}
 const lot={id:uid(),ingredientId:ingredient.id,ingredientName:ingredient.name,batch:$("rbStockBatch").value.trim(),quantityReceived:qty,remaining:qty,unit:$("rbStockUnit").value,price,purchaseDate:$("rbStockPurchaseDate").value||"",expiryDate:$("rbStockExpiry").value||"",location:$("rbStockLocation").value,createdAt:new Date().toISOString()};
 db.stockLots.push(lot);db.purchaseRecords.push({id:uid(),lotId:lot.id,ingredientId:ingredient.id,price,quantity:qty,unit:lot.unit,purchaseDate:lot.purchaseDate,batch:lot.batch});
 db.stockMovements.push({id:uid(),lotId:lot.id,type:"purchase",quantity:qty,unit:lot.unit,date:dateNow(),note:"Stock received"});persist();
@@ -5464,7 +5462,7 @@ $("rbConvertResult").innerHTML='<b>'+fraction(result)+' '+esc(to.replace("_"," "
 };
 window.rbSaveProductBatch=function(){
 ensure();const name=$("rbProductName").value.trim(),recipe=db.recipes.find(x=>String(x.id)===$("rbProductRecipe").value),qty=n("rbProductQty"),sold=n("rbProductSold");
-if(!name||!recipe||qty<=0||sold>qty){alert("Enter a product, recipe, and valid produced/sold quantities.");return;}
+if(!name||!recipe||!Number.isFinite(qty)||qty<=0||!Number.isFinite(sold)||sold<0||sold>qty){alert("Enter a product, a positive produced quantity, and sold quantity between zero and produced quantity.");return;}
 db.productBatches.push({id:uid(),name,recipeId:recipe.id,recipeName:recipe.name,quantityProduced:qty,quantitySold:sold,productionDate:$("rbProductDate").value||dateNow(),bestBefore:$("rbProductBestBefore").value||"",storage:$("rbProductStorage").value.trim(),recipeCost:recipe.cost||null,createdAt:new Date().toISOString()});
 persist();["rbProductName","rbProductQty","rbProductSold","rbProductDate","rbProductBestBefore","rbProductStorage"].forEach(id=>$(id).value="");rbRenderStudio();
 };
@@ -5514,7 +5512,7 @@ if(u==="g")return v;if(u==="kg")return v*1000;if(u==="oz")return v*28.349523125;
 if(u==="ml"&&Number(item.density)>0)return v*Number(item.density);
 if(u==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
 if(u==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
-if(u==="cup"&&Number(item.density)>0)return 240*Number(item.density);
+if(u==="cup"&&Number(item.density)>0)return v*240*Number(item.density);
 return null;
 }
 window.rbRenderNutrition=function(){
@@ -5807,7 +5805,7 @@ let actualIngredientCost=0,actualCostValid=hasLotTrace;
 if(hasLotTrace){
 batch.consumedLots.forEach(link=>{
 const lot=db.stockLots.find(x=>String(x.id)===String(link.lotId));
-if(!lot||!(Number(lot.quantityReceived)>0)||!Number.isFinite(Number(lot.price))){actualCostValid=false;return;}
+if(!lot||!(Number(lot.quantityReceived)>0)||lot.price===null||lot.price===undefined||lot.price===""||!Number.isFinite(Number(lot.price))){actualCostValid=false;return;}
 actualIngredientCost+=Number(lot.price)*Number(link.quantity)/Number(lot.quantityReceived);
 });
 }
@@ -5850,7 +5848,7 @@ if(unit==="ml"&&Number(item.density)>0)return v*Number(item.density);
 if(unit==="l"&&Number(item.density)>0)return v*1000*Number(item.density);
 if(unit==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
 if(unit==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
-if(unit==="cup"&&Number(item.density)>0)return 240*Number(item.density);
+if(unit==="cup"&&Number(item.density)>0)return v*240*Number(item.density);
 return null;
 }
 window.rbRenderPlan=function(){
@@ -5863,7 +5861,7 @@ let weight=0,weightMissing=[],nutrients={kcal:0,carbs:0,protein:0,fat:0},nutriti
 (recipe.ingredients||[]).forEach(line=>{
 const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId));
 if(!item){weightMissing.push(line.name);nutritionMissing.push(line.name);return;}
-const g=grams(line.used,line.usageUnit,item);
+const baseGrams=grams(line.used,line.usageUnit,item),g=baseGrams===null?null:baseGrams*mult;
 if(g===null)weightMissing.push(item.name);else weight+=g;
 if(g===null||!item.nutritionSource||["kcalPer100g","carbsPer100g","proteinPer100g","fatPer100g"].some(k=>item[k]===null||item[k]===undefined)){
 nutritionMissing.push(item.name);return;
@@ -5950,7 +5948,7 @@ const btn=e.target.closest("[data-timer-action]");if(!btn)return;
 ensureTimers();const t=db.bakingTimers.find(x=>String(x.id)===String(btn.dataset.timerId));if(!t)return;
 const action=btn.dataset.timerAction;
 if(action==="delete"){db.bakingTimers=db.bakingTimers.filter(x=>x.id!==t.id);persist();render();return;}
-if(action==="reset"){t.remainingSeconds=t.durationSeconds;t.endsAt=null;t.status="paused";}
+if(action==="reset"){t.remainingSeconds=t.durationSeconds;t.endsAt=null;t.status="paused";t.alertedAt=null;}
 if(action==="start"){const left=remaining(t);if(left<=0){alert("Reset this timer before starting it again.");return;}t.remainingSeconds=left;t.endsAt=Date.now()+left*1000;t.status="running";}
 if(action==="pause"){t.remainingSeconds=remaining(t);t.endsAt=null;t.status="paused";}
 persist();render();
