@@ -1664,3 +1664,28 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .rb-startup-card{display:flex;flex-direction:column;gap:9px;align-items:center;text-align:center;color:#fff}
 .rb-startup-card b{font:900 25px 'Prompt',sans-serif;letter-spacing:.06em}
 .rb-startup-card span{font:12px 'Prompt',sans-serif;color:#c9c9c2}
+
+
+/* REBEL BAKER 10.4.0 · Bakery Studio */
+.studio-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;margin:8px 0 10px;scrollbar-width:thin}
+.studio-tabs button{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:10px 12px;font:800 10px 'Prompt';letter-spacing:.04em}
+.studio-tabs button.selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+.studio-pane{display:none}.studio-pane.active{display:block}
+.studio-pane .panel{margin:0 0 14px;padding:16px}
+.studio-pane .panel h2{margin:4px 0 14px}
+.studio-pane label{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:12px;font-weight:700}
+.studio-pane input,.studio-pane select,.studio-pane textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafaf8;font:16px 'Prompt'}
+.studio-pane .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.studio-pane .studio-note{font-size:11px;line-height:1.65;color:#6b6b62;padding:9px 0}
+.studio-output{margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:9px;background:#f8f8f4;font-size:12px;line-height:1.7}
+.studio-output p{margin:5px 0}
+.studio-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.studio-kpis>div{display:flex;flex-direction:column;padding:10px;background:#eef0e7;border-radius:7px}
+.studio-kpis small{font-size:10px;color:#666}.studio-kpis b{font-size:16px}
+.studio-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:12px}
+.studio-line>span{min-width:0;display:flex;flex-direction:column;gap:3px}
+.studio-line small{font-size:10px;color:var(--muted);line-height:1.5}
+.studio-line button{flex:0 0 auto;font-size:9px;padding:6px 8px}
+.studio-pane button.primary,.studio-pane button.secondary{min-height:42px}
+#studio-equipment label[hidden]{display:none!important}
+@media(max-width:420px){.studio-pane .field-grid{grid-template-columns:1fr}.studio-tabs button{padding:9px 10px;font-size:9px}}
