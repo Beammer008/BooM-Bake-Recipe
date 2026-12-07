@@ -6185,7 +6185,7 @@ reader.readAsDataURL(file);
 function renderLogs(){
 if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
 const list=$("rbTroubleLogList");if(!list)return;
-list.innerHTML=db.troubleshootingLogs.slice(-10).reverse().map(x=>'<div class="studio-line"><span><b>'+String(x.label).replace(/[&<>"]/g,"")+'</b><small>'+new Date(x.createdAt).toLocaleDateString()+' · '+String(x.notes||"").replace(/[&<>"]/g,"")+'</small></span>'+(x.photoData?'<img class="rb-trouble-thumb" src="'+esc(x.photoData)+'" alt="Troubleshooting reference photo">':"")+'</div>').join("")||'<p class="muted">No troubleshooting logs saved.</p>';
+list.innerHTML=db.troubleshootingLogs.slice(-10).reverse().map(x=>'<div class="studio-line"><span><b>'+String(x.label).replace(/[&<>"]/g,"")+'</b><small>'+new Date(x.createdAt).toLocaleDateString()+' · '+String(x.notes||"").replace(/[&<>"]/g,"")+'</small></span>'+(typeof x.photoData==="string"&&/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(x.photoData)?'<img class="rb-trouble-thumb" src="'+esc(x.photoData)+'" alt="Troubleshooting reference photo">':"")+'</div>').join("")||'<p class="muted">No troubleshooting logs saved.</p>';
 }
 const oldRender=window.rbRenderStudio;
 window.rbRenderStudio=function(){oldRender();renderLogs();};
