@@ -34,7 +34,7 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Expiry and warranty alerts are currently in-app indicators, not scheduled iOS notifications.
 - Nutrition values must be entered from verified labels/references. Missing data is not guessed.
 - Container suitability and baking time/temperature remain estimates and need user testing.
-- The Syntax Check and static recipe/ingredient regression checks pass, including Smart Import choice, alias-scope, and draft-autosave checks. The Playwright workflow has not produced a usable functional-test result; do not treat that as a pass.
+- The Syntax Check and static regression checks pass. The mobile Playwright smoke test also passes for PWA loading, Ingredient Library purchase-field alignment, Recipe ingredient-row alignment, and uncaught JavaScript errors. This is not a full end-to-end feature test.
 - Real iPhone Safari/PWA testing, offline behavior, and iOS Files backup/restore testing remain pending.
 - Some advanced modules are present in source but remain incomplete or unverified, including arbitrary-webpage Smart Import, guided substitutions/formula adjustments, source-backed nutrition lookup, food-safety references, and full bakery sales/reporting.
 
