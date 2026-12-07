@@ -159,6 +159,72 @@ try {
     hasText: "Playwright Recipe Persistence"
   }).waitFor();
 
+
+  // New recipe drafts must autosave when leaving the editor and resume without a popup.
+  await page.locator("#recipes button.primary").click();
+  await page.locator("#rName").fill("Playwright Draft Resume");
+  await page.locator("#rInstructions").fill("Draft method survives navigation.");
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  const draftState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft") || "[]")
+  );
+  assert.ok(
+    draftState.some(draft => draft.name === "Playwright Draft Resume"),
+    "Leaving a new recipe editor must save its draft"
+  );
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Resume"
+  }).waitFor();
+  await page.locator("#recipeList .draft-item button").filter({
+    hasText: "CONTINUE"
+  }).click();
+  await page.locator("#rName").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#rName").inputValue(), "Playwright Draft Resume");
+  assert.equal(await page.locator("#rInstructions").inputValue(), "Draft method survives navigation.");
+
+  // Editing a saved recipe must preserve a prior version before replacing it.
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).locator("button").click();
+  await page.locator("#rbVersionNote").fill("Lifecycle regression test");
+  await page.locator("#rInstructions").fill("Updated method for version history.");
+  await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).waitFor();
+  const versionState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  assert.ok(
+    versionState.recipeVersions.some(version =>
+      version.recipeName === "Playwright Recipe Persistence" &&
+      version.changeNote === "Lifecycle regression test" &&
+      version.snapshot.instructions === ""
+    ),
+    "Saving an edited recipe must archive the previous version and its change note"
+  );
+
+  // Deleting a recipe must remove the saved record after explicit confirmation.
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).locator("button").click();
+  await page.locator("#deleteRecipeButton").click();
+  const afterDelete = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  assert.ok(
+    !afterDelete.recipes.some(recipe => recipe.name === "Playwright Recipe Persistence"),
+    "Confirmed recipe deletion must remove the recipe"
+  );
+  assert.ok(
+    afterDelete.recipeVersions.some(version =>
+      version.recipeName === "Playwright Recipe Persistence"
+    ),
+    "Deleting a recipe must not erase its historical version record"
+  );
+
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
 } finally {
