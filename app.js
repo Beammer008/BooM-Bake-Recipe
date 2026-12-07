@@ -5685,3 +5685,42 @@ return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")
 }).join("")||'<p class="muted">No production batches yet.</p>';
 };
 })();
+
+/* REBEL BAKER 10.4.0 · Scaling nutrition and dough weight */
+(function(){
+const oldPlan=window.rbRenderPlan;
+function grams(q,u,item){
+const v=Number(q),unit=String(u||"g").toLowerCase();
+if(unit==="g")return v;if(unit==="kg")return v*1000;if(unit==="oz")return v*28.349523125;if(unit==="lb")return v*453.59237;
+if(unit==="ml"&&Number(item.density)>0)return v*Number(item.density);
+if(unit==="l"&&Number(item.density)>0)return v*1000*Number(item.density);
+if(unit==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
+if(unit==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
+if(unit==="cup"&&Number(item.density)>0)return 240*Number(item.density);
+return null;
+}
+window.rbRenderPlan=function(){
+oldPlan();
+const recipe=db.recipes.find(x=>String(x.id)===document.getElementById("rbPlanRecipe").value);
+if(!recipe)return;
+const mult=document.getElementById("rbPlanMultiplier").value==="custom"?Number(document.getElementById("rbPlanCustom").value):Number(document.getElementById("rbPlanMultiplier").value);
+if(!(mult>0))return;
+let weight=0,weightMissing=[],nutrients={kcal:0,carbs:0,protein:0,fat:0},nutritionMissing=[];
+(recipe.ingredients||[]).forEach(line=>{
+const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId));
+if(!item){weightMissing.push(line.name);nutritionMissing.push(line.name);return;}
+const g=grams(line.used,line.usageUnit,item);
+if(g===null)weightMissing.push(item.name);else weight+=g;
+if(g===null||!item.nutritionSource||["kcalPer100g","carbsPer100g","proteinPer100g","fatPer100g"].some(k=>item[k]===null||item[k]===undefined)){
+nutritionMissing.push(item.name);return;
+}
+nutrients.kcal+=g/100*Number(item.kcalPer100g);
+nutrients.carbs+=g/100*Number(item.carbsPer100g);
+nutrients.protein+=g/100*Number(item.proteinPer100g);
+nutrients.fat+=g/100*Number(item.fatPer100g);
+});
+const y=Number(recipe.yield||0)*mult;
+const html='<div class="rb-scale-nutrition"><h4>Scaled nutrition</h4><div class="studio-kpis"><div><small>Energy / batch</small><b>'+nutrients.kcal.toFixed(1)+' kcal</b></div><div><small>Energy / piece</small><b>'+(y>0?(nutrients.kcal/y).toFixed(1)+" kcal":"Yield needed")+'</b></div></div><p>Carbohydrate '+nutrients.carbs.toFixed(1)+' g · Protein '+nutrients.protein.toFixed(1)+' g · Fat '+nutrients.fat.toFixed(1)+' g</p>'+(nutritionMissing.length?'<small>Partial only. Missing verified nutrition or weight conversion: '+nutritionMissing.map(x=>String(x).replace(/[&<>"]/g,"")).join(", ")+'</small>':'<small>Calculated from ingredient nutrition sources.</small>')+'</div><p class="studio-note">Estimated total dough/batter ingredient weight: '+(weightMissing.length?"Partial, missing "+weightMissing.map(x=>String(x).replace(/[&<>"]/g,"")).join(", "):weight.toFixed(1)+" g")+'. This excludes evaporation and process losses.</p>';
+document.getElementById("rbScaleOutput").insertAdjacentHTML("beforeend",html);
+};
+})();
