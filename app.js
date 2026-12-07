@@ -1221,25 +1221,43 @@ function applySmartImportReview(){
       return;
     }
 
-    if(choice==='new'){
-      let lib=db.ingredients.find(x=>x.name.toLowerCase()===item.name.toLowerCase());
+    if(choice==='recipe'){
+      // Keep this ingredient on the recipe only. Do not create a Library record.
+      chosen.push({...item,ingredientId:""});
+      return;
+    }
+
+    if(choice==='create'||choice==='new'){
+      let lib=db.ingredients.find(x=>
+        [x.name,x.nameTh,x.nameEn].concat(x.aliases||[])
+          .some(value=>String(value||"").trim().toLowerCase()===String(item.name||"").trim().toLowerCase())
+      );
       let wasNew=false;
       if(!lib){
+        const rawName=String(item.name||"").trim();
+        const isThai=/[\\u0E00-\\u0E7F]/.test(rawName);
+        const category=typeof classify==="function"?classify(rawName):"others";
         lib={
           id:uid(),
-          name:item.name,
-          type:item.suggestedType||'Others',
-          brand:'',
-          aliases:item.suggestedAliases||[],
+          name:rawName,
+          nameTh:isThai?rawName:"",
+          nameEn:isThai?"":rawName,
+          type:category,
+          categoryId:category,
+          systemId:"",
+          systemDefault:false,
+          source:"user",
+          brand:"",
+          aliases:Array.isArray(item.suggestedAliases)?item.suggestedAliases.slice():[],
           packQty:0,
-          packUnit:(item.usageUnit==='ml'||item.usageUnit==='L')?'ml':'g',
+          packUnit:item.usageUnit==="pcs"?"pcs":(item.usageUnit==="ml"||item.usageUnit==="L"?"ml":"g"),
           packPrice:0,
           density:0,
           tspGrams:0,
-          densitySource:'',
-          densityReliability:'unknown',
-          tspSource:'',
-          tspReliability:'unknown'
+          densitySource:"",
+          densityReliability:"unknown",
+          tspSource:"",
+          tspReliability:"unknown"
         };
         db.ingredients.push(lib);
         wasNew=true;
