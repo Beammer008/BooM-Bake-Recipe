@@ -266,16 +266,16 @@ Support Thai/English, THB and other currencies, metric/US units, temperature and
 - The owner works primarily through Scriptable on iPhone; GitHub is used for source review and project history.
 - Deliver complete, checked work rather than unverified fragments.
 
-## 24. Current implementation status: 10.4.2
+## 24. Current implementation status: 10.4.3
 
 Merged to `main`:
 - 10.4.1 IndexedDB/local-first, backup/restore, recipe, ingredient, stock, equipment, planning and production foundations.
-- 10.4.2 iPhone recipe ingredient row layout: ingredient name, quantity and unit remain on one row; quantity is limited to four characters; the redundant Add Row control is removed; adding an unmatched ingredient to the Library is a compact inline action.
-- 10.4.2 Ingredient Library form order: Thai/English ingredient names, manual Brand, Price / Package Size / Unit, Type, Photo; optional dictionary, measurement, nutrition and price-history details are collapsed.
-- 10.4.2 Thai/English ingredient-name autocomplete and canonical category-ID classification.
-- 10.4.2 Peanut Butter added as a distinct system ingredient, separate from Butter.
+- 10.4.3 iPhone recipe ingredient row layout: ingredient name, quantity and unit remain on one row; quantity is limited to four characters; the redundant Add Row control is removed; adding an unmatched ingredient to the Library is a compact inline action.
+- 10.4.3 Ingredient Library form order: Thai/English ingredient names, manual Brand, Price / Package Size / Unit, Type, Photo; optional dictionary, measurement, nutrition and price-history details are collapsed.
+- 10.4.3 Thai/English ingredient-name autocomplete and canonical category-ID classification.
+- 10.4.3 Peanut Butter added as a distinct system ingredient, separate from Butter.
 - GitHub Actions JavaScript syntax, PWA manifest, and static recipe/ingredient regression checks pass.
-- GitHub Pages deployment completed successfully for the 10.4.2 main commit.
+- GitHub Pages deployment completed successfully for the 10.4.3 main commit.
 
 Not yet verified:
 - Playwright functional workflow has repeatedly reported failure without exposing a usable job result; this is not a passing functional test.
@@ -296,5 +296,5 @@ Still planned or incomplete:
 - Full FEFO lot-consumption and traceability validation under realistic production workflows.
 
 Current source branch: `main`  
-Release source version: 10.4.2  
-PR #15 delivered the 10.4.1 foundation; PR #16 added syntax CI; PR #17 corrected release documentation; PR #18 fixed recipe and Ingredient Library entry layout; PR #19 added Peanut Butter as a distinct canonical ingredient. GitHub Pages deployment succeeded for the current release. Physical iPhone and full functional validation remain pending.
+Release source version: 10.4.3  
+PR #15 delivered the 10.4.1 foundation; PR #16 added syntax CI; PR #17 corrected release documentation; PR #18 fixed recipe and Ingredient Library entry layout; PR #19 added Peanut Butter as a distinct canonical ingredient; PR #20 fixed Smart Import Create and recipe-only choices. GitHub Pages deployment succeeded for the current release. Physical iPhone and full functional validation remain pending.

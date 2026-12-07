@@ -1,4 +1,4 @@
-# REBEL BAKER 10.4.2
+# REBEL BAKER 10.4.3
 
 See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
@@ -17,6 +17,10 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Recipe version snapshots, restore-to-editor and rule-based formula-change advisor.
 - Ingredient-specific measurement state/density/spoon profiles and source-attributed nutrition data with per-batch/per-piece calculation.
 
+## 10.4.3 Fixes
+- Smart Import now honors the explicit Create choice and keeps unmatched items recipe-only when selected.
+- Newly created Library items use canonical category IDs and bilingual name fields.
+
 ## Cost and Platform Decision
 - The current release remains a free, local-first PWA. No paid cloud server, subscription backend, or native-app conversion is required.
 - Core recipes, ingredients, calculations, and records remain stored locally in the browser's IndexedDB, with a compatibility mirror and portable full backups.
@@ -28,8 +32,8 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Expiry and warranty alerts are currently in-app indicators, not scheduled iOS notifications.
 - Nutrition values must be entered from verified labels/references. Missing data is not guessed.
 - Container suitability and baking time/temperature remain estimates and need user testing.
-- The Syntax Check and static recipe/ingredient regression checks pass. The Playwright workflow has not produced a usable functional-test result; do not treat that as a pass.
+- The Syntax Check and static recipe/ingredient regression checks pass, including Smart Import choice checks. The Playwright workflow has not produced a usable functional-test result; do not treat that as a pass.
 - Real iPhone Safari/PWA testing, offline behavior, and iOS Files backup/restore testing remain pending.
 - Some advanced modules are present in source but remain incomplete or unverified, including arbitrary-webpage Smart Import, guided substitutions/formula adjustments, source-backed nutrition lookup, food-safety references, and full bakery sales/reporting.
 
-REBEL BAKER 10.4.2 has been merged into `main`. GitHub Pages deployment completed successfully for the 10.4.2 source. Physical iPhone Safari/PWA and iOS Files checks are still pending.
+REBEL BAKER 10.4.3 has been merged into `main`. GitHub Pages deployment completed successfully for the 10.4.3 source. Physical iPhone Safari/PWA and iOS Files checks are still pending.
