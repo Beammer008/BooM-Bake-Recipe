@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ headless: true });
@@ -223,6 +224,73 @@ try {
       version.recipeName === "Playwright Recipe Persistence"
     ),
     "Deleting a recipe must not erase its historical version record"
+  );
+
+
+  // Full backup must be exportable and checksum validation must reject tampering
+  // without changing the currently stored database.
+  await page.locator('.bottom-nav button[data-page="settings"]').click();
+  const [backupDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#rbBackupExportButton").click()
+  ]);
+  const backupPath = await backupDownload.path();
+  assert.ok(backupPath, "Full backup export must produce a file");
+  const backup = JSON.parse(await readFile(backupPath, "utf8"));
+  assert.equal(backup.integrity.algorithm, "SHA-256");
+  assert.ok(backup.integrity.checksum);
+  assert.ok(backup.payload.database && Array.isArray(backup.payload.database.recipes));
+  assert.ok(backup.payload.database.recipeVersions, "Backup must include recipe version history");
+
+  const beforeTamperRestore = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const corruptedBackup = structuredClone(backup);
+  if (corruptedBackup.payload.database.recipes.length) {
+    corruptedBackup.payload.database.recipes[0].name += " CORRUPTED";
+  } else {
+    corruptedBackup.payload.database.ingredients.push({
+      id: "tampered-backup-item", name: "Tampered ingredient"
+    });
+  }
+  await page.locator("#rbBackupFileInput").setInputFiles({
+    name: "corrupted-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(corruptedBackup))
+  });
+  await page.locator("#rbBackupStatus").filter({
+    hasText: "Checksum"
+  }).waitFor({ timeout: 10000 });
+  const afterTamperRestore = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  assert.deepEqual(
+    afterTamperRestore.recipes,
+    beforeTamperRestore.recipes,
+    "A tampered backup must not overwrite current recipes"
+  );
+  assert.deepEqual(
+    afterTamperRestore.ingredients,
+    beforeTamperRestore.ingredients,
+    "A tampered backup must not overwrite current ingredients"
+  );
+
+  // The untouched backup must pass integrity checks and restore successfully.
+  await page.locator("#rbBackupFileInput").setInputFiles({
+    name: "valid-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await page.locator("#rbBackupStatus").filter({
+    hasText: "Restore สำเร็จ"
+  }).waitFor({ timeout: 15000 });
+  const afterValidRestore = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  assert.deepEqual(
+    afterValidRestore.recipes,
+    backup.payload.database.recipes,
+    "A valid backup must restore the exported recipe data"
   );
 
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
