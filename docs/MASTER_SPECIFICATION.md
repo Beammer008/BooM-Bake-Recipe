@@ -262,24 +262,43 @@ Support Thai/English, THB and other currencies, metric/US units, temperature and
 - Deliver complete, checked work rather than unverified fragments.
 
 ## 24. Current implementation status: 10.4.0 draft
+
 Implemented in the current feature branch:
-- IndexedDB primary database foundation with one-time migration from the existing localStorage database.
-- localStorage compatibility mirror and fallback if IndexedDB is unavailable.
-- Existing separate IndexedDB ingredient-photo storage remains supported.
+- IndexedDB primary database foundation with one-time migration from the existing localStorage database and compatibility fallback.
+- Existing separate IndexedDB ingredient-photo storage remains supported; migration waits for photo hydration.
 - Full-data JSON backup envelope with SHA-256 integrity check.
-- Restore validation and explicit confirmation; legacy JSON import remains supported with a warning.
-- Backup center and matching Dual Storage folder guide.
+- Restore validation, explicit confirmation, legacy JSON import support, and app settings/draft inclusion.
+- Backup center and matching Dual Storage folder guide for iCloud Drive and On My iPhone.
 - Service Worker for offline application-shell caching.
-- Playwright test updates for IndexedDB seeding and backup export.
+- Recipe scaling preview (½, 1, 2, 3, custom), with no proportional bake-time scaling.
+- Baking Plan records with editable preparation, rest/proof, baking, cooling, approximate temperature, cooling method, oven and pan selections.
+- Equipment and container records with dimensions, geometric volume estimate, material, lid, optional purchase and warranty details.
+- Oven profiles with capacity, heating mode, fan, rack position, tray capacity and measured temperature.
+- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, and FEFO/FIFO display ordering.
+- Baking Journal for actual bake temperature/time, oven, pan, quantity, result and notes.
+- Production batch records with quantity produced/sold, best-before date and storage condition.
+- Ingredient-specific density/spoon-weight conversion when data exists; unsupported conversions are not guessed.
+- Ingredient nutrition data fields with source attribution and recipe-level calculated batch/per-piece nutrition, clearly marked incomplete if source data is missing.
+- Automatic snapshots of previous recipe versions on edit-save, with change notes and a rule-based ingredient-change advisor.
+- Playwright coverage updated for IndexedDB seeding, editable ingredient entry, and full backup export.
+- Master Specification maintained as the requirements source of truth.
 
 Not yet verified:
 - Full Playwright workflow result for PR #13.
-- Real iPhone Safari/PWA offline behavior.
+- Real iPhone Safari/PWA offline behavior and service-worker update behavior.
 - Actual Files save/move workflow to both iCloud Drive and On My iPhone.
 - Restore under low-storage, interrupted-write, and large-photo conditions.
+- Cross-checking all newly added UI modules end-to-end on iPhone Safari.
 
-Not yet implemented:
-- Full Recipe Adjustment, Scaling, Nutrition, Equipment, Oven Profile, Baking Planner, Stock Lots, Purchase Records, Production Traceability, Journal, and advanced Measurement Conversion modules.
+Still planned or incomplete:
+- Fully automated ingredient-lot consumption by recipe production with FEFO traceability.
+- Rich ingredient role/substitution knowledge and guided numeric recipe adjustment.
+- Full version restore/side-by-side comparison interface.
+- Source-backed nutrition database integration; current nutrition values must be entered from verified product labels or sources.
+- User-configurable low-stock thresholds, expiry notification scheduling, and local warranty reminders.
+- Complete Smart Recipe Import from arbitrary recipe webpages and full extraction of method, timing, pan and nutrition.
+- Food safety / shelf-life reference integration and verified best-before guidance.
+- Complete bakery business sales, orders, reports and profit dashboards.
 
 Current feature branch: `feature/10.4.0-dual-storage-backup-foundation`  
 Draft PR: #13  
