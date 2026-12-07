@@ -122,7 +122,7 @@ try {
   await visibleButter.scrollIntoViewIfNeeded();
   const hideAnchor = await page.evaluate(() => {
     const row = document.querySelector('.ingredient-library-row[data-ingredient-id="sys_butter"]');
-    const rows = [...document.querySelectorAll(".ingredient-library-row")];
+    const rows = [...row.closest(".ingredient-category-group").querySelectorAll(".ingredient-library-row")];
     const index = rows.indexOf(row);
     const anchor = rows[index + 1] || rows[index - 1];
     return anchor ? { id: anchor.dataset.ingredientId, top: anchor.getBoundingClientRect().top } : null;
