@@ -292,7 +292,7 @@ try {
   // Deleting a recipe must remove the saved record after explicit confirmation.
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
-  }).locator(".recipe-open-action").click();
+  }).locator(".recipe-open-name").click();
   await page.locator("#recipeViewContent button.primary").click();
   await page.locator("#deleteRecipeButton").click();
   const afterDelete = await page.evaluate(() =>
