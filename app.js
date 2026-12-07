@@ -6043,3 +6043,25 @@ if(low&&!low.dataset.bound){low.dataset.bound="1";low.addEventListener("change",
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
 })();
+
+/* REBEL BAKER 10.4.0 · Equipment warranty reminders */
+(function(){
+function ensure(){if(!db.settings||typeof db.settings!=="object")db.settings={};}
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();ensure();
+const select=document.getElementById("rbWarrantyReminderDays");
+if(select)select.value=String(db.settings.warrantyReminderDays||30);
+const now=new Date();now.setHours(0,0,0,0);
+const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()+Number(db.settings.warrantyReminderDays||30));
+const expired=db.equipment.filter(x=>x.warrantyExpiry&&new Date(x.warrantyExpiry+"T00:00:00")<now).length;
+const soon=db.equipment.filter(x=>x.warrantyExpiry&&new Date(x.warrantyExpiry+"T00:00:00")>=now&&new Date(x.warrantyExpiry+"T00:00:00")<=cutoff).length;
+const box=document.getElementById("rbWarrantySummary");
+if(box)box.textContent=expired+" expired warranty record(s) · "+soon+" warranty expiry record(s) within "+Number(db.settings.warrantyReminderDays||30)+" days. In-app reminder only.";
+};
+function bind(){
+const select=document.getElementById("rbWarrantyReminderDays");
+if(select&&!select.dataset.bound){select.dataset.bound="1";select.addEventListener("change",function(){ensure();db.settings.warrantyReminderDays=Number(select.value);persist();});}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
+})();
