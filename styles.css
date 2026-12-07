@@ -1721,3 +1721,9 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .rb-bakers-percent{margin-top:12px;padding:12px;border-top:1px dashed var(--line)}
 .rb-bakers-percent h4{font:800 13px 'Prompt';margin:0 0 6px}
 .rb-bakers-percent>small{font-size:10px;color:var(--muted);line-height:1.6}
+
+.rb-troubleshoot-panel{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.rb-troubleshoot-panel h3{font:800 15px 'Prompt';margin:4px 0 10px}
+.rb-troubleshoot-panel label{display:flex;flex-direction:column;gap:6px;margin:9px 0;font-size:12px}
+.rb-troubleshoot-panel input,.rb-troubleshoot-panel select,.rb-troubleshoot-panel textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafaf8;font:16px 'Prompt'}
+.rb-trouble-thumb{width:54px;height:54px;object-fit:cover;border-radius:7px}
