@@ -2156,7 +2156,7 @@ function renderLibrary(){
 }
 
 function clearIngredientForm(){
-  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases'].forEach(function(id){
+  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases','libKcalPer100g','libCarbsPer100g','libProteinPer100g','libFatPer100g','libNutritionSource'].forEach(function(id){
     const el = $(id);
     if(el) el.value = '';
   });
@@ -2195,6 +2195,11 @@ function editLibraryIngredient(id){
   if($('libTspGrams')) $('libTspGrams').value = item.tspGrams || '';
   if($('libTspSource')) $('libTspSource').value = item.tspSource || '';
   if($('libTspReliability')) $('libTspReliability').value = item.tspReliability || 'unknown';
+  $('libKcalPer100g').value = item.kcalPer100g == null ? '' : item.kcalPer100g;
+  $('libCarbsPer100g').value = item.carbsPer100g == null ? '' : item.carbsPer100g;
+  $('libProteinPer100g').value = item.proteinPer100g == null ? '' : item.proteinPer100g;
+  $('libFatPer100g').value = item.fatPer100g == null ? '' : item.fatPer100g;
+  $('libNutritionSource').value = item.nutritionSource || '';
   if($('libBrand')) $('libBrand').value = item.brand || '';
   if($('libAliases')) $('libAliases').value = (item.aliases || []).join(', ');
   if(typeof renderIngredientTypes === 'function') renderIngredientTypes(item.type || 'Others');
@@ -2240,6 +2245,11 @@ function addLibraryIngredient(){
     densityReliability: density && $('libDensityReliability') ? $('libDensityReliability').value : 'unknown',
     tspSource: $('libTspSource') ? $('libTspSource').value.trim() : '',
     tspReliability: tspGrams && $('libTspReliability') ? $('libTspReliability').value : 'unknown',
+    kcalPer100g: $('libKcalPer100g').value === '' ? null : Number($('libKcalPer100g').value),
+    carbsPer100g: $('libCarbsPer100g').value === '' ? null : Number($('libCarbsPer100g').value),
+    proteinPer100g: $('libProteinPer100g').value === '' ? null : Number($('libProteinPer100g').value),
+    fatPer100g: $('libFatPer100g').value === '' ? null : Number($('libFatPer100g').value),
+    nutritionSource: $('libNutritionSource').value.trim(),
     imageData: rbIngredientPhotoCleared ? '' : (rbIngredientPhotoChanged ? ingredientPhotoDraft : (previous ? previous.imageData || '' : ingredientPhotoDraft || ''))
   };
   if(oldIndex >= 0) db.ingredients[oldIndex] = item;
