@@ -9,7 +9,7 @@ const [html, css, app] = await Promise.all([
 
 assert.match(html, /id="ingredientRows"/, "Recipe editor must expose ingredient rows");
 assert.doesNotMatch(html, /ADD ROW/, "Redundant manual Add Row control must stay removed");
-const ingredientFormOrder = ["id="libNameTh"", "id="libBrand"", "id="libPackPrice"", "id="libType"", "id="ingredientPhotoPreview""].map(value => html.indexOf(value));
+const ingredientFormOrder = ['id="libNameTh"', 'id="libBrand"', 'id="libPackPrice"', 'id="libType"', 'id="ingredientPhotoPreview"'].map(value => html.indexOf(value));
 assert.ok(ingredientFormOrder.every((value, index) => value >= 0 && (index === 0 || value > ingredientFormOrder[index - 1])), "Ingredient form must follow name, brand, purchase fields, type and photo order");
 assert.match(html, /id="ingredientThaiOptions"/, "Thai ingredient autocomplete must exist");
 assert.match(html, /id="ingredientEnglishOptions"/, "English ingredient autocomplete must exist");
