@@ -6,6 +6,9 @@
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.4.0">
 </head>
 <body>
+<div id="rbStartupGate" class="rb-startup-gate" role="status" aria-live="polite">
+  <div class="rb-startup-card"><b>REBEL BAKER</b><span>Preparing your local bakery workspace…</span></div>
+</div>
 <header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.4.0</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
 <main>
 <section id="dashboard" class="page active">
@@ -364,7 +367,7 @@
 <div class="panel rb-backup-panel">
 <span class="eyebrow">DATA PORTABILITY</span><h2>Backup &amp; Restore</h2>
 <p class="muted">สำรองสูตร วัตถุดิบ รูปภาพ ประวัติ และการตั้งค่าทั้งหมดเป็นไฟล์เดียว พร้อมตรวจสอบความสมบูรณ์ก่อนกู้คืน</p>
-<div class="rb-backup-summary"><b id="rbLastBackup">กำลังตรวจสอบประวัติ Backup…</b><small>ข้อมูลใช้งานจริงยังอยู่ในฐานข้อมูลภายในแอป · Backup เป็นสำเนาสำหรับย้ายเครื่องและกู้คืน</small></div>
+<div class="rb-backup-summary"><b id="rbDataStorageStatus">กำลังเชื่อมต่อฐานข้อมูลหลัก…</b><b id="rbLastBackup">กำลังตรวจสอบประวัติ Backup…</b><small>IndexedDB เป็นฐานข้อมูลหลักในเครื่อง · Backup เป็นสำเนาสำหรับย้ายเครื่องและกู้คืน</small></div>
 <div class="actions rb-backup-actions">
 <button id="rbBackupExportButton" class="primary" type="button" onclick="exportData()">EXPORT FULL BACKUP</button>
 <label class="small-btn file-btn">RESTORE FROM FILE<input type="file" accept=".json,application/json" onchange="importData(event)" hidden></label>
