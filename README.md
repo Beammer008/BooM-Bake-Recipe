@@ -42,4 +42,4 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Real iPhone Safari/PWA testing, offline behavior, and iOS Files backup/restore testing remain pending.
 - Some advanced modules are present in source but remain incomplete or unverified, including arbitrary-webpage Smart Import, guided substitutions/formula adjustments, source-backed nutrition lookup, food-safety references, and full bakery sales/reporting.
 
-REBEL BAKER 10.4.5 is prepared for release after the side-by-side recipe version comparison. Physical iPhone Safari/PWA and iOS Files checks are still pending. Physical iPhone Safari/PWA and iOS Files checks are still pending.
+REBEL BAKER 10.4.5 has been merged into `main`. The merged source passed GitHub Actions Syntax Check and the mobile Playwright regression suite. Physical iPhone Safari/PWA, live Pages publication, and iOS Files backup/restore checks remain pending. Physical iPhone Safari/PWA and iOS Files checks are still pending.
