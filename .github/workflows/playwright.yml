@@ -337,7 +337,10 @@ jobs:
 
             await page.locator('#rbPlanRecipe').selectOption({ label: 'Playwright Test Cookie' });
             await page.locator('#rbPlanMultiplier').selectOption('2');
-            assert.match(await page.locator('#rbScaleOutput').innerText(), /200/);
+            const scaledOutput = await page.locator('#rbScaleOutput').innerText();
+            assert.match(scaledOutput, /200/, 'A 2x plan must double the estimated dough weight');
+            assert.match(scaledOutput, /728\.0 kcal/, 'A 2x plan must double batch nutrition');
+            assert.match(scaledOutput, /36\.4 kcal/, 'Per-piece nutrition must remain constant when yield doubles');
             await page.locator('button[onclick="rbSaveBakePlan()"]').click();
             await page.locator('[data-studio-tab="journal"]').click();
             await page.locator('#rbJournalRecipe').selectOption({ label: 'Playwright Test Cookie' });
@@ -349,6 +352,10 @@ jobs:
             await page.locator('#rbProductName').fill('Test Cookie Product');
             await page.locator('#rbProductRecipe').selectOption({ label: 'Playwright Test Cookie' });
             await page.locator('#rbProductQty').fill('10');
+            await page.locator('#rbProductSold').fill('-1');
+            await page.locator('button[onclick="rbSaveProductBatch()"]').click();
+            let invalidBatchState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(invalidBatchState.productBatches.length, 0, 'Negative sold quantities must be rejected');
             await page.locator('#rbProductSold').fill('3');
             await page.locator('button[onclick="rbSaveProductBatch()"]').click();
             studioState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
