@@ -343,6 +343,9 @@ jobs:
             assert.equal(studioState.productBatches[0].stockTraceabilityStatus, 'complete');
             assert.equal(studioState.productBatches[0].consumedLots.length, 1);
             assert.equal(studioState.stockLots[0].remaining, 800, 'Production must consume the linked FEFO stock lot');
+            assert.equal(studioState.productBatches[0].ingredientCostActual, 4);
+            assert.equal(studioState.productBatches[0].batchCost, 4);
+            assert.equal(studioState.productBatches[0].costBasis, 'actual-stock-lot-prices-plus-recipe-other-costs');
 
             // 5. Smart Import
             await page.locator('#recipes button.primary').click();
