@@ -413,14 +413,11 @@ function addIngredientRow(v={}){
     <td data-label="วัตถุดิบ">
       <input class="name-input ingredient-select"
         type="text"
-        list="ingredient-options-${trId}"
+        list="ingredientOptions"
         autocomplete="off"
         placeholder="พิมพ์ชื่อหรือเลือกจากคลัง"
         value="${esc(v.name||'')}"
         onchange="ingredientPicked(this)">
-      <datalist id="ingredient-options-${trId}">
-        ${ingredientSelectOptions(v.name||'')}
-      </datalist>
     </td>
     <td data-label="ปริมาณการใช้">
       <input class="used-qty entry-input"
@@ -1418,7 +1415,8 @@ function finishEntry(){activeEntry=null;$('entryToolbar').classList.remove('visi
 function setupEntryNavigation(){const toolbar=$('entryToolbar');if(window.visualViewport){const sync=()=>{const keyboard=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);toolbar.style.bottom=(keyboard+12)+'px'};window.visualViewport.addEventListener('resize',sync);window.visualViewport.addEventListener('scroll',sync)}document.addEventListener('focusin',e=>{if(e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){activeEntry=e.target;toolbar.classList.add('visible')}});document.addEventListener('focusout',e=>{if(e.target===activeEntry)setTimeout(()=>{if(!toolbar.matches(':hover')&&!document.activeElement?.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice'))toolbar.classList.remove('visible')},120)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){e.preventDefault();focusNextEntry()}})}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.',sub:'YOUR CREATIVE KITCHEN'};
 let brand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null')||{...brandDefaults};
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.24';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.24';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -5596,7 +5594,7 @@ editRecipe=function(id){originalEdit(id);$("rbVersionNote").value="";rbRenderRec
 window.rbRenderRecipeHistory=function(id){
 ensureVersions();const target=$("rbRecipeHistory");if(!target)return;
 const versions=db.recipeVersions.filter(x=>String(x.recipeId)===String(id)).slice().reverse();
-target.innerHTML=versions.length?versions.map(v=>'<div class="studio-line"><span><b>Version '+v.versionNo+' · '+new Date(v.savedAt).toLocaleString()+'</b><small>'+esc(v.changeNote||"No change note")+'</small></span><button type="button" data-rb-version="'+esc(v.id)+'">VIEW</button></div><pre class="rb-version-snapshot" id="rbVersion-'+esc(v.id)+'" hidden>'+esc((v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\\n"))+'</pre>').join(""):'<p class="muted">No saved prior versions yet. The previous recipe is archived automatically when you save an edit.</p>';
+target.innerHTML=versions.length?versions.map(v=>'<div class="studio-line"><span><b>Version '+esc(v.versionNo)+' · '+esc(new Date(v.savedAt).toLocaleString())+'</b><small>'+esc(v.changeNote||"No change note")+'</small></span><button type="button" data-rb-version="'+esc(v.id)+'">VIEW</button></div><pre class="rb-version-snapshot" id="rbVersion-'+esc(v.id)+'" hidden>'+esc((v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\\n"))+'</pre>').join(""):'<p class="muted">No saved prior versions yet. The previous recipe is archived automatically when you save an edit.</p>';
 };
 document.addEventListener("click",function(e){
 const btn=e.target.closest("[data-rb-version]");if(!btn)return;
@@ -5687,7 +5685,7 @@ return String(a.purchaseDate||a.createdAt||"").localeCompare(String(b.purchaseDa
 });
 list.innerHTML=sorted.map(x=>{
 const status=x.expiryDate&&x.expiryDate<new Date().toISOString().slice(0,10)?"EXPIRED":x.expiryDate?"FEFO":"FIFO";
-return '<div class="studio-line"><span><b>'+String(x.ingredientName).replace(/[&<>"]/g,"")+'</b><small>'+Number(x.remaining).toLocaleString()+' '+String(x.unit)+' remaining · '+String(x.location)+' · '+status+' · '+(x.expiryDate||"No expiry")+'</small></span><b>'+moneyText(x.price)+'</b></div>';
+return '<div class="studio-line"><span><b>'+String(x.ingredientName).replace(/[&<>"]/g,"")+'</b><small>'+Number(x.remaining).toLocaleString()+' '+esc(x.unit)+' remaining · '+esc(x.location)+' · '+status+' · '+(x.expiryDate||"No expiry")+'</small></span><b>'+moneyText(x.price)+'</b></div>';
 }).join("")||'<p class="muted">No stock lots saved.</p>';
 }
 };
@@ -5866,7 +5864,7 @@ const list=document.getElementById("rbProductBatchList");
 if(!list)return;
 list.innerHTML=db.productBatches.slice().reverse().map(x=>{
 const lots=(x.consumedLots||[]).map(l=>l.ingredientName+" "+Number(l.quantity).toFixed(2)+" "+l.unit).join(" · ");
-return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+String(x.recipeName).replace(/[&<>"]/g,"")+' · '+esc(x.quantityProduced)+' produced · '+esc(x.quantitySold)+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>Batch cost: '+(x.batchCost==null?"not calculated":Number(x.batchCost).toFixed(2))+' · Unit cost: '+(x.unitCost==null?"—":Number(x.unitCost).toFixed(2))+' · Revenue: '+Number(x.grossRevenue||0).toFixed(2)+' · Gross profit: '+(x.realizedGrossProfit==null?"—":Number(x.realizedGrossProfit).toFixed(2))+'</small><small>Cost basis: '+String(x.costBasis||"unknown").replace(/[&<>"]/g,"")+'</small><small>'+lots.replace(/[&<>"]/g,"")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
+return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+esc(x.recipeName)+' · '+esc(x.quantityProduced)+' produced · '+esc(x.quantitySold)+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>Batch cost: '+(x.batchCost==null?"not calculated":Number(x.batchCost).toFixed(2))+' · Unit cost: '+(x.unitCost==null?"—":Number(x.unitCost).toFixed(2))+' · Revenue: '+Number(x.grossRevenue||0).toFixed(2)+' · Gross profit: '+(x.realizedGrossProfit==null?"—":Number(x.realizedGrossProfit).toFixed(2))+'</small><small>Cost basis: '+esc(x.costBasis||"unknown")+'</small><small>'+esc(lots)+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
 }).join("")||'<p class="muted">No production batches yet.</p>';
 };
 })();
@@ -5922,7 +5920,7 @@ target.innerHTML=versions.length?versions.map(v=>{
 const id=safeId(v.id);
 const note=String(v.changeNote||"No change note").replace(/[&<>"]/g,"");
 const formula=(v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\n").replace(/[&<>"]/g,"");
-return '<div class="studio-line"><span><b>Version '+v.versionNo+' · '+new Date(v.savedAt).toLocaleString()+'</b><small>'+note+'</small></span><button type="button" data-rb-version="'+id+'">VIEW</button><button type="button" data-rb-restore="'+id+'">RESTORE</button></div><pre class="rb-version-snapshot" id="rbVersion-'+id+'" hidden>'+formula+'</pre>';
+return '<div class="studio-line"><span><b>Version '+esc(v.versionNo)+' · '+esc(new Date(v.savedAt).toLocaleString())+'</b><small>'+note+'</small></span><button type="button" data-rb-version="'+id+'">VIEW</button><button type="button" data-rb-restore="'+id+'">RESTORE</button></div><pre class="rb-version-snapshot" id="rbVersion-'+id+'" hidden>'+formula+'</pre>';
 }).join(""):'<p class="muted">No previous versions yet. The previous recipe is archived automatically when you save an edit.</p>';
 };
 window.rbRestoreRecipeVersion=function(versionId){
@@ -6062,8 +6060,10 @@ const rows=(recipe.ingredients||[]).map(line=>{
 const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId));
 return {line,item,weight:item?grams(line.used,line.usageUnit,item):null};
 });
-const flour=rows.filter(x=>x.item&&(/flour|แป้ง|flours & starch/i.test(String(x.item.name)+" "+String(x.item.type||"")))).reduce((s,x)=>s+(x.weight||0),0);
-const block=flour>0?'<div class="rb-bakers-percent"><h4>Baker’s percentage</h4>'+rows.map(x=>'<div class="studio-line"><span>'+String(x.line.name).replace(/[&<>"]/g,"")+'</span><b>'+(x.weight===null?"—":(x.weight/flour*100).toFixed(1)+"%")+'</b></div>').join("")+'<small>Flour base: '+flour.toFixed(1)+' g = 100%. Weight conversion must be available for each ingredient.</small></div>':'<div class="rb-bakers-percent"><small>Baker’s percentage unavailable: flour base or reliable weight conversions are missing.</small></div>';
+const flourRows=rows.filter(x=>x.item&&(/flour|แป้ง|grains & flours|flours & starch/i.test(String(x.item.name)+" "+String(x.item.type||""))));
+const flourMissing=!flourRows.length||flourRows.some(x=>x.weight===null);
+const flour=flourRows.reduce((s,x)=>s+(x.weight||0),0);
+const block=flour>0&&!flourMissing?'<div class="rb-bakers-percent"><h4>Baker’s percentage</h4>'+rows.map(x=>'<div class="studio-line"><span>'+String(x.line.name).replace(/[&<>"]/g,"")+'</span><b>'+(x.weight===null?"—":(x.weight/flour*100).toFixed(1)+"%")+'</b></div>').join("")+'<small>Flour base: '+flour.toFixed(1)+' g = 100%. Weight conversion must be available for each ingredient.</small></div>':'<div class="rb-bakers-percent"><small>Baker’s percentage unavailable: flour base or reliable weight conversions are missing.</small></div>';
 document.getElementById("rbScaleOutput").insertAdjacentHTML("beforeend",block);
 };
 })();
