@@ -21,6 +21,29 @@ try {
 
   assert.match(await page.title(), /REBEL BAKER/, "App title should be branded");
 
+  const canonicalIngredients = await page.evaluate(() => ({
+    unsaltedButter: window.rbIngredientFind("unsalted butter")?.systemId,
+    eggYolk: window.rbIngredientFind("egg yolk")?.systemId,
+    eggWhite: window.rbIngredientFind("egg white")?.systemId,
+    peanutButter: window.rbIngredientFind("peanut butter")?.systemId,
+    butterCategory: window.rbIngredientFind("butter")?.categoryId,
+    peanutButterCategory: window.rbIngredientFind("peanut butter")?.categoryId,
+    saltCategory: window.rbIngredientClassify("Salt"),
+    cornstarchCategory: window.rbIngredientClassify("Cornstarch"),
+    waterCategory: window.rbIngredientClassify("Water"),
+    oliveOilCategory: window.rbIngredientClassify("Olive Oil")
+  }));
+  assert.equal(canonicalIngredients.unsaltedButter, "butter", "Butter variations must map to the single Butter record");
+  assert.equal(canonicalIngredients.eggYolk, "egg", "Egg yolk must map to Egg");
+  assert.equal(canonicalIngredients.eggWhite, "egg", "Egg white must map to Egg");
+  assert.equal(canonicalIngredients.peanutButter, "peanut_butter", "Peanut Butter must remain distinct");
+  assert.equal(canonicalIngredients.butterCategory, "fats_oils");
+  assert.equal(canonicalIngredients.peanutButterCategory, "nuts_seeds");
+  assert.equal(canonicalIngredients.saltCategory, "salt");
+  assert.equal(canonicalIngredients.cornstarchCategory, "starches");
+  assert.equal(canonicalIngredients.waterCategory, "water_liquids");
+  assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
+
   // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
   await page.locator("#ingredientAddButton").click();
