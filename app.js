@@ -5201,3 +5201,145 @@ function applySmartImportReview() {
 })();
 /* END REBEL BAKER 10.4.0 PRIMARY DATABASE */
 
+
+/* REBEL BAKER 10.4.0 · Bakery Studio */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=id=>Number($(id).value||0);
+const dateNow=()=>new Date().toISOString().slice(0,10);
+function ensure(){
+["equipment","ovenProfiles","stockLots","stockMovements","purchaseRecords","bakeLogs","products","productBatches","recipeVersions"].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
+}
+function fill(id,items,label){
+const el=$(id);if(!el)return;const old=el.value;
+el.innerHTML='<option value="">'+esc(label)+'</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+if(items.some(x=>String(x.id)===String(old)))el.value=old;
+}
+function volume(x){
+const h=Number(x.height||0);
+if(!h)return null;
+if(x.shape==="round"&&Number(x.diameter)>0)return Math.PI*Math.pow(Number(x.diameter)/2,2)*h;
+if(x.shape==="square"&&Number(x.width)>0)return Number(x.width)*Number(x.width)*h;
+if(x.shape==="rectangular"&&Number(x.width)>0&&Number(x.length)>0)return Number(x.width)*Number(x.length)*h;
+return null;
+}
+function fmt(v,d=2){return Number(v).toLocaleString(undefined,{maximumFractionDigits:d});}
+window.rbStudioTab=function(tab){
+document.querySelectorAll(".studio-pane").forEach(x=>x.classList.toggle("active",x.id==="studio-"+tab));
+document.querySelectorAll("[data-studio-tab]").forEach(x=>x.classList.toggle("selected",x.dataset.studioTab===tab));
+};
+window.rbShapeFields=function(){
+const s=$("rbEquipShape").value;
+$("rbEquipDiameter").closest("label").hidden=s!=="round";
+$("rbEquipWidth").closest("label").hidden=!(s==="square"||s==="rectangular");
+$("rbEquipLength").closest("label").hidden=s!=="rectangular";
+$("rbEquipHeight").closest("label").hidden=!(s==="round"||s==="square"||s==="rectangular");
+};
+window.rbSaveEquipment=function(){
+ensure();const name=$("rbEquipName").value.trim(),shape=$("rbEquipShape").value;
+if(!name||!shape){alert("Enter equipment name and select its shape.");return;}
+const item={id:uid(),name,shape,diameter:n("rbEquipDiameter")||null,width:n("rbEquipWidth")||null,length:n("rbEquipLength")||null,height:n("rbEquipHeight")||null,material:$("rbEquipMaterial").value,lid:$("rbEquipLid").value==="yes",purchaseDate:$("rbEquipPurchase").value||"",warrantyExpiry:$("rbEquipWarranty").value||"",warrantyProvider:$("rbEquipProvider").value.trim(),serial:$("rbEquipSerial").value.trim(),createdAt:new Date().toISOString()};
+item.volumeCm3=volume(item);db.equipment.push(item);persist();
+["rbEquipName","rbEquipDiameter","rbEquipWidth","rbEquipLength","rbEquipHeight","rbEquipPurchase","rbEquipWarranty","rbEquipProvider","rbEquipSerial"].forEach(id=>$(id).value="");
+$("rbEquipShape").value="";rbShapeFields();rbRenderStudio();
+};
+window.rbSaveOven=function(){
+ensure();const name=$("rbOvenName").value.trim();if(!name){alert("Enter oven brand or model.");return;}
+db.ovenProfiles.push({id:uid(),name,capacity:n("rbOvenCapacity")||null,mode:$("rbOvenMode").value.trim(),fan:$("rbOvenFan").value,rack:$("rbOvenRack").value.trim(),trays:n("rbOvenTrays")||1,actualTemp:n("rbOvenActualTemp")||null,createdAt:new Date().toISOString()});
+persist();["rbOvenName","rbOvenCapacity","rbOvenMode","rbOvenRack","rbOvenActualTemp"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+window.rbRenderPlan=function(){
+ensure();const recipe=db.recipes.find(x=>String(x.id)===$("rbPlanRecipe").value);
+const mult=$("rbPlanMultiplier").value==="custom"?n("rbPlanCustom"):Number($("rbPlanMultiplier").value);
+if(!recipe||!Number.isFinite(mult)||mult<=0){$("rbScaleOutput").textContent="Choose a recipe and a positive multiplier.";return;}
+const lines=(recipe.ingredients||[]).map(x=>'<div class="studio-line"><span>'+esc(x.name)+'</span><b>'+fmt(Number(x.used||0)*mult,3)+' '+esc(x.usageUnit||x.unit||"g")+'</b></div>').join("");
+$("rbScaleOutput").innerHTML='<div class="studio-kpis"><div><small>Scaled yield</small><b>'+fmt(Number(recipe.yield||0)*mult,2)+' pcs</b></div><div><small>Batch cost estimate</small><b>'+moneyText(Number(recipe.cost||0)*mult)+'</b></div></div>'+lines+'<p class="studio-note">Ingredient quantities are mathematically scaled. Baking time is not multiplied.</p>';
+const pan=db.equipment.find(x=>String(x.id)===$("rbPlanPan").value);
+$("rbPlanFit").textContent=pan?(pan.volumeCm3?"Geometric container volume: approximately "+fmt(pan.volumeCm3,0)+" cm³. Suitability cannot be confirmed from volume alone; filling level, batter density, expansion and bake type matter.":"Container dimensions are incomplete."):"Select a pan to view its approximate geometric volume.";
+};
+window.rbSaveBakePlan=function(){
+ensure();const recipe=db.recipes.find(x=>String(x.id)===$("rbPlanRecipe").value);
+if(!recipe){alert("Choose a recipe first.");return;}
+const mult=$("rbPlanMultiplier").value==="custom"?n("rbPlanCustom"):Number($("rbPlanMultiplier").value);
+if(!(mult>0)){alert("Enter a positive multiplier.");return;}
+db.bakeLogs.push({id:uid(),type:"plan",recipeId:recipe.id,recipeName:recipe.name,multiplier:mult,ovenId:$("rbPlanOven").value,panId:$("rbPlanPan").value,prepMin:n("rbPrepTime"),proofMin:n("rbProofTime"),bakeTime:$("rbBakeTime").value.trim(),coolMin:n("rbCoolTime"),temperature:$("rbBakeTemp").value.trim(),coolingMethod:$("rbCoolingMethod").value.trim(),timeType:"approximately",createdAt:new Date().toISOString()});
+persist();rbRenderStudio();alert("Approximate baking plan saved.");
+};
+window.rbReceiveStock=function(){
+ensure();const ingredient=db.ingredients.find(x=>String(x.id)===$("rbStockIngredient").value),qty=n("rbStockQty"),price=n("rbStockPrice");
+if(!ingredient||qty<=0||price<0){alert("Choose an ingredient and enter a valid quantity and price.");return;}
+const lot={id:uid(),ingredientId:ingredient.id,ingredientName:ingredient.name,batch:$("rbStockBatch").value.trim(),quantityReceived:qty,remaining:qty,unit:$("rbStockUnit").value,price,purchaseDate:$("rbStockPurchaseDate").value||"",expiryDate:$("rbStockExpiry").value||"",location:$("rbStockLocation").value,createdAt:new Date().toISOString()};
+db.stockLots.push(lot);db.purchaseRecords.push({id:uid(),lotId:lot.id,ingredientId:ingredient.id,price,quantity:qty,unit:lot.unit,purchaseDate:lot.purchaseDate,batch:lot.batch});
+db.stockMovements.push({id:uid(),lotId:lot.id,type:"purchase",quantity:qty,unit:lot.unit,date:dateNow(),note:"Stock received"});persist();
+["rbStockBatch","rbStockQty","rbStockPrice","rbStockPurchaseDate","rbStockExpiry"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+window.rbRecordMovement=function(){
+ensure();const lot=db.stockLots.find(x=>String(x.id)===$("rbMoveLot").value),qty=n("rbMoveQty"),type=$("rbMoveType").value;
+if(!lot||qty<=0){alert("Select a lot and enter a positive quantity.");return;}
+const delta=type==="return"?qty:type==="adjustment"?qty:-qty;
+if(type!=="adjustment"&&lot.remaining+delta<0){alert("Insufficient remaining stock.");return;}
+lot.remaining=Math.max(0,lot.remaining+delta);
+db.stockMovements.push({id:uid(),lotId:lot.id,type,quantity:qty,unit:lot.unit,date:dateNow(),note:$("rbMoveNote").value.trim()});persist();$("rbMoveQty").value="";$("rbMoveNote").value="";rbRenderStudio();
+};
+window.rbSaveJournal=function(){
+ensure();const recipe=db.recipes.find(x=>String(x.id)===$("rbJournalRecipe").value);
+if(!recipe){alert("Choose a recipe first.");return;}
+db.bakeLogs.push({id:uid(),type:"actual",recipeId:recipe.id,recipeName:recipe.name,version:$("rbJournalVersion").value.trim(),ovenId:$("rbJournalOven").value,panId:$("rbJournalPan").value,actualTemp:n("rbJournalTemp")||null,actualBakeMin:n("rbJournalTime")||null,yield:n("rbJournalYield")||null,result:$("rbJournalResult").value.trim(),notes:$("rbJournalNotes").value.trim(),createdAt:new Date().toISOString()});
+persist();["rbJournalVersion","rbJournalTemp","rbJournalTime","rbJournalYield","rbJournalResult","rbJournalNotes"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+function fraction(v){
+const whole=Math.floor(v),part=v-whole,choices=[[.125,"⅛"],[.167,"⅙"],[.25,"¼"],[.333,"⅓"],[.375,"⅜"],[.5,"½"],[.625,"⅝"],[.667,"⅔"],[.75,"¾"],[.833,"⅚"],[.875,"⅞"]];
+let best=choices.reduce((a,b)=>Math.abs(b[0]-part)<Math.abs(a[0]-part)?b:a,choices[0]);
+return Math.abs(best[0]-part)<.018?(whole?whole+" "+best[1]:best[1]):fmt(v,2);
+}
+window.rbConvert=function(){
+ensure();const item=db.ingredients.find(x=>String(x.id)===$("rbConvertIngredient").value),amount=n("rbConvertQty"),from=$("rbConvertFrom").value,to=$("rbConvertTo").value;
+if(!item||!amount){$("rbConvertResult").textContent="Choose an ingredient and quantity.";return;}
+const density=Number(item.density||0),tsp=Number(item.tspGrams||0),vol={ml:1,tsp:5,tbsp:15,cup_metric:250,cup_us:236.588},mass={g:1,kg:1000};
+let grams=null,ml=null,approx=false;
+if(mass[from])grams=amount*mass[from];else if(vol[from]){ml=amount*vol[from];if(density>0)grams=ml*density;else if(from==="tsp"&&tsp>0)grams=amount*tsp;}
+let result=null;
+if(mass[to]&&grams!==null)result=grams/mass[to];
+else if(vol[to]){if(ml!==null)result=ml/vol[to];else if(grams!==null&&density>0){result=(grams/density)/vol[to];approx=true;}else if(to==="tsp"&&grams!==null&&tsp>0){result=grams/tsp;approx=true;}}
+if(result===null||!Number.isFinite(result)){$("rbConvertResult").textContent="No reliable density or spoon-weight data is available for this ingredient and preparation state. No estimate shown.";return;}
+$("rbConvertResult").innerHTML='<b>'+fraction(result)+' '+esc(to.replace("_"," "))+'</b><p>'+(approx?"Approximate, density-based conversion":"Direct unit conversion")+'</p>';
+};
+window.rbSaveProductBatch=function(){
+ensure();const name=$("rbProductName").value.trim(),recipe=db.recipes.find(x=>String(x.id)===$("rbProductRecipe").value),qty=n("rbProductQty"),sold=n("rbProductSold");
+if(!name||!recipe||qty<=0||sold>qty){alert("Enter a product, recipe, and valid produced/sold quantities.");return;}
+db.productBatches.push({id:uid(),name,recipeId:recipe.id,recipeName:recipe.name,quantityProduced:qty,quantitySold:sold,productionDate:$("rbProductDate").value||dateNow(),bestBefore:$("rbProductBestBefore").value||"",storage:$("rbProductStorage").value.trim(),recipeCost:recipe.cost||null,createdAt:new Date().toISOString()});
+persist();["rbProductName","rbProductQty","rbProductSold","rbProductDate","rbProductBestBefore","rbProductStorage"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+window.rbRenderStudio=function(){
+ensure();
+const recipes=db.recipes.map(x=>({id:x.id,name:x.name||"Untitled recipe"})),ovens=db.ovenProfiles.map(x=>({id:x.id,name:x.name})),pans=db.equipment.map(x=>({id:x.id,name:x.name}));
+fill("rbPlanRecipe",recipes,"Select a recipe");fill("rbJournalRecipe",recipes,"Select a recipe");fill("rbProductRecipe",recipes,"Select a recipe");
+fill("rbPlanOven",ovens,"Optional oven");fill("rbJournalOven",ovens,"Select oven");fill("rbPlanPan",pans,"Optional pan");fill("rbJournalPan",pans,"Select pan");
+fill("rbStockIngredient",db.ingredients.map(x=>({id:x.id,name:x.name})),"Select ingredient");fill("rbConvertIngredient",db.ingredients.map(x=>({id:x.id,name:x.name})),"Select ingredient");
+fill("rbMoveLot",db.stockLots.filter(x=>x.remaining>0).map(x=>({id:x.id,name:x.ingredientName+" · "+x.remaining+" "+x.unit+" · "+(x.expiryDate||"No expiry")})),"Select stock lot");
+$("rbEquipmentList").innerHTML=db.equipment.map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+esc(x.shape)+' · '+(x.volumeCm3?fmt(x.volumeCm3,0)+" cm³ approx.":"Incomplete dimensions")+' · '+esc(x.material||"Material unspecified")+(x.warrantyExpiry?" · Warranty to "+esc(x.warrantyExpiry):"")+'</small></span><button data-del-collection="equipment" data-del-id="'+esc(x.id)+'">DELETE</button></div>').join("")||'<p class="muted">No equipment saved.</p>';
+$("rbOvenList").innerHTML=db.ovenProfiles.map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+(x.capacity?x.capacity+" L · ":"")+esc(x.mode||"Mode unspecified")+' · '+x.trays+' tray(s)</small></span><button data-del-collection="ovenProfiles" data-del-id="'+esc(x.id)+'">DELETE</button></div>').join("")||'<p class="muted">No oven profiles saved.</p>';
+$("rbStockList").innerHTML=db.stockLots.map(x=>'<div class="studio-line"><span><b>'+esc(x.ingredientName)+'</b><small>'+fmt(x.remaining)+' '+esc(x.unit)+' remaining · '+esc(x.location)+' · Expiry: '+esc(x.expiryDate||"Not set")+'</small></span><b>'+moneyText(x.price)+'</b></div>').join("")||'<p class="muted">No stock lots saved.</p>';
+const expired=db.stockLots.filter(x=>x.expiryDate&&x.remaining>0&&x.expiryDate<dateNow()).length,low=db.stockLots.filter(x=>x.remaining>0&&x.remaining<=Number(x.quantityReceived)*.2).length;
+$("rbStockSummary").innerHTML='<b>'+db.stockLots.length+' lot(s)</b><p>'+expired+' expired lot(s) · '+low+' low remaining lot(s). Based only on recorded dates and quantities.</p>';
+$("rbMovementList").innerHTML=db.stockMovements.slice(-15).reverse().map(x=>'<div class="studio-line"><span>'+esc(x.type)+' · '+esc(x.date)+'<small>'+esc(x.note||"")+'</small></span><b>'+fmt(x.quantity)+' '+esc(x.unit)+'</b></div>').join("");
+$("rbJournalList").innerHTML=db.bakeLogs.slice(-15).reverse().map(x=>'<div class="studio-line"><span><b>'+esc(x.recipeName)+'</b><small>'+(x.type==="plan"?"Approximate plan":"Actual bake")+' · '+new Date(x.createdAt).toLocaleDateString()+' · '+esc(x.result||x.temperature||"")+'</small></span><span>'+esc(x.actualBakeMin||x.bakeTime||"")+'</span></div>').join("")||'<p class="muted">No bake records yet.</p>';
+$("rbProductBatchList").innerHTML=db.productBatches.slice(-15).reverse().map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+esc(x.recipeName)+' · '+x.quantityProduced+' produced · '+x.quantitySold+' sold · Best before '+esc(x.bestBefore||"not set")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' remaining</b></div>').join("")||'<p class="muted">No production batches yet.</p>';
+if($("rbPlanRecipe").value)rbRenderPlan();
+else{$("rbScaleOutput").textContent="Choose a recipe to scale."; $("rbPlanFit").textContent="Select a container for an approximate capacity estimate.";}
+rbConvert();
+};
+document.addEventListener("click",function(event){
+const button=event.target.closest("[data-del-collection]");if(!button)return;
+const collection=button.dataset.delCollection,id=button.dataset.delId;
+if(!confirm("Delete this record?"))return;
+db[collection]=db[collection].filter(x=>String(x.id)!==String(id));persist();rbRenderStudio();
+});
+function init(){
+ensure();rbShapeFields();rbRenderStudio();
+["rbPlanPan","rbPlanOven","rbPlanRecipe"].forEach(id=>$(id).addEventListener("change",rbRenderPlan));
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
