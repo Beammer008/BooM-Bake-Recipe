@@ -4949,18 +4949,54 @@ function applySmartImportReview() {
   // Mark manually created Library records as user-owned and persist stable category IDs.
   const saveLibraryRecord=addLibraryIngredient;
   addLibraryIngredient=function(){
-    const before=new Set(db.ingredients.map(function(x){return x.id;}));
     const editingId=editingIngredientId;
     const selectedCategory=$("libType")?$("libType").value:"others";
-    saveLibraryRecord();
-    const edited=editingId?db.ingredients.find(function(x){return x.id===editingId;}):null;
-    window.rbLastIngredientSave={editingId:editingId,selectedCategory:selectedCategory,editingAfter:editingIngredientId,editedFound:!!edited,buttonText:$("saveIngredientButton")?$("saveIngredientButton").textContent:"",name:$("libName")?$("libName").value:"",packQty:$("libPackQty")?$("libPackQty").value:"",packPrice:$("libPackPrice")?$("libPackPrice").value:"",categoryBeforeSave:selectedCategory,baseSaveSource:saveLibraryRecord.toString().slice(0,160),duplicates:db.ingredients.filter(function(x){return x.id!==editingId&&String(x.name||"").toLowerCase()===String($("libName").value||"").toLowerCase();}).map(function(x){return {id:x.id,name:x.name,systemId:x.systemId,systemDefault:x.systemDefault};})};
-    if(editingId && editingIngredientId!==editingId && edited){
-      edited.categoryId=selectedCategory||(edited.categoryId||edited.type||"others");
-      edited.type=edited.categoryId;
+    const existingIndex=editingId?db.ingredients.findIndex(function(x){return x.id===editingId;}):-1;
+    const existing=existingIndex>=0?db.ingredients[existingIndex]:null;
+    if(existing&&existing.systemDefault){
+      const name=$("libName").value.trim();
+      const packQty=Number($("libPackQty").value)||0;
+      const packPrice=Number($("libPackPrice").value)||0;
+      const density=$("libDensity")?Number($("libDensity").value)||0:0;
+      const tspGrams=$("libTspGrams")?Number($("libTspGrams").value)||0:0;
+      if(!name){alert("กรุณาใส่ชื่อวัตถุดิบ");return;}
+      if(packQty<0||packPrice<0||density<0||tspGrams<0){alert("ตัวเลขต้องไม่ติดลบ");return;}
+      const duplicate=db.ingredients.find(function(x){return x.id!==editingId&&String(x.name||"").toLowerCase()===name.toLowerCase();});
+      if(duplicate){alert("มีวัตถุดิบชื่อนี้ในคลังแล้ว กรุณาแก้ไขรายการเดิมแทน");return;}
+      const updated={
+        ...existing,
+        name:name,
+        type:selectedCategory||(existing.type||"others"),
+        categoryId:selectedCategory||(existing.categoryId||existing.type||"others"),
+        brand:$("libBrand")?$("libBrand").value.trim():"",
+        aliases:$("libAliases")?$("libAliases").value.split(",").map(function(x){return x.trim();}).filter(Boolean):existing.aliases||[],
+        packQty:packQty,
+        packUnit:$("libPackUnit")?$("libPackUnit").value:existing.packUnit||"g",
+        packPrice:packPrice,
+        density:density,
+        tspGrams:tspGrams,
+        densitySource:$("libDensitySource")?$("libDensitySource").value.trim():"",
+        densityReliability:density&&$("libDensityReliability")?$("libDensityReliability").value:"unknown",
+        tspSource:$("libTspSource")?$("libTspSource").value.trim():"",
+        tspReliability:tspGrams&&$("libTspReliability")?$("libTspReliability").value:"unknown",
+        kcalPer100g:$("libKcalPer100g").value===""?null:Number($("libKcalPer100g").value),
+        carbsPer100g:$("libCarbsPer100g").value===""?null:Number($("libCarbsPer100g").value),
+        proteinPer100g:$("libProteinPer100g").value===""?null:Number($("libProteinPer100g").value),
+        fatPer100g:$("libFatPer100g").value===""?null:Number($("libFatPer100g").value),
+        nutritionSource:$("libNutritionSource").value.trim(),
+        measurementState:$("libMeasurementState").value,
+        imageData:rbIngredientPhotoCleared?"":(rbIngredientPhotoChanged?ingredientPhotoDraft:existing.imageData||"")
+      };
+      db.ingredients[existingIndex]=updated;
+      editingIngredientId=null;
       persist();renderLibrary();
+      if(typeof clearIngredientForm==="function")clearIngredientForm();
+      if(typeof rbShowIngredientList==="function")rbShowIngredientList();
+      alert("บันทึกข้อมูลวัตถุดิบแล้ว");
       return;
     }
+    const before=new Set(db.ingredients.map(function(x){return x.id;}));
+    saveLibraryRecord();
     const created=db.ingredients.find(function(x){return !before.has(x.id);});
     if(created){
       created.categoryId=selectedCategory||(created.type||"others");
