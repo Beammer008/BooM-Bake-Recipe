@@ -3945,11 +3945,18 @@ function applySmartImportReview() {
       await cleanOrphanPhotos(database);
       writeMetadataWithoutPhotos();
     }).catch(function (error) {
+      photoPersistenceError = error;
       console.warn("Ingredient photo persistence fallback:", error);
     });
   };
+  let photoPersistenceError = null;
   window.rbWaitForPhotoPersistence = function () {
-    return Promise.resolve(window.rbIngredientPhotosReady).then(function () { return photoQueue; });
+    return Promise.resolve(window.rbIngredientPhotosReady).then(function () {
+      return photoQueue;
+    }).then(function () {
+      if (photoPersistenceError) throw photoPersistenceError;
+      return true;
+    });
   };
   const originalExport = exportData;
   exportData = function () { Promise.resolve(window.rbWaitForPhotoPersistence()).then(function () { originalExport(); }); };
@@ -4855,6 +4862,12 @@ function applySmartImportReview() {
       await window.rbWaitForPhotoPersistence();
     } else if (window.rbIngredientPhotosReady) {
       await window.rbIngredientPhotosReady;
+    }
+    const missingPhotoData = db.ingredients.some(function (item) {
+      return !!item.imageKey && !item.imageData;
+    });
+    if (missingPhotoData) {
+      throw new Error("ยังอ่านรูปภาพจาก IndexedDB ได้ไม่ครบ จึงหยุด Backup เพื่อไม่ให้รูปหาย");
     }
     const created = new Date();
     const payload = {
