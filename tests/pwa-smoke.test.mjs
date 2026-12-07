@@ -69,6 +69,49 @@ try {
     "Recipe ingredient fields must appear in name, quantity, unit order"
   );
 
+  // Smart Import: recipe-only must not create a Library record.
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("12 g dragonfruit powder");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("recipe");
+  await page.locator("#smartImportReview button.primary").click();
+  await page.locator("#smartImportModal").waitFor({ state: "hidden" });
+  const recipeOnlyState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  assert.ok(
+    !recipeOnlyState.ingredients.some(item =>
+      String(item.name || "").toLowerCase() === "dragonfruit powder"
+    ),
+    "Recipe-only selection must not create an Ingredient Library record"
+  );
+  assert.ok(
+    await page.locator("#ingredientRows .name-input").evaluateAll(nodes =>
+      nodes.some(node => node.value === "dragonfruit powder")
+    ),
+    "Recipe-only ingredient must remain in the recipe"
+  );
+
+  // Smart Import: explicit Create must create a canonical Library record.
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("8 g black garlic powder");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("create");
+  await page.locator("#smartImportReview button.primary").click();
+  await page.locator("#smartImportModal").waitFor({ state: "hidden" });
+  const createdState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const createdIngredient = createdState.ingredients.find(item =>
+    String(item.nameEn || item.name || "").toLowerCase() === "black garlic powder"
+  );
+  assert.ok(createdIngredient, "Explicit Create must add an Ingredient Library record");
+  assert.equal(createdIngredient.source, "user");
+  assert.equal(createdIngredient.brand, "");
+  assert.equal(createdIngredient.categoryId, "others");
+
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
 } finally {
