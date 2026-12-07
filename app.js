@@ -4801,9 +4801,12 @@ function applySmartImportReview() {
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
+    if (value === undefined || typeof value === "function" || typeof value === "symbol") return "null";
     if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
     if (value && typeof value === "object") {
-      return "{" + Object.keys(value).sort().map(function (key) {
+      return "{" + Object.keys(value).filter(function (key) {
+        return value[key] !== undefined && typeof value[key] !== "function" && typeof value[key] !== "symbol";
+      }).sort().map(function (key) {
         return JSON.stringify(key) + ":" + stable(value[key]);
       }).join(",") + "}";
     }
@@ -4950,6 +4953,23 @@ function applySmartImportReview() {
       legacy = true;
     }
 
+    if (candidate && Array.isArray(candidate.ingredients)) {
+      candidate.ingredients = candidate.ingredients.map(function (item) {
+        return typeof item === "string"
+          ? { id: uid(), name: item, packQty: 0, packUnit: "g", packPrice: 0,
+              density: 0, tspGrams: 0, densitySource: "", densityReliability: "unknown",
+              tspSource: "", tspReliability: "unknown" }
+          : item;
+      });
+    }
+    if (candidate && Array.isArray(candidate.recipes)) {
+      candidate.recipes = candidate.recipes.map(function (recipe) {
+        return Object.assign({ ingredients: [], extras: [] }, recipe, {
+          ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
+          extras: Array.isArray(recipe.extras) ? recipe.extras : []
+        });
+      });
+    }
     validateDatabase(candidate);
     const summary = "สูตร " + candidate.recipes.length + " รายการ และวัตถุดิบ " +
       candidate.ingredients.length + " รายการ";
