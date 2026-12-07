@@ -266,7 +266,7 @@ Support Thai/English, THB and other currencies, metric/US units, temperature and
 - The owner works primarily through Scriptable on iPhone; GitHub is used for source review and project history.
 - Deliver complete, checked work rather than unverified fragments.
 
-## 24. Current implementation status: 10.4.4
+## 24. Current implementation status: 10.4.5
 
 Merged to `main`:
 - 10.4.1 IndexedDB/local-first, backup/restore, recipe, ingredient, stock, equipment, planning and production foundations.
@@ -274,11 +274,12 @@ Merged to `main`:
 - 10.4.4 Ingredient Library form order: Thai/English ingredient names, manual Brand, Price / Package Size / Unit, Type, Photo; optional dictionary, measurement, nutrition and price-history details are collapsed.
 - 10.4.4 Thai/English ingredient-name autocomplete and canonical category-ID classification.
 - 10.4.4 Peanut Butter added as a distinct system ingredient, separate from Butter.
+- 10.4.5 Side-by-side recipe version comparison shows a prior saved snapshot and the current saved recipe, including ingredients, quantities, cost, method, production details, notes and source links; mobile layout scrolls horizontally.
 - GitHub Actions JavaScript syntax, PWA manifest, and static recipe/ingredient regression checks pass.
 - GitHub Pages deployment completed successfully for the 10.4.4 main commit.
 
 Not yet verified:
-- A focused mobile Playwright test now passes: PWA shell loads; Ingredient Library purchase fields align; Recipe ingredient name/quantity/unit share one row; Smart Import Recipe-only does not create a Library record; explicit Create adds a canonical Library record; Butter/Egg variants and Peanut Butter map to the expected canonical records; key category IDs are correct; a recipe saves with its stable ingredient ID and survives a reload; and no uncaught JavaScript errors occur. Full end-to-end workflows for recipe saving, stock, production, backup/restore and cross-module relationships are still pending.
+- The mobile Playwright regression suite passes: PWA shell and agreed mobile field layouts; Smart Import Recipe-only/Create behavior and canonical mapping; recipe save/reload; new and edited recipe draft autosave/resume; previous-version snapshots, change notes and side-by-side comparison; recipe deletion while preserving history; full backup export; SHA-256 tamper rejection without changing current data; valid backup restore; expiry-first FEFO allocation across lots; lot-based batch cost and traceability; insufficient-stock rejection without partial deduction; and no uncaught JavaScript errors. This is focused browser coverage, not full physical-device or complete business-workflow validation.
 - Real iPhone Safari/PWA layout and interaction checks.
 - Offline launch, service-worker update, and IndexedDB persistence under real iOS conditions.
 - Actual save/move workflow to both iCloud Drive and On My iPhone.
@@ -288,7 +289,7 @@ Not yet verified:
 Still planned or incomplete:
 - Complete Smart Recipe Import from arbitrary recipe webpages, including reliable extraction of Method, Notes, Production Details, timing, pan and nutrition.
 - Rich ingredient-role/substitution knowledge and guided numeric recipe adjustment.
-- Full side-by-side recipe version comparison interface.
+- More advanced recipe version analytics and richer visual difference highlighting beyond the current side-by-side snapshot comparison.
 - Source-backed nutrition database integration; entered values still require verified product labels or sources.
 - Native/local OS notification scheduling; current alerts are in-app only.
 - Food-safety and shelf-life reference integration.
@@ -296,5 +297,5 @@ Still planned or incomplete:
 - Full FEFO lot-consumption and traceability validation under realistic production workflows.
 
 Current source branch: `main`  
-Release source version: 10.4.4  
-PR #15 delivered the 10.4.1 foundation; PR #16 added syntax CI; PR #17 corrected release documentation; PR #18 fixed recipe and Ingredient Library entry layout; PR #19 added Peanut Butter as a distinct canonical ingredient; PR #20 fixed Smart Import Create and recipe-only choices; PR #22 scoped alias updates and restored draft autosave for ingredient-only imports. GitHub Pages deployment succeeded for the current release. Physical iPhone and full functional validation remain pending.
+Release source version: 10.4.5  
+PR #15 delivered the 10.4.1 foundation; PR #16 added syntax CI; PR #17 corrected release documentation; PR #18 fixed recipe and Ingredient Library entry layout; PR #19 added Peanut Butter as a distinct canonical ingredient; PR #20 fixed Smart Import Create and recipe-only choices; PR #22 scoped alias updates and restored draft autosave for ingredient-only imports; PR #28 added recipe lifecycle regression coverage; PR #29 added backup integrity and restore regression coverage; PR #30 added FEFO production traceability and shortage regression coverage; PR #31 implemented side-by-side recipe version comparison. 10.4.5 release cache/version updates are prepared in the release branch; GitHub Pages deployment must complete after merge. Physical iPhone and full functional validation remain pending.
