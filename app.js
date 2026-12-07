@@ -4964,9 +4964,10 @@ function applySmartImportReview() {
       throw new Error("โครงสร้างข้อมูลไม่ถูกต้อง");
     }
     ["recipeVersions","equipment","ovenProfiles","purchaseRecords","stockLots",
-      "stockMovements","bakeLogs","products","productBatches","bakingTimers"].forEach(function (key) {
+      "stockMovements","bakeLogs","products","productBatches","bakingTimers","troubleshootingLogs"].forEach(function (key) {
       if (!Array.isArray(candidate[key])) candidate[key] = [];
     });
+    if (!candidate.settings || typeof candidate.settings !== "object") candidate.settings = {};
     const ingredientIds = new Set();
     candidate.ingredients.forEach(function (ingredient) {
       if (!ingredient || typeof ingredient !== "object" || !ingredient.id ||
@@ -5019,6 +5020,15 @@ function applySmartImportReview() {
           (version.recipeId && !recipeIds.has(String(version.recipeId)))) {
         throw new Error("พบ Recipe Version ที่อ้างอิงสูตรไม่ถูกต้อง");
       }
+    });
+    candidate.troubleshootingLogs.forEach(function (log) {
+      if (!log || !log.id) throw new Error("พบ Troubleshooting Log ที่ไม่มี ID");
+    });
+    candidate.equipment.forEach(function (item) {
+      if (!item || !item.id) throw new Error("พบ Equipment Record ที่ไม่มี ID");
+    });
+    candidate.ovenProfiles.forEach(function (item) {
+      if (!item || !item.id) throw new Error("พบ Oven Profile ที่ไม่มี ID");
     });
     return true;
   }
