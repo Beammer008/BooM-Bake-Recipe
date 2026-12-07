@@ -4236,12 +4236,13 @@ function applySmartImportReview() {
     else if(choice.startsWith("lib:"))selectedTargets.set(index,choice.slice(4));
   });
   apply();
-  if(!c)return;
-  if(c.instructions){const v=clean($("rInstructions").value);if(!v)$("rInstructions").value=c.instructions;else if(!v.includes(c.instructions))$("rInstructions").value=v+"\n\n"+c.instructions}
-  if(c.notes){const v=clean($("rNotes").value);if(!v)$("rNotes").value=c.notes;else if(!v.includes(c.notes))$("rNotes").value=v+"\n\n"+c.notes}
-  if(c.productionDetails){const v=clean($("rProductionDetails").value);if(!v)$("rProductionDetails").value=c.productionDetails;else if(!v.includes(c.productionDetails))$("rProductionDetails").value=v+"\n"+c.productionDetails}
-  if(c.recipeName&&!clean($("rName").value))$("rName").value=c.recipeName;
-  if(c.yieldValue&&Number(c.yieldValue)>0)$("rYield").value=c.yieldValue;
+  if(c){
+    if(c.instructions){const v=clean($("rInstructions").value);if(!v)$("rInstructions").value=c.instructions;else if(!v.includes(c.instructions))$("rInstructions").value=v+"\n\n"+c.instructions}
+    if(c.notes){const v=clean($("rNotes").value);if(!v)$("rNotes").value=c.notes;else if(!v.includes(c.notes))$("rNotes").value=v+"\n\n"+c.notes}
+    if(c.productionDetails){const v=clean($("rProductionDetails").value);if(!v)$("rProductionDetails").value=c.productionDetails;else if(!v.includes(c.productionDetails))$("rProductionDetails").value=v+"\n"+c.productionDetails}
+    if(c.recipeName&&!clean($("rName").value))$("rName").value=c.recipeName;
+    if(c.yieldValue&&Number(c.yieldValue)>0)$("rYield").value=c.yieldValue;
+  }
   p.forEach(function(x,index){
     const targetId=selectedTargets.get(index);
     if(!targetId||!x.originalName||norm(x.originalName)===norm(x.name))return;
