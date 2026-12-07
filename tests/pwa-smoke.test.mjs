@@ -176,9 +176,7 @@ try {
   await page.locator("#recipeList .draft-item").filter({
     hasText: "Playwright Draft Resume"
   }).waitFor();
-  await page.locator("#recipeList .draft-item button").filter({
-    hasText: "CONTINUE"
-  }).click();
+  await page.locator("#recipeList .draft-item .recipe-open-name").click();
   await page.locator("#rName").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "Playwright Draft Resume");
   assert.equal(await page.locator("#rInstructions").inputValue(), "Draft method survives navigation.");
@@ -187,7 +185,8 @@ try {
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
-  }).locator("button").click();
+  }).locator(".recipe-open-action").click();
+  await page.locator("#recipeViewContent button.primary").click();
   await page.locator("#rbVersionNote").fill("Lifecycle regression test");
   await page.locator("#rInstructions").fill("Updated method for version history.");
   await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
@@ -209,7 +208,8 @@ try {
   // Deleting a recipe must remove the saved record after explicit confirmation.
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
-  }).locator("button").click();
+  }).locator(".recipe-open-action").click();
+  await page.locator("#recipeViewContent button.primary").click();
   await page.locator("#deleteRecipeButton").click();
   const afterDelete = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
