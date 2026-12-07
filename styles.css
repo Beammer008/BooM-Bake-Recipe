@@ -1714,3 +1714,6 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .rb-timer-actions button{padding:6px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;font:800 9px 'Prompt'}
 .rb-scale-nutrition{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .rb-scale-nutrition h4{font:800 13px 'Prompt';margin:0 0 8px}
+
+.rb-install-steps{padding-left:22px;font:12px/1.8 'Prompt';color:var(--ink)}
+.rb-install-steps li{padding:3px 0}
