@@ -3982,6 +3982,7 @@ function applySmartImportReview() {
       const database = await openPhotoDb();
       await cleanOrphanPhotos(database);
       writeMetadataWithoutPhotos();
+      photoPersistenceError = null;
     }).catch(function (error) {
       photoPersistenceError = error;
       console.warn("Ingredient photo persistence fallback:", error);
@@ -5000,17 +5001,14 @@ function applySmartImportReview() {
       }
       recipeIds.add(String(recipe.id));
       (recipe.ingredients || []).forEach(function (line) {
-        if (!line || typeof line !== "object" ||
-            (line.ingredientId && !ingredientIds.has(String(line.ingredientId)))) {
-          throw new Error("สูตรมีการอ้างอิงวัตถุดิบที่ไม่มีอยู่ในคลัง");
-        }
+        if (!line || typeof line !== "object") throw new Error("พบรายการวัตถุดิบในสูตรที่ไม่สมบูรณ์");
+        // Recipe-only ingredients and historical links may remain after a Library item is deleted.
       });
     });
     const lotIds = new Set();
     candidate.stockLots.forEach(function (lot) {
-      if (!lot || !lot.id || lotIds.has(String(lot.id)) ||
-          !ingredientIds.has(String(lot.ingredientId))) {
-        throw new Error("พบ Stock Lot ที่มี ID ซ้ำหรืออ้างอิงวัตถุดิบไม่ถูกต้อง");
+      if (!lot || !lot.id || lotIds.has(String(lot.id))) {
+        throw new Error("พบ Stock Lot ที่มี ID ซ้ำหรือไม่มี ID");
       }
       lotIds.add(String(lot.id));
     });
@@ -5021,20 +5019,15 @@ function applySmartImportReview() {
       }
     });
     candidate.productBatches.forEach(function (batch) {
-      if (!batch || !batch.id ||
-          (batch.recipeId && !recipeIds.has(String(batch.recipeId)))) {
-        throw new Error("พบ Production Batch ที่อ้างอิงสูตรไม่ถูกต้อง");
-      }
+      if (!batch || !batch.id) throw new Error("พบ Production Batch ที่ไม่มี ID");
       (batch.consumedLots || []).forEach(function (link) {
-        if (!lotIds.has(String(link.lotId))) {
-          throw new Error("Production Batch มีการอ้างอิง Stock Lot ที่ไม่พบ");
-        }
+        if (!link || !link.lotId) throw new Error("Production Batch มี Stock Lot reference ที่ไม่สมบูรณ์");
       });
     });
     candidate.recipeVersions.forEach(function (version) {
-      if (!version || !version.id ||
-          (version.recipeId && !recipeIds.has(String(version.recipeId)))) {
-        throw new Error("พบ Recipe Version ที่อ้างอิงสูตรไม่ถูกต้อง");
+      if (!version || !version.id || !version.recipeId || !version.snapshot ||
+          String(version.snapshot.id) !== String(version.recipeId)) {
+        throw new Error("พบ Recipe Version ที่ snapshot ไม่ตรงกับสูตรต้นทาง");
       }
     });
     candidate.troubleshootingLogs.forEach(function (log) {
@@ -5109,19 +5102,24 @@ function applySmartImportReview() {
     }
     const previousDb = db;
     const previousStorage = appStorageSnapshot();
+    const previousCustomCategories = Array.isArray(ingredientCustomCategories) ? ingredientCustomCategories.slice() : [];
     try {
       db = JSON.parse(JSON.stringify(candidate));
-      if (typeof window.rbReplaceCoreDatabaseSafely === "function") {
+      if (window.rbCoreStorageMode === "indexeddb" && typeof window.rbReplaceCoreDatabaseSafely === "function") {
         await window.rbReplaceCoreDatabaseSafely(db);
+      } else {
+        localStorage.setItem(KEY, JSON.stringify(db));
       }
       if (settings) {
         Object.keys(previousStorage).forEach(function (key) { localStorage.removeItem(key); });
         Object.keys(settings).forEach(function (key) {
-          if (/^rebel_baker_/i.test(key) || /^rb_/i.test(key)) {
-            localStorage.setItem(key, settings[key]);
-          }
+          if (/^rebel_baker_/i.test(key) || /^rb_/i.test(key)) localStorage.setItem(key, settings[key]);
         });
       }
+      try {
+        const restoredCategories = JSON.parse(localStorage.getItem(INGREDIENT_CATEGORY_KEY) || "[]");
+        ingredientCustomCategories = Array.isArray(restoredCategories) ? restoredCategories : [];
+      } catch (e) { ingredientCustomCategories = []; }
       persist();
       if (typeof window.rbWaitForCorePersistence === "function") {
         await window.rbWaitForCorePersistence();
@@ -5137,8 +5135,11 @@ function applySmartImportReview() {
       return true;
     } catch (error) {
       db = previousDb;
-      if (typeof window.rbReplaceCoreDatabaseSafely === "function") {
+      ingredientCustomCategories = previousCustomCategories;
+      if (window.rbCoreStorageMode === "indexeddb" && typeof window.rbReplaceCoreDatabaseSafely === "function") {
         await window.rbReplaceCoreDatabaseSafely(previousDb);
+      } else {
+        localStorage.setItem(KEY, JSON.stringify(previousDb));
       }
       Object.keys(appStorageSnapshot()).forEach(function (key) { localStorage.removeItem(key); });
       Object.keys(previousStorage).forEach(function (key) { localStorage.setItem(key, previousStorage[key]); });
@@ -5149,6 +5150,16 @@ function applySmartImportReview() {
       throw error;
     }
   }
+
+  const restoreBackupUnlocked = restoreBackup;
+  restoreBackup = async function(file) {
+    if (!navigator.locks || typeof navigator.locks.request !== "function") {
+      throw new Error("เบราว์เซอร์นี้ยังไม่รองรับการ Restore แบบป้องกันการชนกันระหว่างหลายแท็บ กรุณาอัปเดต Safari ก่อน Restore");
+    }
+    return navigator.locks.request("rebel-baker-full-restore", { mode: "exclusive" }, function() {
+      return restoreBackupUnlocked(file);
+    });
+  };
 
   window.importData = async function (event) {
     const input = event && event.target;
