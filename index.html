@@ -127,6 +127,7 @@
       </div>
     </div>
 
+    <div class="rb-nutrition-panel"><span class="eyebrow">NUTRITION · REFERENCE BASED</span><h3>Nutrition estimate</h3><div id="rbNutritionOutput">Add verified nutrition values and sources to Ingredient Library to calculate this recipe.</div></div>
     <div class="field-grid pricing">
       <label>ราคาขายต่อชิ้น
         <input id="sellingPrice" type="number" inputmode="decimal" min="0" step="any" value="0" oninput="calculate()">
@@ -183,6 +184,11 @@
       </label>
     </div>
 
+    <div class="rb-version-panel">
+      <span class="eyebrow">RECIPE VERSION CONTROL</span>
+      <label>Change note / เหตุผลที่ปรับสูตร<input id="rbVersionNote" placeholder="เช่น ลดน้ำตาลเพื่อปรับความหวาน"></label>
+      <details id="rbRecipeHistoryDetails"><summary>Original &amp; version history</summary><div id="rbRecipeHistory"></div></details>
+    </div>
     <div class="actions recipe-actions">
       <button id="deleteRecipeButton" class="danger-button" onclick="deleteRecipe()" hidden>DELETE RECIPE</button>
       <button class="secondary" onclick="showPage('recipes')">CANCEL</button>
@@ -290,6 +296,16 @@
             <option value="pcs">pcs</option>
           </select>
         </label>
+      </div>
+      <div class="rb-nutrition-inputs">
+        <span class="eyebrow">NUTRITION DATA · PER 100 g</span>
+        <div class="field-grid">
+          <label>Energy (kcal)<input id="libKcalPer100g" type="number" min="0" step="any"></label>
+          <label>Carbohydrate (g)<input id="libCarbsPer100g" type="number" min="0" step="any"></label>
+          <label>Protein (g)<input id="libProteinPer100g" type="number" min="0" step="any"></label>
+          <label>Fat (g)<input id="libFatPer100g" type="number" min="0" step="any"></label>
+        </div>
+        <label>Nutrition source (required to use values)<input id="libNutritionSource" placeholder="Product label / reliable database reference"></label>
       </div>
       <label>Remark / หมายเหตุทั่วไป
         <textarea id="libRemark" rows="2" placeholder="เช่น ราคาจากร้าน A, ใช้แทนยี่ห้ออื่นได้"></textarea>
