@@ -5347,7 +5347,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const n=id=>Number($(id).value||0);
 const dateNow=()=>new Date().toISOString().slice(0,10);
 function ensure(){
-["equipment","ovenProfiles","stockLots","stockMovements","purchaseRecords","bakeLogs","products","productBatches","recipeVersions","bakingTimers"].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
+["equipment","ovenProfiles","stockLots","stockMovements","purchaseRecords","bakeLogs","products","productBatches","recipeVersions","bakingTimers","troubleshootingLogs"].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
 }
 function fill(id,items,label){
 const el=$(id);if(!el)return;const old=el.value;
@@ -6064,4 +6064,56 @@ const select=document.getElementById("rbWarrantyReminderDays");
 if(select&&!select.dataset.bound){select.dataset.bound="1";select.addEventListener("change",function(){ensure();db.settings.warrantyReminderDays=Number(select.value);persist();});}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
+})();
+
+/* REBEL BAKER 10.4.0 · Baking troubleshooting records */
+(function(){
+const $=id=>document.getElementById(id);
+let photoData="";
+const guides={
+"sunken-cake":["Underbaking or opening the oven too early","Too much leavening or incorrect ingredient ratios","Excess liquid, weak structure, or pan filled too high","Oven temperature inaccurate or heat distribution uneven"],
+"dense-bread":["Insufficient fermentation or under-proofing","Weak gluten development or inadequate kneading","Too much flour added during shaping","Yeast activity, dough temperature, or hydration issue"],
+"spread-cookies":["Butter too warm or melted","Dough not chilled when formula requires it","Flour measurement or sugar/fat balance","Tray too warm or oven temperature too low"],
+"burnt-top":["Top heat too strong or rack too high","Dark pan or pan too close to heating element","Convection/fan setting intensifying surface browning","Uneven heat or actual oven temperature above set temperature"],
+"dry-cake":["Overbaking or actual oven temperature too high","Flour quantity too high or liquid/fat balance","Pan size/depth changed baking time","Recipe yield or portion size changed"],
+"underbaked":["Baking time too short for pan depth or load","Oven temperature lower than displayed","Pan material or multiple trays changing heat transfer","Batter/dough amount too large for the container"],
+"weak-rise":["Yeast or leavening agent inactive or incorrectly measured","Dough/batter temperature too low or proofing incomplete","Gluten/structure development insufficient","Oven not fully preheated or pan/container unsuitable"]
+};
+const labels={"sunken-cake":"Sunken cake","dense-bread":"Dense bread","spread-cookies":"Cookies spread","burnt-top":"Burnt top / pale bottom","dry-cake":"Dry cake","underbaked":"Underbaked centre","weak-rise":"Weak rise"};
+window.rbAnalyzeTrouble=function(){
+const key=$("rbTroubleSymptom").value,causes=guides[key];
+if(!causes){$("rbTroubleAdvice").textContent="Choose a symptom first.";return;}
+$("rbTroubleAdvice").innerHTML='<b>Possible causes to investigate</b><ol>'+causes.map(x=>'<li>'+x+'</li>').join("")+'</ol><p class="studio-note">These are possibilities, not a diagnosis. Compare the actual oven mode, rack, pan material, formula, proofing and doneness cues. A photo alone cannot confirm the cause.</p>';
+};
+window.rbSaveTroubleLog=function(){
+if(!$("rbTroubleSymptom").value){alert("Choose a symptom first.");return;}
+if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
+db.troubleshootingLogs.push({id:uid(),symptom:$("rbTroubleSymptom").value,label:labels[$("rbTroubleSymptom").value],recipeId:$("rbJournalRecipe").value||"",notes:$("rbTroubleNotes").value.trim(),photoData,createdAt:new Date().toISOString()});
+photoData="";$("rbTroublePhoto").value="";$("rbTroubleNotes").value="";$("rbTroubleSymptom").value="";persist();alert("Troubleshooting log saved.");
+};
+function attachPhoto(){
+const file=$("rbTroublePhoto").files&&$("rbTroublePhoto").files[0];if(!file)return;
+if(!file.type.startsWith("image/")){alert("Choose an image file.");return;}
+const reader=new FileReader();
+reader.onload=function(){
+const img=new Image();
+img.onload=function(){
+const max=1200,scale=Math.min(1,max/Math.max(img.width,img.height));
+const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+photoData=canvas.toDataURL("image/jpeg",0.78);
+};
+img.src=reader.result;
+};
+reader.readAsDataURL(file);
+}
+function renderLogs(){
+if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
+const list=$("rbTroubleLogList");if(!list)return;
+list.innerHTML=db.troubleshootingLogs.slice(-10).reverse().map(x=>'<div class="studio-line"><span><b>'+String(x.label).replace(/[&<>"]/g,"")+'</b><small>'+new Date(x.createdAt).toLocaleDateString()+' · '+String(x.notes||"").replace(/[&<>"]/g,"")+'</small></span>'+(x.photoData?'<img class="rb-trouble-thumb" src="'+x.photoData+'" alt="Troubleshooting reference photo">':"")+'</div>').join("")||'<p class="muted">No troubleshooting logs saved.</p>';
+}
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){oldRender();renderLogs();};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();});
+else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
 })();
