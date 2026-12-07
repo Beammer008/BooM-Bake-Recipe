@@ -981,7 +981,7 @@ function parseRecipeAmount(value){
 function parseSmartRecipeContent(raw){
   const unitMap={
     'g':'g','gram':'g','grams':'g','กรัม':'g','kg':'kg','kilogram':'kg','kilograms':'kg','กิโลกรัม':'kg',
-    'ml':'ml','milliliter':'ml','milliliters':'ml','มิลลิลิตร':'ml','l':'L','liter':'L','liters':'L','ลิตร':'L',
+    'ml':'ml','มล.':'ml','มล':'ml','milliliter':'ml','milliliters':'ml','มิลลิลิตร':'ml','l':'L','liter':'L','liters':'L','ลิตร':'L',
     'tsp':'tsp','teaspoon':'tsp','teaspoons':'tsp','ช้อนชา':'tsp','tbsp':'tbsp','tablespoon':'tbsp','tablespoons':'tbsp','ช้อนโต๊ะ':'tbsp',
     'cup':'cup','cups':'cup','ถ้วย':'cup','oz':'oz','ounce':'oz','ounces':'oz','lb':'lb','lbs':'lb','pound':'lb','pounds':'lb',
     'pcs':'pcs','pc':'pcs','piece':'pcs','pieces':'pcs','dozen':'dozen','fl oz':'fl oz',
