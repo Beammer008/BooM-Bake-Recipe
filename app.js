@@ -4361,6 +4361,9 @@ function applySmartImportReview() {
       if(item.categoryId&&(CATEGORY_DEFS.some(function(c){return c.id===item.categoryId;})||ingredientCustomCategories.some(function(c){return c.id===item.categoryId;}))){
         item.type=item.categoryId;return;
       }
+      if(CATEGORY_DEFS.some(function(c){return c.id===item.type;})){
+        item.categoryId=item.type;return;
+      }
       if(ingredientCustomCategories.some(function(c){return c.id===item.type;})){
         item.categoryId=item.type;return;
       }
