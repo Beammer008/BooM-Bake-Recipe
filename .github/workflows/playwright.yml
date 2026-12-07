@@ -44,6 +44,7 @@ jobs:
           node --input-type=module <<'EOF'
           import { chromium } from 'playwright';
           import assert from 'node:assert/strict';
+          import { readFile } from 'node:fs/promises';
 
           const browser = await chromium.launch({ headless: true });
           const page = await browser.newPage();
@@ -161,7 +162,8 @@ jobs:
 
             const firstRow = page.locator('#ingredientRows tr').first();
 
-            await firstRow.locator('.name-input').selectOption('Flour');
+            await firstRow.locator('.name-input').fill('Flour');
+            await firstRow.locator('.name-input').dispatchEvent('change');
             await firstRow.locator('.used-qty').fill('100');
             await firstRow.locator('.used-unit').selectOption('g');
 
@@ -205,6 +207,20 @@ jobs:
             await page.locator('#recipeList .recipe-item').filter({
               hasText: 'Playwright Test Cookie'
             }).waitFor();
+
+            // 4b. Full Backup export includes app data and integrity metadata.
+            const [backupDownload] = await Promise.all([
+              page.waitForEvent('download'),
+              page.locator('#rbBackupExportButton').click()
+            ]);
+            assert.match(backupDownload.suggestedFilename(), /^REBEL_BAKER_Backup_.*\\.json$/);
+            const backupPath = await backupDownload.path();
+            const backupFile = JSON.parse(await readFile(backupPath, 'utf8'));
+            assert.equal(backupFile.format, 'rebel-baker-full-backup');
+            assert.equal(backupFile.integrity.algorithm, 'SHA-256');
+            assert.ok(backupFile.integrity.checksum.length === 64);
+            assert.equal(backupFile.payload.database.recipes.length, 1);
+            assert.ok(backupFile.payload.database.ingredients.some(item => item.id === 'flour-1'));
 
             // 5. Smart Import
             await page.locator('#recipes button.primary').click();
