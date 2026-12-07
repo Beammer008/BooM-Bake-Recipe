@@ -136,6 +136,29 @@ try {
   assert.equal(createdIngredient.brand, "");
   assert.equal(createdIngredient.categoryId, "others");
 
+  // Recipe save and reload persistence.
+  await page.locator("#rName").fill("Playwright Recipe Persistence");
+  await page.locator("#rYield").fill("10");
+  await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).waitFor();
+  const savedState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const savedRecipe = savedState.recipes.find(recipe =>
+    recipe.name === "Playwright Recipe Persistence"
+  );
+  assert.ok(savedRecipe, "Recipe must be saved to the local database");
+  assert.equal(savedRecipe.ingredients[0].ingredientId, createdIngredient.id);
+
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).waitFor();
+
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
 } finally {
