@@ -5067,6 +5067,9 @@ function applySmartImportReview() {
     if (typeof window.rbWaitForPhotoPersistence === "function") {
       await window.rbWaitForPhotoPersistence();
     }
+    if (typeof window.rbWaitForCorePersistence === "function") {
+      await window.rbWaitForCorePersistence();
+    }
     const previousDb = db;
     const previousStorage = appStorageSnapshot();
     try {
