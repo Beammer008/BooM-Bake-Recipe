@@ -3,7 +3,7 @@ name: Playwright Tests
 
 on:
   push:
-    branches: [feature/10.4.0-dual-storage-backup-foundation]
+    branches: [main, feature/rebel-baker-10.4.1-final]
   pull_request:
     branches: [main]
   workflow_dispatch:
