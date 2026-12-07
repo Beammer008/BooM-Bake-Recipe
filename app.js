@@ -5525,3 +5525,43 @@ return '<div class="studio-line"><span><b>'+String(x.ingredientName).replace(/[&
 }
 };
 })();
+
+/* REBEL BAKER 10.4.0 · Type-aware approximate baking presets */
+(function(){
+const $=id=>document.getElementById(id);
+let lastPresetRecipe="";
+function averageRange(value){
+const nums=String(value||"").match(/\d+(?:\.\d+)?/g);
+if(!nums||!nums.length)return 0;
+return nums.length>1?(Number(nums[0])+Number(nums[1]))/2:Number(nums[0]);
+}
+const oldPlan=window.rbRenderPlan;
+window.rbRenderPlan=function(){
+const recipe=db.recipes.find(x=>String(x.id)===$("rbPlanRecipe").value);
+if(recipe&&String(recipe.id)!==lastPresetRecipe){
+lastPresetRecipe=String(recipe.id);
+const category=String(recipe.category||"").toLowerCase();
+let p={prep:20,proof:0,bake:"25–35",cool:45,temp:"170–180",method:"Cool on a wire rack"};
+if(category.includes("cookie"))p={prep:20,proof:0,bake:"10–14",cool:20,temp:"175–190",method:"Cool on the tray briefly, then transfer to a wire rack"};
+else if(category.includes("bread"))p={prep:30,proof:75,bake:"25–40",cool:60,temp:"175–190",method:"Cool fully on a wire rack before slicing"};
+else if(category.includes("cake"))p={prep:20,proof:0,bake:"25–40",cool:45,temp:"160–180",method:"Cool in the pan briefly, then transfer to a wire rack"};
+else if(category.includes("pastry"))p={prep:25,proof:20,bake:"15–25",cool:20,temp:"190–210",method:"Cool on a wire rack"};
+$("rbPrepTime").value=p.prep;$("rbProofTime").value=p.proof;$("rbBakeTime").value=p.bake;
+$("rbCoolTime").value=p.cool;$("rbBakeTemp").value=p.temp;$("rbCoolingMethod").value=p.method;
+}
+oldPlan();
+const total=Number($("rbPrepTime").value||0)+Number($("rbProofTime").value||0)+averageRange($("rbBakeTime").value)+Number($("rbCoolTime").value||0);
+$("rbPlanTotal").textContent="Estimated total time: approximately "+Math.round(total)+" minutes (midpoint of the entered baking-time range).";
+};
+const oldSave=window.rbSaveBakePlan;
+window.rbSaveBakePlan=function(){
+const before=db.bakeLogs.length;
+oldSave();
+if(db.bakeLogs.length>before){
+const entry=db.bakeLogs[db.bakeLogs.length-1];
+entry.totalMin=Number($("rbPrepTime").value||0)+Number($("rbProofTime").value||0)+averageRange($("rbBakeTime").value)+Number($("rbCoolTime").value||0);
+entry.totalTimeType="approximately";
+persist();
+}
+};
+})();
