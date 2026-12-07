@@ -5489,3 +5489,28 @@ const roles=[...new Set(changes.map(x=>x.role))];
 target.innerHTML=rows+'<h4>Possible effects to review</h4>'+roles.map(x=>'<p>'+adviceFor(x)+'</p>').join("")+'<p class="studio-note">These are baking-principle observations, not a guaranteed correction. Test a small batch, record actual oven/pan/time, then save the tested version in Recipe History.</p>';
 };
 })();
+
+/* REBEL BAKER 10.4.0 · Studio refresh and FEFO presentation */
+(function(){
+const oldRefresh=refresh;
+refresh=function(){
+oldRefresh();
+if(typeof window.rbRenderStudio==="function"&&document.getElementById("studio"))window.rbRenderStudio();
+};
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();
+const list=document.getElementById("rbStockList");
+if(list&&Array.isArray(db.stockLots)){
+const sorted=db.stockLots.slice().sort((a,b)=>{
+if(a.expiryDate&&b.expiryDate)return a.expiryDate.localeCompare(b.expiryDate);
+if(a.expiryDate)return -1;if(b.expiryDate)return 1;
+return String(a.purchaseDate||a.createdAt||"").localeCompare(String(b.purchaseDate||b.createdAt||""));
+});
+list.innerHTML=sorted.map(x=>{
+const status=x.expiryDate&&x.expiryDate<new Date().toISOString().slice(0,10)?"EXPIRED":x.expiryDate?"FEFO":"FIFO";
+return '<div class="studio-line"><span><b>'+String(x.ingredientName).replace(/[&<>"]/g,"")+'</b><small>'+Number(x.remaining).toLocaleString()+' '+String(x.unit)+' remaining · '+String(x.location)+' · '+status+' · '+(x.expiryDate||"No expiry")+'</small></span><b>'+moneyText(x.price)+'</b></div>';
+}).join("")||'<p class="muted">No stock lots saved.</p>';
+}
+};
+})();
