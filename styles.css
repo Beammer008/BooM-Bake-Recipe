@@ -1727,3 +1727,18 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .rb-troubleshoot-panel label{display:flex;flex-direction:column;gap:6px;margin:9px 0;font-size:12px}
 .rb-troubleshoot-panel input,.rb-troubleshoot-panel select,.rb-troubleshoot-panel textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafaf8;font:16px 'Prompt'}
 .rb-trouble-thumb{width:54px;height:54px;object-fit:cover;border-radius:7px}
+
+
+/* REBEL BAKER 10.4.1 · iPhone ingredient-row fit */
+@media(max-width:650px){
+  .table-wrap{overflow-x:visible}
+  table.cost-table{width:100%;min-width:0;table-layout:fixed}
+  table.cost-table th:nth-child(1){width:46%}
+  table.cost-table th:nth-child(2){width:25%}
+  table.cost-table th:nth-child(3){width:18%}
+  table.cost-table th:nth-child(4){width:11%}
+  table.cost-table th,table.cost-table td{padding:4px 2px}
+  table.cost-table td input,table.cost-table td select{width:100%;min-width:0;padding:7px 3px;font-size:10px}
+  table.cost-table td .name-input{min-width:0}
+  table.cost-table td .used-qty{text-align:right;font-variant-numeric:tabular-nums}
+}
