@@ -4254,7 +4254,7 @@ function applySmartImportReview() {
     ["dried_cranberries","แครนเบอร์รีอบแห้ง","Dried Cranberries","fruits"],
     ["dates","อินทผลัม","Dates","fruits"],
     ["dried_apricot","แอปริคอตอบแห้ง","Dried Apricot","fruits"],
-    ["table_salt","เกลือป่น","Table Salt","salt",["fine salt","เกลือ"]],
+    ["table_salt","เกลือป่น","Table Salt","salt",["salt","fine salt","เกลือ"]],
     ["sea_salt","เกลือทะเล","Sea Salt","salt"],
     ["kosher_salt","โคเชอร์ซอลต์","Kosher Salt","salt"],
     ["flaky_sea_salt","เกลือทะเลเกล็ด","Flaky Sea Salt","salt",["maldon salt","maldon flaky sea salt"]],
@@ -4302,7 +4302,7 @@ function applySmartImportReview() {
   };
   function classify(name){
     const n=norm(name);
-    if(/water|น้ำเปล่า|น้ำ$/.test(n))return "water_liquids";
+    if((/water|juice|brewed coffee|brewed tea|coffee|tea|น้ำเปล่า|น้ำผลไม้|น้ำชา|กาแฟชง/.test(n))&&!/extract/.test(n))return "water_liquids";
     if(/egg|ไข่/.test(n))return "eggs";
     if(/salt|เกลือ/.test(n))return "salt";
     if(/cocoa|chocolate|โกโก้|ช็อกโกแลต/.test(n))return "chocolate_cocoa";
@@ -4313,9 +4313,9 @@ function applySmartImportReview() {
     if(/starch|cornstarch|gelatin|pectin|agar|xanthan|แป้งมัน|แป้งข้าวโพด|เจลาติน|เพกทิน|ผงวุ้น/.test(n))return "starches";
     if(/flour|แป้ง/.test(n))return "flour_grains";
     if(/almond|walnut|macadamia|cashew|pistachio|hazelnut|peanut|seed|nut|ถั่ว|เมล็ด/.test(n))return "nuts_seeds";
-    if(/blueberry|strawberry|raspberry|banana|apple|lemon|orange|raisin|cranberr|fruit|ผลไม้|กล้วย|เบอร์รี|ลูกเกด/.test(n))return "fruits";
-    if(/cinnamon|nutmeg|ginger|cardamom|clove|allspice|matcha|spice|อบเชย|จันทน์|ขิง|มัทฉะ/.test(n))return "spices_seasonings";
     if(/vanilla|extract|flavor|กลิ่น|วานิลลา/.test(n))return "flavorings";
+    if(/cinnamon|nutmeg|ginger|cardamom|clove|allspice|matcha|spice|อบเชย|จันทน์|ขิง|มัทฉะ/.test(n))return "spices_seasonings";
+    if(/blueberry|strawberry|raspberry|banana|apple|lemon|orange|raisin|cranberr|fruit|ผลไม้|กล้วย|เบอร์รี|ลูกเกด/.test(n))return "fruits";
     if(/emulsifier|improver|stabilizer|color|colour|preservative|gluten|เอสพี|สีผสม|สารปรับปรุง/.test(n))return "bakery_additives";
     return "others";
   }
