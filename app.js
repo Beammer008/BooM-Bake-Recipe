@@ -4499,12 +4499,13 @@ function applySmartImportReview() {
     const key=norm(value);
     if(!key)return null;
     const found=db.ingredients.filter(function(item){
+      if(item.hidden)return false;
       return [item.name,item.nameTh,item.nameEn].concat(item.aliases||[])
         .some(function(term){return norm(term)===key;});
     });
     if(found.length===1)return found[0];
     const defaults=DEFAULTS.filter(function(d){return [d[1],d[2]].concat(d[4]||[]).some(function(term){return norm(term)===key;});});
-    if(defaults.length===1)return db.ingredients.find(function(x){return x.systemId===defaults[0][0]||x.id==="sys_"+defaults[0][0];})||null;
+    if(defaults.length===1)return db.ingredients.find(function(x){return !x.hidden&&(x.systemId===defaults[0][0]||x.id==="sys_"+defaults[0][0]);})||null;
     return null;
   }
   function displayName(item){
