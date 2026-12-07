@@ -531,9 +531,11 @@ function convertUsageToPurchaseBase(q,u,purchaseFamily,density,tspGrams){let z=t
  return null}
 
 function calculate(){
-  let ing=0,batch=0,piece=0,warnings=[],activeIngredientRows=0;
+  let ing=0,batch=0,piece=0,warnings=[],activeIngredientRows=0,missingPurchase=[];
   const rows=[...$('ingredientRows').rows].filter(tr=>tr.classList.contains('ingredient-data-row'));
   rows.forEach((tr,i)=>{
+    tr.classList.remove('ingredient-cost-incomplete');
+    tr.removeAttribute('data-cost-status');
     const name=tr.querySelector('.name-input').value.trim();
     const usedRaw=tr.querySelector('.used-qty').value.trim();
     if(!name && usedRaw==='') return;
@@ -564,8 +566,14 @@ function calculate(){
     if(usedRaw==='' || !Number.isFinite(used) || used<=0){
       warnings.push(name+': กรุณาระบุปริมาณที่ใช้ให้มากกว่า 0');
     }else if(!Number.isFinite(buy) || buy<=0 ||
-             !Number.isFinite(price) || price<0){
-      warnings.push(name+': กรุณาตรวจสอบขนาดบรรจุและราคาซื้อใน Ingredient Library');
+             !Number.isFinite(price) || price<=0){
+      const missing=[];
+      if(!Number.isFinite(buy)||buy<=0)missing.push('ขนาดบรรจุ');
+      if(!Number.isFinite(price)||price<=0)missing.push('ราคาซื้อ');
+      missingPurchase.push({name,missing});
+      tr.classList.add('ingredient-cost-incomplete');
+      tr.dataset.costStatus='incomplete';
+      warnings.push(name+': ข้อมูลซื้อไม่ครบ ('+missing.join(' และ ')+') กรุณาเติมใน Ingredient Library');
     }else if(!baseBuy || !bf || useBase===null ||
              !Number.isFinite(useBase) || baseBuy.value<=0 || useBase<=0){
       warnings.push(name+': ไม่สามารถแปลงหน่วยได้ กรุณาตรวจสอบหน่วยหรือข้อมูล Density / g per tsp ในคลัง');
@@ -614,17 +622,21 @@ function calculate(){
   const total=ing+batch+piece*safeYield;
   const per=total/safeYield;
   const safePrice=Number.isFinite(sellingPrice)&&sellingPrice>=0?sellingPrice:0;
-  $('ingredientTotal').textContent=moneyText(ing);
+  const purchaseIncomplete=missingPurchase.length>0;
+  $('ingredientTotal').textContent=moneyText(ing)+(purchaseIncomplete?' · ยังไม่ครบ':'');
   $('extraTotal').textContent=moneyText(batch+piece*safeYield);
-  $('batchTotal').textContent=moneyText(total);
-  $('pieceTotal').textContent=moneyText(per);
-  $('profit').textContent=moneyText(safePrice-per);
-  $('margin').textContent='Gross margin '+(safePrice>0?((safePrice-per)/safePrice*100).toFixed(1):'0.0')+'%';
-  $('costWarnings').innerHTML=warnings.length
+  $('batchTotal').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':moneyText(total);
+  $('pieceTotal').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':moneyText(per);
+  $('profit').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':moneyText(safePrice-per);
+  $('margin').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':'Gross margin '+(safePrice>0?((safePrice-per)/safePrice*100).toFixed(1):'0.0')+'%';
+  const missingSummary=purchaseIncomplete
+    ?'<div class="cost-missing-summary"><b>ต้นทุนยังไม่ครบ</b><span>ข้อมูลซื้อที่ต้องเติม: '+missingPurchase.map(x=>esc(x.name)+' ('+esc(x.missing.join(', '))+')').join(' · ')+'</span><small>เข้า Ingredient Library แล้วกด EDIT เพื่อเติมข้อมูลซื้อ ระบบจะคำนวณต้นทุนให้อัตโนมัติ</small></div>'
+    :'';
+  $('costWarnings').innerHTML=missingSummary+(warnings.length
     ?warnings.map(w=>'<div class="warning-line">⚠ '+esc(w)+'</div>').join('')
-    :'<div class="ok-line">✓ ข้อมูลวัตถุดิบและหน่วยพร้อมคำนวณ</div>';
+    :'<div class="ok-line">✓ ข้อมูลวัตถุดิบและหน่วยพร้อมคำนวณ</div>');
   return {
-    ing,batch,piece,total,per,
+    ing,batch,piece,total,per,missingPurchase,
     valid:warnings.length===0,
     ingredientCount:activeIngredientRows,
     yield:safeYield
@@ -3353,7 +3365,7 @@ function applySmartImportReview() {
         details.className='ingredient-category-group';
         details.open=!!term;
         const summary=document.createElement('summary');
-        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count">'+group.items.length+' รายการ · ยังไม่ได้ใส่ราคา '+missing+'</span>';
+        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count"><span>'+group.items.length+' รายการ</span><span class="ingredient-category-incomplete">ข้อมูลซื้อไม่ครบ '+missing+'</span></span>';
         details.appendChild(summary);
         const rows=document.createElement('div');
         rows.className='ingredient-category-items';
@@ -3473,9 +3485,7 @@ function applySmartImportReview() {
         '<option value="' + esc(selected) + '" selected>' +
         esc(selected) + ' · ยังไม่มีในคลัง</option>';
     }
-    const sortedIngredients = db.ingredients.filter(function(item){
-      return rbPriceComplete(item)||(matched&&matched.id===item.id);
-    }).sort(function(a, b) {
+    const sortedIngredients = db.ingredients.slice().sort(function(a, b) {
       function optionLabel(item) {
         const names = rbNames(item);
         return rbPrimary(names, rbLanguage()) || item.name || "";
