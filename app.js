@@ -3023,6 +3023,7 @@ function applySmartImportReview() {
     if ($("libName")) $("libName").value = "";
     if ($("libAliases")) $("libAliases").value = "";
     if ($("libRemark")) $("libRemark").value = "";
+    if ($("libPriceChangeRemark")) $("libPriceChangeRemark").value = "";
     rbRenderPriceHistory(null);
   };
   // --------------------------------------------------------
@@ -3039,6 +3040,7 @@ function applySmartImportReview() {
     $("libNameEn").value = names.en;
     $("libName").value = item.name || "";
     $("libRemark").value = item.remark || "";
+    if ($("libPriceChangeRemark")) $("libPriceChangeRemark").value = "";
     rbRenderPriceHistory(item);
     delete $("libNameTh").dataset.rbAutoValue;
     delete $("libNameEn").dataset.rbAutoValue;
@@ -3159,6 +3161,10 @@ function applySmartImportReview() {
         packQty:previousQty,
         packUnit:previous.packUnit||'g',
         priceDate:previous.priceUpdatedAt||'',
+        newPrice:packPrice,
+        newPackQty:packQty,
+        newPackUnit:nextUnit,
+        changeRemark:readText("libPriceChangeRemark",""),
         archivedAt:now
       });
     }
@@ -3187,7 +3193,7 @@ function applySmartImportReview() {
         : (previous.packUnit || "g"),
       packPrice: packPrice,
       remark: readText("libRemark", previous.remark),
-      priceHistory: priceHistory.slice(-30),
+      priceHistory: priceHistory,
       priceUpdatedAt: priceUpdatedAt,
       // Keep legacy reference values when their controls are absent.
       density: density,
@@ -3234,7 +3240,7 @@ function applySmartImportReview() {
     if(!target)return;
     const history=Array.isArray(item&&item.priceHistory)?item.priceHistory.slice().reverse():[];
     target.innerHTML=history.length?history.map(entry=>
-      '<div class="ingredient-price-history-row"><b>'+moneyText(entry.price)+'</b><span>ขนาด '+esc(entry.packQty||'–')+' '+esc(entry.packUnit||'')+'</span><small>ราคาเดิม ณ '+esc(rbDateText(entry.priceDate))+' · บันทึกการเปลี่ยน '+esc(rbDateText(entry.archivedAt))+'</small></div>'
+      '<div class="ingredient-price-history-row"><b>'+((entry.newPrice!=null)?'ราคาเดิม '+moneyText(entry.price)+' → ราคาใหม่ '+moneyText(entry.newPrice):'ราคาเดิม '+moneyText(entry.price))+'</b><span>เดิม '+esc(entry.packQty||'–')+' '+esc(entry.packUnit||'')+((entry.newPackQty!=null)?' → ใหม่ '+esc(entry.newPackQty)+' '+esc(entry.newPackUnit||''):'')+'</span><small>ราคาเดิม ณ '+esc(rbDateText(entry.priceDate))+' · บันทึกการเปลี่ยน '+esc(rbDateText(entry.archivedAt))+'</small>'+(entry.changeRemark?'<div class="ingredient-price-change-remark">Remark: '+esc(entry.changeRemark)+'</div>':'')+'</div>'
     ).join(''):'<small class="muted">ยังไม่มีประวัติการเปลี่ยนราคา</small>';
   }
   renderLibrary = function() {
@@ -4082,7 +4088,7 @@ function applySmartImportReview() {
 /* END REBEL BAKER 10.3.24 PATCH */
 
 
-/* REBEL BAKER 10.3.27 FINAL PATCH */
+/* REBEL BAKER 10.3.28 FINAL PATCH */
 (function(){
  const $=id=>document.getElementById(id),clean=v=>String(v==null?"":v).trim();
  const norm=v=>typeof rebelNormalize==="function"?rebelNormalize(v):clean(v).toLowerCase();
@@ -4124,8 +4130,8 @@ function applySmartImportReview() {
   const list=$("ingredientLibrary");if(!list)return;const term=norm($("ingredientSearch")?$("ingredientSearch").value:""),standard=typeof allIngredientTypes==="function"?allIngredientTypes():[],types=standard.concat(Array.from(new Set(db.ingredients.map(x=>x.type||"Others"))).filter(x=>!standard.includes(x))).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
   const shown=db.ingredients.filter(x=>[x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(v=>!term||norm(v).includes(term)));list.replaceChildren();
   if(!shown.length){const empty=document.createElement("div");empty.className="ingredient-list-empty";empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";list.appendChild(empty)}
-  else types.forEach(type=>{const items=shown.filter(x=>(x.type||"Others")===type).sort((a,b)=>localized(a).localeCompare(localized(b),undefined,{sensitivity:"base",numeric:true})),missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length,details=document.createElement("details");details.className="ingredient-category-group";details.open=!!term;const summary=document.createElement("summary");summary.innerHTML='<span class="ingredient-category-title">'+esc(type)+'</span><span class="ingredient-category-count">'+items.length+' รายการ · ข้อมูลซื้อไม่ครบ '+missing+'</span>';details.appendChild(summary);const rows=document.createElement("div");rows.className="ingredient-category-items";
-   items.forEach(item=>{const row=document.createElement("div");row.className="ingredient-library-row";if(item.imageData){const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=item.name||"Ingredient";img.addEventListener("click",()=>openIngredientImageById(item.id));row.appendChild(img)}else{const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph)}const info=document.createElement("div");info.className="rb-bilingual-list-name";const title=document.createElement("b");title.textContent=localized(item)||item.name||"";info.appendChild(title);if(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit){const meta=document.createElement("small");meta.className="ingredient-library-meta";const missing=[];if(!(Number(item.packPrice)>0))missing.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missing.push("ขนาดบรรจุ/หน่วย");meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missing.join(" และ ");info.appendChild(meta)}if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark)}const actions=document.createElement("div");actions.className="library-actions";const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.append(edit,del);row.append(info,actions);rows.appendChild(row)});details.appendChild(rows);list.appendChild(details)});
+  else types.forEach(type=>{const items=shown.filter(x=>(x.type||"Others")===type).sort((a,b)=>localized(a).localeCompare(localized(b),undefined,{sensitivity:"base",numeric:true})),missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length,details=document.createElement("details");details.className="ingredient-category-group";details.open=!!term;const summary=document.createElement("summary");summary.innerHTML='<span class="ingredient-category-title">'+esc(type)+'</span><span class="ingredient-category-count">'+items.length+' รายการ</span><span class="ingredient-incomplete-count">ข้อมูลซื้อไม่ครบ '+missing+'</span>';details.appendChild(summary);const rows=document.createElement("div");rows.className="ingredient-category-items";
+   items.forEach(item=>{const row=document.createElement("div");row.className="ingredient-library-row";if(item.imageData){const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=item.name||"Ingredient";img.addEventListener("click",()=>openIngredientImageById(item.id));row.appendChild(img)}else{const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph)}const info=document.createElement("div");info.className="rb-bilingual-list-name";const title=document.createElement("b");title.textContent=localized(item)||item.name||"";info.appendChild(title);if(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit){const meta=document.createElement("small");meta.className="ingredient-library-meta ingredient-incomplete-info";const missing=[];if(!(Number(item.packPrice)>0))missing.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missing.push("ขนาดบรรจุ/หน่วย");meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missing.join(" และ ");info.appendChild(meta)}if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark)}const actions=document.createElement("div");actions.className="library-actions";const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.append(edit,del);row.append(info,actions);rows.appendChild(row)});details.appendChild(rows);list.appendChild(details)});
   if(typeof renderIngredientOptions==="function")renderIngredientOptions();
  };
  const thai=$("libNameTh");if(thai&&thai.parentElement){thai.parentElement.querySelector(".rb-name-suggestions")?.remove();thai.removeAttribute("aria-autocomplete")}
@@ -4134,14 +4140,14 @@ function applySmartImportReview() {
 
 
 /* ============================================================
-   REBEL BAKER 10.3.27
+   REBEL BAKER 10.3.28
    SYSTEM INGREDIENT LIBRARY + STABLE BILINGUAL CATEGORIES
    ============================================================ */
 (function(){
   const LANG_KEY="rb_ingredient_display_language";
   const CATEGORY_KEY="rebel_baker_custom_ingredient_categories";
   const CATEGORY_DEFS=[
-    {id:"flour_grains",en:"Grains & Flours",th:"ธัญพืชและแป้ง"},
+    {id:"flour_grains",en:"Flours",th:"แป้ง"},
     {id:"starches",en:"Starches & Thickeners",th:"แป้งสตาร์ชและสารทำให้ข้น"},
     {id:"sweeteners",en:"Sweeteners",th:"น้ำตาลและสารให้ความหวาน"},
     {id:"fats_oils",en:"Fats & Oils",th:"ไขมันและน้ำมัน"},
@@ -4515,7 +4521,7 @@ function applySmartImportReview() {
           const info=document.createElement("div");info.className="rb-bilingual-list-name";
           const title=document.createElement("b");title.textContent=displayName(item);info.appendChild(title);
           if(!(Number(item.packPrice)>0)||!(Number(item.packQty)>0)||!item.packUnit){
-            const meta=document.createElement("small");meta.className="ingredient-library-meta";
+            const meta=document.createElement("small");meta.className="ingredient-library-meta ingredient-incomplete-info";
             const missingParts=[];if(!(Number(item.packPrice)>0))missingParts.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missingParts.push("ขนาดบรรจุ/หน่วย");
             meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missingParts.join(" และ ");info.appendChild(meta);
           }
@@ -4770,4 +4776,4 @@ function applySmartImportReview() {
     });
   });
 })();
-/* END REBEL BAKER 10.3.27 */
+/* END REBEL BAKER 10.3.28 */
