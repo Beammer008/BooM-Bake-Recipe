@@ -567,7 +567,7 @@ function calculate(){
     if(!Number.isFinite(buy)||buy<=0)missing.push('ขนาดบรรจุ');
     if(!Number.isFinite(price)||price<=0)missing.push('ราคาซื้อ');
     if(missing.length){
-      missingPurchase.push({name,missing});
+      missingPurchase.push({name,missing,id:item.id});
       tr.classList.add('ingredient-cost-incomplete');
       tr.dataset.costStatus='incomplete';
       warnings.push(name+': ข้อมูลซื้อไม่ครบ ('+missing.join(' และ ')+') กรุณาเติมใน Ingredient Library');
@@ -632,7 +632,7 @@ function calculate(){
   $('profit').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':moneyText(safePrice-per);
   $('margin').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':'Gross margin '+(safePrice>0?((safePrice-per)/safePrice*100).toFixed(1):'0.0')+'%';
   const missingSummary=purchaseIncomplete
-    ?'<div class="cost-missing-summary"><b>ต้นทุนยังไม่ครบ</b><span>ข้อมูลซื้อที่ต้องเติม: '+missingPurchase.map(x=>esc(x.name)+' ('+esc(x.missing.join(', '))+')').join(' · ')+'</span><small>เข้า Ingredient Library แล้วกด EDIT เพื่อเติมข้อมูลซื้อ ระบบจะคำนวณต้นทุนให้อัตโนมัติ</small></div>'
+    ?'<div class="cost-missing-summary"><b>ต้นทุนยังไม่ครบ</b><span>แตะชื่อวัตถุดิบเพื่อเปิดหน้าแก้ไขโดยตรง หรือเข้า Ingredient Library เพื่อแก้เองได้</span><div class="cost-missing-items">'+missingPurchase.map(x=>'<button type="button" class="cost-missing-item" data-missing-ingredient="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong><small>ขาด: '+esc(x.missing.join(' และ '))+' · แตะเพื่อแก้ไข</small></button>').join('')+'</div></div>'
     :'';
   $('costWarnings').innerHTML=missingSummary+(warnings.length
     ?warnings.map(w=>'<div class="warning-line">⚠ '+esc(w)+'</div>').join('')
@@ -4674,6 +4674,8 @@ function applySmartImportReview() {
     const list=$("ingredientLibrary");if(!list)return;
     const term=norm($("ingredientSearch")?$("ingredientSearch").value:"");
     const showHidden=!!window.rbShowHiddenIngredients;
+    const previousScroll=window.scrollY;
+    const openGroups=new Set(Array.from(list.querySelectorAll(".ingredient-category-group[open]")).map(function(node){return node.dataset.categoryId;}));
     const shown=db.ingredients.filter(function(item){
       if(!!item.hidden!==showHidden)return false;
       return !term||[item.name,item.nameTh,item.nameEn].concat(item.aliases||[]).some(function(v){return norm(v).includes(term);});
@@ -4690,7 +4692,7 @@ function applySmartImportReview() {
           .sort(function(a,b){return displayName(a).localeCompare(displayName(b),undefined,{sensitivity:"base",numeric:true});});
         if(!items.length)return;
         const missing=items.filter(function(item){return !(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit;}).length;
-        const details=document.createElement("details");details.className="ingredient-category-group";details.open=!!term;
+        const details=document.createElement("details");details.className="ingredient-category-group";details.dataset.categoryId=group.id;details.open=openGroups.size?openGroups.has(group.id):!!term;
         const summary=document.createElement("summary");
         summary.innerHTML='<span class="ingredient-category-title">'+esc(group.label)+'</span><span class="ingredient-category-count">'+items.length+' รายการ · ข้อมูลซื้อไม่ครบ '+missing+'</span>';
         details.appendChild(summary);
@@ -4701,7 +4703,7 @@ function applySmartImportReview() {
             const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=displayName(item);
             img.addEventListener("click",function(){openIngredientImageById(item.id);});row.appendChild(img);
           }else{
-            const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph);
+            row.classList.add("ingredient-row-no-photo");
           }
           const info=document.createElement("div");info.className="rb-bilingual-list-name";
           const title=document.createElement("b");title.textContent=displayName(item);info.appendChild(title);
@@ -4717,7 +4719,7 @@ function applySmartImportReview() {
             const hide=document.createElement("button");hide.type="button";hide.className="ingredient-hide-button";
             hide.textContent=item.hidden?"SHOW":"HIDE";
             hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
-            hide.addEventListener("click",function(){item.hidden=!item.hidden;persist();renderLibrary();});
+            hide.addEventListener("click",function(){const scroll=window.scrollY;const group=hide.closest(".ingredient-category-group");const groupId=group&&group.dataset.categoryId;item.hidden=!item.hidden;persist();renderLibrary();const restored=groupId&&list.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');if(restored)restored.open=true;requestAnimationFrame(function(){window.scrollTo({top:scroll,behavior:"auto"});});});
             actions.append(edit,hide);
             if(item.hidden)row.classList.add("ingredient-is-hidden");
           }else{
@@ -4731,6 +4733,7 @@ function applySmartImportReview() {
       });
     }
     renderOptions();
+    requestAnimationFrame(function(){window.scrollTo({top:previousScroll,behavior:"auto"});});
   };
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
@@ -6475,4 +6478,27 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
       if (panel) panel.remove();
     }
   });
+})();
+
+
+/* REBEL BAKER 10.4.8: direct missing-data edit, steady disclosure scroll */
+(function(){
+  document.addEventListener("click",function(event){
+    const target=event.target.closest(".cost-missing-item");
+    if(!target)return;
+    const id=target.getAttribute("data-missing-ingredient");
+    if(!id)return;
+    if(typeof showPage==="function")showPage("ingredients");
+    requestAnimationFrame(function(){
+      if(typeof editLibraryIngredient==="function")editLibraryIngredient(id);
+      const form=document.querySelector("#ingredients .ingredient-form-v2");
+      if(form)form.scrollIntoView({block:"start",behavior:"auto"});
+    });
+  });
+  document.addEventListener("click",function(event){
+    const summary=event.target.closest("#ingredients .ingredient-advanced-details > summary, #ingredients .ingredient-dictionary-details > summary");
+    if(!summary)return;
+    const y=window.scrollY;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo({top:y,behavior:"auto"});});});
+  },true);
 })();

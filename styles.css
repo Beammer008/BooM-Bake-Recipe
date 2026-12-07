@@ -2019,3 +2019,14 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .ingredient-list-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ingredient-list-toolbar input{flex:1 1 150px;min-width:0}
 .ingredient-list-toolbar button{flex:0 0 auto}
+
+
+/* REBEL BAKER 10.4.8: cleaner ingredient list and accessible hide controls */
+.ingredient-library-row.ingredient-row-no-photo{grid-template-columns:minmax(0,1fr) auto;}
+.ingredient-library-row.ingredient-row-no-photo .rb-bilingual-list-name{grid-column:1;}
+.cost-missing-items{display:grid;gap:6px;margin-top:3px;}
+.cost-missing-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;border:1px solid #e7b36e;border-radius:7px;background:#fff;color:#754315;text-align:left;font:inherit;cursor:pointer;}
+.cost-missing-item strong{font-size:12px;text-decoration:underline;text-underline-offset:2px;}
+.cost-missing-item small{font-size:10px;color:#815c35;}
+.cost-missing-item:active{background:#fff1dc;}
+.ingredient-library-row .rb-ingredient-no-photo{display:none!important;}

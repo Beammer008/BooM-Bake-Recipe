@@ -48,6 +48,16 @@ try {
   // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
   await page.locator("#ingredientAddButton").click();
+  // Advanced disclosure should expand without jumping the viewport to the page top.
+  const advancedSummary = page.locator(".ingredient-advanced-details > summary");
+  await advancedSummary.scrollIntoViewIfNeeded();
+  const advancedScrollBefore = await page.evaluate(() => window.scrollY);
+  await advancedSummary.click();
+  await page.waitForTimeout(120);
+  const advancedScrollAfter = await page.evaluate(() => window.scrollY);
+  assert.ok(Math.abs(advancedScrollAfter - advancedScrollBefore) < 8,
+    "Opening Advanced Ingredients Data must preserve the current scroll position");
+  await advancedSummary.click();
   const fieldIds = [
     "#libNameTh", "#libNameEn", "#libBrand",
     "#libPackPrice", "#libPackQty", "#libPackUnit",
@@ -111,6 +121,9 @@ try {
   await visibleButter.waitFor({ state: "visible" });
   await visibleButter.locator(".ingredient-hide-button").click();
   await visibleButter.waitFor({ state: "detached" });
+  assert.ok((await page.locator("#ingredients").getAttribute("class")).includes("active"),
+    "Hiding an ingredient must keep the Ingredient Library page open");
+  await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
   await page.locator("#rbToggleHiddenIngredients").click();
   const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await hiddenButter.waitFor({ state: "attached" });
@@ -153,6 +166,15 @@ try {
   await firstRow.locator(".name-input").fill("Butter");
   await page.locator(".cost-missing-summary").waitFor({ state: "visible" });
   assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter/);
+  const directEdit = page.locator('.cost-missing-item[data-missing-ingredient="sys_butter"]');
+  await directEdit.waitFor({ state: "visible" });
+  await directEdit.click();
+  await page.locator("#ingredientEditorHeading").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#libNameEn").inputValue(), "Butter",
+    "Tapping a missing-purchase ingredient in Recipe must open that exact ingredient for editing");
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  assert.equal(await page.locator("#rName").inputValue(), "",
+    "Returning to Recipe must retain the in-progress recipe editor");
   assert.equal(await page.locator("#batchTotal").innerText(), "รอข้อมูลซื้อ",
     "Purchase gaps must keep costing totals pending even before usage quantity is entered");
 
