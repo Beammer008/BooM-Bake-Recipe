@@ -1717,3 +1717,7 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 
 .rb-install-steps{padding-left:22px;font:12px/1.8 'Prompt';color:var(--ink)}
 .rb-install-steps li{padding:3px 0}
+
+.rb-bakers-percent{margin-top:12px;padding:12px;border-top:1px dashed var(--line)}
+.rb-bakers-percent h4{font:800 13px 'Prompt';margin:0 0 6px}
+.rb-bakers-percent>small{font-size:10px;color:var(--muted);line-height:1.6}
