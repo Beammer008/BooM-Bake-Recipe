@@ -274,10 +274,10 @@ Implemented in the current feature branch:
 - Baking Plan records with editable preparation, rest/proof, baking, cooling, approximate temperature, cooling method, oven and pan selections.
 - Equipment and container records with dimensions, geometric volume estimate, material, lid, optional purchase and warranty details.
 - Oven profiles with capacity, heating mode, fan, rack position, tray capacity and measured temperature.
-- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, and FEFO/FIFO display ordering.
+- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, FEFO/FIFO ordering, and automatic FEFO stock consumption with production-batch lot traceability.
 - Baking Journal for actual bake temperature/time, oven, pan, quantity, result and notes.
-- Production batch records with quantity produced/sold, best-before date and storage condition.
-- Ingredient-specific density/spoon-weight conversion when data exists; unsupported conversions are not guessed.
+- Production batch records with quantity produced/sold, best-before date, storage condition, consumed lot links, batch cost, revenue and realized gross-profit calculation.
+- Ingredient-specific density/spoon-weight conversion when data exists, including the recorded measurement state; unsupported conversions are not guessed.
 - Ingredient nutrition data fields with source attribution and recipe-level calculated batch/per-piece nutrition, clearly marked incomplete if source data is missing.
 - Automatic snapshots of previous recipe versions on edit-save, with change notes and a rule-based ingredient-change advisor.
 - Playwright coverage updated for IndexedDB seeding, editable ingredient entry, and full backup export.
