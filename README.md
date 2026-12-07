@@ -1,4 +1,4 @@
-# REBEL BAKER 10.4.4
+# REBEL BAKER 10.4.5
 
 See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
@@ -17,6 +17,10 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Recipe version snapshots, restore-to-editor and rule-based formula-change advisor.
 - Ingredient-specific measurement state/density/spoon profiles and source-attributed nutrition data with per-batch/per-piece calculation.
 
+## 10.4.5 Improvements
+- Added side-by-side comparison of a saved recipe version against the current saved recipe, including ingredients, quantities, costs, method, production details, notes and source links; the two columns remain horizontally scrollable on iPhone.
+- Expanded mobile browser regression coverage for new/edit recipe drafts, version snapshots and change notes, confirmed recipe deletion with preserved history, full backup export, checksum tamper rejection without data mutation, valid restore, FEFO lot allocation, lot-based batch costing, and shortage protection.
+
 ## 10.4.4 Fixes
 - Smart Import now honors the explicit Create choice and keeps unmatched items recipe-only when selected.
 - Newly created Library items use canonical category IDs and bilingual name fields.
@@ -34,8 +38,8 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Expiry and warranty alerts are currently in-app indicators, not scheduled iOS notifications.
 - Nutrition values must be entered from verified labels/references. Missing data is not guessed.
 - Container suitability and baking time/temperature remain estimates and need user testing.
-- The Syntax Check and static regression checks pass. The mobile Playwright browser test passes for PWA loading, Ingredient Library purchase-field alignment, Recipe ingredient-row alignment, Smart Import recipe-only/Create behavior, canonical Butter/Egg/Peanut Butter mappings, key category IDs, Recipe save with stable ingredient IDs, reload persistence, and uncaught JavaScript errors. This is still not a full end-to-end feature test.
+- The Syntax Check and mobile Playwright browser regression suite pass for PWA loading, Ingredient Library and Recipe mobile layouts, Smart Import choices and canonical mappings, recipe save/reload, draft autosave/resume, version snapshots/comparison, deletion with history preservation, full backup export, SHA-256 tamper rejection without mutation, valid backup restore, FEFO expiry-first lot consumption, actual lot-based batch costing, shortage protection, and uncaught JavaScript errors. This remains a focused browser regression suite, not full physical-device validation.
 - Real iPhone Safari/PWA testing, offline behavior, and iOS Files backup/restore testing remain pending.
 - Some advanced modules are present in source but remain incomplete or unverified, including arbitrary-webpage Smart Import, guided substitutions/formula adjustments, source-backed nutrition lookup, food-safety references, and full bakery sales/reporting.
 
-REBEL BAKER 10.4.4 has been merged into `main`. GitHub Pages deployment completed successfully for the 10.4.4 source. Physical iPhone Safari/PWA and iOS Files checks are still pending.
+REBEL BAKER 10.4.5 is prepared for release after the side-by-side recipe version comparison. Physical iPhone Safari/PWA and iOS Files checks are still pending. Physical iPhone Safari/PWA and iOS Files checks are still pending.
