@@ -206,6 +206,89 @@ try {
     "Saving an edited recipe must archive the previous version and its change note"
   );
 
+
+  // Production must consume the earliest-expiring lots first and preserve cost traceability.
+  await page.locator('.bottom-nav button[data-page="studio"]').click();
+  await page.locator('[data-studio-tab="stock"]').click();
+  await page.locator("#rbStockIngredient").selectOption(createdIngredient.id);
+  await page.locator("#rbStockBatch").fill("FEFO early lot");
+  await page.locator("#rbStockQty").fill("5");
+  await page.locator("#rbStockUnit").selectOption("g");
+  await page.locator("#rbStockPrice").fill("50");
+  await page.locator("#rbStockPurchaseDate").fill("2026-12-01");
+  await page.locator("#rbStockExpiry").fill("2026-12-10");
+  await page.locator("#studio-stock button.primary").filter({
+    hasText: "RECEIVE STOCK"
+  }).click();
+  await page.locator("#rbStockIngredient").selectOption(createdIngredient.id);
+  await page.locator("#rbStockBatch").fill("FEFO later lot");
+  await page.locator("#rbStockQty").fill("10");
+  await page.locator("#rbStockUnit").selectOption("g");
+  await page.locator("#rbStockPrice").fill("100");
+  await page.locator("#rbStockPurchaseDate").fill("2026-12-02");
+  await page.locator("#rbStockExpiry").fill("2026-12-20");
+  await page.locator("#studio-stock button.primary").filter({
+    hasText: "RECEIVE STOCK"
+  }).click();
+  const receivedLots = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local")).stockLots
+  );
+  const earlyLot = receivedLots.find(lot => lot.batch === "FEFO early lot");
+  const laterLot = receivedLots.find(lot => lot.batch === "FEFO later lot");
+  assert.ok(earlyLot && laterLot, "Both stock lots must be recorded");
+
+  await page.locator('.bottom-nav button[data-page="products"]').click();
+  await page.locator("#rbProductName").fill("Playwright FEFO Batch");
+  await page.locator("#rbProductRecipe").selectOption(savedRecipe.id);
+  await page.locator("#rbProductQty").fill("10");
+  await page.locator("#rbProductSold").fill("0");
+  await page.locator("#rbProductDate").fill("2026-12-07");
+  await page.locator("#rbProductBestBefore").fill("2026-12-14");
+  await page.locator("#rbProductStorage").fill("Room temperature");
+  await page.locator("#rbConsumeStock").check();
+  await page.locator('#products button.primary[onclick="rbSaveProductBatch()"]').click();
+  const producedState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const producedBatch = producedState.productBatches.find(batch =>
+    batch.name === "Playwright FEFO Batch"
+  );
+  assert.ok(producedBatch, "Production batch must be saved");
+  assert.equal(producedBatch.stockTraceabilityStatus, "complete");
+  assert.deepEqual(
+    producedBatch.consumedLots.map(link => [link.lotId, link.quantity]),
+    [[earlyLot.id, 5], [laterLot.id, 3]],
+    "FEFO must exhaust the earliest expiry lot before using the later lot"
+  );
+  assert.equal(producedBatch.batchCost, 80);
+  assert.equal(
+    producedState.stockLots.find(lot => lot.id === earlyLot.id).remaining,
+    0
+  );
+  assert.equal(
+    producedState.stockLots.find(lot => lot.id === laterLot.id).remaining,
+    7
+  );
+
+  // An insufficient second production must be rejected without partial stock deduction.
+  await page.locator("#rbProductName").fill("Playwright FEFO Shortage");
+  await page.locator("#rbProductRecipe").selectOption(savedRecipe.id);
+  await page.locator("#rbProductQty").fill("10");
+  await page.locator("#rbProductSold").fill("0");
+  await page.locator('#products button.primary[onclick="rbSaveProductBatch()"]').click();
+  const shortageState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  assert.ok(
+    !shortageState.productBatches.some(batch => batch.name === "Playwright FEFO Shortage"),
+    "Insufficient stock must not create a production batch"
+  );
+  assert.deepEqual(
+    shortageState.stockLots.map(lot => [lot.id, lot.remaining]),
+    producedState.stockLots.map(lot => [lot.id, lot.remaining]),
+    "Insufficient stock must not deduct any lot quantity"
+  );
+
   // Deleting a recipe must remove the saved record after explicit confirmation.
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
