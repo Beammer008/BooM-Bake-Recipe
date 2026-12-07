@@ -3176,6 +3176,16 @@ function applySmartImportReview() {
             ? ingredientPhotoDraft
             : (previous.imageData || ingredientPhotoDraft || "")
         );
+    const nutritionValues = {
+      kcalPer100g:$("libKcalPer100g").value===""?null:Number($("libKcalPer100g").value),
+      carbsPer100g:$("libCarbsPer100g").value===""?null:Number($("libCarbsPer100g").value),
+      proteinPer100g:$("libProteinPer100g").value===""?null:Number($("libProteinPer100g").value),
+      fatPer100g:$("libFatPer100g").value===""?null:Number($("libFatPer100g").value)
+    };
+    if(Object.values(nutritionValues).some(value=>value!==null&&(!Number.isFinite(value)||value<0))){
+      alert("Nutrition values must be finite and non-negative.");
+      return;
+    }
     const now=rbLocalDate();
     const priceHistory=Array.isArray(previous.priceHistory)?previous.priceHistory.slice():[];
     const previousPrice=Number(previous.packPrice)||0;
@@ -3237,10 +3247,10 @@ function applySmartImportReview() {
       tspReliability: tspGrams
         ? tspReliability
         : "unknown",
-      kcalPer100g:$('libKcalPer100g').value===''?null:Number($('libKcalPer100g').value),
-      carbsPer100g:$('libCarbsPer100g').value===''?null:Number($('libCarbsPer100g').value),
-      proteinPer100g:$('libProteinPer100g').value===''?null:Number($('libProteinPer100g').value),
-      fatPer100g:$('libFatPer100g').value===''?null:Number($('libFatPer100g').value),
+      kcalPer100g:nutritionValues.kcalPer100g,
+      carbsPer100g:nutritionValues.carbsPer100g,
+      proteinPer100g:nutritionValues.proteinPer100g,
+      fatPer100g:nutritionValues.fatPer100g,
       nutritionSource:readText('libNutritionSource',previous.nutritionSource),
       measurementState:readText('libMeasurementState',previous.measurementState),
       imageData: imageData
