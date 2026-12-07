@@ -1813,3 +1813,34 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
     width: 100%;
   }
 }
+
+
+/* Keep the optional add-to-library action inside the name field, not below the row. */
+@media (max-width: 650px) {
+  #editor .cost-table tr.ingredient-data-row td[data-label="วัตถุดิบ"] {
+    position: relative;
+  }
+  #editor .cost-table tr.ingredient-data-row td[data-label="วัตถุดิบ"] .name-input {
+    padding-right: 42px !important;
+  }
+  #editor .cost-table tr.ingredient-data-row .recipe-add-to-library {
+    position: absolute;
+    right: 5px;
+    bottom: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+    margin: 0;
+    padding: 0;
+    border-radius: 5px;
+    font-size: 18px;
+    line-height: 1;
+  }
+  #editor .cost-table tr.ingredient-data-row .recipe-add-to-library[hidden] {
+    display: none !important;
+  }
+}
