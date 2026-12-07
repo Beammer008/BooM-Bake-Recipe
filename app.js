@@ -5991,3 +5991,29 @@ el.innerHTML='<option value="">Select a recipe</option>'+db.recipes.map(x=>'<opt
 if(db.recipes.some(x=>String(x.id)===String(old)))el.value=old;
 };
 })();
+
+/* REBEL BAKER 10.4.0 · Baker's percentage for bread formulas */
+(function(){
+const oldPlan=window.rbRenderPlan;
+function grams(q,u,item){
+const v=Number(q),unit=String(u||"g").toLowerCase();
+if(unit==="g")return v;if(unit==="kg")return v*1000;if(unit==="oz")return v*28.349523125;if(unit==="lb")return v*453.59237;
+if(unit==="ml"&&Number(item.density)>0)return v*Number(item.density);
+if(unit==="l"&&Number(item.density)>0)return v*1000*Number(item.density);
+if(unit==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
+if(unit==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
+return null;
+}
+window.rbRenderPlan=function(){
+oldPlan();
+const recipe=db.recipes.find(x=>String(x.id)===document.getElementById("rbPlanRecipe").value);
+if(!recipe||!String(recipe.category||"").toLowerCase().includes("bread"))return;
+const rows=(recipe.ingredients||[]).map(line=>{
+const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId));
+return {line,item,weight:item?grams(line.used,line.usageUnit,item):null};
+});
+const flour=rows.filter(x=>x.item&&(/flour|แป้ง|flours & starch/i.test(String(x.item.name)+" "+String(x.item.type||"")))).reduce((s,x)=>s+(x.weight||0),0);
+const block=flour>0?'<div class="rb-bakers-percent"><h4>Baker’s percentage</h4>'+rows.map(x=>'<div class="studio-line"><span>'+String(x.line.name).replace(/[&<>"]/g,"")+'</span><b>'+(x.weight===null?"—":(x.weight/flour*100).toFixed(1)+"%")+'</b></div>').join("")+'<small>Flour base: '+flour.toFixed(1)+' g = 100%. Weight conversion must be available for each ingredient.</small></div>':'<div class="rb-bakers-percent"><small>Baker’s percentage unavailable: flour base or reliable weight conversions are missing.</small></div>';
+document.getElementById("rbScaleOutput").insertAdjacentHTML("beforeend",block);
+};
+})();
