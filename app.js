@@ -4803,6 +4803,15 @@ function applySmartImportReview() {
     const row=button.closest(".ingredient-data-row");if(!row)return;
     const input=row.querySelector(".name-input"),raw=String(input.value||"").trim();if(!raw)return;
     const found=recipeNameMatch(raw);if(found){row.dataset.libraryId=found.id;input.value=displayName(found);button.hidden=true;calculate();return;}
+    const hiddenMatch=db.ingredients.find(function(item){
+      if(!item.hidden)return false;
+      return [item.name,item.nameTh,item.nameEn].concat(item.aliases||[])
+        .some(function(term){return rebelNormalize(term)===rebelNormalize(raw);});
+    });
+    if(hiddenMatch){
+      alert('มีวัตถุดิบนี้อยู่ในคลังแต่ถูกซ่อนไว้ กรุณาเปิดแสดงรายการที่ซ่อนแล้วกด SHOW ก่อนนำไปใช้ เพื่อป้องกันการสร้างรายการซ้ำ');
+      return;
+    }
     if(!confirm('เพิ่ม "'+raw+'" เข้า My Ingredients หรือไม่? จะยังไม่มีราคาซื้อจนกว่าจะกรอกข้อมูลในหน้า Ingredients'))return;
     const isThai=/[\u0E00-\u0E7F]/.test(raw),category=classify(raw);
     const item={id:uid(),name:raw,nameTh:isThai?raw:"",nameEn:isThai?"":raw,type:category,categoryId:category,
