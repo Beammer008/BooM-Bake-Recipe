@@ -5495,6 +5495,7 @@ target.innerHTML=rows+'<h4>Possible effects to review</h4>'+roles.map(x=>'<p>'+a
 const oldRefresh=refresh;
 refresh=function(){
 oldRefresh();
+if(document.getElementById("productCount")&&Array.isArray(db.productBatches))document.getElementById("productCount").textContent=db.productBatches.length;
 if(typeof window.rbRenderStudio==="function"&&document.getElementById("studio"))window.rbRenderStudio();
 };
 const oldRender=window.rbRenderStudio;
