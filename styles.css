@@ -1689,3 +1689,17 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .studio-pane button.primary,.studio-pane button.secondary{min-height:42px}
 #studio-equipment label[hidden]{display:none!important}
 @media(max-width:420px){.studio-pane .field-grid{grid-template-columns:1fr}.studio-tabs button{padding:9px 10px;font-size:9px}}
+
+.rb-nutrition-inputs{padding:12px;border:1px solid var(--line);border-radius:9px;background:#f8f8f4;margin:12px 0}
+.rb-nutrition-inputs .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.rb-nutrition-panel{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:9px;background:#f8f8f4}
+.rb-nutrition-panel h3{font:800 16px 'Prompt';margin:4px 0 10px}
+.rb-nutrition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rb-nutrition-grid>div{display:flex;flex-direction:column;padding:10px;background:#ecefe4;border-radius:7px}
+.rb-nutrition-grid small{font-size:10px;color:#666}.rb-nutrition-grid b{font-size:15px}
+.rb-version-panel{margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:9px}
+.rb-version-panel label{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:12px}
+.rb-version-panel input{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;font:16px 'Prompt'}
+.rb-version-panel details{margin-top:10px}.rb-version-panel summary{font-size:12px;font-weight:700;cursor:pointer}
+.rb-version-snapshot{white-space:pre-wrap;background:#f5f5f0;padding:10px;border-radius:7px;font:11px/1.6 monospace}
+@media(max-width:420px){.rb-nutrition-inputs .field-grid{grid-template-columns:1fr}}
