@@ -3948,8 +3948,11 @@ function applySmartImportReview() {
       console.warn("Ingredient photo persistence fallback:", error);
     });
   };
+  window.rbWaitForPhotoPersistence = function () {
+    return Promise.resolve(window.rbIngredientPhotosReady).then(function () { return photoQueue; });
+  };
   const originalExport = exportData;
-  exportData = function () { Promise.resolve(window.rbIngredientPhotosReady).then(function () { return photoQueue; }).then(function () { originalExport(); }); };
+  exportData = function () { Promise.resolve(window.rbWaitForPhotoPersistence()).then(function () { originalExport(); }); };
 
   window.rbIngredientPhotosReady = new Promise(function (resolve) {
     openPhotoDb().then(async function () {
@@ -4785,3 +4788,238 @@ function applySmartImportReview() {
   });
 })();
 /* END REBEL BAKER 10.3.28 */
+
+
+/* ============================================================
+   REBEL BAKER 10.4.0: DUAL STORAGE BACKUP FOUNDATION
+   ============================================================ */
+(function () {
+  "use strict";
+  const BACKUP_FORMAT = "rebel-baker-full-backup";
+  const BACKUP_SCHEMA = 1;
+  const APP_VERSION = "10.4.0";
+  const APP_STORAGE_KEY = "rb_last_backup";
+
+  function stable(value) {
+    if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
+    if (value && typeof value === "object") {
+      return "{" + Object.keys(value).sort().map(function (key) {
+        return JSON.stringify(key) + ":" + stable(value[key]);
+      }).join(",") + "}";
+    }
+    return JSON.stringify(value);
+  }
+
+  async function sha256(value) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error("อุปกรณ์นี้ไม่รองรับการตรวจสอบ SHA-256 กรุณาเปิด REBEL BAKER ผ่าน HTTPS");
+    }
+    const bytes = new TextEncoder().encode(stable(value));
+    const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest)).map(function (byte) {
+      return byte.toString(16).padStart(2, "0");
+    }).join("");
+  }
+
+  function appStorageSnapshot() {
+    const result = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (/^rebel_baker_/i.test(key) || /^rb_/i.test(key))) {
+        result[key] = localStorage.getItem(key);
+      }
+    }
+    return result;
+  }
+
+  function setBackupStatus(message, type) {
+    const node = document.getElementById("rbBackupStatus");
+    if (!node) return;
+    node.textContent = message;
+    node.className = "rb-backup-status" + (type ? " is-" + type : "");
+  }
+
+  function timestampName(date) {
+    return date.getFullYear() + "-" +
+      String(date.getMonth() + 1).padStart(2, "0") + "-" +
+      String(date.getDate()).padStart(2, "0") + "_" +
+      String(date.getHours()).padStart(2, "0") +
+      String(date.getMinutes()).padStart(2, "0");
+  }
+
+  async function makeBackup() {
+    if (typeof window.rbWaitForPhotoPersistence === "function") {
+      await window.rbWaitForPhotoPersistence();
+    } else if (window.rbIngredientPhotosReady) {
+      await window.rbIngredientPhotosReady;
+    }
+    const created = new Date();
+    const payload = {
+      format: BACKUP_FORMAT,
+      schemaVersion: BACKUP_SCHEMA,
+      appVersion: APP_VERSION,
+      createdAt: created.toISOString(),
+      currency: localStorage.getItem("rebel_baker_currency") || "THB",
+      database: JSON.parse(JSON.stringify(db)),
+      localStorage: appStorageSnapshot(),
+      contents: {
+        recipes: db.recipes.length,
+        ingredients: db.ingredients.length,
+        recipePhotos: db.recipes.filter(function (item) { return !!item.imageData; }).length,
+        ingredientPhotos: db.ingredients.filter(function (item) { return !!item.imageData; }).length
+      }
+    };
+    const checksum = await sha256(payload);
+    return { payload: payload, integrity: { algorithm: "SHA-256", checksum: checksum } };
+  }
+
+  window.exportData = async function () {
+    const button = document.getElementById("rbBackupExportButton");
+    if (button) { button.disabled = true; button.textContent = "PREPARING BACKUP…"; }
+    setBackupStatus("กำลังรวบรวมข้อมูล สูตร รูปภาพ และการตั้งค่า…");
+    try {
+      const backup = await makeBackup();
+      const output = {
+        format: BACKUP_FORMAT,
+        schemaVersion: BACKUP_SCHEMA,
+        payload: backup.payload,
+        integrity: backup.integrity
+      };
+      const blob = new Blob([JSON.stringify(output, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "REBEL_BAKER_Backup_" + timestampName(new Date()) + ".json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      localStorage.setItem(APP_STORAGE_KEY, new Date().toISOString());
+      const c = backup.payload.contents;
+      setBackupStatus("สร้างไฟล์สำรองแล้ว · " + c.recipes + " สูตร · " + c.ingredients +
+        " วัตถุดิบ · รูปภาพ " + (c.recipePhotos + c.ingredientPhotos) + " รูป", "success");
+    } catch (error) {
+      console.error("REBEL BAKER backup failed", error);
+      setBackupStatus("สร้าง Backup ไม่สำเร็จ: " + (error && error.message ? error.message : "Unknown error"), "error");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "EXPORT FULL BACKUP"; }
+    }
+  };
+
+  function validateDatabase(candidate) {
+    if (!candidate || typeof candidate !== "object" ||
+        !Array.isArray(candidate.recipes) || !Array.isArray(candidate.ingredients)) {
+      throw new Error("โครงสร้างข้อมูลไม่ถูกต้อง");
+    }
+    candidate.recipes.forEach(function (recipe) {
+      if (!recipe || typeof recipe !== "object" || !Array.isArray(recipe.ingredients || [])) {
+        throw new Error("พบข้อมูลสูตรที่ไม่สมบูรณ์");
+      }
+    });
+    candidate.ingredients.forEach(function (ingredient) {
+      if (!ingredient || typeof ingredient !== "object" || !ingredient.id) {
+        throw new Error("พบข้อมูลวัตถุดิบที่ไม่มี ID");
+      }
+    });
+    return true;
+  }
+
+  async function restoreBackup(file) {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    let candidate, settings = null, legacy = false;
+
+    if (parsed && parsed.format === BACKUP_FORMAT && parsed.payload) {
+      if (parsed.schemaVersion !== BACKUP_SCHEMA ||
+          parsed.payload.schemaVersion !== BACKUP_SCHEMA) {
+        throw new Error("Backup เวอร์ชันนี้ยังไม่รองรับ");
+      }
+      if (!parsed.integrity || parsed.integrity.algorithm !== "SHA-256" ||
+          !parsed.integrity.checksum) {
+        throw new Error("ไม่พบข้อมูลตรวจสอบความสมบูรณ์ของ Backup");
+      }
+      const actual = await sha256(parsed.payload);
+      if (actual !== parsed.integrity.checksum) {
+        throw new Error("Checksum ไม่ตรงกัน ไฟล์อาจเสียหายหรือถูกแก้ไข หยุด Restore เพื่อป้องกันข้อมูล");
+      }
+      candidate = parsed.payload.database;
+      settings = parsed.payload.localStorage || {};
+    } else {
+      // Backward compatibility for earlier REBEL BAKER JSON exports.
+      candidate = parsed;
+      legacy = true;
+    }
+
+    validateDatabase(candidate);
+    const summary = "สูตร " + candidate.recipes.length + " รายการ และวัตถุดิบ " +
+      candidate.ingredients.length + " รายการ";
+    const warning = legacy
+      ? "\n\nไฟล์นี้เป็น Backup รุ่นเก่า จึงไม่มี SHA-256 และอาจไม่มีรูปภาพที่เก็บแยกใน IndexedDB"
+      : "\n\nตรวจสอบ SHA-256 ผ่านแล้ว";
+    if (!confirm("กำลังจะ Restore " + summary + warning +
+        "\n\nข้อมูลปัจจุบันในแอปจะถูกแทนที่ ต้องการทำต่อหรือไม่?")) return false;
+
+    if (typeof window.rbWaitForPhotoPersistence === "function") {
+      await window.rbWaitForPhotoPersistence();
+    }
+    const previousDb = db;
+    const previousStorage = appStorageSnapshot();
+    try {
+      db = JSON.parse(JSON.stringify(candidate));
+      if (settings) {
+        Object.keys(previousStorage).forEach(function (key) { localStorage.removeItem(key); });
+        Object.keys(settings).forEach(function (key) {
+          if (/^rebel_baker_/i.test(key) || /^rb_/i.test(key)) {
+            localStorage.setItem(key, settings[key]);
+          }
+        });
+      }
+      persist();
+      if (typeof window.rbWaitForPhotoPersistence === "function") {
+        await window.rbWaitForPhotoPersistence();
+      }
+      renderLibrary();
+      renderRecipes();
+      refresh();
+      setBackupStatus("Restore สำเร็จ · " + summary, "success");
+      alert("กู้คืนข้อมูลเรียบร้อยแล้ว");
+      return true;
+    } catch (error) {
+      db = previousDb;
+      Object.keys(appStorageSnapshot()).forEach(function (key) { localStorage.removeItem(key); });
+      Object.keys(previousStorage).forEach(function (key) { localStorage.setItem(key, previousStorage[key]); });
+      persist();
+      throw error;
+    }
+  }
+
+  window.importData = async function (event) {
+    const input = event && event.target;
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    setBackupStatus("กำลังตรวจสอบไฟล์ Backup…");
+    try {
+      await restoreBackup(file);
+    } catch (error) {
+      console.error("REBEL BAKER restore failed", error);
+      setBackupStatus("Restore ไม่สำเร็จ: " + (error && error.message ? error.message : "ไฟล์ไม่ถูกต้อง"), "error");
+      alert("ไม่สามารถ Restore ได้\n" + (error && error.message ? error.message : "ไฟล์ไม่ถูกต้อง"));
+    } finally {
+      input.value = "";
+    }
+  };
+
+  window.rbShowBackupFolderGuide = function () {
+    const guide = document.getElementById("rbBackupFolderGuide");
+    if (guide) guide.hidden = !guide.hidden;
+  };
+
+  const last = localStorage.getItem(APP_STORAGE_KEY);
+  const lastLabel = document.getElementById("rbLastBackup");
+  if (lastLabel) {
+    lastLabel.textContent = last
+      ? "Backup ล่าสุดที่ส่งออกจากแอป: " + new Date(last).toLocaleString()
+      : "ยังไม่มีประวัติการส่งออก Backup จากแอปนี้";
+  }
+})();
+/* END REBEL BAKER 10.4.0 BACKUP FOUNDATION */
