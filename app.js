@@ -4197,7 +4197,7 @@ function applySmartImportReview() {
     ["coconut_oil","น้ำมันมะพร้าว","Coconut Oil","fats_oils"],
     ["lard","น้ำมันหมู","Lard","fats_oils"],
     ["ghee","เนยกี","Ghee","fats_oils"],
-    ["whole_milk","นมสด","Whole Milk","dairy",["fresh milk","whole fresh milk","นมวัว"]],
+    ["whole_milk","นมสด","Whole Milk","dairy",["milk","fresh milk","whole fresh milk","นม","นมวัว"]],
     ["skim_milk","นมพร่องมันเนย","Skim Milk","dairy"],
     ["milk_powder","นมผง","Milk Powder","dairy",["dried milk"]],
     ["condensed_milk","นมข้นหวาน","Sweetened Condensed Milk","dairy",["condensed milk"]],
@@ -4210,7 +4210,7 @@ function applySmartImportReview() {
     ["cream_cheese","ครีมชีส","Cream Cheese","dairy"],
     ["mascarpone","มาสคาร์โปเน","Mascarpone","dairy"],
     ["cheddar_cheese","เชดดาร์ชีส","Cheddar Cheese","dairy"],
-    ["egg","ไข่","Egg","eggs",["eggs","whole egg","egg yolk","egg white","yolk","white","ไข่ไก่","ไข่แดง","ไข่ขาว","ไข่ทั้งฟอง","ไข่เบอร์ 2"]],
+    ["egg","ไข่","Egg","eggs",["eggs","whole egg","egg yolk","egg white","yolk","white","egg no.2","eggs no.2","ไข่ไก่","ไข่แดง","ไข่ขาว","ไข่ทั้งฟอง","ไข่เบอร์ 2"]],
     ["water","น้ำเปล่า","Water","water_liquids",["น้ำ"]],
     ["brewed_coffee","กาแฟชง","Brewed Coffee","water_liquids",["coffee"]],
     ["brewed_tea","ชาชง","Brewed Tea","water_liquids",["tea"]],
@@ -4229,7 +4229,7 @@ function applySmartImportReview() {
     ["dark_chocolate","ดาร์กช็อกโกแลต","Dark Chocolate","chocolate_cocoa"],
     ["milk_chocolate","มิลค์ช็อกโกแลต","Milk Chocolate","chocolate_cocoa"],
     ["white_chocolate","ไวท์ช็อกโกแลต","White Chocolate","chocolate_cocoa"],
-    ["chocolate_chips","ช็อกโกแลตชิพ","Chocolate Chips","chocolate_cocoa",["choc chips","chocolate chip"]],
+    ["chocolate_chips","ช็อกโกแลตชิพ","Chocolate Chips","chocolate_cocoa",["choc chips","chocolate chip","dark chocolate chips","milk chocolate chips"]],
     ["chocolate_chunks","ช็อกโกแลตชังก์","Chocolate Chunks","chocolate_cocoa"],
     ["cacao_nibs","คาเคานิบส์","Cacao Nibs","chocolate_cocoa"],
     ["almond","อัลมอนด์","Almond","nuts_seeds"],
@@ -4358,8 +4358,11 @@ function applySmartImportReview() {
       }
     });
     db.ingredients.forEach(function(item){
-      if(item.categoryId&&CATEGORY_DEFS.some(function(c){return c.id===item.categoryId;})){
+      if(item.categoryId&&(CATEGORY_DEFS.some(function(c){return c.id===item.categoryId;})||ingredientCustomCategories.some(function(c){return c.id===item.categoryId;}))){
         item.type=item.categoryId;return;
+      }
+      if(ingredientCustomCategories.some(function(c){return c.id===item.type;})){
+        item.categoryId=item.type;return;
       }
       const old=String(item.type||"").toLowerCase();
       let category=legacyCategoryMap[old];
@@ -4550,6 +4553,12 @@ function applySmartImportReview() {
       const cell=document.createElement("td");cell.colSpan=4;cell.textContent="Preparation: "+note;
       prep.appendChild(cell);row.after(prep);
     }
+    const removeButton=row.querySelector(".remove");
+    if(removeButton)removeButton.onclick=function(){
+      const next=row.nextElementSibling;
+      if(next&&next.classList.contains("ingredient-prep-row"))next.remove();
+      row.remove();calculate();
+    };
     const addBtn=document.createElement("button");
     addBtn.type="button";addBtn.className="recipe-add-to-library";addBtn.textContent="＋ ADD TO INGREDIENTS";
     addBtn.hidden=!!linked;addBtn.addEventListener("click",function(){addRecipeIngredientToLibrary(addBtn);});
@@ -4701,6 +4710,19 @@ function applySmartImportReview() {
     const linked=chosen.filter(function(x){return !!x.ingredientId;}).length;
     const custom=chosen.length-linked;
     alert("นำเข้า "+chosen.length+" รายการแล้ว"+(custom?"\n"+custom+" รายการใช้เฉพาะสูตร ไม่ได้เพิ่มเข้าคลัง":"")+"\nตรวจสอบชื่อ ปริมาณ และรายละเอียดก่อนบันทึกสูตร");
+  };
+  // Mark manually created Library records as user-owned and persist stable category IDs.
+  const saveLibraryRecord=addLibraryIngredient;
+  addLibraryIngredient=function(){
+    const before=new Set(db.ingredients.map(function(x){return x.id;}));
+    saveLibraryRecord();
+    const created=db.ingredients.find(function(x){return !before.has(x.id);});
+    if(created){
+      created.categoryId=$("libType")?$("libType").value:(created.type||"others");
+      created.type=created.categoryId;
+      created.source="user";created.systemDefault=false;
+      persist();renderLibrary();
+    }
   };
   // Thai/English canonical aliases and the newly seeded data are ready.
   renderIngredientTypes("others");renderOptions();renderLibrary();
