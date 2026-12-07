@@ -1,31 +1,29 @@
 # REBEL BAKER 10.4.0
 
-See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification and implementation status.
+See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
 ## Current Feature Set
 - IndexedDB primary database, one-time localStorage migration, compatibility fallback, and preserved ingredient-photo storage.
-- Full backup/restore with SHA-256 validation, legacy import, and complete local record/photo export.
-- Dual Storage guide for iCloud Drive and On My iPhone. Files exports must be saved to each destination by the user through iOS Files.
-- Offline PWA shell caching.
-- Recipe scaling with scaled nutrition and dough/batter ingredient weight estimates.
-- Category-aware approximate baking plans with prep, rest/proof, bake, cooling and approximate total time.
-- Multiple local baking timers.
-- Equipment/container dimensions, approximate volume, material, lid, optional purchase/warranty details, and oven profiles.
-- Stock purchase lots, optional expiry/purchase dates, storage, movements, FEFO/FIFO ordering, planned-production shopping list and FEFO consumption during batch production.
-- Production-batch ingredient-lot traceability, quantity produced/sold, best-before/storage information, batch cost, revenue and realized gross profit.
-- Baking Journal, recipe version snapshots, restore-to-editor and rule-based formula-change advice.
-- Ingredient-specific measurement-state/density/spoon profiles and source-attributed nutrition data with per-batch/per-piece calculation.
+- Full backup/restore with SHA-256 validation, record relationship checks, staged atomic IndexedDB replacement, rollback, legacy import and photo inclusion.
+- Dual Storage folder guide for iCloud Drive and On My iPhone. iOS Files destinations must be selected by the user.
+- PWA Service Worker caching and iPhone Add to Home Screen installation guide.
+- Recipe scaling with scaled nutrition, dough/batter weight estimates and Baker's Percentage for bread.
+- Category-aware approximate baking plans with preparation, rest/proof, baking, cooling and approximate total time.
+- Multiple local timers, pause/resume/reset.
+- Equipment/container dimensions, approximate volume, material, lid, optional purchase/warranty details, oven profiles and in-app warranty reminders.
+- Stock purchase lots, optional expiry/purchase dates, storage, movements, configurable in-app expiry/low-stock thresholds, FEFO/FIFO ordering and planned-production shopping list.
+- FEFO stock consumption during production, ingredient-lot traceability, actual lot-based ingredient cost, batch cost, revenue and realized gross profit.
+- Baking Journal and photo-backed troubleshooting logs with possible-cause guidance.
+- Recipe version snapshots, restore-to-editor and rule-based formula-change advisor.
+- Ingredient-specific measurement state/density/spoon profiles and source-attributed nutrition data with per-batch/per-piece calculation.
 
 ## Important Limits
-- PWA cannot freely create arbitrary Files folders; user saves/moves backup files into the matching iCloud Drive and On My iPhone folders.
-- iOS may suspend timers while the PWA is in the background; timers are not a guaranteed background alarm.
+- PWA cannot freely create arbitrary Files folders. Create the matching folder tree in both iCloud Drive and On My iPhone, then save/move exported backups through iOS Files.
+- iCloud Drive and On My iPhone are separate destinations; the app does not automatically mirror one into the other.
+- iOS may suspend timers while the PWA is in the background. Timers are not guaranteed background alarms.
+- Expiry and warranty alerts are currently in-app indicators, not scheduled iOS notifications.
 - Nutrition values must be entered from verified labels/references. Missing data is not guessed.
 - Container suitability and baking time/temperature remain estimates and need user testing.
+- Full Playwright and physical iPhone testing are still pending.
 
-## Validation
-- JavaScript and Service Worker parser compilation: checked.
-- Manifest JSON: checked.
-- Expanded Playwright suite: added; full GitHub Actions result has not yet been returned.
-- Physical iPhone Safari/PWA, offline, Files and large-backup restore testing: pending.
-
-The 10.4.0 feature branch is not merged into `main`; production GitHub Pages remains unchanged until test review.
+The 10.4.0 feature branch is not merged into `main`; production GitHub Pages remains unchanged.
