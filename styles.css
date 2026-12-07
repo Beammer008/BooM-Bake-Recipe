@@ -1584,3 +1584,6 @@
 #editor .cost-table tr.ingredient-prep-row td{display:table-cell!important;width:100%!important}
 .ingredient-category-title,.page-title h1,.section-head h2,.subhead h2,.recipe-view-panel h1,.recipe-view-panel h2,.panel h2,.ingredient-editor-heading span{font-weight:800!important}
 #ingredients .ingredient-category-title{font-weight:800!important}
+
+/* REBEL BAKER 10.3.27: consistent heading weight */
+h1,h2,h3,h4,h5,h6{font-weight:800!important}
