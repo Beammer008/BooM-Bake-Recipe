@@ -73,6 +73,31 @@ try {
     "Purchase fields must stay on one row in the agreed order"
   );
 
+  // Default ingredients can be edited and hidden, but never deleted.
+  await page.locator("#ingredientBackButton").click();
+  const defaultButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await defaultButter.waitFor({ state: "visible" });
+  await defaultButter.locator(".edit-ingredient").click();
+  await page.locator("#saveIngredientButton").waitFor();
+  assert.equal(await page.locator("#saveIngredientButton").innerText(), "SAVE CHANGES");
+  await page.locator("#saveIngredientButton").click();
+  const editedDefaultState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const butterDefault = editedDefaultState.ingredients.find(item => item.systemId === "butter");
+  assert.ok(butterDefault?.systemDefault, "Default ingredient must remain a protected system record after edit");
+  assert.equal(butterDefault.id, "sys_butter", "Editing a default ingredient must preserve its stable ID");
+  const visibleButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await visibleButter.locator(".ingredient-hide-button").click();
+  await visibleButter.waitFor({ state: "detached" });
+  await page.locator("#rbToggleHiddenIngredients").click();
+  const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await hiddenButter.waitFor({ state: "visible" });
+  assert.equal(await hiddenButter.locator(".ingredient-hide-button").innerText(), "SHOW");
+  await hiddenButter.locator(".ingredient-hide-button").click();
+  await page.locator("#rbToggleHiddenIngredients").click();
+  await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "visible" });
+
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator("#recipes button.primary").click();
