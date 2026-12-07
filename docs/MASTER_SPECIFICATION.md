@@ -1,5 +1,5 @@
 # REBEL BAKER Master Specification
-**Version:** 1.0 Draft  
+**Version:** 1.1 Draft  
 **Updated:** 2026-12-07  
 **Status:** Project source of truth, pending comparison with live source code and device testing.
 
@@ -16,6 +16,11 @@ REBEL BAKER is an all-in-one bakery platform, starting with personal use and des
 - Local data ownership, portability, recoverability, and no silent data loss.
 
 ## 2. Platform and data architecture
+
+### 2.0 Cost decision and release direction
+- Keep REBEL BAKER as a free, local-first PWA for the current release. Do not require paid hosting, subscriptions, or Apple Developer membership.
+- Do not convert to a native iOS app as part of this release. Preserve a future migration path without making it a prerequisite.
+- Treat offline browser storage and user-managed backups as the supported baseline; document iOS browser limits rather than claiming native capabilities.
 ### 2.1 PWA
 - Install through Safari Add to Home Screen; no App Store distribution required for the PWA.
 - Cache the application shell for offline use.
