@@ -1,10 +1,11 @@
-/* REBEL BAKER 10.4.0 offline application shell */
-const CACHE_NAME = "rebel-baker-shell-10.4.0";
+/* REBEL BAKER 10.4.1 offline application shell */
+const CACHE_NAME = "rebel-baker-shell-10.4.1";
+const LEGACY_CACHES = new Set(["bakery-studio-v10-3-27"]);
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=10.4.0",
-  "./app.js?v=10.4.0",
+  "./styles.css?v=10.4.1",
+  "./app.js?v=10.4.1",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"
@@ -16,7 +17,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys => Promise.all(
-      keys.filter(key => key.startsWith("rebel-baker-shell-") && key !== CACHE_NAME)
+      keys.filter(key => LEGACY_CACHES.has(key) || (key.startsWith("rebel-baker-shell-") && key !== CACHE_NAME))
         .map(key => caches.delete(key))
     )).then(() => self.clients.claim())
   );
@@ -29,11 +30,16 @@ self.addEventListener("fetch", event => {
       if (response && response.ok) {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        return response;
       }
-      return response;
-    }).catch(() => caches.match(request).then(cached => {
+      return caches.open(CACHE_NAME).then(cache => cache.match(request)).then(cached => cached || response);
+    }).catch(() => caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(request);
       if (cached) return cached;
-      if (request.mode === "navigate") return caches.match("./index.html");
+      if (request.mode === "navigate") {
+        const shell = await cache.match("./index.html");
+        if (shell) return shell;
+      }
       return Response.error();
     }))
   );
