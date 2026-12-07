@@ -6069,7 +6069,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /* REBEL BAKER 10.4.0 · Baking troubleshooting records */
 (function(){
 const $=id=>document.getElementById(id);
-let photoData="";
+let photoData="",photoLoadPromise=Promise.resolve();
 const guides={
 "sunken-cake":["Underbaking or opening the oven too early","Too much leavening or incorrect ingredient ratios","Excess liquid, weak structure, or pan filled too high","Oven temperature inaccurate or heat distribution uneven"],
 "dense-bread":["Insufficient fermentation or under-proofing","Weak gluten development or inadequate kneading","Too much flour added during shaping","Yeast activity, dough temperature, or hydration issue"],
@@ -6085,7 +6085,8 @@ const key=$("rbTroubleSymptom").value,causes=guides[key];
 if(!causes){$("rbTroubleAdvice").textContent="Choose a symptom first.";return;}
 $("rbTroubleAdvice").innerHTML='<b>Possible causes to investigate</b><ol>'+causes.map(x=>'<li>'+x+'</li>').join("")+'</ol><p class="studio-note">These are possibilities, not a diagnosis. Compare the actual oven mode, rack, pan material, formula, proofing and doneness cues. A photo alone cannot confirm the cause.</p>';
 };
-window.rbSaveTroubleLog=function(){
+window.rbSaveTroubleLog=async function(){
+try{await photoLoadPromise;}catch(error){alert(error.message);return;}
 if(!$("rbTroubleSymptom").value){alert("Choose a symptom first.");return;}
 if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
 db.troubleshootingLogs.push({id:uid(),symptom:$("rbTroubleSymptom").value,label:labels[$("rbTroubleSymptom").value],recipeId:$("rbJournalRecipe").value||"",notes:$("rbTroubleNotes").value.trim(),photoData,createdAt:new Date().toISOString()});
@@ -6094,18 +6095,22 @@ photoData="";$("rbTroublePhoto").value="";$("rbTroubleNotes").value="";$("rbTrou
 function attachPhoto(){
 const file=$("rbTroublePhoto").files&&$("rbTroublePhoto").files[0];if(!file)return;
 if(!file.type.startsWith("image/")){alert("Choose an image file.");return;}
+photoLoadPromise=new Promise(function(resolve,reject){
 const reader=new FileReader();
+reader.onerror=function(){reject(new Error("Could not read troubleshooting photo"));};
 reader.onload=function(){
 const img=new Image();
+img.onerror=function(){reject(new Error("Could not decode troubleshooting photo"));};
 img.onload=function(){
 const max=1200,scale=Math.min(1,max/Math.max(img.width,img.height));
 const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
 canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-photoData=canvas.toDataURL("image/jpeg",0.78);
+photoData=canvas.toDataURL("image/jpeg",0.78);resolve(true);
 };
 img.src=reader.result;
 };
 reader.readAsDataURL(file);
+});
 }
 function renderLogs(){
 if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
