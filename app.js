@@ -4078,7 +4078,7 @@ function applySmartImportReview() {
 /* END REBEL BAKER 10.3.24 PATCH */
 
 
-/* REBEL BAKER 10.3.26 FINAL PATCH */
+/* REBEL BAKER 10.3.27 FINAL PATCH */
 (function(){
  const $=id=>document.getElementById(id),clean=v=>String(v==null?"":v).trim();
  const norm=v=>typeof rebelNormalize==="function"?rebelNormalize(v):clean(v).toLowerCase();
@@ -4127,3 +4127,585 @@ function applySmartImportReview() {
  const thai=$("libNameTh");if(thai&&thai.parentElement){thai.parentElement.querySelector(".rb-name-suggestions")?.remove();thai.removeAttribute("aria-autocomplete")}
  renderRecipes();renderLibrary();
 })();
+
+
+/* ============================================================
+   REBEL BAKER 10.3.27
+   SYSTEM INGREDIENT LIBRARY + STABLE BILINGUAL CATEGORIES
+   ============================================================ */
+(function(){
+  const LANG_KEY="rb_ingredient_display_language";
+  const CATEGORY_KEY="rebel_baker_custom_ingredient_categories";
+  const CATEGORY_DEFS=[
+    {id:"flour_grains",en:"Grains & Flours",th:"ธัญพืชและแป้ง"},
+    {id:"starches",en:"Starches & Thickeners",th:"แป้งสตาร์ชและสารทำให้ข้น"},
+    {id:"sweeteners",en:"Sweeteners",th:"น้ำตาลและสารให้ความหวาน"},
+    {id:"fats_oils",en:"Fats & Oils",th:"ไขมันและน้ำมัน"},
+    {id:"dairy",en:"Dairy Products",th:"ผลิตภัณฑ์นม"},
+    {id:"eggs",en:"Eggs",th:"ไข่"},
+    {id:"water_liquids",en:"Water & Other Liquids",th:"น้ำและของเหลวอื่น ๆ"},
+    {id:"leaveners",en:"Leavening Agents",th:"สารช่วยขึ้นฟู"},
+    {id:"chocolate_cocoa",en:"Chocolate & Cocoa",th:"ช็อกโกแลตและโกโก้"},
+    {id:"nuts_seeds",en:"Nuts & Seeds",th:"ถั่วและเมล็ดพืช"},
+    {id:"fruits",en:"Fruits",th:"ผลไม้"},
+    {id:"salt",en:"Salt",th:"เกลือ"},
+    {id:"spices_seasonings",en:"Spices & Seasonings",th:"เครื่องเทศและเครื่องปรุง"},
+    {id:"flavorings",en:"Flavorings & Extracts",th:"วัตถุแต่งกลิ่นและสารสกัด"},
+    {id:"bakery_additives",en:"Bakery Additives",th:"สารปรุงแต่งสำหรับเบเกอรี่"}
+  ];
+  const DEFAULTS=[
+    ["all_purpose_flour","แป้งอเนกประสงค์","All-Purpose Flour","flour_grains",["plain flour","ap flour","แป้งสาลีอเนกประสงค์"]],
+    ["bread_flour","แป้งขนมปัง","Bread Flour","flour_grains",["strong flour","แป้งสำหรับทำขนมปัง"]],
+    ["cake_flour","แป้งเค้ก","Cake Flour","flour_grains",["soft flour","แป้งสำหรับทำเค้ก"]],
+    ["pastry_flour","แป้งเพสตรี้","Pastry Flour","flour_grains",["แป้งพาย"]],
+    ["self_rising_flour","แป้ง self-rising","Self-Rising Flour","flour_grains",["self raising flour"]],
+    ["whole_wheat_flour","แป้งโฮลวีต","Whole Wheat Flour","flour_grains",["wholemeal flour"]],
+    ["rye_flour","แป้งไรย์","Rye Flour","flour_grains",[]],
+    ["oat_flour","แป้งข้าวโอ๊ต","Oat Flour","flour_grains",[]],
+    ["almond_flour","แป้งอัลมอนด์","Almond Flour","flour_grains",["almond meal"]],
+    ["rice_flour","แป้งข้าวเจ้า","Rice Flour","flour_grains",[]],
+    ["semolina","แป้งเซโมลินา","Semolina","flour_grains",[]],
+    ["cornstarch","แป้งข้าวโพด","Cornstarch","starches",["corn starch","แป้งคอร์นสตาร์ช"]],
+    ["tapioca_starch","แป้งมันสำปะหลัง","Tapioca Starch","starches",["tapioca flour"]],
+    ["potato_starch","แป้งมันฝรั่ง","Potato Starch","starches",[]],
+    ["arrowroot_starch","แป้งเท้ายายม่อม","Arrowroot Starch","starches",[]],
+    ["gelatin","เจลาติน","Gelatin","starches",["gelatine"]],
+    ["pectin","เพกทิน","Pectin","starches",[]],
+    ["agar_agar","ผงวุ้น","Agar-Agar","starches",["agar"]],
+    ["xanthan_gum","แซนแทนกัม","Xanthan Gum","starches",[]],
+    ["granulated_sugar","น้ำตาลทราย","Granulated Sugar","sweeteners",["white sugar","น้ำตาลขาว","น้ำตาลทรายขาว"]],
+    ["caster_sugar","น้ำตาลทรายละเอียด","Caster Sugar","sweeteners",["bakery sugar","superfine sugar","น้ำตาลเบเกอรี่"]],
+    ["powdered_sugar","น้ำตาลไอซิ่ง","Powdered Sugar","sweeteners",["icing sugar","confectioners sugar"]],
+    ["brown_sugar","น้ำตาลทรายแดง","Brown Sugar","sweeteners",["light brown sugar"]],
+    ["dark_brown_sugar","น้ำตาลทรายแดงเข้ม","Dark Brown Sugar","sweeteners"],
+    ["muscovado_sugar","น้ำตาลมัสโควาโด","Muscovado Sugar","sweeteners"],
+    ["honey","น้ำผึ้ง","Honey","sweeteners"],
+    ["maple_syrup","เมเปิลไซรัป","Maple Syrup","sweeteners"],
+    ["glucose_syrup","กลูโคสไซรัป","Glucose Syrup","sweeteners",["glucose"]],
+    ["corn_syrup","คอร์นไซรัป","Corn Syrup","sweeteners"],
+    ["molasses","โมลาส","Molasses","sweeteners"],
+    ["invert_sugar","น้ำตาลอินเวิร์ต","Invert Sugar","sweeteners"],
+    ["butter","เนย","Butter","fats_oils",["unsalted butter","salted butter","cold butter","cold unsalted butter","melted butter","softened butter","เนยจืด","เนยเค็ม","เนยละลาย","เนยเย็น"]],
+    ["margarine","มาการีน","Margarine","fats_oils"],
+    ["shortening","ชอร์ตเทนนิง","Shortening","fats_oils"],
+    ["vegetable_oil","น้ำมันพืช","Vegetable Oil","fats_oils",["neutral oil","neutral vegetable oil","neutral-flavored vegetable oil","น้ำมันพืชรสกลาง"]],
+    ["rice_bran_oil","น้ำมันรำข้าว","Rice Bran Oil","fats_oils"],
+    ["canola_oil","น้ำมันคาโนลา","Canola Oil","fats_oils"],
+    ["sunflower_oil","น้ำมันดอกทานตะวัน","Sunflower Oil","fats_oils"],
+    ["olive_oil","น้ำมันมะกอก","Olive Oil","fats_oils"],
+    ["coconut_oil","น้ำมันมะพร้าว","Coconut Oil","fats_oils"],
+    ["lard","น้ำมันหมู","Lard","fats_oils"],
+    ["ghee","เนยกี","Ghee","fats_oils"],
+    ["whole_milk","นมสด","Whole Milk","dairy",["fresh milk","whole fresh milk","นมวัว"]],
+    ["skim_milk","นมพร่องมันเนย","Skim Milk","dairy"],
+    ["milk_powder","นมผง","Milk Powder","dairy",["dried milk"]],
+    ["condensed_milk","นมข้นหวาน","Sweetened Condensed Milk","dairy",["condensed milk"]],
+    ["evaporated_milk","นมข้นจืด","Evaporated Milk","dairy"],
+    ["heavy_cream","เฮฟวี่ครีม","Heavy Cream","dairy",["double cream"]],
+    ["whipping_cream","วิปปิ้งครีม","Whipping Cream","dairy"],
+    ["buttermilk","บัตเตอร์มิลค์","Buttermilk","dairy"],
+    ["yogurt","โยเกิร์ต","Yogurt","dairy",["plain yogurt","plain unsweetened yogurt","unsweetened yogurt","greek yogurt","โยเกิร์ตรสธรรมชาติ"]],
+    ["sour_cream","ซาวร์ครีม","Sour Cream","dairy"],
+    ["cream_cheese","ครีมชีส","Cream Cheese","dairy"],
+    ["mascarpone","มาสคาร์โปเน","Mascarpone","dairy"],
+    ["cheddar_cheese","เชดดาร์ชีส","Cheddar Cheese","dairy"],
+    ["egg","ไข่","Egg","eggs",["eggs","whole egg","egg yolk","egg white","yolk","white","ไข่ไก่","ไข่แดง","ไข่ขาว","ไข่ทั้งฟอง","ไข่เบอร์ 2"]],
+    ["water","น้ำเปล่า","Water","water_liquids",["น้ำ"]],
+    ["brewed_coffee","กาแฟชง","Brewed Coffee","water_liquids",["coffee"]],
+    ["brewed_tea","ชาชง","Brewed Tea","water_liquids",["tea"]],
+    ["coconut_water","น้ำมะพร้าว","Coconut Water","water_liquids"],
+    ["fruit_juice","น้ำผลไม้","Fruit Juice","water_liquids"],
+    ["sparkling_water","น้ำโซดา","Sparkling Water","water_liquids",["soda water"]],
+    ["instant_yeast","ยีสต์แห้งสำเร็จรูป","Instant Yeast","leaveners",["instant dry yeast","ยีสต์"]],
+    ["active_dry_yeast","ยีสต์แห้ง","Active Dry Yeast","leaveners"],
+    ["fresh_yeast","ยีสต์สด","Fresh Yeast","leaveners","compressed yeast"],
+    ["baking_powder","ผงฟู","Baking Powder","leaveners"],
+    ["baking_soda","เบกกิ้งโซดา","Baking Soda","leaveners",["bicarbonate of soda"]],
+    ["ammonium_bicarbonate","แอมโมเนียไบคาร์บอเนต","Ammonium Bicarbonate","leaveners",["baker's ammonia"]],
+    ["cream_of_tartar","ครีมออฟทาร์ทาร์","Cream of Tartar","leaveners"],
+    ["cocoa_powder","ผงโกโก้","Cocoa Powder","chocolate_cocoa",["unsweetened cocoa powder","natural cocoa powder","ผงโกโก้ไม่หวาน"]],
+    ["dutch_cocoa","ผงโกโก้ดัตช์","Dutch-Process Cocoa","chocolate_cocoa",["dutch processed cocoa"]],
+    ["dark_chocolate","ดาร์กช็อกโกแลต","Dark Chocolate","chocolate_cocoa"],
+    ["milk_chocolate","มิลค์ช็อกโกแลต","Milk Chocolate","chocolate_cocoa"],
+    ["white_chocolate","ไวท์ช็อกโกแลต","White Chocolate","chocolate_cocoa"],
+    ["chocolate_chips","ช็อกโกแลตชิพ","Chocolate Chips","chocolate_cocoa",["choc chips","chocolate chip"]],
+    ["chocolate_chunks","ช็อกโกแลตชังก์","Chocolate Chunks","chocolate_cocoa"],
+    ["cacao_nibs","คาเคานิบส์","Cacao Nibs","chocolate_cocoa"],
+    ["almond","อัลมอนด์","Almond","nuts_seeds"],
+    ["walnut","วอลนัต","Walnut","nuts_seeds",["walnuts"]],
+    ["macadamia","แมคคาเดเมีย","Macadamia","nuts_seeds",["macadamia nuts"]],
+    ["cashew","เม็ดมะม่วงหิมพานต์","Cashew","nuts_seeds",["cashew nuts"]],
+    ["pistachio","พิสตาชิโอ","Pistachio","nuts_seeds"],
+    ["hazelnut","เฮเซลนัต","Hazelnut","nuts_seeds"],
+    ["peanut","ถั่วลิสง","Peanut","nuts_seeds"],
+    ["sesame_seeds","งา","Sesame Seeds","nuts_seeds",["sesame"]],
+    ["chia_seeds","เมล็ดเจีย","Chia Seeds","nuts_seeds"],
+    ["pumpkin_seeds","เมล็ดฟักทอง","Pumpkin Seeds","nuts_seeds"],
+    ["sunflower_seeds","เมล็ดทานตะวัน","Sunflower Seeds","nuts_seeds"],
+    ["apple","แอปเปิล","Apple","fruits"],
+    ["banana","กล้วย","Banana","fruits"],
+    ["blueberry","บลูเบอร์รี","Blueberry","fruits"],
+    ["strawberry","สตรอว์เบอร์รี","Strawberry","fruits"],
+    ["raspberry","ราสป์เบอร์รี","Raspberry","fruits"],
+    ["lemon","เลมอน","Lemon","fruits"],
+    ["orange","ส้ม","Orange","fruits"],
+    ["raisins","ลูกเกด","Raisins","fruits",["raisin"]],
+    ["dried_cranberries","แครนเบอร์รีอบแห้ง","Dried Cranberries","fruits"],
+    ["dates","อินทผลัม","Dates","fruits"],
+    ["dried_apricot","แอปริคอตอบแห้ง","Dried Apricot","fruits"],
+    ["table_salt","เกลือป่น","Table Salt","salt",["fine salt","เกลือ"]],
+    ["sea_salt","เกลือทะเล","Sea Salt","salt"],
+    ["kosher_salt","โคเชอร์ซอลต์","Kosher Salt","salt"],
+    ["flaky_sea_salt","เกลือทะเลเกล็ด","Flaky Sea Salt","salt",["maldon salt","maldon flaky sea salt"]],
+    ["cinnamon","อบเชย","Cinnamon","spices_seasonings"],
+    ["nutmeg","ลูกจันทน์เทศ","Nutmeg","spices_seasonings"],
+    ["ginger","ขิง","Ginger","spices_seasonings"],
+    ["cardamom","กระวาน","Cardamom","spices_seasonings"],
+    ["cloves","กานพลู","Cloves","spices_seasonings"],
+    ["allspice","ออลสไปซ์","Allspice","spices_seasonings"],
+    ["matcha","ผงมัทฉะ","Matcha Powder","spices_seasonings",["matcha"]],
+    ["vanilla_extract","วานิลลาเอ็กซ์แทรกต์","Vanilla Extract","flavorings",["vanilla extract"]],
+    ["vanilla_bean_paste","วานิลลา bean paste","Vanilla Bean Paste","flavorings",["vanilla paste"]],
+    ["vanilla_bean","ฝักวานิลลา","Vanilla Bean","flavorings"],
+    ["almond_extract","อัลมอนด์เอ็กซ์แทรกต์","Almond Extract","flavorings"],
+    ["lemon_extract","เลมอนเอ็กซ์แทรกต์","Lemon Extract","flavorings"],
+    ["orange_extract","ส้มเอ็กซ์แทรกต์","Orange Extract","flavorings"],
+    ["rose_water","น้ำกุหลาบ","Rose Water","flavorings"],
+    ["orange_blossom_water","น้ำดอกส้ม","Orange Blossom Water","flavorings"],
+    ["coffee_extract","กาแฟเอ็กซ์แทรกต์","Coffee Extract","flavorings"],
+    ["emulsifier","อิมัลซิไฟเออร์","Emulsifier","bakery_additives"],
+    ["bread_improver","สารปรับปรุงคุณภาพขนมปัง","Bread Improver","bakery_additives"],
+    ["cake_gel","เอสพี","Cake Gel","bakery_additives",["sp cake emulsifier"]],
+    ["stabilizer","สารคงตัว","Stabilizer","bakery_additives"],
+    ["food_coloring","สีผสมอาหาร","Food Coloring","bakery_additives",["food colour"]],
+    ["preservative","สารกันเสีย","Preservative","bakery_additives"],
+    ["vital_wheat_gluten","กลูเตนข้าวสาลี","Vital Wheat Gluten","bakery_additives"]
+  ];
+  const norm=function(value){
+    return String(value||"").toLowerCase().normalize("NFKC")
+      .replace(/[^\w\u0E00-\u0E7F]+/g," ").replace(/\s+/g," ").trim();
+  };
+  const language=function(){return localStorage.getItem(LANG_KEY)==="en"?"en":"th"};
+  const categoryById=function(id){return CATEGORY_DEFS.find(x=>x.id===id)||null};
+  const categoryLabel=function(id){
+    const standard=categoryById(id);
+    if(standard)return standard[language()]||standard.en;
+    const custom=ingredientCustomCategories.find(x=>x.id===id);
+    return custom?(language()==="en"?(custom.en||custom.th):(custom.th||custom.en)):String(id||"Others");
+  };
+  const legacyCategoryMap={
+    "flour & starch":"flour_grains","flour and starch":"flour_grains",
+    "dairy":"dairy","sweeteners":"sweeteners","chocolate & cocoa":"chocolate_cocoa",
+    "leavening agents":"leaveners","eggs":"eggs","nuts & seeds":"nuts_seeds",
+    "flavorings":"flavorings","seasonings":"spices_seasonings","others":"others"
+  };
+  function classify(name){
+    const n=norm(name);
+    if(/water|น้ำเปล่า|น้ำ$/.test(n))return "water_liquids";
+    if(/egg|ไข่/.test(n))return "eggs";
+    if(/salt|เกลือ/.test(n))return "salt";
+    if(/cocoa|chocolate|โกโก้|ช็อกโกแลต/.test(n))return "chocolate_cocoa";
+    if(/yeast|baking powder|baking soda|bicarbonate|ผงฟู|ยีสต์|เบกกิ้ง/.test(n))return "leaveners";
+    if(/oil|butter|margarine|shortening|lard|ghee|น้ำมัน|เนย|มาการีน/.test(n))return "fats_oils";
+    if(/milk|cream|yogurt|cheese|buttermilk|นม|ครีม|โยเกิร์ต|ชีส/.test(n))return "dairy";
+    if(/sugar|honey|syrup|molasses|น้ำตาล|น้ำผึ้ง|ไซรัป/.test(n))return "sweeteners";
+    if(/starch|cornstarch|gelatin|pectin|agar|xanthan|แป้งมัน|แป้งข้าวโพด|เจลาติน|เพกทิน|ผงวุ้น/.test(n))return "starches";
+    if(/flour|แป้ง/.test(n))return "flour_grains";
+    if(/almond|walnut|macadamia|cashew|pistachio|hazelnut|peanut|seed|nut|ถั่ว|เมล็ด/.test(n))return "nuts_seeds";
+    if(/blueberry|strawberry|raspberry|banana|apple|lemon|orange|raisin|cranberr|fruit|ผลไม้|กล้วย|เบอร์รี|ลูกเกด/.test(n))return "fruits";
+    if(/cinnamon|nutmeg|ginger|cardamom|clove|allspice|matcha|spice|อบเชย|จันทน์|ขิง|มัทฉะ/.test(n))return "spices_seasonings";
+    if(/vanilla|extract|flavor|กลิ่น|วานิลลา/.test(n))return "flavorings";
+    if(/emulsifier|improver|stabilizer|color|colour|preservative|gluten|เอสพี|สีผสม|สารปรับปรุง/.test(n))return "bakery_additives";
+    return "others";
+  }
+  function findIngredient(value){
+    const key=norm(value);
+    if(!key)return null;
+    const found=db.ingredients.filter(function(item){
+      return [item.name,item.nameTh,item.nameEn].concat(item.aliases||[])
+        .some(function(term){return norm(term)===key;});
+    });
+    if(found.length===1)return found[0];
+    const defaults=DEFAULTS.filter(function(d){return [d[1],d[2]].concat(d[4]||[]).some(function(term){return norm(term)===key;});});
+    if(defaults.length===1)return db.ingredients.find(function(x){return x.systemId===defaults[0][0]||x.id==="sys_"+defaults[0][0];})||null;
+    return null;
+  }
+  function displayName(item){
+    if(!item)return "";
+    return language()==="en"?(item.nameEn||item.name):(item.nameTh||item.name);
+  }
+  function seedDefaults(){
+    DEFAULTS.forEach(function(d){
+      const id=d[0],th=d[1],en=d[2],cat=d[3],aliases=d[4]||[];
+      let item=db.ingredients.find(function(x){
+        return x.systemId===id||x.id==="sys_"+id||
+          [x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(function(v){
+            return norm(v)===norm(en)||norm(v)===norm(th);
+          });
+      });
+      if(!item){
+        item={id:"sys_"+id,name:en,nameTh:th,nameEn:en,type:cat,categoryId:cat,
+          systemId:id,systemDefault:true,source:"system",aliases:aliases.slice(),
+          brand:"",packQty:0,packUnit:"g",packPrice:0,density:0,tspGrams:0,
+          densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
+        db.ingredients.push(item);
+      }else{
+        item.systemId=id;item.systemDefault=true;item.source=item.source||"system";
+        item.nameTh=item.nameTh||th;item.nameEn=item.nameEn||en;
+        item.categoryId=cat;item.type=cat;
+        item.aliases=Array.isArray(item.aliases)?item.aliases:[];
+        aliases.forEach(function(alias){if(!item.aliases.some(function(v){return norm(v)===norm(alias);}))item.aliases.push(alias);});
+      }
+    });
+    db.ingredients.forEach(function(item){
+      if(item.categoryId&&CATEGORY_DEFS.some(function(c){return c.id===item.categoryId;})){
+        item.type=item.categoryId;return;
+      }
+      const old=String(item.type||"").toLowerCase();
+      let category=legacyCategoryMap[old];
+      if(!category||category==="others"){
+        const found=DEFAULTS.find(function(d){return [d[1],d[2]].concat(d[4]||[]).some(function(v){return norm(v)===norm(item.name)||norm(v)===norm(item.nameTh)||norm(v)===norm(item.nameEn);});});
+        category=found?found[3]:classify(item.nameTh||item.nameEn||item.name);
+      }
+      if(!CATEGORY_DEFS.some(function(c){return c.id===category;}))category="others";
+      item.categoryId=category;item.type=category;
+    });
+  }
+  // Migrate custom categories saved by older versions as plain strings.
+  try{
+    const stored=JSON.parse(localStorage.getItem(CATEGORY_KEY)||"[]");
+    ingredientCustomCategories=(Array.isArray(stored)?stored:[]).map(function(x,index){
+      if(typeof x==="string")return {id:"custom_"+index+"_"+norm(x).replace(/\s/g,"_"),th:x,en:x};
+      return {id:x.id||("custom_"+index),th:x.th||x.nameTh||x.name||"",en:x.en||x.nameEn||x.name||""};
+    }).filter(function(x){return x.th||x.en;});
+  }catch(e){ingredientCustomCategories=[];}
+  function saveCustom(){
+    localStorage.setItem(CATEGORY_KEY,JSON.stringify(ingredientCustomCategories));
+  }
+  allIngredientTypes=function(){
+    return CATEGORY_DEFS.map(function(x){return x.id;}).concat(ingredientCustomCategories.map(function(x){return x.id;}));
+  };
+  renderIngredientTypes=function(selected){
+    const el=$("libType");if(!el)return;
+    const value=selected||"others";
+    el.innerHTML=CATEGORY_DEFS.map(function(c){
+      return '<option value="'+c.id+'">'+esc(categoryLabel(c.id))+'</option>';
+    }).join("")+ingredientCustomCategories.map(function(c){
+      return '<option value="'+esc(c.id)+'">'+esc(categoryLabel(c.id))+'</option>';
+    }).join("");
+    el.value=allIngredientTypes().includes(value)?value:"others";
+    renderCustomIngredientCategories();
+  };
+  renderCustomIngredientCategories=function(){
+    const el=$("customIngredientCategories");if(!el)return;
+    el.innerHTML=ingredientCustomCategories.length?ingredientCustomCategories.map(function(c,index){
+      const used=db.ingredients.some(function(x){return (x.categoryId||x.type)===c.id;});
+      return '<div class="custom-category-row"><span>'+esc(c.th||c.en)+(c.en&&c.th?' · '+esc(c.en):'')+(used?' · IN USE':'')+'</span><button type="button" onclick="renameCustomIngredientCategory('+index+')">EDIT</button><button type="button" onclick="deleteCustomIngredientCategory('+index+')">DELETE</button></div>';
+    }).join(""):'<small>ยังไม่มี Custom Categories</small>';
+  };
+  addCustomIngredientCategory=function(){
+    const th=prompt("ชื่อหมวดหมู่ภาษาไทย (หรือชื่อหลัก)");if(!th||!th.trim())return;
+    const en=prompt("Category name in English",th.trim())||th.trim();
+    const id="custom_"+Date.now().toString(36);
+    ingredientCustomCategories.push({id:id,th:th.trim(),en:en.trim()||th.trim()});
+    saveCustom();renderIngredientTypes(id);renderLibrary();
+  };
+  renameCustomIngredientCategory=function(index){
+    const c=ingredientCustomCategories[index];if(!c)return;
+    const th=prompt("ชื่อภาษาไทย",c.th||c.en);if(!th||!th.trim())return;
+    const en=prompt("English name",c.en||c.th)||th;
+    c.th=th.trim();c.en=en.trim()||c.th;saveCustom();renderCustomIngredientCategories();renderLibrary();
+  };
+  deleteCustomIngredientCategory=function(index){
+    const c=ingredientCustomCategories[index];if(!c)return;
+    const used=db.ingredients.filter(function(x){return (x.categoryId||x.type)===c.id;});
+    if(!confirm(used.length?"ย้ายวัตถุดิบ "+used.length+" รายการไปหมวด Others แล้วลบหมวดนี้หรือไม่?":"ลบหมวดหมู่นี้หรือไม่?"))return;
+    used.forEach(function(x){x.categoryId="others";x.type="others";});
+    ingredientCustomCategories.splice(index,1);saveCustom();persist();renderIngredientTypes();renderLibrary();
+  };
+  function renderOptions(){
+    const el=$("ingredientOptions");if(!el)return;
+    const sorted=db.ingredients.slice().sort(function(a,b){
+      return displayName(a).localeCompare(displayName(b),undefined,{sensitivity:"base",numeric:true});
+    });
+    el.innerHTML=sorted.map(function(item){
+      return '<option value="'+esc(displayName(item))+'" label="'+esc(language()==="en"?(item.nameTh||""):(item.nameEn||""))+'"></option>';
+    }).join("");
+  }
+  renderIngredientOptions=renderOptions;
+  window.rbSetIngredientDisplayLanguage=function(value){
+    localStorage.setItem(LANG_KEY,value==="en"?"en":"th");
+    if($("rbIngredientLanguage"))$("rbIngredientLanguage").value=language();
+    renderIngredientTypes($("libType")?$("libType").value:"others");
+    renderLibrary();renderOptions();calculate();
+  };
+  window.rbIngredientCategoryLabel=categoryLabel;
+  window.rbIngredientFind=findIngredient;
+  window.rbIngredientClassify=classify;
+  window.rbIngredientLanguage=language;
+  // Replace category renderer and list with localized, stable-ID grouping.
+  renderLibrary=function(){
+    const list=$("ingredientLibrary");if(!list)return;
+    const term=norm($("ingredientSearch")?$("ingredientSearch").value:"");
+    const shown=db.ingredients.filter(function(item){
+      return !term||[item.name,item.nameTh,item.nameEn].concat(item.aliases||[]).some(function(v){return norm(v).includes(term);});
+    });
+    list.innerHTML="";
+    if(!shown.length){
+      const empty=document.createElement("div");empty.className="ingredient-list-empty";
+      empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";list.appendChild(empty);
+    }else{
+      const groups=CATEGORY_DEFS.map(function(c){return {id:c.id,label:categoryLabel(c.id)};})
+        .concat(ingredientCustomCategories.map(function(c){return {id:c.id,label:categoryLabel(c.id)};}));
+      groups.forEach(function(group){
+        const items=shown.filter(function(item){return (item.categoryId||item.type||"others")===group.id;})
+          .sort(function(a,b){return displayName(a).localeCompare(displayName(b),undefined,{sensitivity:"base",numeric:true});});
+        if(!items.length)return;
+        const missing=items.filter(function(item){return !(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit;}).length;
+        const details=document.createElement("details");details.className="ingredient-category-group";details.open=!!term;
+        const summary=document.createElement("summary");
+        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.label)+'</span><span class="ingredient-category-count">'+items.length+' รายการ · ข้อมูลซื้อไม่ครบ '+missing+'</span>';
+        details.appendChild(summary);
+        const rows=document.createElement("div");rows.className="ingredient-category-items";
+        items.forEach(function(item){
+          const row=document.createElement("div");row.className="ingredient-library-row";
+          if(item.imageData){
+            const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=displayName(item);
+            img.addEventListener("click",function(){openIngredientImageById(item.id);});row.appendChild(img);
+          }else{
+            const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph);
+          }
+          const info=document.createElement("div");info.className="rb-bilingual-list-name";
+          const title=document.createElement("b");title.textContent=displayName(item);info.appendChild(title);
+          if(!(Number(item.packPrice)>0)||!(Number(item.packQty)>0)||!item.packUnit){
+            const meta=document.createElement("small");meta.className="ingredient-library-meta";
+            const missingParts=[];if(!(Number(item.packPrice)>0))missingParts.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missingParts.push("ขนาดบรรจุ/หน่วย");
+            meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missingParts.join(" และ ");info.appendChild(meta);
+          }
+          if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark);}
+          const actions=document.createElement("div");actions.className="library-actions";
+          const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",function(){editLibraryIngredient(item.id);});
+          const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");
+          del.addEventListener("click",function(){
+            if(item.systemDefault){
+              alert("วัตถุดิบมาตรฐานของระบบลบไม่ได้ แต่สามารถซ่อนหรือไม่ใช้งานได้ในเวอร์ชันถัดไป");return;
+            }
+            deleteLibraryIngredient(item.id);
+          });
+          actions.append(edit,del);row.append(info,actions);rows.appendChild(row);
+        });
+        details.appendChild(rows);list.appendChild(details);
+      });
+    }
+    renderOptions();
+  };
+  // Preserve the user's purchase data while adding bilingual category IDs.
+  seedDefaults();
+  const oldPersist=persist;
+  persist=function(){seedDefaults();oldPersist();};
+  // Keep category selector and localized list in sync at startup.
+  renderIngredientTypes($("libType")?$("libType").value:"others");
+  renderOptions();
+  renderLibrary();
+
+  // Ingredient row free-text entry. A match links to the shared Library;
+  // an unmatched name stays recipe-only until the user explicitly adds it.
+  function recipeNameMatch(value){return findIngredient(value);}
+  const baseAddRow=addIngredientRow;
+  addIngredientRow=function(v){
+    v=v||{};
+    const value=String(v.name||"");
+    const linked= v.ingredientId ? db.ingredients.find(function(x){return x.id===v.ingredientId;}) : recipeNameMatch(value);
+    const next=Object.assign({},v,{name:linked?displayName(linked):value,ingredientId:linked?linked.id:""});
+    baseAddRow(next);
+    const row=[...$("ingredientRows").querySelectorAll(".ingredient-data-row")].slice(-1)[0];
+    if(!row)return;
+    const old=row.querySelector(".name-input");
+    if(old){
+      const input=document.createElement("input");
+      input.type="text";input.className="name-input ingredient-name-entry entry-input";
+      input.setAttribute("list","ingredientOptions");input.setAttribute("autocomplete","off");
+      input.placeholder="พิมพ์หรือเลือกวัตถุดิบ";input.value=next.name||"";
+      input.addEventListener("input",function(){ingredientNameChanged(input);});
+      input.addEventListener("change",function(){ingredientNameChanged(input);});
+      old.replaceWith(input);
+      row.dataset.libraryId=linked?linked.id:"";
+    }
+    const first=row.querySelector('td[data-label="วัตถุดิบ"]');
+    const oldNote=first?first.querySelector(".recipe-prep-note"):null;
+    if(oldNote)oldNote.remove();
+    const note=String(v.preparationNote||"").trim();
+    if(note){
+      row.dataset.preparationNote=note;
+      const prep=document.createElement("tr");prep.className="ingredient-prep-row";
+      const cell=document.createElement("td");cell.colSpan=4;cell.textContent="Preparation: "+note;
+      prep.appendChild(cell);row.after(prep);
+    }
+    const addBtn=document.createElement("button");
+    addBtn.type="button";addBtn.className="recipe-add-to-library";addBtn.textContent="＋ ADD TO INGREDIENTS";
+    addBtn.hidden=!!linked;addBtn.addEventListener("click",function(){addRecipeIngredientToLibrary(addBtn);});
+    if(first)first.appendChild(addBtn);
+    calculate();
+  };
+  window.ingredientNameChanged=function(input){
+    const row=input.closest(".ingredient-data-row");if(!row)return;
+    const found=recipeNameMatch(input.value);
+    row.dataset.libraryId=found?found.id:"";
+    const button=row.querySelector(".recipe-add-to-library");if(button)button.hidden=!!found||!input.value.trim();
+    calculate();maybeAppendIngredientRow(input);
+  };
+  window.ingredientPicked=function(input){window.ingredientNameChanged(input);};
+  window.addRecipeIngredientToLibrary=function(button){
+    const row=button.closest(".ingredient-data-row");if(!row)return;
+    const input=row.querySelector(".name-input"),raw=String(input.value||"").trim();if(!raw)return;
+    const found=recipeNameMatch(raw);if(found){row.dataset.libraryId=found.id;input.value=displayName(found);button.hidden=true;calculate();return;}
+    if(!confirm('เพิ่ม "'+raw+'" เข้า My Ingredients หรือไม่? จะยังไม่มีราคาซื้อจนกว่าจะกรอกข้อมูลในหน้า Ingredients'))return;
+    const isThai=/[\u0E00-\u0E7F]/.test(raw),category=classify(raw);
+    const item={id:uid(),name:raw,nameTh:isThai?raw:"",nameEn:isThai?"":raw,type:category,categoryId:category,
+      source:"user",systemDefault:false,aliases:[],brand:"",packQty:0,packUnit:"g",packPrice:0,
+      density:0,tspGrams:0,densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
+    db.ingredients.push(item);row.dataset.libraryId=item.id;input.value=displayName(item);button.hidden=true;
+    persist();renderLibrary();calculate();
+  };
+  const baseCalc=calculate;
+  calculate=function(){
+    const result=baseCalc();
+    const box=$("costWarnings");
+    if(box)box.querySelectorAll(".warning-line").forEach(function(line){
+      if(line.textContent.includes("กรุณาเลือกวัตถุดิบจาก Ingredient Library")){
+        line.textContent=line.textContent.replace("กรุณาเลือกวัตถุดิบจาก Ingredient Library","ยังไม่เชื่อมกับคลัง หากต้องการคำนวณต้นทุนให้เพิ่มวัตถุดิบนี้เข้าคลัง");
+      }
+    });
+    return result;
+  };
+
+  // Canonicalize source wording without discarding preparation or quantity notes.
+  const baseParser=parseSmartRecipeContent;
+  parseSmartRecipeContent=function(raw){
+    const result=baseParser(raw);
+    result.ingredients=(result.ingredients||[]).map(function(item){
+      let name=String(item.name||"").trim(),extra=[];
+      const approx=name.match(/\s+(approximately|approx\.?|about|around|roughly|ประมาณ)$/i);
+      if(approx){name=name.slice(0,approx.index).trim();item.quantityNote=[item.quantityNote,approx[1]].filter(Boolean).join("; ");}
+      let canonical=name;
+      const butter=/^(?:(?:cold|melted|softened|room[- ]temperature|unsalted|salted)\s+)*butter$/i.test(name)||/^เนย(?:ละลาย|เย็น|จืด|เค็ม)?$/.test(name);
+      const egg=/^(?:egg yolk|egg white|whole egg|eggs?)$/i.test(name)||/^ไข่(?:แดง|ขาว|ทั้งฟอง)?$/.test(name);
+      if(butter){
+        canonical=/เนย/.test(name)?"เนย":"Butter";
+        if(/cold|เย็น/i.test(name))extra.push("Cold");
+        if(/melted|ละลาย/i.test(name))extra.push("Melted");
+        if(/softened/i.test(name))extra.push("Softened");
+        if(/unsalted|จืด/i.test(name))extra.push("Unsalted");
+        if(/(?:^|\s)salted\b|เค็ม/i.test(name))extra.push("Salted");
+      }else if(egg){
+        canonical=/ไข่/.test(name)?"ไข่":"Egg";
+        if(/yolk|แดง/i.test(name))extra.push("Yolk");
+        else if(/white|ขาว/i.test(name))extra.push("White");
+        else if(/whole|ทั้งฟอง/i.test(name))extra.push("Whole egg");
+      }else{
+        const found=recipeNameMatch(name);
+        if(found)canonical=found.name;
+      }
+      if(canonical!==name){
+        item.originalName=item.originalName||name;
+        item.name=canonical;
+      }else item.name=name;
+      if(extra.length)item.preparationNote=[item.preparationNote,extra.join(", ")].filter(Boolean).join("; ");
+      return item;
+    });
+    return result;
+  };
+
+  // Review never creates an unknown ingredient automatically.
+  renderSmartImportReview=function(){
+    const list=$("smartImportReviewList");if(!list)return;
+    list.innerHTML=(pendingSmartIngredients||[]).map(function(item,index){
+      const found=recipeNameMatch(item.name);
+      const matchId=item.matchId||(found?found.id:"");
+      item.matchId=matchId;
+      let options="";
+      if(matchId){
+        const lib=db.ingredients.find(function(x){return x.id===matchId;});
+        options='<option value="matched" selected>ใช้ '+esc(displayName(lib)||item.name)+' จากคลัง</option>';
+      }else{
+        options='<option value="recipe" selected>ใช้เฉพาะสูตรนี้ ไม่เพิ่มเข้าคลัง</option><option value="create">เพิ่มเข้า My Ingredients</option>';
+      }
+      options+='<option value="skip">ไม่ใส่รายการนี้</option>';
+      db.ingredients.forEach(function(lib){
+        if(lib.id===matchId)return;
+        options+='<option value="lib:'+esc(lib.id)+'">ใช้ '+esc(displayName(lib))+' แทน</option>';
+      });
+      return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+
+        '<b>'+esc(item.name)+'</b><small>'+(Number(item.used)>0?item.used+" "+esc(item.usageUnit):"ยังไม่ระบุปริมาณ")+
+        (matchId?" · พบใน Library":" · ยังไม่มีใน Library")+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+    }).join("");
+    const preview=$("smartImportContentPreview");
+    if(preview){
+      const content=pendingSmartRecipeContent||{},sections=[];
+      if(content.recipeName)sections.push("<b>"+esc(content.recipeName)+"</b>");
+      if(content.instructions)sections.push("<div><strong>วิธีทำที่อ่านได้</strong><p>"+esc(content.instructions).replace(/\n/g,"<br>")+"</p></div>");
+      if(content.notes)sections.push("<div><strong>หมายเหตุ</strong><p>"+esc(content.notes).replace(/\n/g,"<br>")+"</p></div>");
+      if(content.productionDetails)sections.push("<div><strong>Production Details</strong><p>"+esc(content.productionDetails).replace(/\n/g,"<br>")+"</p></div>");
+      preview.innerHTML=sections.join("")||"<small>ไม่มีวิธีทำหรือหมายเหตุในข้อความที่นำเข้า</small>";preview.hidden=false;
+    }
+  };
+  applySmartImportReview=function(){
+    const selects=[...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")],chosen=[];
+    selects.forEach(function(select){
+      const item=pendingSmartIngredients[Number(select.dataset.smartIndex)],choice=select.value;if(!item||choice==="skip")return;
+      let lib=null,create=choice==="create";
+      if(choice==="matched")lib=db.ingredients.find(function(x){return x.id===item.matchId;})||null;
+      else if(choice.indexOf("lib:")===0)lib=db.ingredients.find(function(x){return x.id===choice.slice(4);})||null;
+      else if(create){
+        lib=recipeNameMatch(item.name);
+        if(!lib){
+          const isThai=/[\u0E00-\u0E7F]/.test(item.name),cat=classify(item.name);
+          lib={id:uid(),name:item.name,nameTh:isThai?item.name:"",nameEn:isThai?"":item.name,
+            type:cat,categoryId:cat,source:"user",systemDefault:false,brand:"",
+            aliases:[],packQty:0,packUnit:(item.usageUnit==="ml"||item.usageUnit==="L")?"ml":"g",packPrice:0,
+            density:0,tspGrams:0,densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
+          db.ingredients.push(lib);
+        }
+      }
+      const rowItem=Object.assign({},item,{name:lib?displayName(lib):item.name,ingredientId:lib?lib.id:""});
+      if(lib&&item.originalName&&norm(item.originalName)!==norm(lib.name)){
+        lib.aliases=Array.isArray(lib.aliases)?lib.aliases:[];
+        if(!lib.aliases.some(function(v){return norm(v)===norm(item.originalName);}))lib.aliases.push(item.originalName);
+      }
+      chosen.push(rowItem);
+    });
+    if(!chosen.length){alert("ไม่มีรายการที่เลือกให้นำเข้า");return;}
+    const hasRows=[...$("ingredientRows").rows].filter(function(row){return row.classList.contains("ingredient-data-row");}).some(function(row){return row.querySelector(".name-input").value.trim()||row.querySelector(".used-qty").value.trim();});
+    if(hasRows&&!confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"))return;
+    $("ingredientRows").innerHTML="";
+    chosen.forEach(function(item){addIngredientRow(item);});
+    addIngredientRow();
+    const content=pendingSmartRecipeContent||{};
+    if(content.recipeName&&!$("rName").value.trim())$("rName").value=content.recipeName;
+    if(content.yieldValue&&Number(content.yieldValue)>0)$("rYield").value=content.yieldValue;
+    if(content.instructions){const old=$("rInstructions").value.trim();if(!old)$("rInstructions").value=content.instructions;else if(!old.includes(content.instructions))$("rInstructions").value=old+"\n\n"+content.instructions;}
+    if(content.notes){const old=$("rNotes").value.trim();if(!old)$("rNotes").value=content.notes;else if(!old.includes(content.notes))$("rNotes").value=old+"\n\n"+content.notes;}
+    if(content.productionDetails){const old=$("rProductionDetails").value.trim();if(!old)$("rProductionDetails").value=content.productionDetails;else if(!old.includes(content.productionDetails))$("rProductionDetails").value=old+"\n"+content.productionDetails;}
+    if(content.website&&!$("rWebsite").value.trim())$("rWebsite").value=content.website;
+    if(content.youtube&&!$("rYoutube").value.trim())$("rYoutube").value=content.youtube;
+    persist();renderLibrary();calculate();closeSmartImport();pendingSmartRecipeContent=null;queueRecipeDraftSave();
+    const linked=chosen.filter(function(x){return !!x.ingredientId;}).length;
+    const custom=chosen.length-linked;
+    alert("นำเข้า "+chosen.length+" รายการแล้ว"+(custom?"\n"+custom+" รายการใช้เฉพาะสูตร ไม่ได้เพิ่มเข้าคลัง":"")+"\nตรวจสอบชื่อ ปริมาณ และรายละเอียดก่อนบันทึกสูตร");
+  };
+  // Thai/English canonical aliases and the newly seeded data are ready.
+  renderIngredientTypes("others");renderOptions();renderLibrary();
+  const languageSelect=$("rbIngredientLanguage");if(languageSelect)languageSelect.value=language();
+  const thaiField=$("libNameTh");if(thaiField){thaiField.parentElement?.querySelector(".rb-name-suggestions")?.remove();thaiField.removeAttribute("aria-autocomplete");}
+  ["libNameTh","libNameEn"].forEach(function(id){
+    const field=$(id);if(!field)return;
+    field.addEventListener("blur",function(){
+      const current=$("libType")?$("libType").value:"others";
+      if(current==="others"){
+        const guessed=classify(field.value);
+        if(guessed!=="others")renderIngredientTypes(guessed);
+      }
+    });
+  });
+})();
+/* END REBEL BAKER 10.3.27 */
