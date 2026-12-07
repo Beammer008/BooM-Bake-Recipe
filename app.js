@@ -4090,7 +4090,7 @@ function applySmartImportReview() {
  window.viewRecipe=function(id){
   const r=db.recipes.find(x=>String(x.id)===String(id));if(!r)return;
   const groups=[];(r.ingredients||[]).forEach(x=>{let g=groups.find(y=>y.name===(x.groupName||""));if(!g){g={name:x.groupName||"",items:[]};groups.push(g)}g.items.push(x)});
-  const rows=groups.map(g=>(g.name?'<h3 class="recipe-view-group">'+esc(g.name)+'</h3>':"")+'<div>'+g.items.map(x=>'<div class="recipe-view-ingredient"><b>'+esc(x.name)+'</b><span>'+(Number(x.used)>0?esc(x.used)+' '+esc(x.usageUnit||"g"):"ไม่ระบุ")+'</span>'+(x.preparationNote?'<small class="recipe-prep-note">'+esc(x.preparationNote)+'</small>':"")+'</div>').join("")+'</div>').join("");
+  const rows=groups.map(g=>(g.name?'<h3 class="recipe-view-group">'+esc(g.name)+'</h3>':"")+'<div>'+g.items.map(x=>'<div class="recipe-view-ingredient"><b>'+esc(x.name)+'</b><span>'+(Number(x.used)>0?esc(x.used)+' '+esc(x.usageUnit||"g"):"ไม่ระบุ")+'</span>'+(x.preparationNote?'<small class="recipe-prep-note">'+esc(x.preparationNote)+'</small>':"")+(x.quantityNote?'<small class="recipe-prep-note">'+esc((localStorage.getItem("rb_ingredient_display_language")==="en"?"Amount note: ":"หมายเหตุปริมาณ: ")+x.quantityNote)+'</small>':"")+'</div>').join("")+'</div>').join("");
   $("recipeViewContent").innerHTML='<div class="recipe-view-top"><div><span class="eyebrow">RECIPE DETAILS</span><h1>'+esc(r.name)+'</h1><p>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</p></div><button class="primary" onclick="editRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">EDIT RECIPE</button></div>'+(r.imageData?'<img class="recipe-view-photo" src="'+r.imageData+'" alt="Recipe photo">':"")+'<section><h2>Ingredients</h2>'+rows+'</section>'+(r.productionDetails?'<section><h2>Production Details</h2><div class="recipe-view-prose">'+esc(r.productionDetails)+'</div></section>':"")+(r.instructions?'<section><h2>Method</h2><div class="recipe-view-prose">'+esc(r.instructions)+'</div></section>':"")+(r.notes?'<section><h2>Notes</h2><div class="recipe-view-prose">'+esc(r.notes)+'</div></section>':"")+'<section><h2>Cost Summary</h2><p>'+(r.costStatus==="incomplete"||r.cost==null?"Cost pending":moneyText(r.cost))+'</p></section>'+(r.website?'<p><a href="'+esc(r.website)+'" target="_blank" rel="noopener">Open recipe website ↗</a></p>':"")+(r.youtube?'<p><a href="'+esc(r.youtube)+'" target="_blank" rel="noopener">Open YouTube ↗</a></p>':"");
   showPage("recipeView");document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("selected",b.dataset.page==="recipes"));window.scrollTo(0,0);
  };
@@ -4571,11 +4571,16 @@ function applySmartImportReview() {
     const first=row.querySelector('td[data-label="วัตถุดิบ"]');
     const oldNote=first?first.querySelector(".recipe-prep-note"):null;
     if(oldNote)oldNote.remove();
-    const note=String(v.preparationNote||"").trim();
-    if(note){
-      row.dataset.preparationNote=note;
+    const prepNote=String(v.preparationNote||"").trim();
+    const quantityNote=String(v.quantityNote||"").trim();
+    if(prepNote)row.dataset.preparationNote=prepNote;
+    if(prepNote||quantityNote){
+      const isEnglish=language()==="en";
+      const labels=[];
+      if(prepNote)labels.push((isEnglish?"Preparation: ":"การเตรียม: ")+prepNote);
+      if(quantityNote)labels.push((isEnglish?"Amount note: ":"หมายเหตุปริมาณ: ")+quantityNote);
       const prep=document.createElement("tr");prep.className="ingredient-prep-row";
-      const cell=document.createElement("td");cell.colSpan=4;cell.textContent="Preparation: "+note;
+      const cell=document.createElement("td");cell.colSpan=4;cell.textContent=labels.join(" · ");
       prep.appendChild(cell);row.after(prep);
     }
     const removeButton=row.querySelector(".remove");
