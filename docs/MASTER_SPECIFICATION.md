@@ -272,10 +272,10 @@ Implemented in the current feature branch:
 - Service Worker for offline application-shell caching.
 - Recipe scaling preview (½, 1, 2, 3, custom), including scaled nutrition and approximate dough/batter ingredient weight, with no proportional bake-time scaling.
 - Baking Plan records with editable preparation, rest/proof, baking, cooling, approximate temperature, cooling method, oven and pan selections.
-- Equipment and container records with dimensions, geometric volume estimate, material, lid, optional purchase and warranty details.
+- Equipment and container records with dimensions, geometric volume estimate, material, lid, optional purchase and warranty details, plus configurable in-app warranty expiry reminders.
 - Oven profiles with capacity, heating mode, fan, rack position, tray capacity and measured temperature.
-- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, FEFO/FIFO ordering, automatic FEFO stock consumption with production-batch lot traceability, and planned-production shopping list.
-- Baking Journal for actual bake temperature/time, oven, pan, quantity, result and notes; multiple local timers with pause/resume/reset.
+- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, configurable in-app expiry/low-stock thresholds, FEFO/FIFO ordering, automatic FEFO stock consumption with production-batch lot traceability, and planned-production shopping list.
+- Baking Journal for actual bake temperature/time, oven, pan, quantity, result and notes; multiple local timers with pause/resume/reset; troubleshooting symptom guidance with compressed photo-backed records.
 - Production batch records with quantity produced/sold, best-before date, storage condition, consumed lot links, batch cost, revenue and realized gross-profit calculation.
 - Ingredient-specific density/spoon-weight conversion when data exists, including the recorded measurement state; unsupported conversions are not guessed.
 - Ingredient nutrition data fields with source attribution and recipe-level calculated batch/per-piece nutrition, clearly marked incomplete if source data is missing.
@@ -284,7 +284,7 @@ Implemented in the current feature branch:
 - Master Specification maintained as the requirements source of truth.
 
 Not yet verified:
-- Full Playwright workflow result for PR #13.
+- Full Playwright workflow result for PR #13. The workflow file includes functional assertions for backup tamper rejection, nutrition, version restore, timers, shopping list, equipment, stock and batch traceability.
 - Real iPhone Safari/PWA offline behavior and service-worker update behavior.
 - Actual Files save/move workflow to both iCloud Drive and On My iPhone.
 - Restore under low-storage, interrupted-write, and large-photo conditions.
@@ -293,9 +293,9 @@ Not yet verified:
 Still planned or incomplete:
 - Fully automated ingredient-lot consumption by recipe production with FEFO traceability.
 - Rich ingredient role/substitution knowledge and guided numeric recipe adjustment.
-- Full version restore/side-by-side comparison interface.
+- Full side-by-side recipe version comparison interface (prior versions can be loaded into the editor for review and save).
 - Source-backed nutrition database integration; current nutrition values must be entered from verified product labels or sources.
-- User-configurable low-stock thresholds, expiry notification scheduling, and local warranty reminders.
+- Native/local OS notification scheduling for expiry and warranty reminders (current build shows configurable in-app alerts only).
 - Complete Smart Recipe Import from arbitrary recipe webpages and full extraction of method, timing, pan and nutrition.
 - Food safety / shelf-life reference integration and verified best-before guidance.
 - Complete bakery business sales, orders, reports and profit dashboards.
