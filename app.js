@@ -4858,7 +4858,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.4.0";
+  const APP_VERSION = "10.4.1";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
