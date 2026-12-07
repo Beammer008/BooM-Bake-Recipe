@@ -4863,6 +4863,9 @@ function applySmartImportReview() {
     } else if (window.rbIngredientPhotosReady) {
       await window.rbIngredientPhotosReady;
     }
+    if (typeof window.rbWaitForCorePersistence === "function") {
+      await window.rbWaitForCorePersistence();
+    }
     const missingPhotoData = db.ingredients.some(function (item) {
       return !!item.imageKey && !item.imageData;
     });
@@ -5056,3 +5059,139 @@ function applySmartImportReview() {
   }
 })();
 /* END REBEL BAKER 10.4.0 BACKUP FOUNDATION */
+
+/* ============================================================
+   REBEL BAKER 10.4.0: PRIMARY DATABASE IN INDEXEDDB
+   ============================================================ */
+(function () {
+  "use strict";
+  const DB_NAME = "rebel_baker_core_v1";
+  const STORE_NAME = "application";
+  const RECORD_KEY = "primary";
+  let database = null;
+  let ready = false;
+  let pendingWrite = false;
+  let writeQueue = Promise.resolve();
+  let writeError = null;
+  const originalPersist = persist;
+
+  function openDatabase() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) {
+        reject(new Error("IndexedDB is unavailable"));
+        return;
+      }
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = function () {
+        const dbHandle = request.result;
+        if (!dbHandle.objectStoreNames.contains(STORE_NAME)) {
+          dbHandle.createObjectStore(STORE_NAME, { keyPath: "key" });
+        }
+      };
+      request.onsuccess = function () {
+        database = request.result;
+        database.onversionchange = function () { database.close(); };
+        resolve(database);
+      };
+      request.onerror = function () {
+        reject(request.error || new Error("Could not open REBEL BAKER database"));
+      };
+      request.onblocked = function () {
+        reject(new Error("Database upgrade is blocked by another open REBEL BAKER tab"));
+      };
+    });
+  }
+
+  function readPrimary() {
+    return new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).get(RECORD_KEY);
+      request.onsuccess = function () { resolve(request.result || null); };
+      request.onerror = function () { reject(request.error || new Error("Database read failed")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Database read aborted")); };
+    });
+  }
+
+  function writePrimary() {
+    const snapshot = JSON.parse(JSON.stringify(db));
+    return new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put({
+        key: RECORD_KEY,
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+        data: snapshot
+      });
+      transaction.oncomplete = function () { resolve(true); };
+      transaction.onerror = function () { reject(transaction.error || new Error("Database write failed")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Database write aborted")); };
+    });
+  }
+
+  function queueWrite() {
+    writeQueue = writeQueue.then(function () {
+      return writePrimary();
+    }).then(function () {
+      writeError = null;
+    }).catch(function (error) {
+      writeError = error;
+      console.error("REBEL BAKER IndexedDB write failed", error);
+    });
+    return writeQueue;
+  }
+
+  window.rbWaitForCorePersistence = function () {
+    return writeQueue.then(function () {
+      if (writeError) throw writeError;
+      return true;
+    });
+  };
+
+  // Keep the existing synchronous UI refresh and legacy fallback, while IndexedDB
+  // becomes the authoritative database after startup hydration.
+  persist = function () {
+    try {
+      originalPersist();
+    } catch (error) {
+      console.warn("Local compatibility mirror could not be updated", error);
+    }
+    if (ready) queueWrite();
+    else pendingWrite = true;
+  };
+
+  async function initializeCoreDatabase() {
+    const gate = document.getElementById("rbStartupGate");
+    const status = document.getElementById("rbDataStorageStatus");
+    try {
+      await openDatabase();
+      const record = await readPrimary();
+      if (record && record.data &&
+          Array.isArray(record.data.recipes) &&
+          Array.isArray(record.data.ingredients)) {
+        db = record.data;
+      } else {
+        // One-time migration from the existing localStorage database.
+        await writePrimary();
+      }
+      ready = true;
+      if (pendingWrite) await queueWrite();
+      await window.rbWaitForCorePersistence();
+      window.rbCoreStorageMode = "indexeddb";
+      if (status) status.textContent = "Primary database: IndexedDB · Offline local storage";
+      renderLibrary();
+      renderRecipes();
+      refresh();
+    } catch (error) {
+      console.error("REBEL BAKER primary database initialization failed", error);
+      ready = false;
+      window.rbCoreStorageMode = "localStorage-fallback";
+      if (status) status.textContent = "Storage fallback: browser local storage · " + error.message;
+    } finally {
+      if (gate) gate.hidden = true;
+    }
+  }
+
+  initializeCoreDatabase();
+})();
+/* END REBEL BAKER 10.4.0 PRIMARY DATABASE */
+
