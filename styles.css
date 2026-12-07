@@ -1587,3 +1587,158 @@
 
 /* REBEL BAKER 10.3.27: consistent heading weight */
 h1,h2,h3,h4,h5,h6{font-weight:800!important}
+
+
+/* 10.3.28 readability and price-history notes */
+#editor #ingredientRows .name-input,
+#editor #rName {
+  font-weight: 800 !important;
+}
+#editor .recipe-panel label {
+  font-weight: 700;
+}
+.ingredient-incomplete-info {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #9b4314 !important;
+  line-height: 1.55;
+}
+.ingredient-incomplete-count {
+  display: inline-block;
+  margin-left: 7px;
+  color: #9b4314;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ingredient-price-change-remark {
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  min-height: 1.5em;
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+  color: #3e5b28;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+#libPriceChangeRemark {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafaf8;
+  font: 13px 'Prompt', sans-serif;
+  resize: vertical;
+}
+.ingredient-price-history-row {
+  padding: 11px 0;
+}
+
+
+/* REBEL BAKER 10.4.0: Backup & Dual Storage */
+.rb-backup-panel{display:flex;flex-direction:column;gap:12px}
+.rb-backup-summary{padding:13px;border:1px solid var(--line);border-radius:10px;background:#f6f7f1;display:flex;flex-direction:column;gap:6px}
+.rb-backup-summary b{font-size:12px;font-weight:800}
+.rb-backup-summary small,.rb-storage-note p,.rb-folder-guide small{font-size:11px;line-height:1.65;color:var(--muted)}
+.rb-backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.rb-backup-actions>*{min-width:0;display:flex;align-items:center;justify-content:center;text-align:center}
+.rb-backup-actions button{font-size:11px;padding:10px 8px}
+.rb-backup-status{min-height:20px;margin:0;padding:9px 10px;border-radius:8px;background:#f1f1ed;color:#555;font-size:11px;line-height:1.6}
+.rb-backup-status.is-success{background:#edf5e8;color:#315b22}
+.rb-backup-status.is-error{background:#fff0eb;color:#9b3418}
+.rb-storage-note{padding:12px;border-left:3px solid var(--lime);background:#f7f7f3;border-radius:0 8px 8px 0}
+.rb-storage-note b{font-size:12px}
+.rb-storage-note p{margin:5px 0 0}
+.rb-folder-guide{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fafaf8}
+.rb-folder-guide pre{margin:0 0 10px;white-space:pre-wrap;font:11px/1.8 ui-monospace,monospace;color:var(--ink)}
+@media(max-width:380px){.rb-backup-actions{grid-template-columns:1fr}}
+
+
+/* REBEL BAKER 10.4.0: local database startup gate */
+.rb-startup-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#171717;padding:24px}
+.rb-startup-gate[hidden]{display:none}
+.rb-startup-card{display:flex;flex-direction:column;gap:9px;align-items:center;text-align:center;color:#fff}
+.rb-startup-card b{font:900 25px 'Prompt',sans-serif;letter-spacing:.06em}
+.rb-startup-card span{font:12px 'Prompt',sans-serif;color:#c9c9c2}
+
+
+/* REBEL BAKER 10.4.0 · Bakery Studio */
+.studio-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;margin:8px 0 10px;scrollbar-width:thin}
+.studio-tabs button{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:10px 12px;font:800 10px 'Prompt';letter-spacing:.04em}
+.studio-tabs button.selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+.studio-pane{display:none}.studio-pane.active{display:block}
+.studio-pane .panel{margin:0 0 14px;padding:16px}
+.studio-pane .panel h2{margin:4px 0 14px}
+.studio-pane label{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:12px;font-weight:700}
+.studio-pane input,.studio-pane select,.studio-pane textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafaf8;font:16px 'Prompt'}
+.studio-pane .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.studio-pane .studio-note{font-size:11px;line-height:1.65;color:#6b6b62;padding:9px 0}
+.studio-output{margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:9px;background:#f8f8f4;font-size:12px;line-height:1.7}
+.studio-output p{margin:5px 0}
+.studio-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.studio-kpis>div{display:flex;flex-direction:column;padding:10px;background:#eef0e7;border-radius:7px}
+.studio-kpis small{font-size:10px;color:#666}.studio-kpis b{font-size:16px}
+.studio-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:12px}
+.studio-line>span{min-width:0;display:flex;flex-direction:column;gap:3px}
+.studio-line small{font-size:10px;color:var(--muted);line-height:1.5}
+.studio-line button{flex:0 0 auto;font-size:9px;padding:6px 8px}
+.studio-pane button.primary,.studio-pane button.secondary{min-height:42px}
+#studio-equipment label[hidden]{display:none!important}
+@media(max-width:420px){.studio-pane .field-grid{grid-template-columns:1fr}.studio-tabs button{padding:9px 10px;font-size:9px}}
+
+.rb-nutrition-inputs{padding:12px;border:1px solid var(--line);border-radius:9px;background:#f8f8f4;margin:12px 0}
+.rb-nutrition-inputs .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.rb-nutrition-panel{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:9px;background:#f8f8f4}
+.rb-nutrition-panel h3{font:800 16px 'Prompt';margin:4px 0 10px}
+.rb-nutrition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rb-nutrition-grid>div{display:flex;flex-direction:column;padding:10px;background:#ecefe4;border-radius:7px}
+.rb-nutrition-grid small{font-size:10px;color:#666}.rb-nutrition-grid b{font-size:15px}
+.rb-version-panel{margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:9px}
+.rb-version-panel label{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:12px}
+.rb-version-panel input{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;font:16px 'Prompt'}
+.rb-version-panel details{margin-top:10px}.rb-version-panel summary{font-size:12px;font-weight:700;cursor:pointer}
+.rb-version-snapshot{white-space:pre-wrap;background:#f5f5f0;padding:10px;border-radius:7px;font:11px/1.6 monospace}
+@media(max-width:420px){.rb-nutrition-inputs .field-grid{grid-template-columns:1fr}}
+
+@media(max-width:650px){.bottom-nav button{min-width:0;flex:1;font-size:15px}.bottom-nav button small{font-size:7px;letter-spacing:.3px}}
+
+.rb-consume-stock{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:12px 0;font-size:11px!important}
+.rb-consume-stock input{width:18px!important;height:18px;flex:0 0 auto}
+.rb-timer-line{align-items:center}
+.rb-timer-count{font:800 14px ui-monospace,monospace!important;color:var(--ink)!important}
+.rb-timer-actions{display:flex;gap:4px;flex:0 0 auto}
+.rb-timer-actions button{padding:6px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;font:800 9px 'Prompt'}
+.rb-scale-nutrition{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.rb-scale-nutrition h4{font:800 13px 'Prompt';margin:0 0 8px}
+
+.rb-install-steps{padding-left:22px;font:12px/1.8 'Prompt';color:var(--ink)}
+.rb-install-steps li{padding:3px 0}
+
+.rb-bakers-percent{margin-top:12px;padding:12px;border-top:1px dashed var(--line)}
+.rb-bakers-percent h4{font:800 13px 'Prompt';margin:0 0 6px}
+.rb-bakers-percent>small{font-size:10px;color:var(--muted);line-height:1.6}
+
+.rb-troubleshoot-panel{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.rb-troubleshoot-panel h3{font:800 15px 'Prompt';margin:4px 0 10px}
+.rb-troubleshoot-panel label{display:flex;flex-direction:column;gap:6px;margin:9px 0;font-size:12px}
+.rb-troubleshoot-panel input,.rb-troubleshoot-panel select,.rb-troubleshoot-panel textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafaf8;font:16px 'Prompt'}
+.rb-trouble-thumb{width:54px;height:54px;object-fit:cover;border-radius:7px}
+
+
+/* REBEL BAKER 10.4.1 · iPhone ingredient-row fit */
+@media(max-width:650px){
+  .table-wrap{overflow-x:visible}
+  table.cost-table{width:100%;min-width:0;table-layout:fixed}
+  table.cost-table th:nth-child(1){width:46%}
+  table.cost-table th:nth-child(2){width:25%}
+  table.cost-table th:nth-child(3){width:18%}
+  table.cost-table th:nth-child(4){width:11%}
+  table.cost-table th,table.cost-table td{padding:4px 2px}
+  table.cost-table td input,table.cost-table td select{width:100%;min-width:0;padding:7px 3px;font-size:10px}
+  table.cost-table td .name-input{min-width:0}
+  table.cost-table td .used-qty{text-align:right;font-variant-numeric:tabular-nums}
+}
