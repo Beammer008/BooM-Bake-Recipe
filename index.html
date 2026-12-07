@@ -2,11 +2,14 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.27</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.27">
+<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.4.1</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.4.1">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.27</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
+<div id="rbStartupGate" class="rb-startup-gate" role="status" aria-live="polite">
+  <div class="rb-startup-card"><b>REBEL BAKER</b><span>Preparing your local bakery workspace…</span></div>
+</div>
+<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.4.1</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
 <main>
 <section id="dashboard" class="page active">
   <div class="hero">
@@ -24,7 +27,7 @@
 
 <section id="editor" class="page">
   <div class="page-title">
-    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.27</span>
+    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.4.1</span>
     <h1 id="editorTitle">New recipe<span class="dot">.</span></h1>
     <button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button>
   </div>
@@ -124,6 +127,7 @@
       </div>
     </div>
 
+    <div class="rb-nutrition-panel"><span class="eyebrow">NUTRITION · REFERENCE BASED</span><h3>Nutrition estimate</h3><div id="rbNutritionOutput">Add verified nutrition values and sources to Ingredient Library to calculate this recipe.</div></div>
     <div class="field-grid pricing">
       <label>ราคาขายต่อชิ้น
         <input id="sellingPrice" type="number" inputmode="decimal" min="0" step="any" value="0" oninput="calculate()">
@@ -180,6 +184,18 @@
       </label>
     </div>
 
+    <div class="rb-adjustment-panel">
+      <span class="eyebrow">RECIPE ADJUSTMENT ADVISOR</span>
+      <h3>Analyze formula changes</h3>
+      <p class="muted">เปรียบเทียบสูตรที่กำลังแก้กับสูตรที่บันทึกไว้ พร้อมข้อสังเกตตามหน้าที่ของวัตถุดิบ ไม่ใช่การรับประกันผลลัพธ์</p>
+      <button type="button" class="secondary" onclick="rbAnalyzeRecipeChanges()">ANALYZE CHANGES</button>
+      <div id="rbAdjustmentAdvice" class="studio-output">Open a saved recipe and edit its formula to compare changes.</div>
+    </div>
+    <div class="rb-version-panel">
+      <span class="eyebrow">RECIPE VERSION CONTROL</span>
+      <label>Change note / เหตุผลที่ปรับสูตร<input id="rbVersionNote" placeholder="เช่น ลดน้ำตาลเพื่อปรับความหวาน"></label>
+      <details id="rbRecipeHistoryDetails"><summary>Original &amp; version history</summary><div id="rbRecipeHistory"></div></details>
+    </div>
     <div class="actions recipe-actions">
       <button id="deleteRecipeButton" class="danger-button" onclick="deleteRecipe()" hidden>DELETE RECIPE</button>
       <button class="secondary" onclick="showPage('recipes')">CANCEL</button>
@@ -288,8 +304,37 @@
           </select>
         </label>
       </div>
-      <label>Remark / หมายเหตุ
+      <label>Measurement state for density / สถานะที่ใช้วัด
+        <select id="libMeasurementState">
+          <option value="">Not specified</option>
+          <option value="as packaged">As packaged</option>
+          <option value="sifted">Sifted</option>
+          <option value="spooned">Spoon-and-level</option>
+          <option value="packed">Packed</option>
+          <option value="melted">Melted</option>
+          <option value="softened">Softened</option>
+          <option value="solid">Solid</option>
+          <option value="chopped">Chopped</option>
+          <option value="ground">Ground</option>
+          <option value="drained">Drained</option>
+        </select>
+        <small class="muted">Density and spoon-weight values apply to this state only.</small>
+      </label>
+      <div class="rb-nutrition-inputs">
+        <span class="eyebrow">NUTRITION DATA · PER 100 g</span>
+        <div class="field-grid">
+          <label>Energy (kcal)<input id="libKcalPer100g" type="number" min="0" step="any"></label>
+          <label>Carbohydrate (g)<input id="libCarbsPer100g" type="number" min="0" step="any"></label>
+          <label>Protein (g)<input id="libProteinPer100g" type="number" min="0" step="any"></label>
+          <label>Fat (g)<input id="libFatPer100g" type="number" min="0" step="any"></label>
+        </div>
+        <label>Nutrition source (required to use values)<input id="libNutritionSource" placeholder="Product label / reliable database reference"></label>
+      </div>
+      <label>Remark / หมายเหตุทั่วไป
         <textarea id="libRemark" rows="2" placeholder="เช่น ราคาจากร้าน A, ใช้แทนยี่ห้ออื่นได้"></textarea>
+      </label>
+      <label>Remark การเปลี่ยนราคา (ไม่บังคับ)
+        <textarea id="libPriceChangeRemark" rows="2" placeholder="เช่น ร้านปรับราคาขึ้น, เปลี่ยนขนาดบรรจุ, เปลี่ยนผู้จำหน่าย"></textarea>
       </label>
       <details id="ingredientPriceHistoryDetails" class="ingredient-price-history-details">
         <summary>Price History / ประวัติราคา</summary>
@@ -344,7 +389,30 @@
   <img id="ingredientImageLarge" alt="Ingredient photo">
 </div>
 
-<section id="products" class="page"><div class="page-title"><span class="eyebrow">PRODUCT PORTFOLIO</span><h1>Products<span class="dot">.</span></h1></div><div class="panel"><p class="muted">พื้นที่สำหรับจัดกลุ่มสูตรเป็นสินค้าที่พร้อมขาย จะต่อยอดในขั้นถัดไปค่ะ</p><div class="empty">PRODUCT CATALOG · COMING NEXT</div></div></section>
+<section id="studio" class="page">
+<div class="page-title"><span class="eyebrow">BAKER WORKSPACE</span><h1>Bakery Studio<span class="dot">.</span></h1></div>
+<div class="studio-tabs"><button class="selected" data-studio-tab="planner" onclick="rbStudioTab('planner')">BAKING PLAN</button><button data-studio-tab="equipment" onclick="rbStudioTab('equipment')">EQUIPMENT</button><button data-studio-tab="stock" onclick="rbStudioTab('stock')">STOCK</button><button data-studio-tab="journal" onclick="rbStudioTab('journal')">BAKE JOURNAL</button><button data-studio-tab="converter" onclick="rbStudioTab('converter')">CONVERTER</button></div>
+<div id="studio-planner" class="studio-pane active"><div class="panel"><h2>Recipe scaling</h2><label>Recipe<select id="rbPlanRecipe"></select></label><div class="field-grid"><label>Multiplier<select id="rbPlanMultiplier" onchange="rbRenderPlan()"><option value="0.5">½</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="custom">Custom</option></select></label><label>Custom<input id="rbPlanCustom" type="number" value="1" min="0.01" step="0.01" oninput="rbRenderPlan()"></label></div><div id="rbScaleOutput" class="studio-output"></div></div>
+<div class="panel"><span class="eyebrow">MULTIPLE TIMERS</span><h2>Baking timers</h2><div class="field-grid"><label>Timer name<input id="rbTimerName" placeholder="Proofing / Oven / Cooling"></label><label>Duration (minutes)<input id="rbTimerMinutes" type="number" min="0.1" step="0.1" value="10"></label></div><button class="secondary" onclick="rbAddTimer()">＋ ADD TIMER</button><div id="rbTimerList" class="studio-list"></div><p class="studio-note">Timers count accurately while REBEL BAKER is open. iOS may suspend a PWA in the background, so do not rely on it as the only alarm when the app is closed.</p></div>
+<div class="panel"><h2>Baking Plan · Approximately</h2><div class="field-grid"><label>Oven<select id="rbPlanOven"></select></label><label>Pan<select id="rbPlanPan"></select></label><label>Preparation min<input id="rbPrepTime" type="number" value="20"></label><label>Rest / proof min<input id="rbProofTime" type="number" value="0"></label><label>Baking time<input id="rbBakeTime" value="25–35"></label><label>Cooling min<input id="rbCoolTime" type="number" value="60"></label><label>Temperature °C approx.<input id="rbBakeTemp" value="180–190"></label><label>Cooling method<input id="rbCoolingMethod" value="Cool on a wire rack"></label></div><p class="studio-note">All times and temperatures are estimates. Oven, recipe, pan, depth and rack position affect results. Baking time is not multiplied with batch size.</p><button class="primary" onclick="rbSaveBakePlan()">SAVE PLAN</button><div id="rbPlanTotal" class="studio-output">Estimated total time: awaiting plan</div><div id="rbPlanFit" class="studio-output"></div></div></div>
+<div id="studio-equipment" class="studio-pane"><div class="panel"><h2>My baking equipment</h2><div class="field-grid"><label>Name<input id="rbEquipName"></label><label>Shape<select id="rbEquipShape" onchange="rbShapeFields()"><option value="">Choose shape</option><option value="round">Round</option><option value="square">Square</option><option value="rectangular">Rectangular</option><option value="other">Other</option></select></label><label>Diameter cm<input id="rbEquipDiameter" type="number"></label><label>Width cm<input id="rbEquipWidth" type="number"></label><label>Length cm<input id="rbEquipLength" type="number"></label><label>Height cm<input id="rbEquipHeight" type="number"></label><label>Material<select id="rbEquipMaterial"><option value="">Not specified</option><option>Aluminum</option><option>Steel</option><option>Silicone</option><option>Glass</option><option>Ceramic</option></select></label><label>Lid<select id="rbEquipLid"><option value="no">No</option><option value="yes">Yes</option></select></label><label>Purchase date<input id="rbEquipPurchase" type="date"></label><label>Warranty expiry<input id="rbEquipWarranty" type="date"></label><label>Warranty provider<input id="rbEquipProvider"></label><label>Serial number<input id="rbEquipSerial"></label></div><button id="rbSaveEquipmentButton" class="primary" onclick="rbSaveEquipment()">SAVE EQUIPMENT</button><label>Warranty reminder window<select id="rbWarrantyReminderDays"><option value="7">7 days</option><option value="30" selected>30 days</option></select></label><div id="rbWarrantySummary" class="studio-output"></div>
+<div id="rbEquipmentList" class="studio-list"></div></div>
+<div class="panel"><h2>Oven profiles</h2><div class="field-grid"><label>Brand / Model<input id="rbOvenName"></label><label>Capacity L<input id="rbOvenCapacity" type="number"></label><label>Heating mode<input id="rbOvenMode"></label><label>Fan<select id="rbOvenFan"><option value="">Not specified</option><option value="yes">Yes</option><option value="no">No</option></select></label><label>Rack position<input id="rbOvenRack"></label><label>Tray capacity<input id="rbOvenTrays" type="number" value="1"></label><label>Measured temp °C<input id="rbOvenActualTemp" type="number"></label></div><button class="primary" onclick="rbSaveOven()">SAVE OVEN</button><div id="rbOvenList" class="studio-list"></div></div></div>
+<div id="studio-stock" class="studio-pane"><div class="panel"><h2>Stock lots · Receive purchase</h2><div class="field-grid"><label>Ingredient<select id="rbStockIngredient"></select></label><label>Brand / lot<input id="rbStockBatch"></label><label>Quantity<input id="rbStockQty" type="number"></label><label>Unit<select id="rbStockUnit"><option>g</option><option>kg</option><option>ml</option><option>L</option><option>pcs</option></select></label><label>Purchase price<input id="rbStockPrice" type="number"></label><label>Purchase date<input id="rbStockPurchaseDate" type="date"></label><label>Expiry date<input id="rbStockExpiry" type="date"></label><label>Storage<select id="rbStockLocation"><option>Pantry</option><option>Dry storage</option><option>Fridge</option><option>Freezer</option></select></label></div><button class="primary" onclick="rbReceiveStock()">RECEIVE STOCK</button><div class="field-grid"><label>Expiry reminder window<select id="rbExpiryReminderDays"><option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option></select></label><label>Low stock threshold<select id="rbLowStockPercent"><option value="10">10% remaining</option><option value="20" selected>20% remaining</option><option value="30">30% remaining</option></select></label></div>
+<div id="rbStockSummary" class="studio-output"></div><div id="rbStockList" class="studio-list"></div></div>
+<div class="panel"><span class="eyebrow">PLANNED PRODUCTION</span><h2>Shopping list</h2><div class="field-grid"><label>Recipe<select id="rbShoppingRecipe"></select></label><label>Planned quantity<input id="rbShoppingQty" type="number" min="1" value="10"></label></div><button class="secondary" onclick="rbGenerateShoppingList()">CALCULATE SHORTAGES</button><div id="rbShoppingOutput" class="studio-output">Choose a recipe and planned quantity.</div></div>
+<div class="panel"><h2>Stock movement</h2><div class="field-grid"><label>Lot<select id="rbMoveLot"></select></label><label>Movement<select id="rbMoveType"><option value="usage">Recipe usage</option><option value="waste">Waste</option><option value="adjustment">Adjustment</option><option value="expired">Expired</option><option value="return">Return</option></select></label><label>Quantity<input id="rbMoveQty" type="number"></label><label>Note<input id="rbMoveNote"></label></div><button class="secondary" onclick="rbRecordMovement()">RECORD MOVEMENT</button><div id="rbMovementList" class="studio-list"></div></div></div>
+<div id="studio-journal" class="studio-pane"><div class="panel"><h2>Baking journal</h2><div class="field-grid"><label>Recipe<select id="rbJournalRecipe"></select></label><label>Version<input id="rbJournalVersion"></label><label>Oven<select id="rbJournalOven"></select></label><label>Pan<select id="rbJournalPan"></select></label><label>Actual temp °C<input id="rbJournalTemp" type="number"></label><label>Actual bake min<input id="rbJournalTime" type="number"></label><label>Quantity<input id="rbJournalYield" type="number"></label><label>Result<input id="rbJournalResult"></label></div><label>Notes<textarea id="rbJournalNotes"></textarea></label><button class="primary" onclick="rbSaveJournal()">SAVE BAKE RECORD</button><div class="rb-troubleshoot-panel"><span class="eyebrow">BAKING TROUBLESHOOTER</span><h3>What happened?</h3>
+<label>Symptom<select id="rbTroubleSymptom"><option value="">Choose a symptom</option><option value="sunken-cake">Cake sank in the centre</option><option value="dense-bread">Bread is dense</option><option value="spread-cookies">Cookies spread too much</option><option value="burnt-top">Top burnt, bottom pale</option><option value="dry-cake">Cake is dry</option><option value="underbaked">Centre is underbaked</option><option value="weak-rise">Weak rise / poor oven spring</option></select></label>
+<label>Actual conditions / notes<textarea id="rbTroubleNotes" rows="3" placeholder="Oven mode, rack, pan, dough/batter temperature, what you observed..."></textarea></label>
+<label>Attach photo (optional)<input id="rbTroublePhoto" type="file" accept="image/*"></label>
+<button class="secondary" onclick="rbAnalyzeTrouble()">SUGGEST POSSIBLE CAUSES</button><div id="rbTroubleAdvice" class="studio-output"></div>
+<button class="primary" onclick="rbSaveTroubleLog()">SAVE TROUBLESHOOTING LOG</button><div id="rbTroubleLogList" class="studio-list"></div>
+</div>
+<div id="rbJournalList" class="studio-list"></div></div></div>
+<div id="studio-converter" class="studio-pane"><div class="panel"><h2>Smart measurement conversion</h2><div class="field-grid"><label>Ingredient<select id="rbConvertIngredient" onchange="rbConvert()"></select></label><label>Quantity<input id="rbConvertQty" type="number" value="10" oninput="rbConvert()"></label><label>From<select id="rbConvertFrom" onchange="rbConvert()"><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="tsp">tsp</option><option value="tbsp">tbsp</option><option value="cup_metric">Metric cup</option><option value="cup_us">US cup</option></select></label><label>To<select id="rbConvertTo" onchange="rbConvert()"><option value="tbsp">tbsp</option><option value="tsp">tsp</option><option value="g">g</option><option value="ml">ml</option><option value="cup_metric">Metric cup</option><option value="cup_us">US cup</option></select></label></div><p class="studio-note">Weight remains authoritative. Density-based conversions are approximate. Missing density data will not be guessed.</p><div id="rbConvertResult" class="studio-output"></div></div></div>
+</section>
+<section id="products" class="page"><div class="page-title"><span class="eyebrow">PRODUCT PORTFOLIO</span><h1>Products<span class="dot">.</span></h1></div><div class="panel"><h2>Production batches</h2><div class="field-grid"><label>Product name<input id="rbProductName"></label><label>Recipe<select id="rbProductRecipe"></select></label><label>Produced<input id="rbProductQty" type="number"></label><label>Sold<input id="rbProductSold" type="number"></label><label>Production date<input id="rbProductDate" type="date"></label><label>Best before<input id="rbProductBestBefore" type="date"></label><label>Storage<input id="rbProductStorage"></label></div><label class="rb-consume-stock"><input id="rbConsumeStock" type="checkbox" checked> Consume ingredient stock using FEFO and attach lot traceability</label><button class="primary" onclick="rbSaveProductBatch()">SAVE PRODUCTION BATCH</button><div id="rbProductBatchList" class="studio-list"></div></div></section>
 <section id="settings" class="page"><div class="page-title"><span class="eyebrow">STUDIO CONTROL</span><h1>Settings<span class="dot">.</span></h1></div>
 <div class="panel"><span class="eyebrow">REGIONAL PREFERENCES</span><h2>Currency settings</h2><p class="muted">เลือกสกุลเงินหลักของร้าน ตัวเลขที่บันทึกไว้จะไม่ถูกแปลงค่าเมื่อเปลี่ยนสกุลเงิน</p><label class="currency-setting">Base currency<select id="currencySelect" onchange="saveCurrency()"><option value="THB">THB · Thai Baht</option><option value="USD">USD · US Dollar</option><option value="EUR">EUR · Euro</option><option value="GBP">GBP · British Pound</option><option value="JPY">JPY · Japanese Yen</option><option value="SGD">SGD · Singapore Dollar</option><option value="MYR">MYR · Malaysian Ringgit</option><option value="AUD">AUD · Australian Dollar</option><option value="CAD">CAD · Canadian Dollar</option></select></label><p class="form-hint">ช่องกรอกใช้ตัวเลขอย่างเดียว ไม่ต้องพิมพ์สัญลักษณ์เงิน · สกุลเงินนี้ใช้กับต้นทุน ราคา และรายงาน</p></div>
 <div class="panel"><span class="eyebrow">MEASUREMENT PREFERENCE</span><h2>Measurement units</h2><p class="muted">เลือกหน่วยที่ต้องการใช้เป็นค่าเริ่มต้นในคลังวัตถุดิบ ข้อมูลเดิมจะไม่ถูกแปลงหรือเขียนทับ</p><label class="currency-setting">Unit system<select id="ingredientUnitSystem"><option value="metric">Metric · g / kg / ml / L</option><option value="us">US customary · oz / lb / fl oz</option></select></label></div>
@@ -358,9 +426,36 @@
 </div>
 <div class="actions"><button class="secondary" onclick="restoreBrandDefaults()">RESTORE DEFAULT</button><button class="primary" onclick="saveBrandSettings()">SAVE BRAND SETTINGS</button></div>
 </div>
-<div class="panel"><h2>Local backup</h2><p class="muted">ข้อมูล Preview เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ควร Export สำรองเป็นระยะ</p><div class="actions"><button class="secondary" onclick="exportData()">EXPORT BACKUP</button><label class="small-btn file-btn">IMPORT BACKUP<input type="file" accept="application/json" onchange="importData(event)" hidden></label></div><p class="warning">หมายเหตุ: นี่เป็น V2 Preview แยกจาก V1 ยังไม่มีระบบย้ายข้อมูลอัตโนมัติ และการล้างข้อมูลเว็บไซต์อาจทำให้ข้อมูลในเครื่องหายได้</p></div></section>
+<div class="panel"><span class="eyebrow">INSTALL WITHOUT APP STORE</span><h2>Install REBEL BAKER on iPhone</h2><ol class="rb-install-steps"><li>Open the REBEL BAKER website in Safari.</li><li>Tap Share, then choose Add to Home Screen.</li><li>Keep Open as Web App enabled if the option appears, then tap Add.</li></ol><p class="muted">This is an installable web app (PWA), not a native IPA. It can open in its own app window and use cached core screens offline. iOS still controls file access, storage and background execution.</p></div>
+<div class="panel rb-backup-panel">
+<span class="eyebrow">DATA PORTABILITY</span><h2>Backup &amp; Restore</h2>
+<p class="muted">สำรองสูตร วัตถุดิบ รูปภาพ ประวัติ และการตั้งค่าทั้งหมดเป็นไฟล์เดียว พร้อมตรวจสอบความสมบูรณ์ก่อนกู้คืน</p>
+<div class="rb-backup-summary"><b id="rbDataStorageStatus">กำลังเชื่อมต่อฐานข้อมูลหลัก…</b><b id="rbLastBackup">กำลังตรวจสอบประวัติ Backup…</b><small>IndexedDB เป็นฐานข้อมูลหลักในเครื่อง · Backup เป็นสำเนาสำหรับย้ายเครื่องและกู้คืน</small></div>
+<div class="actions rb-backup-actions">
+<button id="rbBackupExportButton" class="primary" type="button" onclick="exportData()">EXPORT FULL BACKUP</button>
+<label class="small-btn file-btn">RESTORE FROM FILE<input id="rbBackupFileInput" type="file" accept=".json,application/json" onchange="importData(event)" hidden></label>
+</div>
+<p id="rbBackupStatus" class="rb-backup-status" aria-live="polite">ยังไม่มีการทำงาน Backup ในหน้านี้</p>
+<div class="rb-storage-note"><b>Dual Storage</b><p>บันทึกไฟล์ Backup ที่ส่งออกไว้ทั้งสองตำแหน่งผ่านแอป Files: iCloud Drive และ On My iPhone การส่งออกจาก PWA ไม่สามารถสร้างหรือเลือก Folder ทั้งสองแห่งโดยอัตโนมัติได้</p></div>
+<button type="button" class="text-btn" onclick="rbShowBackupFolderGuide()">VIEW FOLDER STRUCTURE</button>
+<div id="rbBackupFolderGuide" class="rb-folder-guide" hidden>
+<pre>REBEL BAKER/
+├── 01_Backups/
+├── 02_Recipes/
+├── 03_Ingredients/
+├── 04_Stock/
+├── 05_Equipment/
+├── 06_Photos/
+├── 07_Baking_Journal/
+├── 08_Exports_Reports/
+├── 09_App_Data/
+└── 10_Restore_Temp/</pre>
+<small>สร้างโครงสร้างนี้ทั้งใน iCloud Drive และ On My iPhone · ไฟล์ Backup แบบเต็มรวมข้อมูลและรูปภาพไว้แล้ว</small>
+</div>
+</div></section>
 </main>
-<nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
+<nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="studio" onclick="showPage('studio')">◉<small>STUDIO</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
 
-<script src="app.js?v=10.3.27"></script>
+<script src="app.js?v=10.4.1"></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js?v=10.4.1").catch(function(error){console.warn("Offline setup unavailable",error);});});}</script>
 </body></html>

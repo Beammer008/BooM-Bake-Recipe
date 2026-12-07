@@ -2,16 +2,14 @@ const KEY='rebel_baker_v10_local';
 const LEGACY_KEY='rebel_baker_v2_preview';
 const BRAND_KEY='rebel_baker_v2_brand';
 const CURRENCY_KEY='rebel_baker_currency';
-let currency=localStorage.getItem(CURRENCY_KEY)||'THB';
-let storedV10=localStorage.getItem(KEY);
-if(!storedV10){
-  const oldV9=localStorage.getItem(LEGACY_KEY);
-  if(oldV9){
-    storedV10=oldV9;
-    localStorage.setItem(KEY,oldV9);
-  }
-}
-let db=JSON.parse(storedV10||'{"recipes":[],"ingredients":[]}'), editing=null, editingIngredientId=null;
+let currency='THB';
+let storedV10=null;
+try{currency=localStorage.getItem(CURRENCY_KEY)||'THB';}catch(e){}
+try{storedV10=localStorage.getItem(KEY);}catch(e){}
+if(!storedV10){try{const oldV9=localStorage.getItem(LEGACY_KEY);if(oldV9){storedV10=oldV9;try{localStorage.setItem(KEY,oldV9);}catch(e){}}}catch(e){}}
+let db;
+try{db=JSON.parse(storedV10||'{"recipes":[],"ingredients":[]}');}catch(e){db={recipes:[],ingredients:[]};window.rbStartupDataError=e;}
+let editing=null, editingIngredientId=null;
 const $=id=>document.getElementById(id);
 let recipeImageData='';
 // Upgrade the old name-only Ingredient Library without discarding existing recipes.
@@ -401,6 +399,7 @@ function addIngredientRow(v={}){
     }
   }
   const tr=document.createElement('tr');
+  const trId='rb-ing-'+uid();
   tr.className='ingredient-data-row';
   tr.dataset.quantityNote=v.quantityNote||'';
   tr.dataset.sourceText=v.sourceText||'';
@@ -412,17 +411,20 @@ function addIngredientRow(v={}){
   tr.dataset.libraryId=linkedId;
   tr.innerHTML=`
     <td data-label="วัตถุดิบ">
-      <select class="name-input ingredient-select"
+      <input class="name-input ingredient-select"
+        type="text"
+        list="ingredientOptions"
+        autocomplete="off"
+        placeholder="พิมพ์ชื่อหรือเลือกจากคลัง"
+        value="${esc(v.name||'')}"
         onchange="ingredientPicked(this)">
-        ${ingredientSelectOptions(v.name||'')}
-      </select>
     </td>
     <td data-label="ปริมาณการใช้">
       <input class="used-qty entry-input"
         type="text"
         inputmode="decimal"
         enterkeyhint="next"
-        maxlength="12"
+        maxlength="4"
         placeholder="เช่น 225"
         value="${v.used??''}"
         oninput="limitQuantity(this)">
@@ -629,7 +631,7 @@ function calculate(){
   };
 }
 
-function saveRecipe(){
+async function saveRecipe(){
   const name=$('rName').value.trim();
   if(!name){
     alert('กรุณาใส่ชื่อสูตรก่อนบันทึก');
@@ -704,6 +706,7 @@ function saveRecipe(){
   };
 
   const i=db.recipes.findIndex(x=>String(x.id)===String(r.id));
+  const previousRecipe=i>=0?JSON.parse(JSON.stringify(db.recipes[i])):null;
 
   if(i>=0){
     db.recipes[i]=r;
@@ -717,7 +720,15 @@ function saveRecipe(){
   if(draftSaveTimer) clearTimeout(draftSaveTimer);
 
   const completedDraftId=activeDraftId;
-  persist();
+  try {
+    persist();
+    if(typeof window.rbWaitForCorePersistence==='function') await window.rbWaitForCorePersistence();
+  } catch(error) {
+    if(i>=0) db.recipes[i]=previousRecipe;
+    else db.recipes=db.recipes.filter(x=>String(x.id)!==String(r.id));
+    alert('ยังบันทึกลงฐานข้อมูลหลักไม่สำเร็จ ฉบับร่างยังคงอยู่ กรุณาลองอีกครั้ง: '+(error&&error.message?error.message:'Storage error'));
+    return;
+  }
   clearRecipeDraft(completedDraftId);
 
   activeDraftId=null;
@@ -1283,7 +1294,7 @@ function applySmartImportReview(){
 }
 
 function clearIngredientForm(){
-  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases'].forEach(id=>{
+  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases','libKcalPer100g','libCarbsPer100g','libProteinPer100g','libFatPer100g','libNutritionSource'].forEach(id=>{
     const el=$(id); if(el) el.value='';
   });
   $('libPackUnit').value='g';
@@ -1311,6 +1322,11 @@ function editLibraryIngredient(id){
   $('libTspGrams').value=x.tspGrams||'';
   $('libTspSource').value=x.tspSource||'';
   $('libTspReliability').value=x.tspReliability||'unknown';
+  $('libKcalPer100g').value=x.kcalPer100g??'';
+  $('libCarbsPer100g').value=x.carbsPer100g??'';
+  $('libProteinPer100g').value=x.proteinPer100g??'';
+  $('libFatPer100g').value=x.fatPer100g??'';
+  $('libNutritionSource').value=x.nutritionSource||'';
   $('libBrand').value=x.brand||'';
   $('libAliases').value=(x.aliases||[]).join(', ');
   if(typeof renderIngredientTypes==='function') renderIngredientTypes(x.type||'Others');
@@ -1352,7 +1368,12 @@ function addLibraryIngredient(){
     densitySource:$('libDensitySource').value.trim(),
     densityReliability:density?$('libDensityReliability').value:'unknown',
     tspSource:$('libTspSource').value.trim(),
-    tspReliability:tspGrams?$('libTspReliability').value:'unknown'
+    tspReliability:tspGrams?$('libTspReliability').value:'unknown',
+    kcalPer100g:$('libKcalPer100g').value===''?null:Number($('libKcalPer100g').value),
+    carbsPer100g:$('libCarbsPer100g').value===''?null:Number($('libCarbsPer100g').value),
+    proteinPer100g:$('libProteinPer100g').value===''?null:Number($('libProteinPer100g').value),
+    fatPer100g:$('libFatPer100g').value===''?null:Number($('libFatPer100g').value),
+    nutritionSource:$('libNutritionSource').value.trim()
   };
   if(old>=0)db.ingredients[old]=item;
   else db.ingredients.push(item);
@@ -1396,8 +1417,10 @@ function focusPreviousEntry(){const a=entryFields(),i=a.indexOf(activeEntry);if(
 function finishEntry(){activeEntry=null;$('entryToolbar').classList.remove('visible');document.activeElement?.blur()}
 function setupEntryNavigation(){const toolbar=$('entryToolbar');if(window.visualViewport){const sync=()=>{const keyboard=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);toolbar.style.bottom=(keyboard+12)+'px'};window.visualViewport.addEventListener('resize',sync);window.visualViewport.addEventListener('scroll',sync)}document.addEventListener('focusin',e=>{if(e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){activeEntry=e.target;toolbar.classList.add('visible')}});document.addEventListener('focusout',e=>{if(e.target===activeEntry)setTimeout(()=>{if(!toolbar.matches(':hover')&&!document.activeElement?.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice'))toolbar.classList.remove('visible')},120)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#editor .entry-input, #editor #rYield, #editor #sellingPrice')){e.preventDefault();focusNextEntry()}})}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br><em>BUILD YOUR</em><br>BUSINESS.',sub:'YOUR CREATIVE KITCHEN'};
-let brand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null')||{...brandDefaults};
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.3.24';$('dashSlogan').innerHTML=brand.slogan||brandDefaults.slogan;$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+let brand={...brandDefaults};
+try{const storedBrand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null');if(storedBrand&&typeof storedBrand==='object'&&!Array.isArray(storedBrand))brand={...brandDefaults,...storedBrand};}catch(e){brand={...brandDefaults};}
+function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.1';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -2139,7 +2162,7 @@ function renderLibrary(){
 }
 
 function clearIngredientForm(){
-  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases'].forEach(function(id){
+  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases','libKcalPer100g','libCarbsPer100g','libProteinPer100g','libFatPer100g','libNutritionSource','libMeasurementState'].forEach(function(id){
     const el = $(id);
     if(el) el.value = '';
   });
@@ -2178,6 +2201,12 @@ function editLibraryIngredient(id){
   if($('libTspGrams')) $('libTspGrams').value = item.tspGrams || '';
   if($('libTspSource')) $('libTspSource').value = item.tspSource || '';
   if($('libTspReliability')) $('libTspReliability').value = item.tspReliability || 'unknown';
+  $('libKcalPer100g').value = item.kcalPer100g == null ? '' : item.kcalPer100g;
+  $('libCarbsPer100g').value = item.carbsPer100g == null ? '' : item.carbsPer100g;
+  $('libProteinPer100g').value = item.proteinPer100g == null ? '' : item.proteinPer100g;
+  $('libFatPer100g').value = item.fatPer100g == null ? '' : item.fatPer100g;
+  $('libNutritionSource').value = item.nutritionSource || '';
+  $('libMeasurementState').value = item.measurementState || '';
   if($('libBrand')) $('libBrand').value = item.brand || '';
   if($('libAliases')) $('libAliases').value = (item.aliases || []).join(', ');
   if(typeof renderIngredientTypes === 'function') renderIngredientTypes(item.type || 'Others');
@@ -2223,6 +2252,12 @@ function addLibraryIngredient(){
     densityReliability: density && $('libDensityReliability') ? $('libDensityReliability').value : 'unknown',
     tspSource: $('libTspSource') ? $('libTspSource').value.trim() : '',
     tspReliability: tspGrams && $('libTspReliability') ? $('libTspReliability').value : 'unknown',
+    kcalPer100g: $('libKcalPer100g').value === '' ? null : Number($('libKcalPer100g').value),
+    carbsPer100g: $('libCarbsPer100g').value === '' ? null : Number($('libCarbsPer100g').value),
+    proteinPer100g: $('libProteinPer100g').value === '' ? null : Number($('libProteinPer100g').value),
+    fatPer100g: $('libFatPer100g').value === '' ? null : Number($('libFatPer100g').value),
+    nutritionSource: $('libNutritionSource').value.trim(),
+    measurementState: $('libMeasurementState').value,
     imageData: rbIngredientPhotoCleared ? '' : (rbIngredientPhotoChanged ? ingredientPhotoDraft : (previous ? previous.imageData || '' : ingredientPhotoDraft || ''))
   };
   if(oldIndex >= 0) db.ingredients[oldIndex] = item;
@@ -3023,6 +3058,7 @@ function applySmartImportReview() {
     if ($("libName")) $("libName").value = "";
     if ($("libAliases")) $("libAliases").value = "";
     if ($("libRemark")) $("libRemark").value = "";
+    if ($("libPriceChangeRemark")) $("libPriceChangeRemark").value = "";
     rbRenderPriceHistory(null);
   };
   // --------------------------------------------------------
@@ -3039,6 +3075,7 @@ function applySmartImportReview() {
     $("libNameEn").value = names.en;
     $("libName").value = item.name || "";
     $("libRemark").value = item.remark || "";
+    if ($("libPriceChangeRemark")) $("libPriceChangeRemark").value = "";
     rbRenderPriceHistory(item);
     delete $("libNameTh").dataset.rbAutoValue;
     delete $("libNameEn").dataset.rbAutoValue;
@@ -3046,7 +3083,7 @@ function applySmartImportReview() {
   // --------------------------------------------------------
   // Save: preserve all legacy fields and existing photo data.
   // --------------------------------------------------------
-  addLibraryIngredient = function() {
+  addLibraryIngredient = async function() {
     const nameTh = rbClean($("libNameTh").value);
     const nameEn = rbClean($("libNameEn").value);
     if (!nameTh && !nameEn) {
@@ -3067,6 +3104,7 @@ function applySmartImportReview() {
     const previous = oldIndex >= 0
       ? db.ingredients[oldIndex]
       : {};
+    const previousIngredient=oldIndex>=0?JSON.parse(JSON.stringify(previous)):null;
     function readNumber(id, fallback) {
       const field = $(id);
       if (!field) return Number(fallback) || 0;
@@ -3143,6 +3181,16 @@ function applySmartImportReview() {
             ? ingredientPhotoDraft
             : (previous.imageData || ingredientPhotoDraft || "")
         );
+    const nutritionValues = {
+      kcalPer100g:$("libKcalPer100g").value===""?null:Number($("libKcalPer100g").value),
+      carbsPer100g:$("libCarbsPer100g").value===""?null:Number($("libCarbsPer100g").value),
+      proteinPer100g:$("libProteinPer100g").value===""?null:Number($("libProteinPer100g").value),
+      fatPer100g:$("libFatPer100g").value===""?null:Number($("libFatPer100g").value)
+    };
+    if(Object.values(nutritionValues).some(value=>value!==null&&(!Number.isFinite(value)||value<0))){
+      alert("Nutrition values must be finite and non-negative.");
+      return;
+    }
     const now=rbLocalDate();
     const priceHistory=Array.isArray(previous.priceHistory)?previous.priceHistory.slice():[];
     const previousPrice=Number(previous.packPrice)||0;
@@ -3159,6 +3207,10 @@ function applySmartImportReview() {
         packQty:previousQty,
         packUnit:previous.packUnit||'g',
         priceDate:previous.priceUpdatedAt||'',
+        newPrice:packPrice,
+        newPackQty:packQty,
+        newPackUnit:nextUnit,
+        changeRemark:readText("libPriceChangeRemark",""),
         archivedAt:now
       });
     }
@@ -3187,7 +3239,7 @@ function applySmartImportReview() {
         : (previous.packUnit || "g"),
       packPrice: packPrice,
       remark: readText("libRemark", previous.remark),
-      priceHistory: priceHistory.slice(-30),
+      priceHistory: priceHistory,
       priceUpdatedAt: priceUpdatedAt,
       // Keep legacy reference values when their controls are absent.
       density: density,
@@ -3200,6 +3252,12 @@ function applySmartImportReview() {
       tspReliability: tspGrams
         ? tspReliability
         : "unknown",
+      kcalPer100g:nutritionValues.kcalPer100g,
+      carbsPer100g:nutritionValues.carbsPer100g,
+      proteinPer100g:nutritionValues.proteinPer100g,
+      fatPer100g:nutritionValues.fatPer100g,
+      nutritionSource:readText('libNutritionSource',previous.nutritionSource),
+      measurementState:readText('libMeasurementState',previous.measurementState),
       imageData: imageData
     };
     if (oldIndex >= 0) {
@@ -3207,8 +3265,16 @@ function applySmartImportReview() {
     } else {
       db.ingredients.push(item);
     }
+    try {
+      persist();
+      if(typeof window.rbWaitForCorePersistence==='function') await window.rbWaitForCorePersistence();
+    } catch(error) {
+      if(oldIndex>=0) db.ingredients[oldIndex]=previousIngredient;
+      else db.ingredients=db.ingredients.filter(function(x){return String(x.id)!==String(item.id);});
+      alert('ยังบันทึกวัตถุดิบลงฐานข้อมูลหลักไม่สำเร็จ ข้อมูลยังอยู่ในฟอร์ม กรุณาลองอีกครั้ง: '+(error&&error.message?error.message:'Storage error'));
+      return;
+    }
     clearIngredientForm();
-    persist();
     renderLibrary();
     rbShowIngredientList();
     alert("บันทึกข้อมูลวัตถุดิบแล้ว");
@@ -3234,7 +3300,7 @@ function applySmartImportReview() {
     if(!target)return;
     const history=Array.isArray(item&&item.priceHistory)?item.priceHistory.slice().reverse():[];
     target.innerHTML=history.length?history.map(entry=>
-      '<div class="ingredient-price-history-row"><b>'+moneyText(entry.price)+'</b><span>ขนาด '+esc(entry.packQty||'–')+' '+esc(entry.packUnit||'')+'</span><small>ราคาเดิม ณ '+esc(rbDateText(entry.priceDate))+' · บันทึกการเปลี่ยน '+esc(rbDateText(entry.archivedAt))+'</small></div>'
+      '<div class="ingredient-price-history-row"><b>'+((entry.newPrice!=null)?'ราคาเดิม '+moneyText(entry.price)+' → ราคาใหม่ '+moneyText(entry.newPrice):'ราคาเดิม '+moneyText(entry.price))+'</b><span>เดิม '+esc(entry.packQty||'–')+' '+esc(entry.packUnit||'')+((entry.newPackQty!=null)?' → ใหม่ '+esc(entry.newPackQty)+' '+esc(entry.newPackUnit||''):'')+'</span><small>ราคาเดิม ณ '+esc(rbDateText(entry.priceDate))+' · บันทึกการเปลี่ยน '+esc(rbDateText(entry.archivedAt))+'</small>'+(entry.changeRemark?'<div class="ingredient-price-change-remark">Remark: '+esc(entry.changeRemark)+'</div>':'')+'</div>'
     ).join(''):'<small class="muted">ยังไม่มีประวัติการเปลี่ยนราคา</small>';
   }
   renderLibrary = function() {
@@ -3931,12 +3997,23 @@ function applySmartImportReview() {
       const database = await openPhotoDb();
       await cleanOrphanPhotos(database);
       writeMetadataWithoutPhotos();
+      photoPersistenceError = null;
     }).catch(function (error) {
+      photoPersistenceError = error;
       console.warn("Ingredient photo persistence fallback:", error);
     });
   };
+  let photoPersistenceError = null;
+  window.rbWaitForPhotoPersistence = function () {
+    return Promise.resolve(window.rbIngredientPhotosReady).then(function () {
+      return photoQueue;
+    }).then(function () {
+      if (photoPersistenceError) throw photoPersistenceError;
+      return true;
+    });
+  };
   const originalExport = exportData;
-  exportData = function () { Promise.resolve(window.rbIngredientPhotosReady).then(function () { return photoQueue; }).then(function () { originalExport(); }); };
+  exportData = function () { Promise.resolve(window.rbWaitForPhotoPersistence()).then(function () { originalExport(); }); };
 
   window.rbIngredientPhotosReady = new Promise(function (resolve) {
     openPhotoDb().then(async function () {
@@ -4082,7 +4159,7 @@ function applySmartImportReview() {
 /* END REBEL BAKER 10.3.24 PATCH */
 
 
-/* REBEL BAKER 10.3.27 FINAL PATCH */
+/* REBEL BAKER 10.3.28 FINAL PATCH */
 (function(){
  const $=id=>document.getElementById(id),clean=v=>String(v==null?"":v).trim();
  const norm=v=>typeof rebelNormalize==="function"?rebelNormalize(v):clean(v).toLowerCase();
@@ -4107,6 +4184,7 @@ function applySmartImportReview() {
  ["recipeSearch","recipeCategoryFilter"].forEach(id=>{const el=$(id);if(el)el.addEventListener(id==="recipeSearch"?"input":"change",renderRecipes)});
  function canonical(raw){
   const n=clean(raw);let note="";
+  if(/^bakery\s+sugar$/i.test(n)||/^น้ำตาลเบเกอรี่$/.test(n))return {name:"Caster Sugar",note:""};
   if(/^(?:(?:cold|melted|softened|room[- ]temperature|unsalted|salted)\s+)*butter$/i.test(n)||/^เนย(?:ละลาย|เย็น|จืด|เค็ม)?$/.test(n)){if(/cold|เย็น/i.test(n))note="Cold";if(/melted|ละลาย/i.test(n))note+=(note?", ":"")+"Melted";if(/softened/i.test(n))note+=(note?", ":"")+"Softened";if(/unsalted|จืด/i.test(n))note+=(note?", ":"")+"Unsalted";if(/(?:^|\\s)salted\\b|เค็ม/i.test(n))note+=(note?", ":"")+"Salted";return {name:/เนย/.test(n)?"เนย":"Butter",note}}
   if(/yogurt|โยเกิร์ต/i.test(n)){if(/greek/i.test(n))note="Greek-style";else if(/0\s*%|non.?fat/i.test(n))note="0% / Nonfat";else if(/low.?fat|less.?fat|reduced.?fat/i.test(n))note="Less fat";else if(/plain|unsweetened/i.test(n))note="Plain / Unsweetened";else if(/โยเกิร์ต/.test(n))note=n.replace("โยเกิร์ต","").trim();return {name:/โยเกิร์ต/.test(n)?"โยเกิร์ต":"Yogurt",note}}
   if(/^(?:(?:neutral[- ]flavou?red|neutral|flavou?rless)\s+)?vegetable\s+oil$/i.test(n)||/^neutral\s+oil$/i.test(n)||/^น้ำมันพืช(?:รสกลาง)?$/.test(n))return {name:/น้ำมัน/.test(n)?"น้ำมันพืช":"Vegetable Oil",note:/neutral|รสกลาง/i.test(n)?"Neutral-flavored":""};
@@ -4124,8 +4202,8 @@ function applySmartImportReview() {
   const list=$("ingredientLibrary");if(!list)return;const term=norm($("ingredientSearch")?$("ingredientSearch").value:""),standard=typeof allIngredientTypes==="function"?allIngredientTypes():[],types=standard.concat(Array.from(new Set(db.ingredients.map(x=>x.type||"Others"))).filter(x=>!standard.includes(x))).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
   const shown=db.ingredients.filter(x=>[x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(v=>!term||norm(v).includes(term)));list.replaceChildren();
   if(!shown.length){const empty=document.createElement("div");empty.className="ingredient-list-empty";empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";list.appendChild(empty)}
-  else types.forEach(type=>{const items=shown.filter(x=>(x.type||"Others")===type).sort((a,b)=>localized(a).localeCompare(localized(b),undefined,{sensitivity:"base",numeric:true})),missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length,details=document.createElement("details");details.className="ingredient-category-group";details.open=!!term;const summary=document.createElement("summary");summary.innerHTML='<span class="ingredient-category-title">'+esc(type)+'</span><span class="ingredient-category-count">'+items.length+' รายการ · ข้อมูลซื้อไม่ครบ '+missing+'</span>';details.appendChild(summary);const rows=document.createElement("div");rows.className="ingredient-category-items";
-   items.forEach(item=>{const row=document.createElement("div");row.className="ingredient-library-row";if(item.imageData){const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=item.name||"Ingredient";img.addEventListener("click",()=>openIngredientImageById(item.id));row.appendChild(img)}else{const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph)}const info=document.createElement("div");info.className="rb-bilingual-list-name";const title=document.createElement("b");title.textContent=localized(item)||item.name||"";info.appendChild(title);if(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit){const meta=document.createElement("small");meta.className="ingredient-library-meta";const missing=[];if(!(Number(item.packPrice)>0))missing.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missing.push("ขนาดบรรจุ/หน่วย");meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missing.join(" และ ");info.appendChild(meta)}if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark)}const actions=document.createElement("div");actions.className="library-actions";const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.append(edit,del);row.append(info,actions);rows.appendChild(row)});details.appendChild(rows);list.appendChild(details)});
+  else types.forEach(type=>{const items=shown.filter(x=>(x.type||"Others")===type).sort((a,b)=>localized(a).localeCompare(localized(b),undefined,{sensitivity:"base",numeric:true})),missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length,details=document.createElement("details");details.className="ingredient-category-group";details.open=!!term;const summary=document.createElement("summary");summary.innerHTML='<span class="ingredient-category-title">'+esc(type)+'</span><span class="ingredient-category-count">'+items.length+' รายการ</span><span class="ingredient-incomplete-count">ข้อมูลซื้อไม่ครบ '+missing+'</span>';details.appendChild(summary);const rows=document.createElement("div");rows.className="ingredient-category-items";
+   items.forEach(item=>{const row=document.createElement("div");row.className="ingredient-library-row";if(item.imageData){const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=item.name||"Ingredient";img.addEventListener("click",()=>openIngredientImageById(item.id));row.appendChild(img)}else{const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph)}const info=document.createElement("div");info.className="rb-bilingual-list-name";const title=document.createElement("b");title.textContent=localized(item)||item.name||"";info.appendChild(title);if(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit){const meta=document.createElement("small");meta.className="ingredient-library-meta ingredient-incomplete-info";const missing=[];if(!(Number(item.packPrice)>0))missing.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missing.push("ขนาดบรรจุ/หน่วย");meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missing.join(" และ ");info.appendChild(meta)}if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark)}const actions=document.createElement("div");actions.className="library-actions";const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.append(edit,del);row.append(info,actions);rows.appendChild(row)});details.appendChild(rows);list.appendChild(details)});
   if(typeof renderIngredientOptions==="function")renderIngredientOptions();
  };
  const thai=$("libNameTh");if(thai&&thai.parentElement){thai.parentElement.querySelector(".rb-name-suggestions")?.remove();thai.removeAttribute("aria-autocomplete")}
@@ -4134,14 +4212,14 @@ function applySmartImportReview() {
 
 
 /* ============================================================
-   REBEL BAKER 10.3.27
+   REBEL BAKER 10.3.28
    SYSTEM INGREDIENT LIBRARY + STABLE BILINGUAL CATEGORIES
    ============================================================ */
 (function(){
   const LANG_KEY="rb_ingredient_display_language";
   const CATEGORY_KEY="rebel_baker_custom_ingredient_categories";
   const CATEGORY_DEFS=[
-    {id:"flour_grains",en:"Grains & Flours",th:"ธัญพืชและแป้ง"},
+    {id:"flour_grains",en:"Flours",th:"แป้ง"},
     {id:"starches",en:"Starches & Thickeners",th:"แป้งสตาร์ชและสารทำให้ข้น"},
     {id:"sweeteners",en:"Sweeteners",th:"น้ำตาลและสารให้ความหวาน"},
     {id:"fats_oils",en:"Fats & Oils",th:"ไขมันและน้ำมัน"},
@@ -4515,7 +4593,7 @@ function applySmartImportReview() {
           const info=document.createElement("div");info.className="rb-bilingual-list-name";
           const title=document.createElement("b");title.textContent=displayName(item);info.appendChild(title);
           if(!(Number(item.packPrice)>0)||!(Number(item.packQty)>0)||!item.packUnit){
-            const meta=document.createElement("small");meta.className="ingredient-library-meta";
+            const meta=document.createElement("small");meta.className="ingredient-library-meta ingredient-incomplete-info";
             const missingParts=[];if(!(Number(item.packPrice)>0))missingParts.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missingParts.push("ขนาดบรรจุ/หน่วย");
             meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missingParts.join(" และ ");info.appendChild(meta);
           }
@@ -4770,4 +4848,1353 @@ function applySmartImportReview() {
     });
   });
 })();
-/* END REBEL BAKER 10.3.27 */
+/* END REBEL BAKER 10.3.28 */
+
+
+/* ============================================================
+   REBEL BAKER 10.4.0: DUAL STORAGE BACKUP FOUNDATION
+   ============================================================ */
+(function () {
+  "use strict";
+  const BACKUP_FORMAT = "rebel-baker-full-backup";
+  const BACKUP_SCHEMA = 1;
+  const APP_VERSION = "10.4.0";
+  const APP_STORAGE_KEY = "rb_last_backup";
+
+  function stable(value) {
+    if (value === undefined || typeof value === "function" || typeof value === "symbol") return "null";
+    if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
+    if (value && typeof value === "object") {
+      return "{" + Object.keys(value).filter(function (key) {
+        return value[key] !== undefined && typeof value[key] !== "function" && typeof value[key] !== "symbol";
+      }).sort().map(function (key) {
+        return JSON.stringify(key) + ":" + stable(value[key]);
+      }).join(",") + "}";
+    }
+    return JSON.stringify(value);
+  }
+
+  async function sha256(value) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error("อุปกรณ์นี้ไม่รองรับการตรวจสอบ SHA-256 กรุณาเปิด REBEL BAKER ผ่าน HTTPS");
+    }
+    const bytes = new TextEncoder().encode(stable(value));
+    const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest)).map(function (byte) {
+      return byte.toString(16).padStart(2, "0");
+    }).join("");
+  }
+
+  function appStorageSnapshot() {
+    const result = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (/^rebel_baker_/i.test(key) || /^rb_/i.test(key))) {
+        result[key] = localStorage.getItem(key);
+      }
+    }
+    return result;
+  }
+
+  function setBackupStatus(message, type) {
+    const node = document.getElementById("rbBackupStatus");
+    if (!node) return;
+    node.textContent = message;
+    node.className = "rb-backup-status" + (type ? " is-" + type : "");
+  }
+
+  function timestampName(date) {
+    return date.getFullYear() + "-" +
+      String(date.getMonth() + 1).padStart(2, "0") + "-" +
+      String(date.getDate()).padStart(2, "0") + "_" +
+      String(date.getHours()).padStart(2, "0") +
+      String(date.getMinutes()).padStart(2, "0");
+  }
+
+  async function makeBackup() {
+    if (typeof window.rbWaitForPhotoPersistence === "function") {
+      await window.rbWaitForPhotoPersistence();
+    } else if (window.rbIngredientPhotosReady) {
+      await window.rbIngredientPhotosReady;
+    }
+    if (typeof window.rbWaitForCorePersistence === "function") {
+      await window.rbWaitForCorePersistence();
+    }
+    const missingPhotoData = db.ingredients.some(function (item) {
+      return !!item.imageKey && !item.imageData;
+    });
+    if (missingPhotoData) {
+      throw new Error("ยังอ่านรูปภาพจาก IndexedDB ได้ไม่ครบ จึงหยุด Backup เพื่อไม่ให้รูปหาย");
+    }
+    const created = new Date();
+    const payload = {
+      format: BACKUP_FORMAT,
+      schemaVersion: BACKUP_SCHEMA,
+      appVersion: APP_VERSION,
+      createdAt: created.toISOString(),
+      currency: localStorage.getItem("rebel_baker_currency") || "THB",
+      database: JSON.parse(JSON.stringify(db)),
+      localStorage: appStorageSnapshot(),
+      contents: {
+        recipes: db.recipes.length,
+        ingredients: db.ingredients.length,
+        recipePhotos: db.recipes.filter(function (item) { return !!item.imageData; }).length,
+        ingredientPhotos: db.ingredients.filter(function (item) { return !!item.imageData; }).length,
+        troubleshootingPhotos: (db.troubleshootingLogs || []).filter(function (item) { return !!item.photoData; }).length,
+        stockLots: (db.stockLots || []).length,
+        stockMovements: (db.stockMovements || []).length,
+        equipment: (db.equipment || []).length,
+        ovenProfiles: (db.ovenProfiles || []).length,
+        bakeLogs: (db.bakeLogs || []).length,
+        productBatches: (db.productBatches || []).length,
+        recipeVersions: (db.recipeVersions || []).length
+      }
+    };
+    const checksum = await sha256(payload);
+    return { payload: payload, integrity: { algorithm: "SHA-256", checksum: checksum } };
+  }
+
+  window.exportData = async function () {
+    const button = document.getElementById("rbBackupExportButton");
+    if (button) { button.disabled = true; button.textContent = "PREPARING BACKUP…"; }
+    setBackupStatus("กำลังรวบรวมข้อมูล สูตร รูปภาพ และการตั้งค่า…");
+    try {
+      const backup = await makeBackup();
+      const output = {
+        format: BACKUP_FORMAT,
+        schemaVersion: BACKUP_SCHEMA,
+        payload: backup.payload,
+        integrity: backup.integrity
+      };
+      const blob = new Blob([JSON.stringify(output, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "REBEL_BAKER_Backup_" + timestampName(new Date()) + ".json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      localStorage.setItem(APP_STORAGE_KEY, new Date().toISOString());
+      const lastLabel = document.getElementById("rbLastBackup");
+      if (lastLabel) lastLabel.textContent = "Backup ล่าสุดที่ส่งออกจากแอป: " + new Date().toLocaleString();
+      const c = backup.payload.contents;
+      setBackupStatus("สร้างไฟล์สำรองแล้ว · " + c.recipes + " สูตร · " + c.ingredients +
+        " วัตถุดิบ · " + c.stockLots + " Stock Lots · " + c.productBatches +
+        " Production Batches · รูปภาพ " + (c.recipePhotos + c.ingredientPhotos + c.troubleshootingPhotos) + " รูป", "success");
+    } catch (error) {
+      console.error("REBEL BAKER backup failed", error);
+      setBackupStatus("สร้าง Backup ไม่สำเร็จ: " + (error && error.message ? error.message : "Unknown error"), "error");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "EXPORT FULL BACKUP"; }
+    }
+  };
+
+  function validateDatabase(candidate) {
+    if (!candidate || typeof candidate !== "object" ||
+        !Array.isArray(candidate.recipes) || !Array.isArray(candidate.ingredients)) {
+      throw new Error("โครงสร้างข้อมูลไม่ถูกต้อง");
+    }
+    ["recipeVersions","equipment","ovenProfiles","purchaseRecords","stockLots",
+      "stockMovements","bakeLogs","products","productBatches","bakingTimers","troubleshootingLogs"].forEach(function (key) {
+      if (!Array.isArray(candidate[key])) candidate[key] = [];
+    });
+    if (!candidate.settings || typeof candidate.settings !== "object") candidate.settings = {};
+    const ingredientIds = new Set();
+    candidate.ingredients.forEach(function (ingredient) {
+      if (!ingredient || typeof ingredient !== "object" || !ingredient.id ||
+          ingredientIds.has(String(ingredient.id))) {
+        throw new Error("พบวัตถุดิบที่ไม่มี ID หรือมี ID ซ้ำ");
+      }
+      ingredientIds.add(String(ingredient.id));
+    });
+    const recipeIds = new Set();
+    candidate.recipes.forEach(function (recipe) {
+      if (!recipe || typeof recipe !== "object" || !recipe.id ||
+          recipeIds.has(String(recipe.id)) || !Array.isArray(recipe.ingredients || [])) {
+        throw new Error("พบข้อมูลสูตรที่ไม่สมบูรณ์หรือมี ID ซ้ำ");
+      }
+      recipeIds.add(String(recipe.id));
+      (recipe.ingredients || []).forEach(function (line) {
+        if (!line || typeof line !== "object") throw new Error("พบรายการวัตถุดิบในสูตรที่ไม่สมบูรณ์");
+        // Recipe-only ingredients and historical links may remain after a Library item is deleted.
+      });
+    });
+    const lotIds = new Set();
+    candidate.stockLots.forEach(function (lot) {
+      if (!lot || !lot.id || lotIds.has(String(lot.id))) {
+        throw new Error("พบ Stock Lot ที่มี ID ซ้ำหรือไม่มี ID");
+      }
+      lotIds.add(String(lot.id));
+    });
+    candidate.stockMovements.forEach(function (movement) {
+      if (!movement || !movement.id ||
+          (movement.lotId && !lotIds.has(String(movement.lotId)))) {
+        throw new Error("พบ Stock Movement ที่อ้างอิง Lot ไม่ถูกต้อง");
+      }
+    });
+    candidate.productBatches.forEach(function (batch) {
+      if (!batch || !batch.id) throw new Error("พบ Production Batch ที่ไม่มี ID");
+      (batch.consumedLots || []).forEach(function (link) {
+        if (!link || !link.lotId) throw new Error("Production Batch มี Stock Lot reference ที่ไม่สมบูรณ์");
+      });
+    });
+    candidate.recipeVersions.forEach(function (version) {
+      if (!version || !version.id || !version.recipeId || !version.snapshot ||
+          String(version.snapshot.id) !== String(version.recipeId)) {
+        throw new Error("พบ Recipe Version ที่ snapshot ไม่ตรงกับสูตรต้นทาง");
+      }
+    });
+    candidate.troubleshootingLogs.forEach(function (log) {
+      if (!log || !log.id) throw new Error("พบ Troubleshooting Log ที่ไม่มี ID");
+    });
+    candidate.equipment.forEach(function (item) {
+      if (!item || !item.id) throw new Error("พบ Equipment Record ที่ไม่มี ID");
+    });
+    candidate.ovenProfiles.forEach(function (item) {
+      if (!item || !item.id) throw new Error("พบ Oven Profile ที่ไม่มี ID");
+    });
+    return true;
+  }
+
+  async function restoreBackup(file) {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    let candidate, settings = null, legacy = false;
+
+    if (parsed && parsed.format === BACKUP_FORMAT && parsed.payload) {
+      if (parsed.schemaVersion !== BACKUP_SCHEMA ||
+          parsed.payload.schemaVersion !== BACKUP_SCHEMA) {
+        throw new Error("Backup เวอร์ชันนี้ยังไม่รองรับ");
+      }
+      if (!parsed.integrity || parsed.integrity.algorithm !== "SHA-256" ||
+          !parsed.integrity.checksum) {
+        throw new Error("ไม่พบข้อมูลตรวจสอบความสมบูรณ์ของ Backup");
+      }
+      const actual = await sha256(parsed.payload);
+      if (actual !== parsed.integrity.checksum) {
+        throw new Error("Checksum ไม่ตรงกัน ไฟล์อาจเสียหายหรือถูกแก้ไข หยุด Restore เพื่อป้องกันข้อมูล");
+      }
+      candidate = parsed.payload.database;
+      settings = parsed.payload.localStorage || {};
+    } else {
+      // Backward compatibility for earlier REBEL BAKER JSON exports.
+      candidate = parsed;
+      legacy = true;
+    }
+
+    if (candidate && Array.isArray(candidate.ingredients)) {
+      candidate.ingredients = candidate.ingredients.map(function (item) {
+        return typeof item === "string"
+          ? { id: uid(), name: item, packQty: 0, packUnit: "g", packPrice: 0,
+              density: 0, tspGrams: 0, densitySource: "", densityReliability: "unknown",
+              tspSource: "", tspReliability: "unknown" }
+          : item;
+      });
+    }
+    if (candidate && Array.isArray(candidate.recipes)) {
+      candidate.recipes = candidate.recipes.map(function (recipe) {
+        return Object.assign({ ingredients: [], extras: [] }, recipe, {
+          ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients : [],
+          extras: Array.isArray(recipe.extras) ? recipe.extras : []
+        });
+      });
+    }
+    validateDatabase(candidate);
+    const summary = "สูตร " + candidate.recipes.length + " รายการ และวัตถุดิบ " +
+      candidate.ingredients.length + " รายการ";
+    const warning = legacy
+      ? "\n\nไฟล์นี้เป็น Backup รุ่นเก่า จึงไม่มี SHA-256 และอาจไม่มีรูปภาพที่เก็บแยกใน IndexedDB"
+      : "\n\nตรวจสอบ SHA-256 ผ่านแล้ว";
+    if (!confirm("กำลังจะ Restore " + summary + warning +
+        "\n\nข้อมูลปัจจุบันในแอปจะถูกแทนที่ ต้องการทำต่อหรือไม่?")) return false;
+
+    if (typeof window.rbWaitForPhotoPersistence === "function") {
+      await window.rbWaitForPhotoPersistence();
+    }
+    if (typeof window.rbWaitForCorePersistence === "function") {
+      await window.rbWaitForCorePersistence();
+    }
+    const previousDb = db;
+    const previousStorage = appStorageSnapshot();
+    const previousCustomCategories = Array.isArray(ingredientCustomCategories) ? ingredientCustomCategories.slice() : [];
+    try {
+      db = JSON.parse(JSON.stringify(candidate));
+      if (window.rbCoreStorageMode === "indexeddb" && typeof window.rbReplaceCoreDatabaseSafely === "function") {
+        await window.rbReplaceCoreDatabaseSafely(db);
+      } else {
+        localStorage.setItem(KEY, JSON.stringify(db));
+      }
+      if (settings) {
+        Object.keys(previousStorage).forEach(function (key) { localStorage.removeItem(key); });
+        Object.keys(settings).forEach(function (key) {
+          if (/^rebel_baker_/i.test(key) || /^rb_/i.test(key)) localStorage.setItem(key, settings[key]);
+        });
+      }
+      try {
+        const restoredCategories = JSON.parse(localStorage.getItem(INGREDIENT_CATEGORY_KEY) || "[]");
+        ingredientCustomCategories = Array.isArray(restoredCategories) ? restoredCategories : [];
+      } catch (e) { ingredientCustomCategories = []; }
+      persist();
+      if (typeof window.rbWaitForCorePersistence === "function") {
+        await window.rbWaitForCorePersistence();
+      }
+      if (typeof window.rbWaitForPhotoPersistence === "function") {
+        await window.rbWaitForPhotoPersistence();
+      }
+      renderLibrary();
+      renderRecipes();
+      refresh();
+      setBackupStatus("Restore สำเร็จ · " + summary, "success");
+      alert("กู้คืนข้อมูลเรียบร้อยแล้ว");
+      return true;
+    } catch (error) {
+      db = previousDb;
+      ingredientCustomCategories = previousCustomCategories;
+      if (window.rbCoreStorageMode === "indexeddb" && typeof window.rbReplaceCoreDatabaseSafely === "function") {
+        await window.rbReplaceCoreDatabaseSafely(previousDb);
+      } else {
+        localStorage.setItem(KEY, JSON.stringify(previousDb));
+      }
+      Object.keys(appStorageSnapshot()).forEach(function (key) { localStorage.removeItem(key); });
+      Object.keys(previousStorage).forEach(function (key) { localStorage.setItem(key, previousStorage[key]); });
+      persist();
+      if (typeof window.rbWaitForCorePersistence === "function") {
+        await window.rbWaitForCorePersistence();
+      }
+      throw error;
+    }
+  }
+
+  const restoreBackupUnlocked = restoreBackup;
+  restoreBackup = async function(file) {
+    if (!navigator.locks || typeof navigator.locks.request !== "function") {
+      throw new Error("เบราว์เซอร์นี้ยังไม่รองรับการ Restore แบบป้องกันการชนกันระหว่างหลายแท็บ กรุณาอัปเดต Safari ก่อน Restore");
+    }
+    return navigator.locks.request("rebel-baker-full-restore", { mode: "exclusive" }, function() {
+      return restoreBackupUnlocked(file);
+    });
+  };
+
+  window.importData = async function (event) {
+    const input = event && event.target;
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    setBackupStatus("กำลังตรวจสอบไฟล์ Backup…");
+    try {
+      await restoreBackup(file);
+    } catch (error) {
+      console.error("REBEL BAKER restore failed", error);
+      setBackupStatus("Restore ไม่สำเร็จ: " + (error && error.message ? error.message : "ไฟล์ไม่ถูกต้อง"), "error");
+      alert("ไม่สามารถ Restore ได้\n" + (error && error.message ? error.message : "ไฟล์ไม่ถูกต้อง"));
+    } finally {
+      input.value = "";
+    }
+  };
+
+  window.rbShowBackupFolderGuide = function () {
+    const guide = document.getElementById("rbBackupFolderGuide");
+    if (guide) guide.hidden = !guide.hidden;
+  };
+
+  const last = localStorage.getItem(APP_STORAGE_KEY);
+  const lastLabel = document.getElementById("rbLastBackup");
+  if (lastLabel) {
+    lastLabel.textContent = last
+      ? "Backup ล่าสุดที่ส่งออกจากแอป: " + new Date(last).toLocaleString()
+      : "ยังไม่มีประวัติการส่งออก Backup จากแอปนี้";
+  }
+})();
+/* END REBEL BAKER 10.4.0 BACKUP FOUNDATION */
+
+/* ============================================================
+   REBEL BAKER 10.4.0: PRIMARY DATABASE IN INDEXEDDB
+   ============================================================ */
+(function () {
+  "use strict";
+  const DB_NAME = "rebel_baker_core_v1";
+  const STORE_NAME = "application";
+  const RECORD_KEY = "primary";
+  let database = null;
+  let ready = false;
+  let pendingWrite = false;
+  let writeQueue = Promise.resolve();
+  let writeError = null;
+  const originalPersist = persist;
+
+  function openDatabase() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) {
+        reject(new Error("IndexedDB is unavailable"));
+        return;
+      }
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = function () {
+        const dbHandle = request.result;
+        if (!dbHandle.objectStoreNames.contains(STORE_NAME)) {
+          dbHandle.createObjectStore(STORE_NAME, { keyPath: "key" });
+        }
+      };
+      request.onsuccess = function () {
+        database = request.result;
+        database.onversionchange = function () { database.close(); };
+        resolve(database);
+      };
+      request.onerror = function () {
+        reject(request.error || new Error("Could not open REBEL BAKER database"));
+      };
+      request.onblocked = function () {
+        reject(new Error("Database upgrade is blocked by another open REBEL BAKER tab"));
+      };
+    });
+  }
+
+  function readPrimary() {
+    return new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).get(RECORD_KEY);
+      request.onsuccess = function () { resolve(request.result || null); };
+      request.onerror = function () { reject(request.error || new Error("Database read failed")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Database read aborted")); };
+    });
+  }
+
+  function writePrimary() {
+    const snapshot = JSON.parse(JSON.stringify(db));
+    return new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put({
+        key: RECORD_KEY,
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+        data: snapshot
+      });
+      transaction.oncomplete = function () { resolve(true); };
+      transaction.onerror = function () { reject(transaction.error || new Error("Database write failed")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Database write aborted")); };
+    });
+  }
+
+  function queueWrite() {
+    writeQueue = writeQueue.then(function () {
+      return writePrimary();
+    }).then(function () {
+      writeError = null;
+      const status = document.getElementById("rbDataStorageStatus");
+      if (status && window.rbCoreStorageMode === "indexeddb") {
+        status.textContent = "Primary database: IndexedDB · Offline local storage";
+      }
+    }).catch(function (error) {
+      writeError = error;
+      window.rbStorageError = error;
+      const status = document.getElementById("rbDataStorageStatus");
+      if (status) {
+        status.textContent = "Storage write error · " + (error && error.message ? error.message : "Unknown error") + " · Export a backup before continuing";
+      }
+      console.error("REBEL BAKER IndexedDB write failed", error);
+    });
+    return writeQueue;
+  }
+
+  window.rbWaitForCorePersistence = function () {
+    return writeQueue.then(function () {
+      if (writeError) throw writeError;
+      return true;
+    });
+  };
+
+  // Stage the incoming snapshot first. The primary record is replaced only in
+  // the second transaction after reading the staged record back successfully.
+  window.rbReplaceCoreDatabaseSafely = async function (candidate) {
+    const snapshot = JSON.parse(JSON.stringify(candidate));
+    await new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put({
+        key: "restore-staging",
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+        data: snapshot
+      });
+      transaction.oncomplete = resolve;
+      transaction.onerror = function () { reject(transaction.error || new Error("Could not stage restore data")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Restore staging aborted")); };
+    });
+    await new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get("restore-staging");
+      request.onsuccess = function () {
+        const staged = request.result;
+        if (!staged || JSON.stringify(staged.data) !== JSON.stringify(snapshot)) {
+          transaction.abort();
+          return;
+        }
+        store.put({
+          key: RECORD_KEY,
+          schemaVersion: 1,
+          updatedAt: new Date().toISOString(),
+          data: snapshot
+        });
+        store.delete("restore-staging");
+      };
+      request.onerror = function () { transaction.abort(); };
+      transaction.oncomplete = resolve;
+      transaction.onerror = function () { reject(transaction.error || new Error("Could not commit staged restore")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Staged restore was not committed")); };
+    });
+    return true;
+  };
+
+  // Keep the existing synchronous UI refresh and legacy fallback, while IndexedDB
+  // becomes the authoritative database after startup hydration.
+  persist = function () {
+    let mirrorError = null;
+    try { originalPersist(); }
+    catch (error) {
+      mirrorError = error;
+      if (ready) console.warn("Local compatibility mirror could not be updated", error);
+    }
+    if (ready) queueWrite();
+    else {
+      pendingWrite = true;
+      if (mirrorError) throw mirrorError;
+    }
+  };
+
+  async function initializeCoreDatabase() {
+    const gate = document.getElementById("rbStartupGate");
+    const status = document.getElementById("rbDataStorageStatus");
+    try {
+      // Complete legacy IndexedDB photo hydration before migrating the full
+      // database, so existing photos cannot be missed during first launch.
+      if (window.rbIngredientPhotosReady) await window.rbIngredientPhotosReady;
+      await openDatabase();
+      const record = await readPrimary();
+      if (record && record.data &&
+          Array.isArray(record.data.recipes) &&
+          Array.isArray(record.data.ingredients)) {
+        db = record.data;
+      } else {
+        // One-time migration from the existing localStorage database.
+        await writePrimary();
+      }
+      ready = true;
+      // Refresh the compatibility mirror and migrate hydrated photos after the
+      // IndexedDB record has become the authoritative source.
+      persist();
+      if (pendingWrite) await queueWrite();
+      await window.rbWaitForCorePersistence();
+      window.rbCoreStorageMode = "indexeddb";
+      if (status) status.textContent = "Primary database: IndexedDB · Offline local storage";
+      renderLibrary();
+      renderRecipes();
+      refresh();
+    } catch (error) {
+      console.error("REBEL BAKER primary database initialization failed", error);
+      ready = false;
+      window.rbCoreStorageMode = "localStorage-fallback";
+      if (status) status.textContent = "Storage fallback: browser local storage · " + error.message;
+    } finally {
+      if (gate) gate.hidden = true;
+    }
+  }
+
+  initializeCoreDatabase();
+})();
+/* END REBEL BAKER 10.4.0 PRIMARY DATABASE */
+
+
+/* REBEL BAKER 10.4.0 · Bakery Studio */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=id=>Number($(id).value||0);
+const dateNow=()=>new Date().toISOString().slice(0,10);
+function ensure(){
+["equipment","ovenProfiles","stockLots","stockMovements","purchaseRecords","bakeLogs","products","productBatches","recipeVersions","bakingTimers","troubleshootingLogs"].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
+}
+function fill(id,items,label){
+const el=$(id);if(!el)return;const old=el.value;
+el.innerHTML='<option value="">'+esc(label)+'</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+if(items.some(x=>String(x.id)===String(old)))el.value=old;
+}
+function volume(x){
+const h=Number(x.height||0);
+if(!h)return null;
+if(x.shape==="round"&&Number(x.diameter)>0)return Math.PI*Math.pow(Number(x.diameter)/2,2)*h;
+if(x.shape==="square"&&Number(x.width)>0)return Number(x.width)*Number(x.width)*h;
+if(x.shape==="rectangular"&&Number(x.width)>0&&Number(x.length)>0)return Number(x.width)*Number(x.length)*h;
+return null;
+}
+function fmt(v,d=2){return Number(v).toLocaleString(undefined,{maximumFractionDigits:d});}
+window.rbStudioTab=function(tab){
+document.querySelectorAll(".studio-pane").forEach(x=>x.classList.toggle("active",x.id==="studio-"+tab));
+document.querySelectorAll("[data-studio-tab]").forEach(x=>x.classList.toggle("selected",x.dataset.studioTab===tab));
+};
+window.rbShapeFields=function(){
+const s=$("rbEquipShape").value;
+$("rbEquipDiameter").closest("label").hidden=s!=="round";
+$("rbEquipWidth").closest("label").hidden=!(s==="square"||s==="rectangular");
+$("rbEquipLength").closest("label").hidden=s!=="rectangular";
+$("rbEquipHeight").closest("label").hidden=!(s==="round"||s==="square"||s==="rectangular");
+};
+window.rbSaveEquipment=function(){
+ensure();const name=$("rbEquipName").value.trim(),shape=$("rbEquipShape").value;
+if(!name||!shape){alert("Enter equipment name and select its shape.");return;}
+const item={id:uid(),name,shape,diameter:n("rbEquipDiameter")||null,width:n("rbEquipWidth")||null,length:n("rbEquipLength")||null,height:n("rbEquipHeight")||null,material:$("rbEquipMaterial").value,lid:$("rbEquipLid").value==="yes",purchaseDate:$("rbEquipPurchase").value||"",warrantyExpiry:$("rbEquipWarranty").value||"",warrantyProvider:$("rbEquipProvider").value.trim(),serial:$("rbEquipSerial").value.trim(),createdAt:new Date().toISOString()};
+item.volumeCm3=volume(item);db.equipment.push(item);persist();
+["rbEquipName","rbEquipDiameter","rbEquipWidth","rbEquipLength","rbEquipHeight","rbEquipPurchase","rbEquipWarranty","rbEquipProvider","rbEquipSerial"].forEach(id=>$(id).value="");
+$("rbEquipShape").value="";rbShapeFields();rbRenderStudio();
+};
+window.rbSaveOven=function(){
+ensure();const name=$("rbOvenName").value.trim();if(!name){alert("Enter oven brand or model.");return;}
+db.ovenProfiles.push({id:uid(),name,capacity:n("rbOvenCapacity")||null,mode:$("rbOvenMode").value.trim(),fan:$("rbOvenFan").value,rack:$("rbOvenRack").value.trim(),trays:n("rbOvenTrays")||1,actualTemp:n("rbOvenActualTemp")||null,createdAt:new Date().toISOString()});
+persist();["rbOvenName","rbOvenCapacity","rbOvenMode","rbOvenRack","rbOvenActualTemp"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+window.rbRenderPlan=function(){
+ensure();const recipe=db.recipes.find(x=>String(x.id)===$("rbPlanRecipe").value);
+const mult=$("rbPlanMultiplier").value==="custom"?n("rbPlanCustom"):Number($("rbPlanMultiplier").value);
+if(!recipe||!Number.isFinite(mult)||mult<=0){$("rbScaleOutput").textContent="Choose a recipe and a positive multiplier.";return;}
+const lines=(recipe.ingredients||[]).map(x=>'<div class="studio-line"><span>'+esc(x.name)+'</span><b>'+fmt(Number(x.used||0)*mult,3)+' '+esc(x.usageUnit||x.unit||"g")+'</b></div>').join("");
+$("rbScaleOutput").innerHTML='<div class="studio-kpis"><div><small>Scaled yield</small><b>'+fmt(Number(recipe.yield||0)*mult,2)+' pcs</b></div><div><small>Batch cost estimate</small><b>'+moneyText(Number(recipe.cost||0)*mult)+'</b></div></div>'+lines+'<p class="studio-note">Ingredient quantities are mathematically scaled. Baking time is not multiplied.</p>';
+const pan=db.equipment.find(x=>String(x.id)===$("rbPlanPan").value);
+$("rbPlanFit").textContent=pan?(pan.volumeCm3?"Geometric container volume: approximately "+fmt(pan.volumeCm3,0)+" cm³. Suitability cannot be confirmed from volume alone; filling level, batter density, expansion and bake type matter.":"Container dimensions are incomplete."):"Select a pan to view its approximate geometric volume.";
+};
+window.rbSaveBakePlan=function(){
+ensure();const recipe=db.recipes.find(x=>String(x.id)===$("rbPlanRecipe").value);
+if(!recipe){alert("Choose a recipe first.");return;}
+const mult=$("rbPlanMultiplier").value==="custom"?n("rbPlanCustom"):Number($("rbPlanMultiplier").value);
+if(!(mult>0)){alert("Enter a positive multiplier.");return;}
+db.bakeLogs.push({id:uid(),type:"plan",recipeId:recipe.id,recipeName:recipe.name,multiplier:mult,ovenId:$("rbPlanOven").value,panId:$("rbPlanPan").value,prepMin:n("rbPrepTime"),proofMin:n("rbProofTime"),bakeTime:$("rbBakeTime").value.trim(),coolMin:n("rbCoolTime"),temperature:$("rbBakeTemp").value.trim(),coolingMethod:$("rbCoolingMethod").value.trim(),timeType:"approximately",createdAt:new Date().toISOString()});
+persist();rbRenderStudio();alert("Approximate baking plan saved.");
+};
+window.rbReceiveStock=function(){
+ensure();const ingredient=db.ingredients.find(x=>String(x.id)===$("rbStockIngredient").value),qty=n("rbStockQty"),priceField=$("rbStockPrice"),price=priceField.value.trim()===""?null:Number(priceField.value);
+if(!ingredient||!Number.isFinite(qty)||qty<=0||(price!==null&&(!Number.isFinite(price)||price<0))){alert("Choose an ingredient, enter a positive quantity, and enter a valid price or leave it blank.");return;}
+const lot={id:uid(),ingredientId:ingredient.id,ingredientName:ingredient.name,batch:$("rbStockBatch").value.trim(),quantityReceived:qty,remaining:qty,unit:$("rbStockUnit").value,price,purchaseDate:$("rbStockPurchaseDate").value||"",expiryDate:$("rbStockExpiry").value||"",location:$("rbStockLocation").value,createdAt:new Date().toISOString()};
+db.stockLots.push(lot);db.purchaseRecords.push({id:uid(),lotId:lot.id,ingredientId:ingredient.id,price,quantity:qty,unit:lot.unit,purchaseDate:lot.purchaseDate,batch:lot.batch});
+db.stockMovements.push({id:uid(),lotId:lot.id,type:"purchase",quantity:qty,unit:lot.unit,date:dateNow(),note:"Stock received"});persist();
+["rbStockBatch","rbStockQty","rbStockPrice","rbStockPurchaseDate","rbStockExpiry"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+window.rbRecordMovement=function(){
+ensure();const lot=db.stockLots.find(x=>String(x.id)===$("rbMoveLot").value),qty=n("rbMoveQty"),type=$("rbMoveType").value;
+if(!lot||qty<=0){alert("Select a lot and enter a positive quantity.");return;}
+const delta=type==="return"?qty:type==="adjustment"?qty:-qty;
+if(type!=="adjustment"&&lot.remaining+delta<0){alert("Insufficient remaining stock.");return;}
+lot.remaining=Math.max(0,lot.remaining+delta);
+db.stockMovements.push({id:uid(),lotId:lot.id,type,quantity:qty,unit:lot.unit,date:dateNow(),note:$("rbMoveNote").value.trim()});persist();$("rbMoveQty").value="";$("rbMoveNote").value="";rbRenderStudio();
+};
+window.rbSaveJournal=function(){
+ensure();const recipe=db.recipes.find(x=>String(x.id)===$("rbJournalRecipe").value);
+if(!recipe){alert("Choose a recipe first.");return;}
+db.bakeLogs.push({id:uid(),type:"actual",recipeId:recipe.id,recipeName:recipe.name,version:$("rbJournalVersion").value.trim(),ovenId:$("rbJournalOven").value,panId:$("rbJournalPan").value,actualTemp:n("rbJournalTemp")||null,actualBakeMin:n("rbJournalTime")||null,yield:n("rbJournalYield")||null,result:$("rbJournalResult").value.trim(),notes:$("rbJournalNotes").value.trim(),createdAt:new Date().toISOString()});
+persist();["rbJournalVersion","rbJournalTemp","rbJournalTime","rbJournalYield","rbJournalResult","rbJournalNotes"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+function fraction(v){
+const whole=Math.floor(v),part=v-whole,choices=[[.125,"⅛"],[.167,"⅙"],[.25,"¼"],[.333,"⅓"],[.375,"⅜"],[.5,"½"],[.625,"⅝"],[.667,"⅔"],[.75,"¾"],[.833,"⅚"],[.875,"⅞"]];
+let best=choices.reduce((a,b)=>Math.abs(b[0]-part)<Math.abs(a[0]-part)?b:a,choices[0]);
+return Math.abs(best[0]-part)<.018?(whole?whole+" "+best[1]:best[1]):fmt(v,2);
+}
+window.rbConvert=function(){
+ensure();const item=db.ingredients.find(x=>String(x.id)===$("rbConvertIngredient").value),amount=n("rbConvertQty"),from=$("rbConvertFrom").value,to=$("rbConvertTo").value;
+if(!item||!amount){$("rbConvertResult").textContent="Choose an ingredient and quantity.";return;}
+const density=Number(item.density||0),tsp=Number(item.tspGrams||0),vol={ml:1,tsp:5,tbsp:15,cup_metric:250,cup_us:236.588},mass={g:1,kg:1000};
+let grams=null,ml=null,approx=false;
+if(mass[from])grams=amount*mass[from];else if(vol[from]){ml=amount*vol[from];if(from==="tsp"&&tsp>0)grams=amount*tsp;else if(from==="tbsp"&&tsp>0)grams=amount*3*tsp;else if(density>0)grams=ml*density;}
+let result=null;
+if(mass[to]&&grams!==null)result=grams/mass[to];
+else if(vol[to]){if(to==="tsp"&&grams!==null&&tsp>0){result=grams/tsp;approx=true;}else if(to==="tbsp"&&grams!==null&&tsp>0){result=grams/(3*tsp);approx=true;}else if(ml!==null)result=ml/vol[to];else if(grams!==null&&density>0){result=(grams/density)/vol[to];approx=true;}}
+if(result===null||!Number.isFinite(result)){$("rbConvertResult").textContent="No reliable density or spoon-weight data is available for this ingredient and preparation state. No estimate shown.";return;}
+$("rbConvertResult").innerHTML='<b>'+fraction(result)+' '+esc(to.replace("_"," "))+'</b><p>'+(approx?"Approximate, density-based conversion":"Direct unit conversion")+'</p>';
+};
+window.rbSaveProductBatch=function(){
+ensure();const name=$("rbProductName").value.trim(),recipe=db.recipes.find(x=>String(x.id)===$("rbProductRecipe").value),qty=n("rbProductQty"),sold=n("rbProductSold");
+if(!name||!recipe||!Number.isFinite(qty)||qty<=0||!Number.isFinite(sold)||sold<0||sold>qty){alert("Enter a product, a positive produced quantity, and sold quantity between zero and produced quantity.");return;}
+db.productBatches.push({id:uid(),name,recipeId:recipe.id,recipeName:recipe.name,quantityProduced:qty,quantitySold:sold,productionDate:$("rbProductDate").value||dateNow(),bestBefore:$("rbProductBestBefore").value||"",storage:$("rbProductStorage").value.trim(),recipeCost:recipe.cost||null,createdAt:new Date().toISOString()});
+persist();["rbProductName","rbProductQty","rbProductSold","rbProductDate","rbProductBestBefore","rbProductStorage"].forEach(id=>$(id).value="");rbRenderStudio();
+};
+window.rbRenderStudio=function(){
+ensure();
+const recipes=db.recipes.map(x=>({id:x.id,name:x.name||"Untitled recipe"})),ovens=db.ovenProfiles.map(x=>({id:x.id,name:x.name})),pans=db.equipment.map(x=>({id:x.id,name:x.name}));
+fill("rbPlanRecipe",recipes,"Select a recipe");fill("rbJournalRecipe",recipes,"Select a recipe");fill("rbProductRecipe",recipes,"Select a recipe");
+fill("rbPlanOven",ovens,"Optional oven");fill("rbJournalOven",ovens,"Select oven");fill("rbPlanPan",pans,"Optional pan");fill("rbJournalPan",pans,"Select pan");
+fill("rbStockIngredient",db.ingredients.map(x=>({id:x.id,name:x.name})),"Select ingredient");fill("rbConvertIngredient",db.ingredients.map(x=>({id:x.id,name:x.name})),"Select ingredient");
+fill("rbMoveLot",db.stockLots.filter(x=>x.remaining>0).map(x=>({id:x.id,name:x.ingredientName+" · "+x.remaining+" "+x.unit+" · "+(x.expiryDate||"No expiry")})),"Select stock lot");
+$("rbEquipmentList").innerHTML=db.equipment.map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+esc(x.shape)+' · '+(x.volumeCm3?fmt(x.volumeCm3,0)+" cm³ approx.":"Incomplete dimensions")+' · '+esc(x.material||"Material unspecified")+(x.warrantyExpiry?" · Warranty to "+esc(x.warrantyExpiry):"")+'</small></span><button data-del-collection="equipment" data-del-id="'+esc(x.id)+'">DELETE</button></div>').join("")||'<p class="muted">No equipment saved.</p>';
+$("rbOvenList").innerHTML=db.ovenProfiles.map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+(x.capacity?esc(x.capacity)+" L · ":"")+esc(x.mode||"Mode unspecified")+' · '+esc(x.trays)+' tray(s)'</small></span><button data-del-collection="ovenProfiles" data-del-id="'+esc(x.id)+'">DELETE</button></div>').join("")||'<p class="muted">No oven profiles saved.</p>';
+$("rbStockList").innerHTML=db.stockLots.map(x=>'<div class="studio-line"><span><b>'+esc(x.ingredientName)+'</b><small>'+fmt(x.remaining)+' '+esc(x.unit)+' remaining · '+esc(x.location)+' · Expiry: '+esc(x.expiryDate||"Not set")+'</small></span><b>'+moneyText(x.price)+'</b></div>').join("")||'<p class="muted">No stock lots saved.</p>';
+const expired=db.stockLots.filter(x=>x.expiryDate&&x.remaining>0&&x.expiryDate<dateNow()).length,low=db.stockLots.filter(x=>x.remaining>0&&x.remaining<=Number(x.quantityReceived)*.2).length;
+$("rbStockSummary").innerHTML='<b>'+db.stockLots.length+' lot(s)</b><p>'+expired+' expired lot(s) · '+low+' low remaining lot(s). Based only on recorded dates and quantities.</p>';
+$("rbMovementList").innerHTML=db.stockMovements.slice(-15).reverse().map(x=>'<div class="studio-line"><span>'+esc(x.type)+' · '+esc(x.date)+'<small>'+esc(x.note||"")+'</small></span><b>'+fmt(x.quantity)+' '+esc(x.unit)+'</b></div>').join("");
+$("rbJournalList").innerHTML=db.bakeLogs.slice(-15).reverse().map(x=>'<div class="studio-line"><span><b>'+esc(x.recipeName)+'</b><small>'+(x.type==="plan"?"Approximate plan":"Actual bake")+' · '+new Date(x.createdAt).toLocaleDateString()+' · '+esc(x.result||x.temperature||"")+'</small></span><span>'+esc(x.actualBakeMin||x.bakeTime||"")+'</span></div>').join("")||'<p class="muted">No bake records yet.</p>';
+$("rbProductBatchList").innerHTML=db.productBatches.slice(-15).reverse().map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+esc(x.recipeName)+' · '+esc(x.quantityProduced)+' produced · '+esc(x.quantitySold)+' sold · Best before '+esc(x.bestBefore||"not set")+'</small></span><b>'+esc(Number(x.quantityProduced)-Number(x.quantitySold))+' remaining</b></div>').join("")||'<p class="muted">No production batches yet.</p>';
+if($("rbPlanRecipe").value)rbRenderPlan();
+else{$("rbScaleOutput").textContent="Choose a recipe to scale."; $("rbPlanFit").textContent="Select a container for an approximate capacity estimate.";}
+rbConvert();
+};
+document.addEventListener("click",function(event){
+const button=event.target.closest("[data-del-collection]");if(!button)return;
+const collection=button.dataset.delCollection,id=button.dataset.delId;
+if(!confirm("Delete this record?"))return;
+db[collection]=db[collection].filter(x=>String(x.id)!==String(id));persist();rbRenderStudio();
+});
+function init(){
+ensure();rbShapeFields();rbRenderStudio();
+["rbPlanPan","rbPlanOven","rbPlanRecipe"].forEach(id=>$(id).addEventListener("change",rbRenderPlan));
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+
+/* REBEL BAKER 10.4.0 · Nutrition calculations and recipe version history */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function ensureVersions(){if(!Array.isArray(db.recipeVersions))db.recipeVersions=[];}
+function clone(x){return JSON.parse(JSON.stringify(x));}
+function amountInGrams(qty,unit,item){
+const u=String(unit||"g").toLowerCase(),v=Number(qty);
+if(!Number.isFinite(v))return null;
+if(u==="g")return v;if(u==="kg")return v*1000;if(u==="oz")return v*28.349523125;if(u==="lb")return v*453.59237;
+if(u==="ml"&&Number(item.density)>0)return v*Number(item.density);
+if(u==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
+if(u==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
+if(u==="cup"&&Number(item.density)>0)return v*240*Number(item.density);
+return null;
+}
+window.rbRenderNutrition=function(){
+const target=$("rbNutritionOutput");if(!target)return;
+const rows=[...$("ingredientRows").querySelectorAll(".ingredient-data-row")];
+const totals={kcal:0,carbs:0,protein:0,fat:0},missing=[];
+rows.forEach(row=>{
+const name=row.querySelector(".name-input").value.trim(),qty=Number(row.querySelector(".used-qty").value||0),unit=row.querySelector(".used-unit").value;
+if(!name&&!qty)return;
+const item=db.ingredients.find(x=>(row.dataset.libraryId&&x.id===row.dataset.libraryId)||x.name.toLowerCase()===name.toLowerCase());
+if(!item){missing.push(name||"Unmatched ingredient");return;}
+const grams=amountInGrams(qty,unit,item);
+const fields=["kcalPer100g","carbsPer100g","proteinPer100g","fatPer100g"];
+if(grams===null||fields.some(k=>item[k]===null||item[k]===undefined||!item.nutritionSource)){missing.push(item.name);return;}
+totals.kcal+=grams/100*Number(item.kcalPer100g);
+totals.carbs+=grams/100*Number(item.carbsPer100g);
+totals.protein+=grams/100*Number(item.proteinPer100g);
+totals.fat+=grams/100*Number(item.fatPer100g);
+});
+const yieldCount=Number($("rYield").value||0);
+const hasData=rows.some(row=>row.querySelector(".name-input").value.trim());
+if(!hasData){target.textContent="Add recipe ingredients and verified nutrition data to calculate.";return;}
+const incomplete=missing.length>0;
+target.innerHTML='<div class="rb-nutrition-grid"><div><small>Energy / batch</small><b>'+totals.kcal.toFixed(1)+' kcal</b></div><div><small>Energy / piece</small><b>'+(yieldCount>0?(totals.kcal/yieldCount).toFixed(1)+" kcal":"Yield needed")+'</b></div><div><small>Carbohydrate</small><b>'+totals.carbs.toFixed(1)+' g</b></div><div><small>Protein</small><b>'+totals.protein.toFixed(1)+' g</b></div><div><small>Fat</small><b>'+totals.fat.toFixed(1)+' g</b></div></div>'+
+(incomplete?'<p class="studio-note">Incomplete: '+missing.map(esc).join(", ")+'. Values are partial until every ingredient has complete per-100 g data and a source. Volume conversion without density is not included.</p>':'<p class="studio-note">Calculated from the nutrition values and sources recorded in Ingredient Library. Values may vary by product and preparation.</p>');
+};
+const originalCalculate=calculate;
+calculate=function(){const result=originalCalculate();window.rbRenderNutrition();return result;};
+const originalSave=saveRecipe;
+saveRecipe=function(){
+ensureVersions();
+const recipeId=editing;
+const previous=recipeId?db.recipes.find(x=>String(x.id)===String(recipeId)):null;
+const snapshot=previous?clone(previous):null;
+originalSave();
+if(snapshot){
+const current=db.recipes.find(x=>String(x.id)===String(recipeId));
+if(current&&JSON.stringify(snapshot)!==JSON.stringify(current)){
+db.recipeVersions.push({id:uid(),recipeId:String(recipeId),recipeName:snapshot.name,
+versionNo:db.recipeVersions.filter(x=>String(x.recipeId)===String(recipeId)).length+1,
+savedAt:new Date().toISOString(),changeNote:$("rbVersionNote").value.trim(),snapshot});
+persist();
+}
+}
+};
+const originalEdit=editRecipe;
+editRecipe=function(id){originalEdit(id);$("rbVersionNote").value="";rbRenderRecipeHistory(id);};
+window.rbRenderRecipeHistory=function(id){
+ensureVersions();const target=$("rbRecipeHistory");if(!target)return;
+const versions=db.recipeVersions.filter(x=>String(x.recipeId)===String(id)).slice().reverse();
+target.innerHTML=versions.length?versions.map(v=>'<div class="studio-line"><span><b>Version '+esc(v.versionNo)+' · '+esc(new Date(v.savedAt).toLocaleString())+'</b><small>'+esc(v.changeNote||"No change note")+'</small></span><button type="button" data-rb-version="'+esc(v.id)+'">VIEW</button></div><pre class="rb-version-snapshot" id="rbVersion-'+esc(v.id)+'" hidden>'+esc((v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\\n"))+'</pre>').join(""):'<p class="muted">No saved prior versions yet. The previous recipe is archived automatically when you save an edit.</p>';
+};
+document.addEventListener("click",function(e){
+const btn=e.target.closest("[data-rb-version]");if(!btn)return;
+const pre=$("rbVersion-"+btn.dataset.rbVersion);if(pre)pre.hidden=!pre.hidden;
+});
+})();
+
+/* REBEL BAKER 10.4.0 · Recipe adjustment advisor */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const previousEdit=editRecipe;
+window.rbEditingOriginalSnapshot=null;
+editRecipe=function(id){
+window.rbEditingOriginalSnapshot=JSON.parse(JSON.stringify(db.recipes.find(x=>String(x.id)===String(id))||null));
+previousEdit(id);
+};
+const previousRestore=restoreRecipeDraft;
+restoreRecipeDraft=function(id){
+const draft=readRecipeDrafts().find(x=>x.draftId===id);
+window.rbEditingOriginalSnapshot=draft&&draft.editing?JSON.parse(JSON.stringify(db.recipes.find(x=>String(x.id)===String(draft.editing))||null)):null;
+return previousRestore(id);
+};
+function role(name){
+const s=String(name||"").toLowerCase();
+if(/sugar|น้ำตาล|honey|น้ำผึ้ง|syrup|ไซรัป/.test(s))return "sweetener";
+if(/butter|เนย|oil|น้ำมัน|shortening/.test(s))return "fat";
+if(/flour|แป้ง|starch/.test(s))return "structure";
+if(/egg|ไข่/.test(s))return "binder";
+if(/milk|นม|water|น้ำ|cream|ครีม|yogurt|โยเกิร์ต/.test(s))return "liquid";
+if(/yeast|ยีสต์|baking powder|ผงฟู|baking soda|เบกกิ้ง/.test(s))return "leavener";
+if(/salt|เกลือ/.test(s))return "seasoning";
+return "other";
+}
+function adviceFor(r){
+const advice={
+sweetener:"น้ำตาลและสารให้ความหวานมีผลต่อความหวาน สี การเก็บความชื้น และการแผ่ตัวของขนม ตรวจสีและเนื้อสัมผัสหลังอบ",
+fat:"ไขมันมีผลต่อความนุ่ม ความร่วน การแผ่ตัว และความรู้สึกในปาก หากเปลี่ยนชนิดไขมันให้ตรวจปริมาณน้ำและสถานะของไขมันด้วย",
+structure:"แป้งและสตาร์ชกำหนดโครงสร้างและการดูดซับของเหลว ตรวจความชื้นและความแน่นของเนื้อขนม",
+binder:"ไข่ช่วยยึดเกาะ เพิ่มความชื้นและโครงสร้าง การเปลี่ยนจำนวนหรือขนาดไข่อาจเปลี่ยนสัดส่วนของเหลว",
+liquid:"ของเหลวมีผลต่อ hydration ความข้น และเวลาการอบ ปรับแล้วควรตรวจความข้นของ batter/dough",
+leavener:"สารขึ้นฟูมีผลต่อการขยายตัวและรสชาติ ควรระวังการเพิ่มหรือลดมากเกินไป",
+seasoning:"เครื่องปรุงและเกลือเปลี่ยนสมดุลรสชาติ แม้ใช้ปริมาณไม่มาก",
+other:"ตรวจหน้าที่เฉพาะของวัตถุดิบนี้จากสูตรต้นฉบับและทดลองเป็น batch เล็กก่อน"
+};
+return advice[r]||advice.other;
+}
+window.rbAnalyzeRecipeChanges=function(){
+const target=$("rbAdjustmentAdvice"),original=window.rbEditingOriginalSnapshot;
+if(!original){target.textContent="This recipe has no saved original to compare. Save it first, then reopen it to analyze changes.";return;}
+const current=[...$("ingredientRows").querySelectorAll(".ingredient-data-row")].map(row=>({
+name:row.querySelector(".name-input").value.trim(),
+qty:Number(row.querySelector(".used-qty").value||0),
+unit:row.querySelector(".used-unit").value
+})).filter(x=>x.name);
+const old=original.ingredients||[];
+const changes=[];
+current.forEach(item=>{
+const prior=old.find(x=>String(x.ingredientId||"")===String(db.ingredients.find(y=>y.name.toLowerCase()===item.name.toLowerCase())?.id||"")&&String(x.name).toLowerCase()===item.name.toLowerCase())||old.find(x=>String(x.name).toLowerCase()===item.name.toLowerCase());
+if(!prior)changes.push({kind:"added",name:item.name,role:role(item.name)});
+else if(Number(prior.used)!==item.qty||String(prior.usageUnit||"g")!==item.unit)changes.push({kind:"changed",name:item.name,role:role(item.name),before:prior.used+" "+(prior.usageUnit||"g"),after:item.qty+" "+item.unit});
+});
+old.forEach(item=>{if(!current.some(x=>x.name.toLowerCase()===String(item.name).toLowerCase()))changes.push({kind:"removed",name:item.name,role:role(item.name)});});
+if(!changes.length){target.innerHTML="<b>No ingredient changes detected.</b><p>Other recipe details such as mixing, proofing, pan and oven settings may still affect the result.</p>";return;}
+const rows=changes.map(x=>'<div class="studio-line"><span><b>'+x.kind.toUpperCase()+' · '+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+(x.before?x.before+" → "+x.after:"")+'</small></span></div>').join("");
+const roles=[...new Set(changes.map(x=>x.role))];
+target.innerHTML=rows+'<h4>Possible effects to review</h4>'+roles.map(x=>'<p>'+adviceFor(x)+'</p>').join("")+'<p class="studio-note">These are baking-principle observations, not a guaranteed correction. Test a small batch, record actual oven/pan/time, then save the tested version in Recipe History.</p>';
+};
+})();
+
+/* REBEL BAKER 10.4.0 · Studio refresh and FEFO presentation */
+(function(){
+const oldRefresh=refresh;
+refresh=function(){
+oldRefresh();
+if(document.getElementById("productCount")&&Array.isArray(db.productBatches))document.getElementById("productCount").textContent=db.productBatches.length;
+if(typeof window.rbRenderStudio==="function"&&document.getElementById("studio"))window.rbRenderStudio();
+};
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();
+const list=document.getElementById("rbStockList");
+if(list&&Array.isArray(db.stockLots)){
+const sorted=db.stockLots.slice().sort((a,b)=>{
+if(a.expiryDate&&b.expiryDate)return a.expiryDate.localeCompare(b.expiryDate);
+if(a.expiryDate)return -1;if(b.expiryDate)return 1;
+return String(a.purchaseDate||a.createdAt||"").localeCompare(String(b.purchaseDate||b.createdAt||""));
+});
+list.innerHTML=sorted.map(x=>{
+const status=x.expiryDate&&x.expiryDate<new Date().toISOString().slice(0,10)?"EXPIRED":x.expiryDate?"FEFO":"FIFO";
+return '<div class="studio-line"><span><b>'+String(x.ingredientName).replace(/[&<>"]/g,"")+'</b><small>'+Number(x.remaining).toLocaleString()+' '+esc(x.unit)+' remaining · '+esc(x.location)+' · '+status+' · '+esc(x.expiryDate||"No expiry")+'</small></span><b>'+moneyText(x.price)+'</b></div>';
+}).join("")||'<p class="muted">No stock lots saved.</p>';
+}
+};
+})();
+
+/* REBEL BAKER 10.4.0 · Type-aware approximate baking presets */
+(function(){
+const $=id=>document.getElementById(id);
+let lastPresetRecipe="";
+function averageRange(value){
+const nums=String(value||"").match(/\d+(?:\.\d+)?/g);
+if(!nums||!nums.length)return 0;
+return nums.length>1?(Number(nums[0])+Number(nums[1]))/2:Number(nums[0]);
+}
+const oldPlan=window.rbRenderPlan;
+window.rbRenderPlan=function(){
+const recipe=db.recipes.find(x=>String(x.id)===$("rbPlanRecipe").value);
+if(recipe&&String(recipe.id)!==lastPresetRecipe){
+lastPresetRecipe=String(recipe.id);
+const category=String(recipe.category||"").toLowerCase();
+let p={prep:20,proof:0,bake:"25–35",cool:45,temp:"170–180",method:"Cool on a wire rack"};
+if(category.includes("cookie"))p={prep:20,proof:0,bake:"10–14",cool:20,temp:"175–190",method:"Cool on the tray briefly, then transfer to a wire rack"};
+else if(category.includes("bread"))p={prep:30,proof:75,bake:"25–40",cool:60,temp:"175–190",method:"Cool fully on a wire rack before slicing"};
+else if(category.includes("cake"))p={prep:20,proof:0,bake:"25–40",cool:45,temp:"160–180",method:"Cool in the pan briefly, then transfer to a wire rack"};
+else if(category.includes("pastry"))p={prep:25,proof:20,bake:"15–25",cool:20,temp:"190–210",method:"Cool on a wire rack"};
+$("rbPrepTime").value=p.prep;$("rbProofTime").value=p.proof;$("rbBakeTime").value=p.bake;
+$("rbCoolTime").value=p.cool;$("rbBakeTemp").value=p.temp;$("rbCoolingMethod").value=p.method;
+}
+oldPlan();
+const total=Number($("rbPrepTime").value||0)+Number($("rbProofTime").value||0)+averageRange($("rbBakeTime").value)+Number($("rbCoolTime").value||0);
+$("rbPlanTotal").textContent="Estimated total time: approximately "+Math.round(total)+" minutes (midpoint of the entered baking-time range).";
+};
+const oldSave=window.rbSaveBakePlan;
+window.rbSaveBakePlan=function(){
+const before=db.bakeLogs.length;
+oldSave();
+if(db.bakeLogs.length>before){
+const entry=db.bakeLogs[db.bakeLogs.length-1];
+entry.totalMin=Number($("rbPrepTime").value||0)+Number($("rbProofTime").value||0)+averageRange($("rbBakeTime").value)+Number($("rbCoolTime").value||0);
+entry.totalTimeType="approximately";
+persist();
+}
+};
+})();
+
+/* REBEL BAKER 10.4.0 · FEFO stock consumption and production traceability */
+(function(){
+function unitInfo(unit){
+const u=String(unit||"").toLowerCase();
+const mass={g:1,kg:1000,oz:28.349523125,lb:453.59237};
+const vol={ml:1,l:1000,tsp:5,tbsp:15,cup:240,cup_metric:250,cup_us:236.588,["fl oz"]:29.5735};
+if(mass[u])return {family:"mass",factor:mass[u]};
+if(vol[u])return {family:"volume",factor:vol[u]};
+if(u==="pcs")return {family:"count",factor:1};
+if(u==="dozen")return {family:"count",factor:12};
+return null;
+}
+function commonFactor(info,targetFamily,item){
+if(!info)return null;
+if(info.family===targetFamily)return info.factor;
+const density=Number(item.density||0);
+if(!(density>0))return null;
+if(info.family==="volume"&&targetFamily==="mass")return info.factor*density;
+if(info.family==="mass"&&targetFamily==="volume")return info.factor/density;
+return null;
+}
+function makeAllocations(recipe,productionQty){
+const recipeYield=Number(recipe.yield||0);
+if(!(recipeYield>0))return {shortages:["Recipe yield is missing."],allocations:[]};
+const scale=productionQty/recipeYield,allocations=[],shortages=[],reserved={};
+for(const ingredient of recipe.ingredients||[]){
+const id=ingredient.ingredientId;
+const item=db.ingredients.find(x=>String(x.id)===String(id));
+const amount=Number(ingredient.used||0)*scale,reqInfo=unitInfo(ingredient.usageUnit||"g");
+if(!item||!reqInfo||!(amount>0)){shortages.push(ingredient.name+" (no linked ingredient or supported unit)");continue;}
+const reqCanonicalFactor=commonFactor(reqInfo,reqInfo.family,item);
+if(reqCanonicalFactor===null){shortages.push(item.name+" (missing measurement conversion)");continue;}
+let remainingCanonical=amount*reqCanonicalFactor;
+const lots=db.stockLots.filter(x=>String(x.ingredientId)===String(item.id)&&Number(x.remaining)>0).slice().sort((a,b)=>{
+if(a.expiryDate&&b.expiryDate)return a.expiryDate.localeCompare(b.expiryDate);
+if(a.expiryDate)return -1;if(b.expiryDate)return 1;
+return String(a.purchaseDate||a.createdAt||"").localeCompare(String(b.purchaseDate||b.createdAt||""));
+});
+for(const lot of lots){
+const lotInfo=unitInfo(lot.unit),lotFactor=commonFactor(lotInfo,reqInfo.family,item);
+if(lotFactor===null)continue;
+const available=Math.max(0,Number(lot.remaining)-Number(reserved[lot.id]||0))*lotFactor;
+const takeCanonical=Math.min(remainingCanonical,available);
+if(takeCanonical>0){
+allocations.push({lotId:lot.id,ingredientId:item.id,ingredientName:item.name,quantity:takeCanonical/lotFactor,unit:lot.unit,canonicalUsed:takeCanonical});
+reserved[lot.id]=Number(reserved[lot.id]||0)+takeCanonical/lotFactor;
+remainingCanonical-=takeCanonical;
+}
+if(remainingCanonical<=1e-7)break;
+}
+if(remainingCanonical>1e-6)shortages.push(item.name+" (short by approximately "+remainingCanonical.toFixed(2)+" "+reqInfo.family+")");
+}
+return {shortages,allocations};
+}
+const originalSave=window.rbSaveProductBatch;
+window.rbSaveProductBatch=function(){
+const recipe=db.recipes.find(x=>String(x.id)===String(document.getElementById("rbProductRecipe").value));
+const qty=Number(document.getElementById("rbProductQty").value||0);
+const consume=document.getElementById("rbConsumeStock").checked;
+let plan=null;
+if(consume&&recipe&&qty>0){
+plan=makeAllocations(recipe,qty);
+if(plan.shortages.length){
+alert("Not enough traceable stock for this production batch:\n• "+plan.shortages.join("\n• ")+"\n\nNo stock was consumed. Uncheck the FEFO option if you want to save the production record without stock deduction.");
+return;
+}
+}
+const before=db.productBatches.length;
+originalSave();
+if(db.productBatches.length===before)return;
+const batch=db.productBatches[db.productBatches.length-1];
+if(consume&&plan){
+batch.consumedLots=plan.allocations.map(x=>({lotId:x.lotId,ingredientId:x.ingredientId,ingredientName:x.ingredientName,quantity:x.quantity,unit:x.unit}));
+batch.stockTraceabilityStatus="complete";
+plan.allocations.forEach(x=>{
+const lot=db.stockLots.find(y=>String(y.id)===String(x.lotId));
+if(!lot)throw new Error("Stock lot disappeared during production posting");
+lot.remaining=Math.max(0,Number(lot.remaining)-x.quantity);
+db.stockMovements.push({id:uid(),lotId:lot.id,type:"recipe_usage",quantity:x.quantity,unit:x.unit,date:new Date().toISOString().slice(0,10),note:"Production batch "+batch.id,batchId:batch.id,recipeId:recipe.id});
+});
+}else{
+batch.consumedLots=[];
+batch.stockTraceabilityStatus="not-recorded";
+}
+persist();
+};
+})();
+
+/* REBEL BAKER 10.4.0 · Batch cost and traceability summary */
+(function(){
+const oldSave=window.rbSaveProductBatch;
+window.rbSaveProductBatch=function(){
+const recipe=db.recipes.find(x=>String(x.id)===String(document.getElementById("rbProductRecipe").value));
+const before=db.productBatches.length;
+const qty=Number(document.getElementById("rbProductQty").value||0);
+const sold=Number(document.getElementById("rbProductSold").value||0);
+oldSave();
+if(db.productBatches.length===before||!recipe)return;
+const batch=db.productBatches[db.productBatches.length-1];
+const yieldCount=Number(recipe.yield||0);
+const hasLotTrace=batch.stockTraceabilityStatus==="complete"&&(batch.consumedLots||[]).length>0;
+let actualIngredientCost=0,actualCostValid=hasLotTrace;
+if(hasLotTrace){
+batch.consumedLots.forEach(link=>{
+const lot=db.stockLots.find(x=>String(x.id)===String(link.lotId));
+if(!lot||!(Number(lot.quantityReceived)>0)||lot.price===null||lot.price===undefined||lot.price===""||!Number.isFinite(Number(lot.price))){actualCostValid=false;return;}
+actualIngredientCost+=Number(lot.price)*Number(link.quantity)/Number(lot.quantityReceived);
+});
+}
+const extraPerOriginalBatch=(recipe.extras||[]).reduce((sum,x)=>sum+Number(x.qty||0)*Number(x.price||0)*(x.mode==="piece"?yieldCount:1),0);
+const scaledOtherCost=yieldCount>0?extraPerOriginalBatch*qty/yieldCount:0;
+if(actualCostValid&&qty>0){
+batch.ingredientCostActual=actualIngredientCost;
+batch.otherCost=scaledOtherCost;
+batch.batchCost=actualIngredientCost+scaledOtherCost;
+batch.unitCost=batch.batchCost/qty;
+batch.costBasis="actual-stock-lot-prices-plus-recipe-other-costs";
+}else{
+batch.unitCost=yieldCount>0&&recipe.cost!=null?Number(recipe.cost)/yieldCount:null;
+batch.batchCost=batch.unitCost===null?null:batch.unitCost*qty;
+batch.costBasis="recipe-library-cost-estimate";
+}
+batch.grossRevenue=Number(recipe.sellingPrice||0)*sold;
+batch.realizedGrossProfit=batch.unitCost===null?null:(Number(recipe.sellingPrice||0)-batch.unitCost)*sold;
+persist();
+};
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();
+const list=document.getElementById("rbProductBatchList");
+if(!list)return;
+list.innerHTML=db.productBatches.slice().reverse().map(x=>{
+const lots=(x.consumedLots||[]).map(l=>l.ingredientName+" "+Number(l.quantity).toFixed(2)+" "+l.unit).join(" · ");
+return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+esc(x.recipeName)+' · '+esc(x.quantityProduced)+' produced · '+esc(x.quantitySold)+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>Batch cost: '+esc(x.batchCost==null?"not calculated":Number(x.batchCost).toFixed(2))+' · Unit cost: '+esc(x.unitCost==null?"—":Number(x.unitCost).toFixed(2))+' · Revenue: '+esc(Number(x.grossRevenue||0).toFixed(2))+' · Gross profit: '+esc(x.realizedGrossProfit==null?"—":Number(x.realizedGrossProfit).toFixed(2))+'</small><small>Cost basis: '+esc(x.costBasis||"unknown")+'</small><small>'+esc(lots)+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
+}).join("")||'<p class="muted">No production batches yet.</p>';
+};
+})();
+
+/* REBEL BAKER 10.4.0 · Scaling nutrition and dough weight */
+(function(){
+const oldPlan=window.rbRenderPlan;
+function grams(q,u,item){
+const v=Number(q),unit=String(u||"g").toLowerCase();
+if(unit==="g")return v;if(unit==="kg")return v*1000;if(unit==="oz")return v*28.349523125;if(unit==="lb")return v*453.59237;
+if(unit==="ml"&&Number(item.density)>0)return v*Number(item.density);
+if(unit==="l"&&Number(item.density)>0)return v*1000*Number(item.density);
+if(unit==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
+if(unit==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
+if(unit==="cup"&&Number(item.density)>0)return v*240*Number(item.density);
+return null;
+}
+window.rbRenderPlan=function(){
+oldPlan();
+const recipe=db.recipes.find(x=>String(x.id)===document.getElementById("rbPlanRecipe").value);
+if(!recipe)return;
+const mult=document.getElementById("rbPlanMultiplier").value==="custom"?Number(document.getElementById("rbPlanCustom").value):Number(document.getElementById("rbPlanMultiplier").value);
+if(!(mult>0))return;
+let weight=0,weightMissing=[],nutrients={kcal:0,carbs:0,protein:0,fat:0},nutritionMissing=[];
+(recipe.ingredients||[]).forEach(line=>{
+const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId));
+if(!item){weightMissing.push(line.name);nutritionMissing.push(line.name);return;}
+const baseGrams=grams(line.used,line.usageUnit,item),g=baseGrams===null?null:baseGrams*mult;
+if(g===null)weightMissing.push(item.name);else weight+=g;
+if(g===null||!item.nutritionSource||["kcalPer100g","carbsPer100g","proteinPer100g","fatPer100g"].some(k=>item[k]===null||item[k]===undefined)){
+nutritionMissing.push(item.name);return;
+}
+nutrients.kcal+=g/100*Number(item.kcalPer100g);
+nutrients.carbs+=g/100*Number(item.carbsPer100g);
+nutrients.protein+=g/100*Number(item.proteinPer100g);
+nutrients.fat+=g/100*Number(item.fatPer100g);
+});
+const y=Number(recipe.yield||0)*mult;
+const html='<div class="rb-scale-nutrition"><h4>Scaled nutrition</h4><div class="studio-kpis"><div><small>Energy / batch</small><b>'+nutrients.kcal.toFixed(1)+' kcal</b></div><div><small>Energy / piece</small><b>'+(y>0?(nutrients.kcal/y).toFixed(1)+" kcal":"Yield needed")+'</b></div></div><p>Carbohydrate '+nutrients.carbs.toFixed(1)+' g · Protein '+nutrients.protein.toFixed(1)+' g · Fat '+nutrients.fat.toFixed(1)+' g</p>'+(nutritionMissing.length?'<small>Partial only. Missing verified nutrition or weight conversion: '+nutritionMissing.map(x=>String(x).replace(/[&<>"]/g,"")).join(", ")+'</small>':'<small>Calculated from ingredient nutrition sources.</small>')+'</div><p class="studio-note">Estimated total dough/batter ingredient weight: '+(weightMissing.length?"Partial, missing "+weightMissing.map(x=>String(x).replace(/[&<>"]/g,"")).join(", "):weight.toFixed(1)+" g")+'. This excludes evaporation and process losses.</p>';
+document.getElementById("rbScaleOutput").insertAdjacentHTML("beforeend",html);
+};
+})();
+
+/* REBEL BAKER 10.4.0 · Restore a prior recipe version into the editor */
+(function(){
+const $=id=>document.getElementById(id);
+function safeId(v){return String(v).replace(/[^a-zA-Z0-9_-]/g,"");}
+window.rbRenderRecipeHistory=function(id){
+if(!Array.isArray(db.recipeVersions))db.recipeVersions=[];
+const target=$("rbRecipeHistory");if(!target)return;
+const versions=db.recipeVersions.filter(x=>String(x.recipeId)===String(id)).slice().reverse();
+target.innerHTML=versions.length?versions.map(v=>{
+const id=safeId(v.id);
+const note=String(v.changeNote||"No change note").replace(/[&<>"]/g,"");
+const formula=(v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\n").replace(/[&<>"]/g,"");
+return '<div class="studio-line"><span><b>Version '+esc(v.versionNo)+' · '+esc(new Date(v.savedAt).toLocaleString())+'</b><small>'+note+'</small></span><button type="button" data-rb-version="'+id+'">VIEW</button><button type="button" data-rb-restore="'+id+'">RESTORE</button></div><pre class="rb-version-snapshot" id="rbVersion-'+id+'" hidden>'+formula+'</pre>';
+}).join(""):'<p class="muted">No previous versions yet. The previous recipe is archived automatically when you save an edit.</p>';
+};
+window.rbRestoreRecipeVersion=function(versionId){
+const version=db.recipeVersions.find(x=>String(x.id)===String(versionId));
+if(!version||!version.snapshot)return;
+if(!confirm("Load this previous version into the editor? It will not replace the saved recipe until you press Save."))return;
+const r=version.snapshot;
+if(String(r.id)!==String(version.recipeId)){alert("Recipe version ownership is invalid. Restore was cancelled.");return;}
+const ownerId=String(version.recipeId);
+editing=ownerId;activeDraftId="recipe:"+ownerId;recipeImageData=r.imageData||"";
+$("editorTitle").innerHTML="Restore previous version<span class='dot'>.</span>";
+$("rName").value=r.name||"";$("rCategory").value=r.category||"Other";$("rYield").value=r.yield||1;
+$("sellingPrice").value=r.sellingPrice||0;$("rInstructions").value=r.instructions||"";
+$("rProductionDetails").value=r.productionDetails||"";$("rNotes").value=r.notes||"";
+$("rWebsite").value=r.website||"";$("rYoutube").value=r.youtube||"";
+$("recipeImagePreview").src=recipeImageData;$("recipeImagePreview").hidden=!recipeImageData;
+$("deleteRecipeButton").hidden=false;$("ingredientRows").innerHTML="";$("extraRows").innerHTML="";
+(r.ingredients||[]).forEach(x=>addIngredientRow(x));(r.extras||[]).forEach(x=>addExtraRow(x));
+if(!$("ingredientRows").querySelector(".ingredient-data-row"))addIngredientRow();
+$("rbVersionNote").value="Restored from saved version "+version.versionNo;
+calculate();showPage("editor");
+};
+document.addEventListener("click",function(e){
+const restore=e.target.closest("[data-rb-restore]");
+if(restore)window.rbRestoreRecipeVersion(restore.dataset.rbRestore);
+});
+})();
+
+/* REBEL BAKER 10.4.0 · Multiple baking timers */
+(function(){
+function ensureTimers(){if(!Array.isArray(db.bakingTimers))db.bakingTimers=[];}
+function remaining(t){
+if(t.status==="running"&&t.endsAt)return Math.max(0,Math.ceil((Number(t.endsAt)-Date.now())/1000));
+return Math.max(0,Number(t.remainingSeconds||0));
+}
+function clock(seconds){
+const s=Math.max(0,seconds|0),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
+return (h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");
+}
+function render(){
+ensureTimers();const node=document.getElementById("rbTimerList");if(!node)return;
+node.innerHTML=db.bakingTimers.map(t=>{
+const left=remaining(t),done=left<=0;
+return '<div class="studio-line rb-timer-line"><span><b>'+esc(t.name)+'</b><small class="rb-timer-count">'+clock(left)+(done?" · FINISHED":t.status==="running"?" · RUNNING":" · PAUSED")+'</small></span><div class="rb-timer-actions">'+
+(t.status==="running"&&!done?'<button data-timer-action="pause" data-timer-id="'+esc(t.id)+'">PAUSE</button>':'<button data-timer-action="start" data-timer-id="'+esc(t.id)+'">START</button>')+
+'<button data-timer-action="reset" data-timer-id="'+esc(t.id)+'">RESET</button><button data-timer-action="delete" data-timer-id="'+esc(t.id)+'">×</button></div></div>';
+}).join("")||'<p class="muted">No active timers yet.</p>';
+}
+window.rbAddTimer=function(){
+ensureTimers();const name=document.getElementById("rbTimerName").value.trim(),minutes=Number(document.getElementById("rbTimerMinutes").value);
+if(!name||!(minutes>0)){alert("Enter a timer name and a positive duration.");return;}
+const seconds=Math.round(minutes*60);
+db.bakingTimers.push({id:uid(),name,durationSeconds:seconds,remainingSeconds:seconds,status:"paused",createdAt:new Date().toISOString()});
+document.getElementById("rbTimerName").value="";persist();render();
+};
+document.addEventListener("click",function(e){
+const btn=e.target.closest("[data-timer-action]");if(!btn)return;
+ensureTimers();const t=db.bakingTimers.find(x=>String(x.id)===String(btn.dataset.timerId));if(!t)return;
+const action=btn.dataset.timerAction;
+if(action==="delete"){db.bakingTimers=db.bakingTimers.filter(x=>x.id!==t.id);persist();render();return;}
+if(action==="reset"){t.remainingSeconds=t.durationSeconds;t.endsAt=null;t.status="paused";t.alertedAt=null;}
+if(action==="start"){const left=remaining(t);if(left<=0){alert("Reset this timer before starting it again.");return;}t.remainingSeconds=left;t.endsAt=Date.now()+left*1000;t.status="running";}
+if(action==="pause"){t.remainingSeconds=remaining(t);t.endsAt=null;t.status="paused";}
+persist();render();
+});
+const previousRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){previousRender();render();};
+let lastAlerted=[];
+setInterval(function(){
+ensureTimers();let completed=[];
+db.bakingTimers.forEach(t=>{
+if(t.status==="running"&&remaining(t)<=0&&!t.alertedAt){
+t.remainingSeconds=0;t.endsAt=null;t.status="complete";t.alertedAt=new Date().toISOString();completed.push(t.name);
+}
+});
+if(completed.length){persist();render();alert("Baking timer finished:\n"+completed.join("\n"));}
+else render();
+},1000);
+})();
+
+/* REBEL BAKER 10.4.0 · Planned production shopping list */
+(function(){
+const $=id=>document.getElementById(id);
+function info(unit){
+const u=String(unit||"g").toLowerCase(),m={g:1,kg:1000,oz:28.349523125,lb:453.59237},v={ml:1,l:1000,tsp:5,tbsp:15,cup:240,cup_metric:250,cup_us:236.588,["fl oz"]:29.5735};
+if(m[u])return {family:"mass",factor:m[u]};if(v[u])return {family:"volume",factor:v[u]};if(u==="pcs")return {family:"count",factor:1};if(u==="dozen")return {family:"count",factor:12};return null;
+}
+function factor(i,target,item){
+if(!i)return null;if(i.family===target)return i.factor;
+const d=Number(item.density||0);if(!(d>0))return null;
+if(i.family==="volume"&&target==="mass")return i.factor*d;
+if(i.family==="mass"&&target==="volume")return i.factor/d;
+return null;
+}
+window.rbGenerateShoppingList=function(){
+const recipe=db.recipes.find(x=>String(x.id)===$("rbShoppingRecipe").value),qty=Number($("rbShoppingQty").value||0);
+if(!recipe||qty<=0){$("rbShoppingOutput").textContent="Choose a recipe and a positive planned quantity.";return;}
+const scale=qty/Number(recipe.yield||1),demand=new Map(),items=[];
+(recipe.ingredients||[]).forEach(line=>{
+const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId)),u=info(line.usageUnit||"g");
+if(!item||!u){items.push({name:line.name,status:"Cannot calculate: missing ingredient link or unit"});return;}
+const key=String(item.id)+"|"+u.family;
+const entry=demand.get(key)||{item:item,name:item.name,unit:line.usageUnit||"g",family:u.family,factor:u.factor,neededBase:0};
+entry.neededBase+=Number(line.used||0)*scale*u.factor;
+demand.set(key,entry);
+});
+demand.forEach(entry=>{
+let availableBase=0,valid=true;
+db.stockLots.filter(x=>String(x.ingredientId)===String(entry.item.id)&&Number(x.remaining)>0).forEach(lot=>{
+const conversion=factor(info(lot.unit),entry.family,entry.item);
+if(conversion===null){valid=false;return;}
+availableBase+=Number(lot.remaining)*conversion;
+});
+const shortBase=Math.max(0,entry.neededBase-availableBase);
+items.push({name:entry.name,unit:entry.unit,needed:entry.neededBase/entry.factor,available:availableBase/entry.factor,short:shortBase/entry.factor,status:!valid?"Partial comparison: some stock units could not be converted":shortBase>1e-7?"Buy more":"In stock"});
+});
+$("rbShoppingOutput").innerHTML=items.map(x=>'<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>Need '+(x.needed==null?"—":x.needed.toFixed(2)+" "+x.unit)+' · Available '+(x.available==null?"—":x.available.toFixed(2)+" "+x.unit)+'</small></span><b>'+(x.short==null?x.status:x.short.toFixed(2)+" "+x.unit+" short")+'</b></div>').join("")+'<p class="studio-note">Calculated from recorded stock lots. Unit conversions require compatible units or an ingredient density profile. This is a planning estimate, not a purchase order.</p>';
+};
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();
+const el=$("rbShoppingRecipe");if(!el)return;
+const old=el.value;
+el.innerHTML='<option value="">Select a recipe</option>'+db.recipes.map(x=>'<option value="'+String(x.id).replace(/[&<>"]/g,"")+'">'+String(x.name).replace(/[&<>"]/g,"")+'</option>').join("");
+if(db.recipes.some(x=>String(x.id)===String(old)))el.value=old;
+};
+})();
+
+/* REBEL BAKER 10.4.0 · Baker's percentage for bread formulas */
+(function(){
+const oldPlan=window.rbRenderPlan;
+function grams(q,u,item){
+const v=Number(q),unit=String(u||"g").toLowerCase();
+if(unit==="g")return v;if(unit==="kg")return v*1000;if(unit==="oz")return v*28.349523125;if(unit==="lb")return v*453.59237;
+if(unit==="ml"&&Number(item.density)>0)return v*Number(item.density);
+if(unit==="l"&&Number(item.density)>0)return v*1000*Number(item.density);
+if(unit==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
+if(unit==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
+return null;
+}
+window.rbRenderPlan=function(){
+oldPlan();
+const recipe=db.recipes.find(x=>String(x.id)===document.getElementById("rbPlanRecipe").value);
+if(!recipe||!String(recipe.category||"").toLowerCase().includes("bread"))return;
+const rows=(recipe.ingredients||[]).map(line=>{
+const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId));
+return {line,item,weight:item?grams(line.used,line.usageUnit,item):null};
+});
+const flourRows=rows.filter(x=>x.item&&(/flour|แป้ง|grains & flours|flours & starch/i.test(String(x.item.name)+" "+String(x.item.type||""))));
+const flourMissing=!flourRows.length||flourRows.some(x=>x.weight===null);
+const flour=flourRows.reduce((s,x)=>s+(x.weight||0),0);
+const block=flour>0&&!flourMissing?'<div class="rb-bakers-percent"><h4>Baker’s percentage</h4>'+rows.map(x=>'<div class="studio-line"><span>'+String(x.line.name).replace(/[&<>"]/g,"")+'</span><b>'+(x.weight===null?"—":(x.weight/flour*100).toFixed(1)+"%")+'</b></div>').join("")+'<small>Flour base: '+flour.toFixed(1)+' g = 100%. Weight conversion must be available for each ingredient.</small></div>':'<div class="rb-bakers-percent"><small>Baker’s percentage unavailable: flour base or reliable weight conversions are missing.</small></div>';
+document.getElementById("rbScaleOutput").insertAdjacentHTML("beforeend",block);
+};
+})();
+
+/* REBEL BAKER 10.4.0 · Configurable in-app stock alerts */
+(function(){
+function ensureSettings(){if(!db.settings||typeof db.settings!=="object")db.settings={};}
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+ensureSettings();oldRender();
+const expiry=document.getElementById("rbExpiryReminderDays"),low=document.getElementById("rbLowStockPercent");
+if(expiry)expiry.value=String(db.settings.expiryReminderDays||30);
+if(low)low.value=String(db.settings.lowStockPercent||20);
+const now=new Date();now.setHours(0,0,0,0);
+const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()+Number(db.settings.expiryReminderDays||30));
+const expired=db.stockLots.filter(x=>x.expiryDate&&x.remaining>0&&new Date(x.expiryDate+"T00:00:00")<now).length;
+const soon=db.stockLots.filter(x=>x.expiryDate&&x.remaining>0&&new Date(x.expiryDate+"T00:00:00")>=now&&new Date(x.expiryDate+"T00:00:00")<=cutoff).length;
+const threshold=Number(db.settings.lowStockPercent||20)/100;
+const lowCount=db.stockLots.filter(x=>x.remaining>0&&Number(x.quantityReceived)>0&&x.remaining<=Number(x.quantityReceived)*threshold).length;
+const summary=document.getElementById("rbStockSummary");
+if(summary)summary.innerHTML='<b>'+db.stockLots.length+' stock lot(s)</b><p>'+expired+' expired · '+soon+' expiring within '+Number(db.settings.expiryReminderDays||30)+' days · '+lowCount+' low-stock lot(s) at '+Math.round(threshold*100)+'% threshold.</p><small>In-app alerts use only the purchase and expiry dates recorded for each lot.</small>';
+};
+function bind(){
+const expiry=document.getElementById("rbExpiryReminderDays"),low=document.getElementById("rbLowStockPercent");
+if(expiry&&!expiry.dataset.bound){expiry.dataset.bound="1";expiry.addEventListener("change",function(){ensureSettings();db.settings.expiryReminderDays=Number(expiry.value);persist();});}
+if(low&&!low.dataset.bound){low.dataset.bound="1";low.addEventListener("change",function(){ensureSettings();db.settings.lowStockPercent=Number(low.value);persist();});}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
+})();
+
+/* REBEL BAKER 10.4.0 · Equipment warranty reminders */
+(function(){
+function ensure(){if(!db.settings||typeof db.settings!=="object")db.settings={};}
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+oldRender();ensure();
+const select=document.getElementById("rbWarrantyReminderDays");
+if(select)select.value=String(db.settings.warrantyReminderDays||30);
+const now=new Date();now.setHours(0,0,0,0);
+const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()+Number(db.settings.warrantyReminderDays||30));
+const expired=db.equipment.filter(x=>x.warrantyExpiry&&new Date(x.warrantyExpiry+"T00:00:00")<now).length;
+const soon=db.equipment.filter(x=>x.warrantyExpiry&&new Date(x.warrantyExpiry+"T00:00:00")>=now&&new Date(x.warrantyExpiry+"T00:00:00")<=cutoff).length;
+const box=document.getElementById("rbWarrantySummary");
+if(box)box.textContent=expired+" expired warranty record(s) · "+soon+" warranty expiry record(s) within "+Number(db.settings.warrantyReminderDays||30)+" days. In-app reminder only.";
+};
+function bind(){
+const select=document.getElementById("rbWarrantyReminderDays");
+if(select&&!select.dataset.bound){select.dataset.bound="1";select.addEventListener("change",function(){ensure();db.settings.warrantyReminderDays=Number(select.value);persist();});}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
+})();
+
+/* REBEL BAKER 10.4.0 · Baking troubleshooting records */
+(function(){
+const $=id=>document.getElementById(id);
+let photoData="",photoLoadPromise=Promise.resolve();
+const guides={
+"sunken-cake":["Underbaking or opening the oven too early","Too much leavening or incorrect ingredient ratios","Excess liquid, weak structure, or pan filled too high","Oven temperature inaccurate or heat distribution uneven"],
+"dense-bread":["Insufficient fermentation or under-proofing","Weak gluten development or inadequate kneading","Too much flour added during shaping","Yeast activity, dough temperature, or hydration issue"],
+"spread-cookies":["Butter too warm or melted","Dough not chilled when formula requires it","Flour measurement or sugar/fat balance","Tray too warm or oven temperature too low"],
+"burnt-top":["Top heat too strong or rack too high","Dark pan or pan too close to heating element","Convection/fan setting intensifying surface browning","Uneven heat or actual oven temperature above set temperature"],
+"dry-cake":["Overbaking or actual oven temperature too high","Flour quantity too high or liquid/fat balance","Pan size/depth changed baking time","Recipe yield or portion size changed"],
+"underbaked":["Baking time too short for pan depth or load","Oven temperature lower than displayed","Pan material or multiple trays changing heat transfer","Batter/dough amount too large for the container"],
+"weak-rise":["Yeast or leavening agent inactive or incorrectly measured","Dough/batter temperature too low or proofing incomplete","Gluten/structure development insufficient","Oven not fully preheated or pan/container unsuitable"]
+};
+const labels={"sunken-cake":"Sunken cake","dense-bread":"Dense bread","spread-cookies":"Cookies spread","burnt-top":"Burnt top / pale bottom","dry-cake":"Dry cake","underbaked":"Underbaked centre","weak-rise":"Weak rise"};
+window.rbAnalyzeTrouble=function(){
+const key=$("rbTroubleSymptom").value,causes=guides[key];
+if(!causes){$("rbTroubleAdvice").textContent="Choose a symptom first.";return;}
+$("rbTroubleAdvice").innerHTML='<b>Possible causes to investigate</b><ol>'+causes.map(x=>'<li>'+x+'</li>').join("")+'</ol><p class="studio-note">These are possibilities, not a diagnosis. Compare the actual oven mode, rack, pan material, formula, proofing and doneness cues. A photo alone cannot confirm the cause.</p>';
+};
+window.rbSaveTroubleLog=async function(){
+try{await photoLoadPromise;}catch(error){alert(error.message);return;}
+if(!$("rbTroubleSymptom").value){alert("Choose a symptom first.");return;}
+if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
+db.troubleshootingLogs.push({id:uid(),symptom:$("rbTroubleSymptom").value,label:labels[$("rbTroubleSymptom").value],recipeId:$("rbJournalRecipe").value||"",notes:$("rbTroubleNotes").value.trim(),photoData,createdAt:new Date().toISOString()});
+photoData="";$("rbTroublePhoto").value="";$("rbTroubleNotes").value="";$("rbTroubleSymptom").value="";persist();alert("Troubleshooting log saved.");
+};
+function attachPhoto(){
+const file=$("rbTroublePhoto").files&&$("rbTroublePhoto").files[0];if(!file)return;
+if(!file.type.startsWith("image/")){alert("Choose an image file.");return;}
+photoLoadPromise=new Promise(function(resolve,reject){
+const reader=new FileReader();
+reader.onerror=function(){reject(new Error("Could not read troubleshooting photo"));};
+reader.onload=function(){
+const img=new Image();
+img.onerror=function(){reject(new Error("Could not decode troubleshooting photo"));};
+img.onload=function(){
+const max=1200,scale=Math.min(1,max/Math.max(img.width,img.height));
+const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+photoData=canvas.toDataURL("image/jpeg",0.78);resolve(true);
+};
+img.src=reader.result;
+};
+reader.readAsDataURL(file);
+});
+}
+function renderLogs(){
+if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
+const list=$("rbTroubleLogList");if(!list)return;
+list.innerHTML=db.troubleshootingLogs.slice(-10).reverse().map(x=>'<div class="studio-line"><span><b>'+String(x.label).replace(/[&<>"]/g,"")+'</b><small>'+new Date(x.createdAt).toLocaleDateString()+' · '+String(x.notes||"").replace(/[&<>"]/g,"")+'</small></span>'+(typeof x.photoData==="string"&&/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(x.photoData)?'<img class="rb-trouble-thumb" src="'+esc(x.photoData)+'" alt="Troubleshooting reference photo">':"")+'</div>').join("")||'<p class="muted">No troubleshooting logs saved.</p>';
+}
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){oldRender();renderLogs();};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();});
+else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
+})();
