@@ -1757,7 +1757,7 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
   }
   #editor .cost-table tr.ingredient-data-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 7ch 6ch 36px;
+    grid-template-columns: minmax(0, 1fr) 6ch 6ch 36px;
     align-items: end;
     gap: 6px;
     width: 100%;
