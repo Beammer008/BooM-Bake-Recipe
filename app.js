@@ -5174,6 +5174,9 @@ function applySmartImportReview() {
         await writePrimary();
       }
       ready = true;
+      // Refresh the compatibility mirror and migrate hydrated photos after the
+      // IndexedDB record has become the authoritative source.
+      persist();
       if (pendingWrite) await queueWrite();
       await window.rbWaitForCorePersistence();
       window.rbCoreStorageMode = "indexeddb";
