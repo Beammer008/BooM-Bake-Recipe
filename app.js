@@ -5724,3 +5724,42 @@ const html='<div class="rb-scale-nutrition"><h4>Scaled nutrition</h4><div class=
 document.getElementById("rbScaleOutput").insertAdjacentHTML("beforeend",html);
 };
 })();
+
+/* REBEL BAKER 10.4.0 · Restore a prior recipe version into the editor */
+(function(){
+const $=id=>document.getElementById(id);
+function safeId(v){return String(v).replace(/[^a-zA-Z0-9_-]/g,"");}
+window.rbRenderRecipeHistory=function(id){
+if(!Array.isArray(db.recipeVersions))db.recipeVersions=[];
+const target=$("rbRecipeHistory");if(!target)return;
+const versions=db.recipeVersions.filter(x=>String(x.recipeId)===String(id)).slice().reverse();
+target.innerHTML=versions.length?versions.map(v=>{
+const id=safeId(v.id);
+const note=String(v.changeNote||"No change note").replace(/[&<>"]/g,"");
+const formula=(v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\n").replace(/[&<>"]/g,"");
+return '<div class="studio-line"><span><b>Version '+v.versionNo+' · '+new Date(v.savedAt).toLocaleString()+'</b><small>'+note+'</small></span><button type="button" data-rb-version="'+id+'">VIEW</button><button type="button" data-rb-restore="'+id+'">RESTORE</button></div><pre class="rb-version-snapshot" id="rbVersion-'+id+'" hidden>'+formula+'</pre>';
+}).join(""):'<p class="muted">No previous versions yet. The previous recipe is archived automatically when you save an edit.</p>';
+};
+window.rbRestoreRecipeVersion=function(versionId){
+const version=db.recipeVersions.find(x=>String(x.id)===String(versionId));
+if(!version||!version.snapshot)return;
+if(!confirm("Load this previous version into the editor? It will not replace the saved recipe until you press Save."))return;
+const r=version.snapshot;
+editing=r.id;activeDraftId="recipe:"+r.id;recipeImageData=r.imageData||"";
+$("editorTitle").innerHTML="Restore previous version<span class='dot'>.</span>";
+$("rName").value=r.name||"";$("rCategory").value=r.category||"Other";$("rYield").value=r.yield||1;
+$("sellingPrice").value=r.sellingPrice||0;$("rInstructions").value=r.instructions||"";
+$("rProductionDetails").value=r.productionDetails||"";$("rNotes").value=r.notes||"";
+$("rWebsite").value=r.website||"";$("rYoutube").value=r.youtube||"";
+$("recipeImagePreview").src=recipeImageData;$("recipeImagePreview").hidden=!recipeImageData;
+$("deleteRecipeButton").hidden=false;$("ingredientRows").innerHTML="";$("extraRows").innerHTML="";
+(r.ingredients||[]).forEach(x=>addIngredientRow(x));(r.extras||[]).forEach(x=>addExtraRow(x));
+if(!$("ingredientRows").querySelector(".ingredient-data-row"))addIngredientRow();
+$("rbVersionNote").value="Restored from saved version "+version.versionNo;
+calculate();showPage("editor");
+};
+document.addEventListener("click",function(e){
+const restore=e.target.closest("[data-rb-restore]");
+if(restore)window.rbRestoreRecipeVersion(restore.dataset.rbRestore);
+});
+})();
