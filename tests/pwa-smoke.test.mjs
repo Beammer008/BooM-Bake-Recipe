@@ -10,6 +10,7 @@ const page = await browser.newPage({
 });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("dialog", dialog => dialog.accept());
 
 try {
   const response = await page.goto("http://127.0.0.1:4173/", {
