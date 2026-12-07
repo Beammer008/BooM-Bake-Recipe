@@ -4936,6 +4936,8 @@ function applySmartImportReview() {
       anchor.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
       localStorage.setItem(APP_STORAGE_KEY, new Date().toISOString());
+      const lastLabel = document.getElementById("rbLastBackup");
+      if (lastLabel) lastLabel.textContent = "Backup ล่าสุดที่ส่งออกจากแอป: " + new Date().toLocaleString();
       const c = backup.payload.contents;
       setBackupStatus("สร้างไฟล์สำรองแล้ว · " + c.recipes + " สูตร · " + c.ingredients +
         " วัตถุดิบ · รูปภาพ " + (c.recipePhotos + c.ingredientPhotos) + " รูป", "success");
