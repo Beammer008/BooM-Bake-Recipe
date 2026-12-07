@@ -1,5 +1,46 @@
-const CACHE="bakery-studio-v10-3-27";
-const ASSETS=["./","./index.html","./styles.css","./app.js","./manifest.json","./icon-192.png","./icon-512.png"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(response=>{const copy=response.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return response}).catch(()=>caches.match("./index.html"))))});
+/* REBEL BAKER 10.4.1 offline application shell */
+const CACHE_NAME = "rebel-baker-shell-10.4.1";
+const LEGACY_CACHES = new Set(["bakery-studio-v10-3-27"]);
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css?v=10.4.1",
+  "./app.js?v=10.4.1",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
+];
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)));
+  self.skipWaiting();
+});
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(key => LEGACY_CACHES.has(key) || (key.startsWith("rebel-baker-shell-") && key !== CACHE_NAME))
+        .map(key => caches.delete(key))
+    )).then(() => self.clients.claim())
+  );
+});
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(
+    fetch(request).then(response => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        return response;
+      }
+      return caches.open(CACHE_NAME).then(cache => cache.match(request)).then(cached => cached || response);
+    }).catch(() => caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      if (request.mode === "navigate") {
+        const shell = await cache.match("./index.html");
+        if (shell) return shell;
+      }
+      return Response.error();
+    }))
+  );
+});
