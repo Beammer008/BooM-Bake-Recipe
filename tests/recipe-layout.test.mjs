@@ -21,6 +21,9 @@ assert.match(app, /legacyType\s*\|\|\s*classify\(field\.value\)/, "New ingredien
 assert.match(app, /inferredType !== "others"/, "Unknown names must not overwrite a user's chosen category");
 assert.match(app, /\{id:"fats_oils",en:"Fats & Oils"/, "Fats & Oils must be a supported ingredient category");
 assert.match(app, /\{id:"eggs",en:"Eggs"/, "Eggs must remain a supported ingredient category");
+assert.match(app, /if\(choice==='recipe'\)/, "Unmatched Smart Import items must remain recipe-only by default");
+assert.match(app, /if\(choice==='create'\|\|choice==='new'\)/, "Explicit Create choice must create an Ingredient Library item");
+assert.match(app, /window\.rbIngredientClassify\(rawName\)/, "Smart Import-created ingredients must use canonical category IDs");
 assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds"/, "Peanut Butter must be a distinct canonical ingredient, not a Butter alias");
 
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
