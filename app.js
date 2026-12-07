@@ -2156,7 +2156,7 @@ function renderLibrary(){
 }
 
 function clearIngredientForm(){
-  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases','libKcalPer100g','libCarbsPer100g','libProteinPer100g','libFatPer100g','libNutritionSource'].forEach(function(id){
+  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases','libKcalPer100g','libCarbsPer100g','libProteinPer100g','libFatPer100g','libNutritionSource','libMeasurementState'].forEach(function(id){
     const el = $(id);
     if(el) el.value = '';
   });
@@ -2200,6 +2200,7 @@ function editLibraryIngredient(id){
   $('libProteinPer100g').value = item.proteinPer100g == null ? '' : item.proteinPer100g;
   $('libFatPer100g').value = item.fatPer100g == null ? '' : item.fatPer100g;
   $('libNutritionSource').value = item.nutritionSource || '';
+  $('libMeasurementState').value = item.measurementState || '';
   if($('libBrand')) $('libBrand').value = item.brand || '';
   if($('libAliases')) $('libAliases').value = (item.aliases || []).join(', ');
   if(typeof renderIngredientTypes === 'function') renderIngredientTypes(item.type || 'Others');
@@ -2250,6 +2251,7 @@ function addLibraryIngredient(){
     proteinPer100g: $('libProteinPer100g').value === '' ? null : Number($('libProteinPer100g').value),
     fatPer100g: $('libFatPer100g').value === '' ? null : Number($('libFatPer100g').value),
     nutritionSource: $('libNutritionSource').value.trim(),
+    measurementState: $('libMeasurementState').value,
     imageData: rbIngredientPhotoCleared ? '' : (rbIngredientPhotoChanged ? ingredientPhotoDraft : (previous ? previous.imageData || '' : ingredientPhotoDraft || ''))
   };
   if(oldIndex >= 0) db.ingredients[oldIndex] = item;
