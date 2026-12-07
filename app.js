@@ -5783,8 +5783,28 @@ oldSave();
 if(db.productBatches.length===before||!recipe)return;
 const batch=db.productBatches[db.productBatches.length-1];
 const yieldCount=Number(recipe.yield||0);
+const hasLotTrace=batch.stockTraceabilityStatus==="complete"&&(batch.consumedLots||[]).length>0;
+let actualIngredientCost=0,actualCostValid=hasLotTrace;
+if(hasLotTrace){
+batch.consumedLots.forEach(link=>{
+const lot=db.stockLots.find(x=>String(x.id)===String(link.lotId));
+if(!lot||!(Number(lot.quantityReceived)>0)||!Number.isFinite(Number(lot.price))){actualCostValid=false;return;}
+actualIngredientCost+=Number(lot.price)*Number(link.quantity)/Number(lot.quantityReceived);
+});
+}
+const extraPerOriginalBatch=(recipe.extras||[]).reduce((sum,x)=>sum+Number(x.qty||0)*Number(x.price||0)*(x.mode==="piece"?yieldCount:1),0);
+const scaledOtherCost=yieldCount>0?extraPerOriginalBatch*qty/yieldCount:0;
+if(actualCostValid&&qty>0){
+batch.ingredientCostActual=actualIngredientCost;
+batch.otherCost=scaledOtherCost;
+batch.batchCost=actualIngredientCost+scaledOtherCost;
+batch.unitCost=batch.batchCost/qty;
+batch.costBasis="actual-stock-lot-prices-plus-recipe-other-costs";
+}else{
 batch.unitCost=yieldCount>0&&recipe.cost!=null?Number(recipe.cost)/yieldCount:null;
 batch.batchCost=batch.unitCost===null?null:batch.unitCost*qty;
+batch.costBasis="recipe-library-cost-estimate";
+}
 batch.grossRevenue=Number(recipe.sellingPrice||0)*sold;
 batch.realizedGrossProfit=batch.unitCost===null?null:(Number(recipe.sellingPrice||0)-batch.unitCost)*sold;
 persist();
