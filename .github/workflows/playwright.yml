@@ -250,6 +250,17 @@ jobs:
             assert.ok(backupFile.integrity.checksum.length === 64);
             assert.equal(backupFile.payload.database.recipes.length, 1);
             assert.ok(backupFile.payload.database.ingredients.some(item => item.id === 'flour-1'));
+            const tamperedBackup = JSON.parse(JSON.stringify(backupFile));
+            tamperedBackup.payload.database.recipes[0].name = 'Tampered Recipe';
+            await page.locator('#rbBackupFileInput').setInputFiles({
+              name: 'tampered-backup.json',
+              mimeType: 'application/json',
+              buffer: Buffer.from(JSON.stringify(tamperedBackup))
+            });
+            await page.waitForFunction(() => document.querySelector('#rbBackupStatus').textContent.includes('Checksum'));
+            const protectedState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(protectedState.recipes[0].name, 'Playwright Test Cookie', 'Tampered backup must never overwrite current data');
+
 
             // 4c. Nutrition calculation and recipe version snapshots.
             await page.locator('#recipeList .recipe-item').filter({ hasText: 'Playwright Test Cookie' }).getByRole('button', { name: 'EDIT' }).click();
