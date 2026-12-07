@@ -3847,11 +3847,23 @@ function applySmartImportReview() {
     if (!field || !type) return;
     const key = normalize(field.value);
     if (!key) return;
-    const existing = db.ingredients.find(function (item) { return allTerms(item).includes(key); });
+    const existing = db.ingredients.find(function (item) {
+      return allTerms(item).includes(key);
+    });
+    const canonical = findIngredient(field.value);
     const recognized = recognizeRebelIngredient(field.value);
-    const nextType = (existing && existing.type) || (recognized && recognized.type);
-    if (nextType && Array.from(type.options).some(function (option) { return option.value === nextType; })) {
-      type.value = nextType;
+    const legacyType = recognized && legacyCategoryMap[normalize(recognized.type)];
+    const inferredType =
+      (existing && (existing.categoryId || existing.type)) ||
+      (canonical && (canonical.categoryId || canonical.type)) ||
+      legacyType ||
+      classify(field.value);
+    // Do not replace a user's current choice with "Others" for an unknown name.
+    if (inferredType && inferredType !== "others" &&
+        Array.from(type.options).some(function (option) {
+          return option.value === inferredType;
+        })) {
+      type.value = inferredType;
     }
   };
 
