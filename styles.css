@@ -1742,3 +1742,74 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
   table.cost-table td .name-input{min-width:0}
   table.cost-table td .used-qty{text-align:right;font-variant-numeric:tabular-nums}
 }
+
+
+/* 10.4.2: keep recipe ingredient name, quantity and unit on one phone row */
+@media (max-width: 650px) {
+  #editor .cost-table {
+    display: table;
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+  #editor .cost-table tbody {
+    display: table-row-group;
+  }
+  #editor .cost-table tr.ingredient-data-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7ch 6ch 36px;
+    align-items: end;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 9px;
+    box-sizing: border-box;
+  }
+  #editor .cost-table tr.ingredient-data-row td {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  #editor .cost-table tr.ingredient-data-row td::before {
+    display: block;
+    min-height: 2.4em;
+    margin: 0 0 4px;
+    font-size: 9px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  #editor .cost-table tr.ingredient-data-row td[data-label="วัตถุดิบ"] {
+    grid-column: auto;
+  }
+  #editor .cost-table tr.ingredient-data-row td input.name-input,
+  #editor .cost-table tr.ingredient-data-row td input.used-qty,
+  #editor .cost-table tr.ingredient-data-row td select.used-unit {
+    display: block;
+    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 42px;
+    margin: 0;
+    padding: 6px;
+    font-size: 14px;
+  }
+  #editor .cost-table tr.ingredient-data-row td[data-label=""] {
+    align-items: center;
+    justify-content: flex-end;
+  }
+  #editor .cost-table tr.ingredient-data-row td[data-label=""]::before {
+    content: "";
+  }
+  #editor .cost-table tr.ingredient-group-row {
+    display: block;
+  }
+  #editor .cost-table tr.ingredient-group-row td {
+    display: block;
+    width: 100%;
+  }
+}
