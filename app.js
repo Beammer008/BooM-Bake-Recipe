@@ -1290,7 +1290,7 @@ function applySmartImportReview(){
 }
 
 function clearIngredientForm(){
-  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases'].forEach(id=>{
+  ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases','libKcalPer100g','libCarbsPer100g','libProteinPer100g','libFatPer100g','libNutritionSource'].forEach(id=>{
     const el=$(id); if(el) el.value='';
   });
   $('libPackUnit').value='g';
@@ -1318,6 +1318,11 @@ function editLibraryIngredient(id){
   $('libTspGrams').value=x.tspGrams||'';
   $('libTspSource').value=x.tspSource||'';
   $('libTspReliability').value=x.tspReliability||'unknown';
+  $('libKcalPer100g').value=x.kcalPer100g??'';
+  $('libCarbsPer100g').value=x.carbsPer100g??'';
+  $('libProteinPer100g').value=x.proteinPer100g??'';
+  $('libFatPer100g').value=x.fatPer100g??'';
+  $('libNutritionSource').value=x.nutritionSource||'';
   $('libBrand').value=x.brand||'';
   $('libAliases').value=(x.aliases||[]).join(', ');
   if(typeof renderIngredientTypes==='function') renderIngredientTypes(x.type||'Others');
@@ -1359,7 +1364,12 @@ function addLibraryIngredient(){
     densitySource:$('libDensitySource').value.trim(),
     densityReliability:density?$('libDensityReliability').value:'unknown',
     tspSource:$('libTspSource').value.trim(),
-    tspReliability:tspGrams?$('libTspReliability').value:'unknown'
+    tspReliability:tspGrams?$('libTspReliability').value:'unknown',
+    kcalPer100g:$('libKcalPer100g').value===''?null:Number($('libKcalPer100g').value),
+    carbsPer100g:$('libCarbsPer100g').value===''?null:Number($('libCarbsPer100g').value),
+    proteinPer100g:$('libProteinPer100g').value===''?null:Number($('libProteinPer100g').value),
+    fatPer100g:$('libFatPer100g').value===''?null:Number($('libFatPer100g').value),
+    nutritionSource:$('libNutritionSource').value.trim()
   };
   if(old>=0)db.ingredients[old]=item;
   else db.ingredients.push(item);
@@ -5342,4 +5352,77 @@ ensure();rbShapeFields();rbRenderStudio();
 ["rbPlanPan","rbPlanOven","rbPlanRecipe"].forEach(id=>$(id).addEventListener("change",rbRenderPlan));
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+
+/* REBEL BAKER 10.4.0 · Nutrition calculations and recipe version history */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function ensureVersions(){if(!Array.isArray(db.recipeVersions))db.recipeVersions=[];}
+function clone(x){return JSON.parse(JSON.stringify(x));}
+function amountInGrams(qty,unit,item){
+const u=String(unit||"g").toLowerCase(),v=Number(qty);
+if(!Number.isFinite(v))return null;
+if(u==="g")return v;if(u==="kg")return v*1000;if(u==="oz")return v*28.349523125;if(u==="lb")return v*453.59237;
+if(u==="ml"&&Number(item.density)>0)return v*Number(item.density);
+if(u==="tsp"&&Number(item.tspGrams)>0)return v*Number(item.tspGrams);
+if(u==="tbsp"&&Number(item.tspGrams)>0)return v*3*Number(item.tspGrams);
+if(u==="cup"&&Number(item.density)>0)return 240*Number(item.density);
+return null;
+}
+window.rbRenderNutrition=function(){
+const target=$("rbNutritionOutput");if(!target)return;
+const rows=[...$("ingredientRows").querySelectorAll(".ingredient-data-row")];
+const totals={kcal:0,carbs:0,protein:0,fat:0},missing=[];
+rows.forEach(row=>{
+const name=row.querySelector(".name-input").value.trim(),qty=Number(row.querySelector(".used-qty").value||0),unit=row.querySelector(".used-unit").value;
+if(!name&&!qty)return;
+const item=db.ingredients.find(x=>(row.dataset.libraryId&&x.id===row.dataset.libraryId)||x.name.toLowerCase()===name.toLowerCase());
+if(!item){missing.push(name||"Unmatched ingredient");return;}
+const grams=amountInGrams(qty,unit,item);
+const fields=["kcalPer100g","carbsPer100g","proteinPer100g","fatPer100g"];
+if(grams===null||fields.some(k=>item[k]===null||item[k]===undefined||!item.nutritionSource)){missing.push(item.name);return;}
+totals.kcal+=grams/100*Number(item.kcalPer100g);
+totals.carbs+=grams/100*Number(item.carbsPer100g);
+totals.protein+=grams/100*Number(item.proteinPer100g);
+totals.fat+=grams/100*Number(item.fatPer100g);
+});
+const yieldCount=Number($("rYield").value||0);
+const hasData=rows.some(row=>row.querySelector(".name-input").value.trim());
+if(!hasData){target.textContent="Add recipe ingredients and verified nutrition data to calculate.";return;}
+const incomplete=missing.length>0;
+target.innerHTML='<div class="rb-nutrition-grid"><div><small>Energy / batch</small><b>'+totals.kcal.toFixed(1)+' kcal</b></div><div><small>Energy / piece</small><b>'+(yieldCount>0?(totals.kcal/yieldCount).toFixed(1)+" kcal":"Yield needed")+'</b></div><div><small>Carbohydrate</small><b>'+totals.carbs.toFixed(1)+' g</b></div><div><small>Protein</small><b>'+totals.protein.toFixed(1)+' g</b></div><div><small>Fat</small><b>'+totals.fat.toFixed(1)+' g</b></div></div>'+
+(incomplete?'<p class="studio-note">Incomplete: '+missing.map(esc).join(", ")+'. Values are partial until every ingredient has complete per-100 g data and a source. Volume conversion without density is not included.</p>':'<p class="studio-note">Calculated from the nutrition values and sources recorded in Ingredient Library. Values may vary by product and preparation.</p>');
+};
+const originalCalculate=calculate;
+calculate=function(){const result=originalCalculate();window.rbRenderNutrition();return result;};
+const originalSave=saveRecipe;
+saveRecipe=function(){
+ensureVersions();
+const recipeId=editing;
+const previous=recipeId?db.recipes.find(x=>String(x.id)===String(recipeId)):null;
+const snapshot=previous?clone(previous):null;
+originalSave();
+if(snapshot){
+const current=db.recipes.find(x=>String(x.id)===String(recipeId));
+if(current&&JSON.stringify(snapshot)!==JSON.stringify(current)){
+db.recipeVersions.push({id:uid(),recipeId:String(recipeId),recipeName:snapshot.name,
+versionNo:db.recipeVersions.filter(x=>String(x.recipeId)===String(recipeId)).length+1,
+savedAt:new Date().toISOString(),changeNote:$("rbVersionNote").value.trim(),snapshot});
+persist();
+}
+}
+};
+const originalEdit=editRecipe;
+editRecipe=function(id){originalEdit(id);$("rbVersionNote").value="";rbRenderRecipeHistory(id);};
+window.rbRenderRecipeHistory=function(id){
+ensureVersions();const target=$("rbRecipeHistory");if(!target)return;
+const versions=db.recipeVersions.filter(x=>String(x.recipeId)===String(id)).slice().reverse();
+target.innerHTML=versions.length?versions.map(v=>'<div class="studio-line"><span><b>Version '+v.versionNo+' · '+new Date(v.savedAt).toLocaleString()+'</b><small>'+esc(v.changeNote||"No change note")+'</small></span><button type="button" data-rb-version="'+esc(v.id)+'">VIEW</button></div><pre class="rb-version-snapshot" id="rbVersion-'+esc(v.id)+'" hidden>'+esc((v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\\n"))+'</pre>').join(""):'<p class="muted">No saved prior versions yet. The previous recipe is archived automatically when you save an edit.</p>';
+};
+document.addEventListener("click",function(e){
+const btn=e.target.closest("[data-rb-version]");if(!btn)return;
+const pre=$("rbVersion-"+btn.dataset.rbVersion);if(pre)pre.hidden=!pre.hidden;
+});
 })();
