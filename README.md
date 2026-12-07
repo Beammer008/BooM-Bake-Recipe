@@ -1,4 +1,4 @@
-# REBEL BAKER 10.4.0
+# REBEL BAKER 10.4.1
 
 See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
@@ -17,6 +17,10 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Recipe version snapshots, restore-to-editor and rule-based formula-change advisor.
 - Ingredient-specific measurement state/density/spoon profiles and source-attributed nutrition data with per-batch/per-piece calculation.
 
+## Cost and Platform Decision
+- The current release remains a free, local-first PWA. No paid cloud server, subscription backend, or native-app conversion is required.
+- Core recipes, ingredients, calculations, and records remain stored locally in the browser's IndexedDB, with a compatibility mirror and portable full backups.
+
 ## Important Limits
 - PWA cannot freely create arbitrary Files folders. Create the matching folder tree in both iCloud Drive and On My iPhone, then save/move exported backups through iOS Files.
 - iCloud Drive and On My iPhone are separate destinations; the app does not automatically mirror one into the other.
@@ -26,4 +30,4 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Container suitability and baking time/temperature remain estimates and need user testing.
 - Full Playwright and physical iPhone testing are still pending.
 
-The 10.4.0 feature branch is not merged into `main`; production GitHub Pages remains unchanged.
+The 10.4.1 hardening branch is not merged into `main`; production GitHub Pages remains unchanged until automated and physical-device checks are complete.
