@@ -72,6 +72,7 @@ function getRecipeDraftData(){
       usageUnit:tr.querySelector('.used-unit').value,
       groupName:ingredientGroupForRow(tr),
       quantityNote:tr.dataset.quantityNote||'',
+      preparationNote:tr.dataset.preparationNote||'',
       sourceText:tr.dataset.sourceText||''
     })),
     extras:[...document.querySelectorAll('.extra-row')].map(d=>{
@@ -120,6 +121,7 @@ function recipeDraftHasChanges(d){
       usageUnit:String(x.usageUnit||x.unit||'g'),
       groupName:String(x.groupName||''),
       quantityNote:String(x.quantityNote||''),
+      preparationNote:String(x.preparationNote||''),
       sourceText:String(x.sourceText||'')
     }));
 
@@ -138,6 +140,7 @@ function recipeDraftHasChanges(d){
     yield:String(d.yield||12),
     sellingPrice:String(d.sellingPrice||0),
     instructions:String(d.instructions||''),
+    productionDetails:String(d.productionDetails||''),
     notes:String(d.notes||''),
     website:String(d.website||''),
     youtube:String(d.youtube||''),
@@ -152,6 +155,7 @@ function recipeDraftHasChanges(d){
     yield:String(saved.yield||12),
     sellingPrice:String(saved.sellingPrice||0),
     instructions:String(saved.instructions||''),
+    productionDetails:String(saved.productionDetails||''),
     notes:String(saved.notes||''),
     website:String(saved.website||''),
     youtube:String(saved.youtube||''),
@@ -4101,7 +4105,7 @@ function applySmartImportReview() {
   const n=clean(raw);let note="";
   if(/^(?:(?:cold|melted|softened|room[- ]temperature|unsalted|salted)\\s+)*butter$/i.test(n)||/^เนย(?:ละลาย|เย็น|จืด|เค็ม)?$/.test(n)){if(/cold|เย็น/i.test(n))note="Cold";if(/melted|ละลาย/i.test(n))note+=(note?", ":"")+"Melted";if(/softened/i.test(n))note+=(note?", ":"")+"Softened";if(/unsalted|จืด/i.test(n))note+=(note?", ":"")+"Unsalted";if(/salted|เค็ม/i.test(n))note+=(note?", ":"")+"Salted";return {name:/เนย/.test(n)?"เนย":"Butter",note}}
   if(/yogurt|โยเกิร์ต/i.test(n)){if(/greek/i.test(n))note="Greek-style";else if(/0\s*%|non.?fat/i.test(n))note="0% / Nonfat";else if(/low.?fat|less.?fat|reduced.?fat/i.test(n))note="Less fat";else if(/plain|unsweetened/i.test(n))note="Plain / Unsweetened";else if(/โยเกิร์ต/.test(n))note=n.replace("โยเกิร์ต","").trim();return {name:/โยเกิร์ต/.test(n)?"โยเกิร์ต":"Yogurt",note}}
-  if(/^(?:(?:neutral|flavou?rless)\s+)?vegetable\s+oil$/i.test(n)||/^neutral\s+oil$/i.test(n)||/^น้ำมันพืช(?:รสกลาง)?$/.test(n))return {name:/น้ำมัน/.test(n)?"น้ำมันพืช":"Vegetable Oil",note:/neutral|รสกลาง/i.test(n)?"Neutral-flavored":""};
+  if(/^(?:(?:neutral[- ]flavou?red|neutral|flavou?rless)\s+)?vegetable\s+oil$/i.test(n)||/^neutral\s+oil$/i.test(n)||/^น้ำมันพืช(?:รสกลาง)?$/.test(n))return {name:/น้ำมัน/.test(n)?"น้ำมันพืช":"Vegetable Oil",note:/neutral|รสกลาง/i.test(n)?"Neutral-flavored":""};
   if(/^(?:egg yolk|egg white|whole egg|eggs?)$/i.test(n)||/^ไข่(?:แดง|ขาว|ทั้งฟอง)?$/.test(n)){note=/yolk|แดง/i.test(n)?"Yolk":/white|ขาว/i.test(n)?"White":/whole|ทั้งฟอง/i.test(n)?"Whole egg":"";return {name:/ไข่/.test(n)?"ไข่":"Egg",note}}
   return {name:n,note:""};
  }
