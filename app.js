@@ -1420,7 +1420,7 @@ const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br>
 let brand={...brandDefaults};
 try{const storedBrand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null');if(storedBrand&&typeof storedBrand==='object'&&!Array.isArray(storedBrand))brand={...brandDefaults,...storedBrand};}catch(e){brand={...brandDefaults};}
 function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.1';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.2';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -3847,11 +3847,23 @@ function applySmartImportReview() {
     if (!field || !type) return;
     const key = normalize(field.value);
     if (!key) return;
-    const existing = db.ingredients.find(function (item) { return allTerms(item).includes(key); });
+    const existing = db.ingredients.find(function (item) {
+      return allTerms(item).includes(key);
+    });
+    const canonical = findIngredient(field.value);
     const recognized = recognizeRebelIngredient(field.value);
-    const nextType = (existing && existing.type) || (recognized && recognized.type);
-    if (nextType && Array.from(type.options).some(function (option) { return option.value === nextType; })) {
-      type.value = nextType;
+    const legacyType = recognized && legacyCategoryMap[normalize(recognized.type)];
+    const inferredType =
+      (existing && (existing.categoryId || existing.type)) ||
+      (canonical && (canonical.categoryId || canonical.type)) ||
+      legacyType ||
+      classify(field.value);
+    // Do not replace a user's current choice with "Others" for an unknown name.
+    if (inferredType && inferredType !== "others" &&
+        Array.from(type.options).some(function (option) {
+          return option.value === inferredType;
+        })) {
+      type.value = inferredType;
     }
   };
 
@@ -4539,13 +4551,17 @@ function applySmartImportReview() {
     ingredientCustomCategories.splice(index,1);saveCustom();persist();renderIngredientTypes();renderLibrary();
   };
   function renderOptions(){
-    const el=$("ingredientOptions");if(!el)return;
     const sorted=db.ingredients.slice().sort(function(a,b){
       return displayName(a).localeCompare(displayName(b),undefined,{sensitivity:"base",numeric:true});
     });
-    el.innerHTML=sorted.map(function(item){
+    const el=$("ingredientOptions");
+    if(el)el.innerHTML=sorted.map(function(item){
       return '<option value="'+esc(displayName(item))+'" label="'+esc(language()==="en"?(item.nameTh||""):(item.nameEn||""))+'"></option>';
     }).join("");
+    const thai=$("ingredientThaiOptions"),english=$("ingredientEnglishOptions");
+    const unique=function(values){return Array.from(new Set(values.map(function(v){return String(v||"").trim();}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:"base",numeric:true});});};
+    if(thai)thai.innerHTML=unique(db.ingredients.map(function(item){return item.nameTh||(/^[\u0E00-\u0E7F]/.test(item.name||"")?item.name:"");})).map(function(name){return '<option value="'+esc(name)+'"></option>';}).join("");
+    if(english)english.innerHTML=unique(db.ingredients.map(function(item){return item.nameEn||(!/^[\u0E00-\u0E7F]/.test(item.name||"")?item.name:"");})).map(function(name){return '<option value="'+esc(name)+'"></option>';}).join("");
   }
   renderIngredientOptions=renderOptions;
   window.rbSetIngredientDisplayLanguage=function(value){
@@ -4668,7 +4684,7 @@ function applySmartImportReview() {
       row.remove();calculate();
     };
     const addBtn=document.createElement("button");
-    addBtn.type="button";addBtn.className="recipe-add-to-library";addBtn.textContent="＋ ADD TO INGREDIENTS";
+    addBtn.type="button";addBtn.className="recipe-add-to-library";addBtn.textContent="＋";addBtn.title="Add to Ingredient Library";addBtn.setAttribute("aria-label","Add to Ingredient Library");
     addBtn.hidden=!!linked;addBtn.addEventListener("click",function(){addRecipeIngredientToLibrary(addBtn);});
     if(first)first.appendChild(addBtn);
     calculate();
@@ -4858,7 +4874,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.4.1";
+  const APP_VERSION = "10.4.2";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
