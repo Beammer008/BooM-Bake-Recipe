@@ -3863,6 +3863,32 @@ function applySmartImportReview() {
     renderIngredientOptions();
   };
 
+  window.rbShowHiddenIngredients=false;
+  const hiddenToolbar=document.getElementById("ingredientListToolbar");
+  if(hiddenToolbar&&!document.getElementById("rbToggleHiddenIngredients")){
+    const toggle=document.createElement("button");
+    toggle.type="button";toggle.id="rbToggleHiddenIngredients";toggle.className="secondary rb-hidden-toggle";
+    toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");
+    toggle.addEventListener("click",function(){
+      window.rbShowHiddenIngredients=!window.rbShowHiddenIngredients;
+      toggle.textContent=window.rbShowHiddenIngredients?"กลับไปดูรายการปกติ":"แสดงรายการที่ซ่อน";
+      toggle.setAttribute("aria-pressed",String(window.rbShowHiddenIngredients));renderLibrary();
+    });
+    hiddenToolbar.appendChild(toggle);
+  }
+  const saveDefaultIngredient=addLibraryIngredient;
+  addLibraryIngredient=async function(){
+    const id=editingIngredientId;
+    const existing=id?db.ingredients.find(function(x){return String(x.id)===String(id);}):null;
+    const protectedFields=existing&&existing.systemDefault
+      ?{systemDefault:true,systemId:existing.systemId,source:existing.source||"system",hidden:!!existing.hidden}:null;
+    await saveDefaultIngredient();
+    if(protectedFields){
+      const saved=db.ingredients.find(function(x){return String(x.id)===String(id);});
+      if(saved){Object.assign(saved,protectedFields);persist();renderLibrary();renderOptions();}
+    }
+  };
+
   // Keep recognition diagnostics out of the main form UI.
   renderIngredientRecognition = function () {
     const panel = $("ingredientRecognition");
@@ -4607,7 +4633,7 @@ function applySmartImportReview() {
     ingredientCustomCategories.splice(index,1);saveCustom();persist();renderIngredientTypes();renderLibrary();
   };
   function renderOptions(){
-    const sorted=db.ingredients.slice().sort(function(a,b){
+    const sorted=db.ingredients.filter(function(item){return !item.hidden;}).slice().sort(function(a,b){
       return displayName(a).localeCompare(displayName(b),undefined,{sensitivity:"base",numeric:true});
     });
     const el=$("ingredientOptions");
@@ -4634,7 +4660,9 @@ function applySmartImportReview() {
   renderLibrary=function(){
     const list=$("ingredientLibrary");if(!list)return;
     const term=norm($("ingredientSearch")?$("ingredientSearch").value:"");
+    const showHidden=!!window.rbShowHiddenIngredients;
     const shown=db.ingredients.filter(function(item){
+      if(!!item.hidden!==showHidden)return false;
       return !term||[item.name,item.nameTh,item.nameEn].concat(item.aliases||[]).some(function(v){return norm(v).includes(term);});
     });
     list.innerHTML="";
@@ -4655,7 +4683,7 @@ function applySmartImportReview() {
         details.appendChild(summary);
         const rows=document.createElement("div");rows.className="ingredient-category-items";
         items.forEach(function(item){
-          const row=document.createElement("div");row.className="ingredient-library-row";
+          const row=document.createElement("div");row.className="ingredient-library-row";row.dataset.ingredientId=String(item.id);
           if(item.imageData){
             const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=displayName(item);
             img.addEventListener("click",function(){openIngredientImageById(item.id);});row.appendChild(img);
@@ -4672,14 +4700,19 @@ function applySmartImportReview() {
           if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark);}
           const actions=document.createElement("div");actions.className="library-actions";
           const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",function(){editLibraryIngredient(item.id);});
-          const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");
-          del.addEventListener("click",function(){
-            if(item.systemDefault){
-              alert("วัตถุดิบมาตรฐานของระบบลบไม่ได้ แต่สามารถซ่อนหรือไม่ใช้งานได้ในเวอร์ชันถัดไป");return;
-            }
-            deleteLibraryIngredient(item.id);
-          });
-          actions.append(edit,del);row.append(info,actions);rows.appendChild(row);
+          if(item.systemDefault){
+            const hide=document.createElement("button");hide.type="button";hide.className="ingredient-hide-button";
+            hide.textContent=item.hidden?"SHOW":"HIDE";
+            hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
+            hide.addEventListener("click",function(){item.hidden=!item.hidden;persist();renderLibrary();});
+            actions.append(edit,hide);
+            if(item.hidden)row.classList.add("ingredient-is-hidden");
+          }else{
+            const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");
+            del.addEventListener("click",function(){deleteLibraryIngredient(item.id);});
+            actions.append(edit,del);
+          }
+          row.append(info,actions);rows.appendChild(row);
         });
         details.appendChild(rows);list.appendChild(details);
       });
