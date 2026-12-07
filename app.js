@@ -4718,10 +4718,11 @@ function applySmartImportReview() {
   const saveLibraryRecord=addLibraryIngredient;
   addLibraryIngredient=function(){
     const before=new Set(db.ingredients.map(function(x){return x.id;}));
+    const selectedCategory=$("libType")?$("libType").value:"others";
     saveLibraryRecord();
     const created=db.ingredients.find(function(x){return !before.has(x.id);});
     if(created){
-      created.categoryId=$("libType")?$("libType").value:(created.type||"others");
+      created.categoryId=selectedCategory||(created.type||"others");
       created.type=created.categoryId;
       created.source="user";created.systemDefault=false;
       persist();renderLibrary();
