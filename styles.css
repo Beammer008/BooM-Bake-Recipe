@@ -1587,3 +1587,53 @@
 
 /* REBEL BAKER 10.3.27: consistent heading weight */
 h1,h2,h3,h4,h5,h6{font-weight:800!important}
+
+
+/* 10.3.28 readability and price-history notes */
+#editor #ingredientRows .name-input,
+#editor #rName {
+  font-weight: 800 !important;
+}
+#editor .recipe-panel label {
+  font-weight: 700;
+}
+.ingredient-incomplete-info {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #9b4314 !important;
+  line-height: 1.55;
+}
+.ingredient-incomplete-count {
+  display: inline-block;
+  margin-left: 7px;
+  color: #9b4314;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ingredient-price-change-remark {
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  min-height: 1.5em;
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+  color: #3e5b28;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+#libPriceChangeRemark {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafaf8;
+  font: 13px 'Prompt', sans-serif;
+  resize: vertical;
+}
+.ingredient-price-history-row {
+  padding: 11px 0;
+}
