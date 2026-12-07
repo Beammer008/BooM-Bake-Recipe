@@ -5592,7 +5592,7 @@ return null;
 function makeAllocations(recipe,productionQty){
 const recipeYield=Number(recipe.yield||0);
 if(!(recipeYield>0))return {shortages:["Recipe yield is missing."],allocations:[]};
-const scale=productionQty/recipeYield,allocations=[],shortages=[];
+const scale=productionQty/recipeYield,allocations=[],shortages=[],reserved={};
 for(const ingredient of recipe.ingredients||[]){
 const id=ingredient.ingredientId;
 const item=db.ingredients.find(x=>String(x.id)===String(id));
@@ -5609,10 +5609,11 @@ return String(a.purchaseDate||a.createdAt||"").localeCompare(String(b.purchaseDa
 for(const lot of lots){
 const lotInfo=unitInfo(lot.unit),lotFactor=commonFactor(lotInfo,reqInfo.family,item);
 if(lotFactor===null)continue;
-const available=Number(lot.remaining)*lotFactor;
+const available=Math.max(0,Number(lot.remaining)-Number(reserved[lot.id]||0))*lotFactor;
 const takeCanonical=Math.min(remainingCanonical,available);
 if(takeCanonical>0){
 allocations.push({lotId:lot.id,ingredientId:item.id,ingredientName:item.name,quantity:takeCanonical/lotFactor,unit:lot.unit,canonicalUsed:takeCanonical});
+reserved[lot.id]=Number(reserved[lot.id]||0)+takeCanonical/lotFactor;
 remainingCanonical-=takeCanonical;
 }
 if(remainingCanonical<=1e-7)break;
