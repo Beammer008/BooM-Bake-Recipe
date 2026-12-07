@@ -5507,13 +5507,13 @@ fill("rbPlanOven",ovens,"Optional oven");fill("rbJournalOven",ovens,"Select oven
 fill("rbStockIngredient",db.ingredients.map(x=>({id:x.id,name:x.name})),"Select ingredient");fill("rbConvertIngredient",db.ingredients.map(x=>({id:x.id,name:x.name})),"Select ingredient");
 fill("rbMoveLot",db.stockLots.filter(x=>x.remaining>0).map(x=>({id:x.id,name:x.ingredientName+" · "+x.remaining+" "+x.unit+" · "+(x.expiryDate||"No expiry")})),"Select stock lot");
 $("rbEquipmentList").innerHTML=db.equipment.map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+esc(x.shape)+' · '+(x.volumeCm3?fmt(x.volumeCm3,0)+" cm³ approx.":"Incomplete dimensions")+' · '+esc(x.material||"Material unspecified")+(x.warrantyExpiry?" · Warranty to "+esc(x.warrantyExpiry):"")+'</small></span><button data-del-collection="equipment" data-del-id="'+esc(x.id)+'">DELETE</button></div>').join("")||'<p class="muted">No equipment saved.</p>';
-$("rbOvenList").innerHTML=db.ovenProfiles.map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+(x.capacity?x.capacity+" L · ":"")+esc(x.mode||"Mode unspecified")+' · '+x.trays+' tray(s)</small></span><button data-del-collection="ovenProfiles" data-del-id="'+esc(x.id)+'">DELETE</button></div>').join("")||'<p class="muted">No oven profiles saved.</p>';
+$("rbOvenList").innerHTML=db.ovenProfiles.map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+(x.capacity?esc(x.capacity)+" L · ":"")+esc(x.mode||"Mode unspecified")+' · '+esc(x.trays)+' tray(s)'</small></span><button data-del-collection="ovenProfiles" data-del-id="'+esc(x.id)+'">DELETE</button></div>').join("")||'<p class="muted">No oven profiles saved.</p>';
 $("rbStockList").innerHTML=db.stockLots.map(x=>'<div class="studio-line"><span><b>'+esc(x.ingredientName)+'</b><small>'+fmt(x.remaining)+' '+esc(x.unit)+' remaining · '+esc(x.location)+' · Expiry: '+esc(x.expiryDate||"Not set")+'</small></span><b>'+moneyText(x.price)+'</b></div>').join("")||'<p class="muted">No stock lots saved.</p>';
 const expired=db.stockLots.filter(x=>x.expiryDate&&x.remaining>0&&x.expiryDate<dateNow()).length,low=db.stockLots.filter(x=>x.remaining>0&&x.remaining<=Number(x.quantityReceived)*.2).length;
 $("rbStockSummary").innerHTML='<b>'+db.stockLots.length+' lot(s)</b><p>'+expired+' expired lot(s) · '+low+' low remaining lot(s). Based only on recorded dates and quantities.</p>';
 $("rbMovementList").innerHTML=db.stockMovements.slice(-15).reverse().map(x=>'<div class="studio-line"><span>'+esc(x.type)+' · '+esc(x.date)+'<small>'+esc(x.note||"")+'</small></span><b>'+fmt(x.quantity)+' '+esc(x.unit)+'</b></div>').join("");
 $("rbJournalList").innerHTML=db.bakeLogs.slice(-15).reverse().map(x=>'<div class="studio-line"><span><b>'+esc(x.recipeName)+'</b><small>'+(x.type==="plan"?"Approximate plan":"Actual bake")+' · '+new Date(x.createdAt).toLocaleDateString()+' · '+esc(x.result||x.temperature||"")+'</small></span><span>'+esc(x.actualBakeMin||x.bakeTime||"")+'</span></div>').join("")||'<p class="muted">No bake records yet.</p>';
-$("rbProductBatchList").innerHTML=db.productBatches.slice(-15).reverse().map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+esc(x.recipeName)+' · '+x.quantityProduced+' produced · '+x.quantitySold+' sold · Best before '+esc(x.bestBefore||"not set")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' remaining</b></div>').join("")||'<p class="muted">No production batches yet.</p>';
+$("rbProductBatchList").innerHTML=db.productBatches.slice(-15).reverse().map(x=>'<div class="studio-line"><span><b>'+esc(x.name)+'</b><small>'+esc(x.recipeName)+' · '+esc(x.quantityProduced)+' produced · '+esc(x.quantitySold)+' sold · Best before '+esc(x.bestBefore||"not set")+'</small></span><b>'+esc(Number(x.quantityProduced)-Number(x.quantitySold))+' remaining</b></div>').join("")||'<p class="muted">No production batches yet.</p>';
 if($("rbPlanRecipe").value)rbRenderPlan();
 else{$("rbScaleOutput").textContent="Choose a recipe to scale."; $("rbPlanFit").textContent="Select a container for an approximate capacity estimate.";}
 rbConvert();
@@ -5866,7 +5866,7 @@ const list=document.getElementById("rbProductBatchList");
 if(!list)return;
 list.innerHTML=db.productBatches.slice().reverse().map(x=>{
 const lots=(x.consumedLots||[]).map(l=>l.ingredientName+" "+Number(l.quantity).toFixed(2)+" "+l.unit).join(" · ");
-return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+String(x.recipeName).replace(/[&<>"]/g,"")+' · '+x.quantityProduced+' produced · '+x.quantitySold+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>Batch cost: '+(x.batchCost==null?"not calculated":Number(x.batchCost).toFixed(2))+' · Unit cost: '+(x.unitCost==null?"—":Number(x.unitCost).toFixed(2))+' · Revenue: '+Number(x.grossRevenue||0).toFixed(2)+' · Gross profit: '+(x.realizedGrossProfit==null?"—":Number(x.realizedGrossProfit).toFixed(2))+'</small><small>Cost basis: '+String(x.costBasis||"unknown").replace(/[&<>"]/g,"")+'</small><small>'+lots.replace(/[&<>"]/g,"")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
+return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+String(x.recipeName).replace(/[&<>"]/g,"")+' · '+esc(x.quantityProduced)+' produced · '+esc(x.quantitySold)+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>Batch cost: '+(x.batchCost==null?"not calculated":Number(x.batchCost).toFixed(2))+' · Unit cost: '+(x.unitCost==null?"—":Number(x.unitCost).toFixed(2))+' · Revenue: '+Number(x.grossRevenue||0).toFixed(2)+' · Gross profit: '+(x.realizedGrossProfit==null?"—":Number(x.realizedGrossProfit).toFixed(2))+'</small><small>Cost basis: '+String(x.costBasis||"unknown").replace(/[&<>"]/g,"")+'</small><small>'+lots.replace(/[&<>"]/g,"")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
 }).join("")||'<p class="muted">No production batches yet.</p>';
 };
 })();
@@ -5964,9 +5964,9 @@ function render(){
 ensureTimers();const node=document.getElementById("rbTimerList");if(!node)return;
 node.innerHTML=db.bakingTimers.map(t=>{
 const left=remaining(t),done=left<=0;
-return '<div class="studio-line rb-timer-line"><span><b>'+String(t.name).replace(/[&<>"]/g,"")+'</b><small class="rb-timer-count">'+clock(left)+(done?" · FINISHED":t.status==="running"?" · RUNNING":" · PAUSED")+'</small></span><div class="rb-timer-actions">'+
-(t.status==="running"&&!done?'<button data-timer-action="pause" data-timer-id="'+t.id+'">PAUSE</button>':'<button data-timer-action="start" data-timer-id="'+t.id+'">START</button>')+
-'<button data-timer-action="reset" data-timer-id="'+t.id+'">RESET</button><button data-timer-action="delete" data-timer-id="'+t.id+'">×</button></div></div>';
+return '<div class="studio-line rb-timer-line"><span><b>'+esc(t.name)+'</b><small class="rb-timer-count">'+clock(left)+(done?" · FINISHED":t.status==="running"?" · RUNNING":" · PAUSED")+'</small></span><div class="rb-timer-actions">'+
+(t.status==="running"&&!done?'<button data-timer-action="pause" data-timer-id="'+esc(t.id)+'">PAUSE</button>':'<button data-timer-action="start" data-timer-id="'+esc(t.id)+'">START</button>')+
+'<button data-timer-action="reset" data-timer-id="'+esc(t.id)+'">RESET</button><button data-timer-action="delete" data-timer-id="'+esc(t.id)+'">×</button></div></div>';
 }).join("")||'<p class="muted">No active timers yet.</p>';
 }
 window.rbAddTimer=function(){
@@ -6165,7 +6165,7 @@ reader.readAsDataURL(file);
 function renderLogs(){
 if(!Array.isArray(db.troubleshootingLogs))db.troubleshootingLogs=[];
 const list=$("rbTroubleLogList");if(!list)return;
-list.innerHTML=db.troubleshootingLogs.slice(-10).reverse().map(x=>'<div class="studio-line"><span><b>'+String(x.label).replace(/[&<>"]/g,"")+'</b><small>'+new Date(x.createdAt).toLocaleDateString()+' · '+String(x.notes||"").replace(/[&<>"]/g,"")+'</small></span>'+(x.photoData?'<img class="rb-trouble-thumb" src="'+x.photoData+'" alt="Troubleshooting reference photo">':"")+'</div>').join("")||'<p class="muted">No troubleshooting logs saved.</p>';
+list.innerHTML=db.troubleshootingLogs.slice(-10).reverse().map(x=>'<div class="studio-line"><span><b>'+String(x.label).replace(/[&<>"]/g,"")+'</b><small>'+new Date(x.createdAt).toLocaleDateString()+' · '+String(x.notes||"").replace(/[&<>"]/g,"")+'</small></span>'+(x.photoData?'<img class="rb-trouble-thumb" src="'+esc(x.photoData)+'" alt="Troubleshooting reference photo">':"")+'</div>').join("")||'<p class="muted">No troubleshooting logs saved.</p>';
 }
 const oldRender=window.rbRenderStudio;
 window.rbRenderStudio=function(){oldRender();renderLogs();};
