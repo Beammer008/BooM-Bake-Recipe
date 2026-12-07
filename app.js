@@ -6017,3 +6017,29 @@ const block=flour>0?'<div class="rb-bakers-percent"><h4>Baker’s percentage</h4
 document.getElementById("rbScaleOutput").insertAdjacentHTML("beforeend",block);
 };
 })();
+
+/* REBEL BAKER 10.4.0 · Configurable in-app stock alerts */
+(function(){
+function ensureSettings(){if(!db.settings||typeof db.settings!=="object")db.settings={};}
+const oldRender=window.rbRenderStudio;
+window.rbRenderStudio=function(){
+ensureSettings();oldRender();
+const expiry=document.getElementById("rbExpiryReminderDays"),low=document.getElementById("rbLowStockPercent");
+if(expiry)expiry.value=String(db.settings.expiryReminderDays||30);
+if(low)low.value=String(db.settings.lowStockPercent||20);
+const now=new Date();now.setHours(0,0,0,0);
+const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()+Number(db.settings.expiryReminderDays||30));
+const expired=db.stockLots.filter(x=>x.expiryDate&&x.remaining>0&&new Date(x.expiryDate+"T00:00:00")<now).length;
+const soon=db.stockLots.filter(x=>x.expiryDate&&x.remaining>0&&new Date(x.expiryDate+"T00:00:00")>=now&&new Date(x.expiryDate+"T00:00:00")<=cutoff).length;
+const threshold=Number(db.settings.lowStockPercent||20)/100;
+const lowCount=db.stockLots.filter(x=>x.remaining>0&&Number(x.quantityReceived)>0&&x.remaining<=Number(x.quantityReceived)*threshold).length;
+const summary=document.getElementById("rbStockSummary");
+if(summary)summary.innerHTML='<b>'+db.stockLots.length+' stock lot(s)</b><p>'+expired+' expired · '+soon+' expiring within '+Number(db.settings.expiryReminderDays||30)+' days · '+lowCount+' low-stock lot(s) at '+Math.round(threshold*100)+'% threshold.</p><small>In-app alerts use only the purchase and expiry dates recorded for each lot.</small>';
+};
+function bind(){
+const expiry=document.getElementById("rbExpiryReminderDays"),low=document.getElementById("rbLowStockPercent");
+if(expiry&&!expiry.dataset.bound){expiry.dataset.bound="1";expiry.addEventListener("change",function(){ensureSettings();db.settings.expiryReminderDays=Number(expiry.value);persist();});}
+if(low&&!low.dataset.bound){low.dataset.bound="1";low.addEventListener("change",function(){ensureSettings();db.settings.lowStockPercent=Number(low.value);persist();});}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
+})();
