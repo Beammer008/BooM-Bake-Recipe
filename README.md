@@ -51,3 +51,9 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Some advanced modules are present in source but remain incomplete or unverified, including arbitrary-webpage Smart Import, guided substitutions/formula adjustments, source-backed nutrition lookup, food-safety references, and full bakery sales/reporting.
 
 REBEL BAKER 10.4.7 has been merged into `main`. GitHub Actions Syntax Check passed on the merge commit, and the mobile Playwright regression suite passed on the latest pull-request head. Physical iPhone Safari/PWA, offline behavior, live Pages availability, and iOS Files backup/restore checks remain pending.
+
+
+## 10.4.9
+- Hiding and restoring default ingredients preserves the user's list position; SHOW returns to the normal Library view.
+- Saving purchase details from a Recipe missing-data shortcut returns to the same in-progress recipe.
+- Removed duplicate purchase-data warning lines beneath the clickable missing-data checklist.
