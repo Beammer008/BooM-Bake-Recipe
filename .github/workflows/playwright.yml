@@ -309,6 +309,9 @@ jobs:
             studioState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
             assert.equal(studioState.bakeLogs.length, 2);
             assert.equal(studioState.productBatches.length, 1);
+            assert.equal(studioState.productBatches[0].stockTraceabilityStatus, 'complete');
+            assert.equal(studioState.productBatches[0].consumedLots.length, 1);
+            assert.equal(studioState.stockLots[0].remaining, 780, 'Production must consume the linked FEFO stock lot');
 
             // 5. Smart Import
             await page.locator('#recipes button.primary').click();
