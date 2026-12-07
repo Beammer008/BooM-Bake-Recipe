@@ -1656,3 +1656,11 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .rb-folder-guide{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fafaf8}
 .rb-folder-guide pre{margin:0 0 10px;white-space:pre-wrap;font:11px/1.8 ui-monospace,monospace;color:var(--ink)}
 @media(max-width:380px){.rb-backup-actions{grid-template-columns:1fr}}
+
+
+/* REBEL BAKER 10.4.0: local database startup gate */
+.rb-startup-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#171717;padding:24px}
+.rb-startup-gate[hidden]{display:none}
+.rb-startup-card{display:flex;flex-direction:column;gap:9px;align-items:center;text-align:center;color:#fff}
+.rb-startup-card b{font:900 25px 'Prompt',sans-serif;letter-spacing:.06em}
+.rb-startup-card span{font:12px 'Prompt',sans-serif;color:#c9c9c2}
