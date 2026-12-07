@@ -6260,3 +6260,109 @@ window.rbRenderStudio=function(){oldRender();renderLogs();};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();});
 else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
 })();
+
+
+/* REBEL BAKER 10.4.x · Side-by-side recipe version comparison */
+(function(){
+  "use strict";
+  const originalRender = window.rbRenderRecipeHistory;
+  if (typeof originalRender === "function") {
+    window.rbRenderRecipeHistory = function(recipeId){
+      originalRender(recipeId);
+      const target = document.getElementById("rbRecipeHistory");
+      if (!target) return;
+      target.querySelectorAll("[data-rb-version]").forEach(function(viewButton){
+        const versionId = viewButton.dataset.rbVersion;
+        const alreadyAdded = Array.from(target.querySelectorAll("[data-rb-compare]"))
+          .some(function(button){ return button.dataset.rbCompare === versionId; });
+        if (alreadyAdded) return;
+        const compareButton = document.createElement("button");
+        compareButton.type = "button";
+        compareButton.className = "secondary rb-version-compare-button";
+        compareButton.dataset.rbCompare = versionId;
+        compareButton.textContent = "COMPARE";
+        viewButton.parentNode.insertBefore(compareButton, viewButton);
+      });
+    };
+  }
+
+  function clean(value){
+    return String(value == null || value === "" ? "—" : value);
+  }
+  function ingredientList(recipe){
+    const lines = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+    if (!lines.length) return '<p class="rb-version-empty">No ingredients recorded</p>';
+    return '<ul class="rb-version-ingredient-list">' + lines.map(function(line){
+      const amount = Number(line.used) > 0
+        ? esc(line.used) + " " + esc(line.usageUnit || "g")
+        : "Amount not recorded";
+      const preparation = line.preparationNote
+        ? '<small>' + esc(line.preparationNote) + '</small>' : "";
+      const group = line.groupName
+        ? '<small>' + esc(line.groupName) + '</small>' : "";
+      return '<li><b>' + esc(line.name || "Unnamed ingredient") +
+        '</b><span>' + amount + '</span>' + group + preparation + '</li>';
+    }).join("") + '</ul>';
+  }
+  function field(label, value){
+    return '<div class="rb-version-compare-field"><small>' + esc(label) +
+      '</small><div>' + esc(clean(value)) + '</div></div>';
+  }
+  function column(title, recipe, versionLabel){
+    return '<section class="rb-version-compare-column"><h4>' + esc(title) +
+      '</h4><p class="rb-version-compare-meta">' + esc(versionLabel) + '</p>' +
+      field("Recipe", recipe.name) +
+      field("Category", recipe.category) +
+      field("Yield", recipe.yield) +
+      field("Selling price", recipe.sellingPrice == null ? "—" : moneyText(recipe.sellingPrice)) +
+      field("Recorded batch cost", recipe.cost == null ? "Pending" : moneyText(recipe.cost)) +
+      '<div class="rb-version-compare-field"><small>Ingredients</small>' +
+      ingredientList(recipe) + '</div>' +
+      field("Production Details", recipe.productionDetails) +
+      field("Method", recipe.instructions) +
+      field("Notes", recipe.notes) +
+      field("Website", recipe.website) +
+      field("YouTube", recipe.youtube) +
+      '</section>';
+  }
+
+  window.rbCompareRecipeVersion = function(versionId){
+    const version = Array.isArray(db.recipeVersions)
+      ? db.recipeVersions.find(function(item){ return String(item.id) === String(versionId); })
+      : null;
+    if (!version || !version.snapshot) return;
+    const current = db.recipes.find(function(item){
+      return String(item.id) === String(version.recipeId);
+    });
+    if (!current) {
+      alert("The current recipe no longer exists. Its saved version is still preserved.");
+      return;
+    }
+    const target = document.getElementById("rbRecipeHistory");
+    if (!target) return;
+    const existing = document.getElementById("rbVersionCompare");
+    if (existing) existing.remove();
+    const previousLabel = "Saved " + new Date(version.savedAt).toLocaleString() +
+      " · Version " + version.versionNo;
+    target.insertAdjacentHTML("beforeend",
+      '<div id="rbVersionCompare" class="rb-version-compare-wrap">' +
+      '<div class="rb-version-compare-heading"><b>Recipe comparison</b>' +
+      '<button type="button" class="text-btn" data-rb-close-compare>Close</button></div>' +
+      '<div class="rb-version-compare-scroll"><div class="rb-version-compare">' +
+      column("Previous version", version.snapshot, previousLabel) +
+      column("Current saved recipe", current, "Latest saved version") +
+      '</div></div></div>');
+  };
+
+  document.addEventListener("click", function(event){
+    const compare = event.target.closest("[data-rb-compare]");
+    if (compare) {
+      window.rbCompareRecipeVersion(compare.dataset.rbCompare);
+      return;
+    }
+    if (event.target.closest("[data-rb-close-compare]")) {
+      const panel = document.getElementById("rbVersionCompare");
+      if (panel) panel.remove();
+    }
+  });
+})();
