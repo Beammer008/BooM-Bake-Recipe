@@ -3885,7 +3885,7 @@ function applySmartImportReview() {
     await saveDefaultIngredient();
     if(protectedFields){
       const saved=db.ingredients.find(function(x){return String(x.id)===String(id);});
-      if(saved){Object.assign(saved,protectedFields);persist();renderLibrary();renderOptions();}
+      if(saved){Object.assign(saved,protectedFields);persist();renderLibrary();}
     }
   };
 
