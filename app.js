@@ -5928,7 +5928,9 @@ const version=db.recipeVersions.find(x=>String(x.id)===String(versionId));
 if(!version||!version.snapshot)return;
 if(!confirm("Load this previous version into the editor? It will not replace the saved recipe until you press Save."))return;
 const r=version.snapshot;
-editing=r.id;activeDraftId="recipe:"+r.id;recipeImageData=r.imageData||"";
+if(String(r.id)!==String(version.recipeId)){alert("Recipe version ownership is invalid. Restore was cancelled.");return;}
+const ownerId=String(version.recipeId);
+editing=ownerId;activeDraftId="recipe:"+ownerId;recipeImageData=r.imageData||"";
 $("editorTitle").innerHTML="Restore previous version<span class='dot'>.</span>";
 $("rName").value=r.name||"";$("rCategory").value=r.category||"Other";$("rYield").value=r.yield||1;
 $("sellingPrice").value=r.sellingPrice||0;$("rInstructions").value=r.instructions||"";
@@ -6016,17 +6018,24 @@ return null;
 window.rbGenerateShoppingList=function(){
 const recipe=db.recipes.find(x=>String(x.id)===$("rbShoppingRecipe").value),qty=Number($("rbShoppingQty").value||0);
 if(!recipe||qty<=0){$("rbShoppingOutput").textContent="Choose a recipe and a positive planned quantity.";return;}
-const scale=qty/Number(recipe.yield||1),items=[];
+const scale=qty/Number(recipe.yield||1),demand=new Map(),items=[];
 (recipe.ingredients||[]).forEach(line=>{
 const item=db.ingredients.find(x=>String(x.id)===String(line.ingredientId)),u=info(line.usageUnit||"g");
 if(!item||!u){items.push({name:line.name,status:"Cannot calculate: missing ingredient link or unit"});return;}
-const needed=Number(line.used||0)*scale*u.factor;
-let available=0,valid=true;
-db.stockLots.filter(x=>String(x.ingredientId)===String(item.id)&&Number(x.remaining)>0).forEach(lot=>{
-const f=factor(info(lot.unit),u.family,item);if(f===null){valid=false;return;}available+=Number(lot.remaining)*f;
+const key=String(item.id)+"|"+u.family;
+const entry=demand.get(key)||{item:item,name:item.name,unit:line.usageUnit||"g",family:u.family,factor:u.factor,neededBase:0};
+entry.neededBase+=Number(line.used||0)*scale*u.factor;
+demand.set(key,entry);
 });
-const short=Math.max(0,needed-available);
-items.push({name:item.name,unit:line.usageUnit||"g",needed:needed/u.factor,available:available/u.factor,short:short/u.factor,status:!valid?"Partial comparison: some stock units could not be converted":short>1e-7?"Buy more":"In stock"});
+demand.forEach(entry=>{
+let availableBase=0,valid=true;
+db.stockLots.filter(x=>String(x.ingredientId)===String(entry.item.id)&&Number(x.remaining)>0).forEach(lot=>{
+const conversion=factor(info(lot.unit),entry.family,entry.item);
+if(conversion===null){valid=false;return;}
+availableBase+=Number(lot.remaining)*conversion;
+});
+const shortBase=Math.max(0,entry.neededBase-availableBase);
+items.push({name:entry.name,unit:entry.unit,needed:entry.neededBase/entry.factor,available:availableBase/entry.factor,short:shortBase/entry.factor,status:!valid?"Partial comparison: some stock units could not be converted":shortBase>1e-7?"Buy more":"In stock"});
 });
 $("rbShoppingOutput").innerHTML=items.map(x=>'<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>Need '+(x.needed==null?"—":x.needed.toFixed(2)+" "+x.unit)+' · Available '+(x.available==null?"—":x.available.toFixed(2)+" "+x.unit)+'</small></span><b>'+(x.short==null?x.status:x.short.toFixed(2)+" "+x.unit+" short")+'</b></div>').join("")+'<p class="studio-note">Calculated from recorded stock lots. Unit conversions require compatible units or an ingredient density profile. This is a planning estimate, not a purchase order.</p>';
 };
