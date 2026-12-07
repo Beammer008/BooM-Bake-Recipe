@@ -2,11 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.24</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.24">
+<meta name="theme-color" content="#171717"><title>REBEL BAKER 10.3.26</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css?v=10.3.26">
 </head>
 <body>
-<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.24</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
+<header class="topbar"><div class="brand"><span class="mark">B.</span><div><b id="brandTopApp">REBEL BAKER</b><small id="brandTopName">REBEL BAKER · VERSION 10.3.26</small></div></div><button class="avatar" aria-label="เมนู">RB</button></header>
 <main>
 <section id="dashboard" class="page active">
   <div class="hero">
@@ -18,11 +18,13 @@
   <div class="section-head"><div><span class="eyebrow">LATEST WORK</span><h2>Recent creations</h2></div><button class="text-btn" onclick="showPage('recipes')">VIEW ALL ↗</button></div>
   <div id="recent" class="recent empty">Your next signature bake starts here.</div>
 </section>
-<section id="recipes" class="page"><div class="page-title"><span class="eyebrow">THE RECIPE BOOK</span><h1>Recipe library<span class="dot">.</span></h1><button class="primary" onclick="newRecipe()">＋ NEW RECIPE</button></div><div id="recipeList" class="list empty">ยังไม่มีสูตร เริ่มสร้างสูตรแรกของคุณได้เลย</div></section>
+<section id="recipes" class="page"><div class="page-title"><span class="eyebrow">THE RECIPE BOOK</span><h1>Recipe library<span class="dot">.</span></h1><button class="primary" onclick="newRecipe()">＋ NEW RECIPE</button></div><div class="recipe-library-tools"><input id="recipeSearch" type="search" placeholder="Search recipes..." autocomplete="off"><select id="recipeCategoryFilter"><option value="all">All categories</option><option>Bread</option><option>Cookies</option><option>Cake</option><option>Pastry</option><option>Other</option></select></div><div id="recipeList" class="list empty">ยังไม่มีสูตร เริ่มสร้างสูตรแรกของคุณได้เลย</div></section>
+
+<section id="recipeView" class="page"><div class="page-title"><button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button></div><div id="recipeViewContent" class="panel recipe-view-panel"></div></section>
 
 <section id="editor" class="page">
   <div class="page-title">
-    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.24</span>
+    <span class="eyebrow">RECIPE WORKSPACE · VERSION 10.3.26</span>
     <h1 id="editorTitle">New recipe<span class="dot">.</span></h1>
     <button class="text-btn" onclick="showPage('recipes')">← BACK TO RECIPES</button>
   </div>
@@ -146,7 +148,17 @@
 
     <div class="subhead">
       <div>
-        <span class="eyebrow">04 / METHOD & REFERENCES</span>
+        <span class="eyebrow">04 / PRODUCTION DETAILS</span>
+        <h2>Production Details / ข้อมูลการผลิต</h2>
+      </div>
+    </div>
+    <label>น้ำหนักโดว์ จำนวนที่แบ่ง และรายละเอียดการผลิต
+      <textarea id="rProductionDetails" rows="3" placeholder="เช่น น้ำหนักโดว์รวมประมาณ 750 กรัม&#10;แบ่ง 3 ก้อน ก้อนละ 250 กรัม"></textarea>
+    </label>
+
+    <div class="subhead">
+      <div>
+        <span class="eyebrow">05 / METHOD & REFERENCES</span>
         <h2>วิธีทำและแหล่งอ้างอิง</h2>
       </div>
     </div>
@@ -350,5 +362,5 @@
 </main>
 <nav class="bottom-nav"><button class="selected" data-page="dashboard" onclick="showPage('dashboard')">⌂<small>HOME</small></button><button data-page="recipes" onclick="showPage('recipes')">▤<small>RECIPES</small></button><button data-page="ingredients" onclick="showPage('ingredients')">◈<small>PANTRY</small></button><button data-page="products" onclick="showPage('products')">▧<small>PRODUCTS</small></button><button data-page="settings" onclick="showPage('settings')">⚙<small>SETTINGS</small></button></nav>
 
-<script src="app.js?v=10.3.24"></script>
+<script src="app.js?v=10.3.26"></script>
 </body></html>

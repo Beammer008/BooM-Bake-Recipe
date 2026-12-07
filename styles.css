@@ -1544,3 +1544,32 @@
   #editor #ingredientRows tr.ingredient-group-row .ingredient-group-heading:before{font-size:8px}
   #editor #ingredientRows tr.ingredient-group-row .ingredient-group-name{font-size:12px}
 }
+
+
+/* REBEL BAKER 10.3.26 */
+.recipe-library-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,190px);gap:9px;margin:14px 0 18px}
+.recipe-library-tools input,.recipe-library-tools select{width:100%;min-width:0;min-height:46px;padding:11px 12px;border:1px solid var(--line);background:#fff;font:14px 'Prompt',sans-serif;border-radius:8px}
+.recipe-item{gap:10px;min-width:0}
+.recipe-open-name{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:transparent;padding:3px 0;cursor:pointer;color:var(--ink)}
+.recipe-open-name b{font:800 17px 'Prompt',sans-serif;line-height:1.45;overflow-wrap:anywhere}
+.recipe-open-name small{font:11px 'Prompt',sans-serif;color:var(--muted);margin-top:4px}
+.recipe-open-action{flex:0 0 auto}
+.recipe-view-panel{padding:20px}
+.recipe-view-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.recipe-view-top h1{font-size:clamp(27px,6vw,42px);font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.recipe-view-top p{font:12px 'Prompt';color:var(--muted)}
+.recipe-view-panel section{margin:24px 0}
+.recipe-view-panel h2{font:800 19px 'Prompt';margin:0 0 12px}
+.recipe-view-photo{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin:10px 0 22px}
+.recipe-view-group{font:800 13px 'Prompt';background:#edf0e3;padding:9px 12px;border-radius:8px;margin:16px 0 6px}
+.recipe-view-ingredient{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:10px 2px;border-bottom:1px solid var(--line);font:13px 'Prompt'}
+.recipe-view-ingredient b{font-weight:700;overflow-wrap:anywhere}
+.recipe-view-ingredient>span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.recipe-prep-note{grid-column:1/-1;color:#68734a;font:11px 'Prompt'}
+.recipe-view-prose{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.85 'Prompt';color:#333}
+.recipe-view-panel a{color:var(--blue);font:700 12px 'Prompt'}
+.cost-info{font:11px 'Prompt';color:#777;padding:8px 0}
+#rProductionDetails{width:100%;box-sizing:border-box;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fafaf8;font:16px 'Prompt';line-height:1.6}
+#editor textarea,#editor input,#editor select{font-size:16px}
+@media(max-width:650px){.recipe-library-tools{grid-template-columns:1fr}.recipe-item{padding:12px 10px}.recipe-open-name b{font-size:16px}.recipe-open-action{font-size:9px;padding:8px}.recipe-view-panel{padding:14px}.recipe-view-top{align-items:flex-start;flex-direction:column}.recipe-view-top .primary{width:100%}}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}html,body{width:100%;max-width:100%;overflow-x:hidden}.bottom-nav{position:fixed;left:0;right:0;bottom:0;transform:translateZ(0);padding-bottom:env(safe-area-inset-bottom)}}
