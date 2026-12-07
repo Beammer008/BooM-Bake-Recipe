@@ -423,7 +423,7 @@
 <div class="rb-backup-summary"><b id="rbDataStorageStatus">กำลังเชื่อมต่อฐานข้อมูลหลัก…</b><b id="rbLastBackup">กำลังตรวจสอบประวัติ Backup…</b><small>IndexedDB เป็นฐานข้อมูลหลักในเครื่อง · Backup เป็นสำเนาสำหรับย้ายเครื่องและกู้คืน</small></div>
 <div class="actions rb-backup-actions">
 <button id="rbBackupExportButton" class="primary" type="button" onclick="exportData()">EXPORT FULL BACKUP</button>
-<label class="small-btn file-btn">RESTORE FROM FILE<input type="file" accept=".json,application/json" onchange="importData(event)" hidden></label>
+<label class="small-btn file-btn">RESTORE FROM FILE<input id="rbBackupFileInput" type="file" accept=".json,application/json" onchange="importData(event)" hidden></label>
 </div>
 <p id="rbBackupStatus" class="rb-backup-status" aria-live="polite">ยังไม่มีการทำงาน Backup ในหน้านี้</p>
 <div class="rb-storage-note"><b>Dual Storage</b><p>บันทึกไฟล์ Backup ที่ส่งออกไว้ทั้งสองตำแหน่งผ่านแอป Files: iCloud Drive และ On My iPhone การส่งออกจาก PWA ไม่สามารถสร้างหรือเลือก Folder ทั้งสองแห่งโดยอัตโนมัติได้</p></div>
