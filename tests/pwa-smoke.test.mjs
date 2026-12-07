@@ -83,7 +83,23 @@ try {
   await page.locator("#saveIngredientButton").waitFor();
   assert.equal(await page.locator("#saveIngredientButton").innerText(), "SAVE CHANGES");
   await page.locator("#libType").selectOption("sweeteners");
+  const beforeDefaultSave = await page.evaluate(() => ({
+    editingId: editingIngredientId,
+    category: $("libType").value,
+    saveHandlerWrapped: addLibraryIngredient.toString().includes("rbLastIngredientSave")
+  }));
+  assert.equal(beforeDefaultSave.editingId, "sys_butter", "Editing must target the existing default record");
+  assert.equal(beforeDefaultSave.category, "sweeteners", "Selected category must be captured before save");
+  assert.equal(beforeDefaultSave.saveHandlerWrapped, true, "The protected default save wrapper must handle edits");
   await page.locator("#saveIngredientButton").click();
+  const saveTrace = await page.evaluate(() => window.rbLastIngredientSave);
+  assert.deepEqual(saveTrace, {
+    editingId: "sys_butter",
+    selectedCategory: "sweeteners",
+    editingAfter: null,
+    editedFound: true,
+    buttonText: "＋ SAVE INGREDIENT"
+  });
   const editedDefaultState = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
   );
