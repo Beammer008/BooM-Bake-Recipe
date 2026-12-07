@@ -90,6 +90,9 @@ try {
   assert.ok(butterDefault?.systemDefault, "Default ingredient must remain a protected system record after edit");
   assert.equal(butterDefault.id, "sys_butter", "Editing a default ingredient must preserve its stable ID");
   const visibleButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await visibleButter.waitFor({ state: "attached" });
+  await visibleButter.locator("xpath=ancestor::details/summary").click();
+  await visibleButter.waitFor({ state: "visible" });
   await visibleButter.locator(".ingredient-hide-button").click();
   await visibleButter.waitFor({ state: "detached" });
   await page.locator("#rbToggleHiddenIngredients").click();
