@@ -119,11 +119,24 @@ try {
   await visibleButter.waitFor({ state: "attached" });
   await visibleButter.locator("xpath=ancestor::details/summary").click();
   await visibleButter.waitFor({ state: "visible" });
+  await visibleButter.scrollIntoViewIfNeeded();
+  const hideAnchor = await page.evaluate(() => {
+    const row = document.querySelector('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+    const rows = [...row.closest(".ingredient-category-group").querySelectorAll(".ingredient-library-row")];
+    const index = rows.indexOf(row);
+    const anchor = rows[index + 1] || rows[index - 1];
+    return anchor ? { id: anchor.dataset.ingredientId, top: anchor.getBoundingClientRect().top } : null;
+  });
   await visibleButter.locator(".ingredient-hide-button").click();
   await visibleButter.waitFor({ state: "detached" });
   assert.ok((await page.locator("#ingredients").getAttribute("class")).includes("active"),
     "Hiding an ingredient must keep the Ingredient Library page open");
   await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
+  if (hideAnchor) {
+    const afterHideTop = await page.locator('.ingredient-library-row[data-ingredient-id="' + hideAnchor.id + '"]').evaluate(node => node.getBoundingClientRect().top);
+    assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
+      "Hiding an ingredient must preserve the nearby list position");
+  }
   await page.locator("#rbToggleHiddenIngredients").click();
   const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await hiddenButter.waitFor({ state: "attached" });
@@ -137,11 +150,10 @@ try {
   assert.equal(hiddenMatchState.direct, null, "Hidden defaults must not be selected by automatic name matching");
   assert.equal(hiddenMatchState.smart, false, "Hidden defaults must not appear in Smart Import automatic candidates");
   await hiddenButter.locator(".ingredient-hide-button").click();
-  await page.locator("#rbToggleHiddenIngredients").click();
   const restoredButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await restoredButter.waitFor({ state: "attached" });
-  await restoredButter.locator("xpath=ancestor::details/summary").click();
-  await restoredButter.waitFor({ state: "visible" });
+  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "false",
+    "Showing an ingredient must return to the normal Library view");
 
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
@@ -172,11 +184,19 @@ try {
   await page.locator("#ingredientEditorHeading").waitFor({ state: "visible" });
   assert.equal(await page.locator("#libNameEn").inputValue(), "Butter",
     "Tapping a missing-purchase ingredient in Recipe must open that exact ingredient for editing");
-  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator("#libPackPrice").fill("100");
+  await page.locator("#libPackQty").fill("1000");
+  await page.locator("#libPackUnit").selectOption("g");
+  await page.locator("#saveIngredientButton").click();
+  await page.locator("#editor.active").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "",
-    "Returning to Recipe must retain the in-progress recipe editor");
-  assert.equal(await page.locator("#batchTotal").innerText(), "รอข้อมูลซื้อ",
-    "Purchase gaps must keep costing totals pending even before usage quantity is entered");
+    "Saving the ingredient must return to the same in-progress recipe editor");
+  assert.equal(await page.locator("#ingredientRows .name-input").first().inputValue(), "Butter",
+    "Returning from Ingredient Library must retain the recipe ingredient row");
+  assert.equal(await page.locator(".cost-missing-summary").count(), 0,
+    "The missing-purchase checklist must disappear after its purchase data is completed");
+  assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,
+    "The duplicate red purchase-data warning must not be shown below the checklist");
 
   // Smart Import: recipe-only must not create a Library record.
   await page.locator(".smart-import-launch button").click();

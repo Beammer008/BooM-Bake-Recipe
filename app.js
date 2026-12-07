@@ -6481,24 +6481,130 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
 })();
 
 
-/* REBEL BAKER 10.4.8: direct missing-data edit, steady disclosure scroll */
+
+/* REBEL BAKER 10.4.9 · ingredient visibility, recipe return flow, concise costing alerts */
 (function(){
+  "use strict";
+
+  // HIDE removes the row from the current view. SHOW restores it and returns
+  // to the normal Library view. Keep the nearest useful row at the same screen position.
+  document.addEventListener("click",function(event){
+    const button=event.target.closest(".ingredient-hide-button");
+    if(!button)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const row=button.closest(".ingredient-library-row");
+    const id=row&&row.dataset.ingredientId;
+    const item=db.ingredients.find(function(entry){return String(entry.id)===String(id);});
+    if(!item)return;
+    const list=document.getElementById("ingredientLibrary");
+    const group=row.closest(".ingredient-category-group");
+    const groupId=group&&group.dataset.categoryId;
+    const rows=group?Array.from(group.querySelectorAll(".ingredient-library-row")):(list?Array.from(list.querySelectorAll(".ingredient-library-row")):[]);
+    const rowIndex=rows.indexOf(row);
+    const restoring=!!item.hidden;
+    let anchorId=restoring?String(item.id):"";
+    if(!anchorId){
+      const anchor=rows[rowIndex+1]||rows[rowIndex-1]||null;
+      anchorId=anchor?String(anchor.dataset.ingredientId||""):"";
+    }
+    const anchorNode=anchorId&&list?list.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]'):null;
+    const anchorTop=anchorNode?anchorNode.getBoundingClientRect().top:(group?group.getBoundingClientRect().top:0);
+    item.hidden=!item.hidden;
+    if(restoring){
+      window.rbShowHiddenIngredients=false;
+      const toggle=document.getElementById("rbToggleHiddenIngredients");
+      if(toggle){toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");}
+    }
+    persist();
+    renderLibrary();
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        const currentList=document.getElementById("ingredientLibrary");
+        const anchor=anchorId&&currentList?currentList.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]'):null;
+        const currentGroup=groupId&&currentList?currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'):null;
+        if(currentGroup)currentGroup.open=true;
+        if(anchor){
+          window.scrollBy(0,anchor.getBoundingClientRect().top-anchorTop);
+        }else if(currentGroup){
+          window.scrollBy(0,currentGroup.getBoundingClientRect().top-anchorTop);
+        }
+      });
+    });
+  },true);
+
+  // Remember the list position and open categories when switching to hidden items.
+  document.addEventListener("click",function(event){
+    if(!event.target.closest("#rbToggleHiddenIngredients"))return;
+    const list=document.getElementById("ingredientLibrary");
+    const open=list?Array.from(list.querySelectorAll(".ingredient-category-group[open]")):[];
+    const visible=list?Array.from(list.querySelectorAll(".ingredient-library-row")):[];
+    const anchor=visible.find(function(node){return node.getBoundingClientRect().bottom>0;});
+    const anchorId=anchor?String(anchor.dataset.ingredientId||""):"";
+    const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
+    const groupIds=open.map(function(node){return node.dataset.categoryId;}).filter(Boolean);
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        const nextList=document.getElementById("ingredientLibrary");
+        if(!nextList)return;
+        groupIds.forEach(function(id){
+          const group=nextList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(id)+'"]');
+          if(group)group.open=true;
+        });
+        const nextAnchor=anchorId?nextList.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]'):null;
+        if(nextAnchor)window.scrollBy(0,nextAnchor.getBoundingClientRect().top-anchorTop);
+      });
+    });
+  },true);
+
+  // A missing-purchase item opens its exact editor. After a successful save,
+  // return to the untouched recipe editor and refresh the remaining checklist.
   document.addEventListener("click",function(event){
     const target=event.target.closest(".cost-missing-item");
     if(!target)return;
     const id=target.getAttribute("data-missing-ingredient");
     if(!id)return;
+    window.rbRecipeIngredientReturn={scrollY:window.scrollY,ingredientId:id};
+    if(typeof saveRecipeDraft==="function")saveRecipeDraft();
     if(typeof showPage==="function")showPage("ingredients");
     requestAnimationFrame(function(){
       if(typeof editLibraryIngredient==="function")editLibraryIngredient(id);
       const form=document.querySelector("#ingredients .ingredient-form-v2");
       if(form)form.scrollIntoView({block:"start",behavior:"auto"});
     });
-  });
-  document.addEventListener("click",function(event){
-    const summary=event.target.closest("#ingredients .ingredient-advanced-details > summary, #ingredients .ingredient-dictionary-details > summary");
-    if(!summary)return;
-    const y=window.scrollY;
-    requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo({top:y,behavior:"auto"});});});
+    event.preventDefault();
+    event.stopImmediatePropagation();
   },true);
+
+  const saveIngredient=addLibraryIngredient;
+  addLibraryIngredient=async function(){
+    const returnContext=window.rbRecipeIngredientReturn;
+    const targetId=editingIngredientId;
+    await saveIngredient();
+    const saved=targetId&&db.ingredients.find(function(item){return String(item.id)===String(targetId);});
+    if(!returnContext||!targetId||editingIngredientId!==null||!saved)return;
+    window.rbRecipeIngredientReturn=null;
+    if(typeof showPage==="function")showPage("editor");
+    if(typeof calculate==="function")calculate();
+    requestAnimationFrame(function(){
+      window.scrollTo({top:Number(returnContext.scrollY)||0,behavior:"auto"});
+    });
+  };
+
+  // The clickable checklist already names each ingredient and missing field.
+  // Remove only the duplicate red purchase-data warning; keep other validation errors.
+  const previousCalculate=calculate;
+  calculate=function(){
+    const result=previousCalculate();
+    const box=document.getElementById("costWarnings");
+    if(box){
+      box.querySelectorAll(".warning-line").forEach(function(line){
+        if(line.textContent.includes("ข้อมูลซื้อไม่ครบ"))line.remove();
+      });
+      const summary=box.querySelector(".cost-missing-summary");
+      const hint=summary&&summary.querySelector("span");
+      if(hint)hint.remove();
+    }
+    return result;
+  };
 })();

@@ -2030,3 +2030,8 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .cost-missing-item small{font-size:10px;color:#815c35;}
 .cost-missing-item:active{background:#fff1dc;}
 .ingredient-library-row .rb-ingredient-no-photo{display:none!important;}
+
+
+/* REBEL BAKER 10.4.9 · compact missing-purchase checklist */
+.cost-missing-summary{gap:7px;}
+.cost-missing-summary .cost-missing-items{margin-top:0;}
