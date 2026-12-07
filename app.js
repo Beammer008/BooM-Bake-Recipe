@@ -4719,7 +4719,7 @@ function applySmartImportReview() {
             const hide=document.createElement("button");hide.type="button";hide.className="ingredient-hide-button";
             hide.textContent=item.hidden?"SHOW":"HIDE";
             hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
-            hide.addEventListener("click",function(){const scroll=window.scrollY;const group=hide.closest(".ingredient-category-group");const groupId=group&&group.dataset.categoryId;item.hidden=!item.hidden;persist();renderLibrary();const restored=groupId&&list.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');if(restored)restored.open=true;requestAnimationFrame(function(){window.scrollTo({top:scroll,behavior:"instant"});});});
+            hide.addEventListener("click",function(){const scroll=window.scrollY;const group=hide.closest(".ingredient-category-group");const groupId=group&&group.dataset.categoryId;item.hidden=!item.hidden;persist();renderLibrary();const restored=groupId&&list.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');if(restored)restored.open=true;requestAnimationFrame(function(){window.scrollTo({top:scroll,behavior:"auto"});});});
             actions.append(edit,hide);
             if(item.hidden)row.classList.add("ingredient-is-hidden");
           }else{
@@ -4733,7 +4733,7 @@ function applySmartImportReview() {
       });
     }
     renderOptions();
-    requestAnimationFrame(function(){window.scrollTo({top:previousScroll,behavior:"instant"});});
+    requestAnimationFrame(function(){window.scrollTo({top:previousScroll,behavior:"auto"});});
   };
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
@@ -6492,13 +6492,13 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     requestAnimationFrame(function(){
       if(typeof editLibraryIngredient==="function")editLibraryIngredient(id);
       const form=document.querySelector("#ingredients .ingredient-form-v2");
-      if(form)form.scrollIntoView({block:"start",behavior:"instant"});
+      if(form)form.scrollIntoView({block:"start",behavior:"auto"});
     });
   });
   document.addEventListener("click",function(event){
     const summary=event.target.closest("#ingredients .ingredient-advanced-details > summary, #ingredients .ingredient-dictionary-details > summary");
     if(!summary)return;
     const y=window.scrollY;
-    requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo({top:y,behavior:"instant"});});});
+    requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo({top:y,behavior:"auto"});});});
   },true);
 })();
