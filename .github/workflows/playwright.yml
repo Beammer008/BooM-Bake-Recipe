@@ -270,9 +270,7 @@ jobs:
             await page.locator('#rbEquipShape').selectOption('round');
             await page.locator('#rbEquipDiameter').fill('20');
             await page.locator('#rbEquipHeight').fill('5');
-            await page.locator('#rbSaveEquipmentButton').click().catch(async () => {
-              await page.locator('#rbEquipName').press('Tab');
-            });
+            await page.locator('#rbSaveEquipmentButton').click();
             await page.locator('#rbOvenName').fill('Test Oven');
             await page.locator('#rbOvenCapacity').fill('40');
             await page.locator('#rbOvenMode').fill('Top and bottom heat');
