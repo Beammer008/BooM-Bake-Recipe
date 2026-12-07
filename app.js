@@ -4907,7 +4907,15 @@ function applySmartImportReview() {
         recipes: db.recipes.length,
         ingredients: db.ingredients.length,
         recipePhotos: db.recipes.filter(function (item) { return !!item.imageData; }).length,
-        ingredientPhotos: db.ingredients.filter(function (item) { return !!item.imageData; }).length
+        ingredientPhotos: db.ingredients.filter(function (item) { return !!item.imageData; }).length,
+        troubleshootingPhotos: (db.troubleshootingLogs || []).filter(function (item) { return !!item.photoData; }).length,
+        stockLots: (db.stockLots || []).length,
+        stockMovements: (db.stockMovements || []).length,
+        equipment: (db.equipment || []).length,
+        ovenProfiles: (db.ovenProfiles || []).length,
+        bakeLogs: (db.bakeLogs || []).length,
+        productBatches: (db.productBatches || []).length,
+        recipeVersions: (db.recipeVersions || []).length
       }
     };
     const checksum = await sha256(payload);
@@ -4940,7 +4948,8 @@ function applySmartImportReview() {
       if (lastLabel) lastLabel.textContent = "Backup ล่าสุดที่ส่งออกจากแอป: " + new Date().toLocaleString();
       const c = backup.payload.contents;
       setBackupStatus("สร้างไฟล์สำรองแล้ว · " + c.recipes + " สูตร · " + c.ingredients +
-        " วัตถุดิบ · รูปภาพ " + (c.recipePhotos + c.ingredientPhotos) + " รูป", "success");
+        " วัตถุดิบ · " + c.stockLots + " Stock Lots · " + c.productBatches +
+        " Production Batches · รูปภาพ " + (c.recipePhotos + c.ingredientPhotos + c.troubleshootingPhotos) + " รูป", "success");
     } catch (error) {
       console.error("REBEL BAKER backup failed", error);
       setBackupStatus("สร้าง Backup ไม่สำเร็จ: " + (error && error.message ? error.message : "Unknown error"), "error");
