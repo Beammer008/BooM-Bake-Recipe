@@ -5567,3 +5567,90 @@ persist();
 }
 };
 })();
+
+/* REBEL BAKER 10.4.0 · FEFO stock consumption and production traceability */
+(function(){
+function unitInfo(unit){
+const u=String(unit||"").toLowerCase();
+const mass={g:1,kg:1000,oz:28.349523125,lb:453.59237};
+const vol={ml:1,l:1000,tsp:5,tbsp:15,cup:240,cup_metric:250,cup_us:236.588,["fl oz"]:29.5735};
+if(mass[u])return {family:"mass",factor:mass[u]};
+if(vol[u])return {family:"volume",factor:vol[u]};
+if(u==="pcs")return {family:"count",factor:1};
+if(u==="dozen")return {family:"count",factor:12};
+return null;
+}
+function commonFactor(info,targetFamily,item){
+if(!info)return null;
+if(info.family===targetFamily)return info.factor;
+const density=Number(item.density||0);
+if(!(density>0))return null;
+if(info.family==="volume"&&targetFamily==="mass")return info.factor*density;
+if(info.family==="mass"&&targetFamily==="volume")return info.factor/density;
+return null;
+}
+function makeAllocations(recipe,productionQty){
+const recipeYield=Number(recipe.yield||0);
+if(!(recipeYield>0))return {shortages:["Recipe yield is missing."],allocations:[]};
+const scale=productionQty/recipeYield,allocations=[],shortages=[];
+for(const ingredient of recipe.ingredients||[]){
+const id=ingredient.ingredientId;
+const item=db.ingredients.find(x=>String(x.id)===String(id));
+const amount=Number(ingredient.used||0)*scale,reqInfo=unitInfo(ingredient.usageUnit||"g");
+if(!item||!reqInfo||!(amount>0)){shortages.push(ingredient.name+" (no linked ingredient or supported unit)");continue;}
+const reqCanonicalFactor=commonFactor(reqInfo,reqInfo.family,item);
+if(reqCanonicalFactor===null){shortages.push(item.name+" (missing measurement conversion)");continue;}
+let remainingCanonical=amount*reqCanonicalFactor;
+const lots=db.stockLots.filter(x=>String(x.ingredientId)===String(item.id)&&Number(x.remaining)>0).slice().sort((a,b)=>{
+if(a.expiryDate&&b.expiryDate)return a.expiryDate.localeCompare(b.expiryDate);
+if(a.expiryDate)return -1;if(b.expiryDate)return 1;
+return String(a.purchaseDate||a.createdAt||"").localeCompare(String(b.purchaseDate||b.createdAt||""));
+});
+for(const lot of lots){
+const lotInfo=unitInfo(lot.unit),lotFactor=commonFactor(lotInfo,reqInfo.family,item);
+if(lotFactor===null)continue;
+const available=Number(lot.remaining)*lotFactor;
+const takeCanonical=Math.min(remainingCanonical,available);
+if(takeCanonical>0){
+allocations.push({lotId:lot.id,ingredientId:item.id,ingredientName:item.name,quantity:takeCanonical/lotFactor,unit:lot.unit,canonicalUsed:takeCanonical});
+remainingCanonical-=takeCanonical;
+}
+if(remainingCanonical<=1e-7)break;
+}
+if(remainingCanonical>1e-6)shortages.push(item.name+" (short by approximately "+remainingCanonical.toFixed(2)+" "+reqInfo.family+")");
+}
+return {shortages,allocations};
+}
+const originalSave=window.rbSaveProductBatch;
+window.rbSaveProductBatch=function(){
+const recipe=db.recipes.find(x=>String(x.id)===String(document.getElementById("rbProductRecipe").value));
+const qty=Number(document.getElementById("rbProductQty").value||0);
+const consume=document.getElementById("rbConsumeStock").checked;
+let plan=null;
+if(consume&&recipe&&qty>0){
+plan=makeAllocations(recipe,qty);
+if(plan.shortages.length){
+alert("Not enough traceable stock for this production batch:\n• "+plan.shortages.join("\n• ")+"\n\nNo stock was consumed. Uncheck the FEFO option if you want to save the production record without stock deduction.");
+return;
+}
+}
+const before=db.productBatches.length;
+originalSave();
+if(db.productBatches.length===before)return;
+const batch=db.productBatches[db.productBatches.length-1];
+if(consume&&plan){
+batch.consumedLots=plan.allocations.map(x=>({lotId:x.lotId,ingredientId:x.ingredientId,ingredientName:x.ingredientName,quantity:x.quantity,unit:x.unit}));
+batch.stockTraceabilityStatus="complete";
+plan.allocations.forEach(x=>{
+const lot=db.stockLots.find(y=>String(y.id)===String(x.lotId));
+if(!lot)throw new Error("Stock lot disappeared during production posting");
+lot.remaining=Math.max(0,Number(lot.remaining)-x.quantity);
+db.stockMovements.push({id:uid(),lotId:lot.id,type:"recipe_usage",quantity:x.quantity,unit:x.unit,date:new Date().toISOString().slice(0,10),note:"Production batch "+batch.id,batchId:batch.id,recipeId:recipe.id});
+});
+}else{
+batch.consumedLots=[];
+batch.stockTraceabilityStatus="not-recorded";
+}
+persist();
+};
+})();
