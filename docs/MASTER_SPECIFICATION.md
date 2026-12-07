@@ -266,45 +266,35 @@ Support Thai/English, THB and other currencies, metric/US units, temperature and
 - The owner works primarily through Scriptable on iPhone; GitHub is used for source review and project history.
 - Deliver complete, checked work rather than unverified fragments.
 
-## 24. Current implementation status: 10.4.0 draft
+## 24. Current implementation status: 10.4.2
 
-Implemented in the current feature branch:
-- IndexedDB primary database foundation with one-time migration from the existing localStorage database and compatibility fallback.
-- Existing separate IndexedDB ingredient-photo storage remains supported; migration waits for photo hydration.
-- Full-data JSON backup envelope with SHA-256 integrity check.
-- Restore validation, explicit confirmation, legacy JSON import support, and app settings/draft inclusion.
-- Backup center and matching Dual Storage folder guide for iCloud Drive and On My iPhone.
-- Service Worker for offline application-shell caching.
-- Recipe scaling preview (½, 1, 2, 3, custom), including scaled nutrition and approximate dough/batter ingredient weight, with no proportional bake-time scaling.
-- Baking Plan records with editable preparation, rest/proof, baking, cooling, approximate temperature, cooling method, oven and pan selections.
-- Equipment and container records with dimensions, geometric volume estimate, material, lid, optional purchase and warranty details, plus configurable in-app warranty expiry reminders.
-- Oven profiles with capacity, heating mode, fan, rack position, tray capacity and measured temperature.
-- Stock lots with optional purchase/expiry dates, storage location, stock movements, purchase records, configurable in-app expiry/low-stock thresholds, FEFO/FIFO ordering, automatic FEFO stock consumption with production-batch lot traceability, and planned-production shopping list.
-- Baking Journal for actual bake temperature/time, oven, pan, quantity, result and notes; multiple local timers with pause/resume/reset; troubleshooting symptom guidance with compressed photo-backed records.
-- Production batch records with quantity produced/sold, best-before date, storage condition, consumed lot links, batch cost, revenue and realized gross-profit calculation.
-- Ingredient-specific density/spoon-weight conversion when data exists, including the recorded measurement state; unsupported conversions are not guessed.
-- Ingredient nutrition data fields with source attribution and recipe-level calculated batch/per-piece nutrition, clearly marked incomplete if source data is missing.
-- Automatic snapshots of previous recipe versions on edit-save, with change notes, load/restore-to-editor support, and a rule-based ingredient-change advisor.
-- Playwright coverage updated for IndexedDB seeding, editable ingredient entry, and full backup export.
-- Master Specification maintained as the requirements source of truth.
+Merged to `main`:
+- 10.4.1 IndexedDB/local-first, backup/restore, recipe, ingredient, stock, equipment, planning and production foundations.
+- 10.4.2 iPhone recipe ingredient row layout: ingredient name, quantity and unit remain on one row; quantity is limited to four characters; the redundant Add Row control is removed; adding an unmatched ingredient to the Library is a compact inline action.
+- 10.4.2 Ingredient Library form order: Thai/English ingredient names, manual Brand, Price / Package Size / Unit, Type, Photo; optional dictionary, measurement, nutrition and price-history details are collapsed.
+- 10.4.2 Thai/English ingredient-name autocomplete and canonical category-ID classification.
+- 10.4.2 Peanut Butter added as a distinct system ingredient, separate from Butter.
+- GitHub Actions JavaScript syntax, PWA manifest, and static recipe/ingredient regression checks pass.
+- GitHub Pages deployment completed successfully for the 10.4.2 main commit.
 
 Not yet verified:
-- Full Playwright workflow result for PR #13. The workflow file includes functional assertions for backup tamper rejection, nutrition, version restore, timers, shopping list, equipment, stock and batch traceability.
-- Real iPhone Safari/PWA offline behavior and service-worker update behavior.
-- Actual Files save/move workflow to both iCloud Drive and On My iPhone.
+- Playwright functional workflow has repeatedly reported failure without exposing a usable job result; this is not a passing functional test.
+- Real iPhone Safari/PWA layout and interaction checks.
+- Offline launch, service-worker update, and IndexedDB persistence under real iOS conditions.
+- Actual save/move workflow to both iCloud Drive and On My iPhone.
 - Restore under low-storage, interrupted-write, and large-photo conditions.
-- Cross-checking all newly added UI modules end-to-end on iPhone Safari.
+- End-to-end behavior of every page and cross-module data relationship.
 
 Still planned or incomplete:
-- Fully automated ingredient-lot consumption by recipe production with FEFO traceability.
-- Rich ingredient role/substitution knowledge and guided numeric recipe adjustment.
-- Full side-by-side recipe version comparison interface (prior versions can be loaded into the editor for review and save).
-- Source-backed nutrition database integration; current nutrition values must be entered from verified product labels or sources.
-- Native/local OS notification scheduling for expiry and warranty reminders (current build shows configurable in-app alerts only).
-- Complete Smart Recipe Import from arbitrary recipe webpages and full extraction of method, timing, pan and nutrition.
-- Food safety / shelf-life reference integration and verified best-before guidance.
-- Complete bakery business sales, orders, reports and profit dashboards.
+- Complete Smart Recipe Import from arbitrary recipe webpages, including reliable extraction of Method, Notes, Production Details, timing, pan and nutrition.
+- Rich ingredient-role/substitution knowledge and guided numeric recipe adjustment.
+- Full side-by-side recipe version comparison interface.
+- Source-backed nutrition database integration; entered values still require verified product labels or sources.
+- Native/local OS notification scheduling; current alerts are in-app only.
+- Food-safety and shelf-life reference integration.
+- Complete bakery-business sales, orders, reports and profit dashboards.
+- Full FEFO lot-consumption and traceability validation under realistic production workflows.
 
 Current source branch: `main`  
-Release source version: 10.4.1  
-PR #15 delivered the app changes and is merged. PR #16 added CI syntax checks; PR #17 updated release documentation. Public Pages propagation and physical iPhone validation remain unconfirmed.
+Release source version: 10.4.2  
+PR #15 delivered the 10.4.1 foundation; PR #16 added syntax CI; PR #17 corrected release documentation; PR #18 fixed recipe and Ingredient Library entry layout; PR #19 added Peanut Butter as a distinct canonical ingredient. GitHub Pages deployment succeeded for the current release. Physical iPhone and full functional validation remain pending.
