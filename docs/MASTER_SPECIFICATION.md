@@ -305,6 +305,6 @@ Still planned or incomplete:
 - Food safety / shelf-life reference integration and verified best-before guidance.
 - Complete bakery business sales, orders, reports and profit dashboards.
 
-Current feature branch: `feature/10.4.0-dual-storage-backup-foundation`  
-Draft PR: #13  
-No merge or production publish has occurred.
+Current source branch: `main`  
+Release source version: 10.4.1  
+PR #15 delivered the app changes and is merged. PR #16 added CI syntax checks; PR #17 updated release documentation. Public Pages propagation and physical iPhone validation remain unconfirmed.
