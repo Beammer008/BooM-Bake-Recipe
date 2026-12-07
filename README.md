@@ -1,22 +1,33 @@
-# REBEL BAKER 10.3.24
+# REBEL BAKER 10.4.1
 
-## Recipe Editor
-- Smart Recipe Import reads ingredient groups/components and keeps repeated ingredients in their original sections.
-- Import extracts detailed Method / Instructions, Notes, recipe title, yield, and Website / YouTube links when present.
-- Recipe Components remain editable and each component keeps its own ingredient rows.
-- Recipe costing aggregates all component rows using stable Ingredient IDs and current Library purchase data.
-- Recipe selector displays one language according to the selected display language and only offers Library ingredients with a complete purchase price and package size. A currently selected legacy/imported ingredient remains visible to prevent formula data loss.
-- Recipe notes, instructions, links, components, and ingredient rows are retained in saved recipes and drafts.
+See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
-## Ingredient Library
-- Ingredients are grouped by Ingredient Type in collapsible sections to keep the list compact.
-- Standard categories: Flour & Starch, Dairy, Sweeteners, Chocolate & Cocoa, Leavening Agents, Eggs, Nuts & Seeds, Flavorings, Seasonings, Others. Custom categories remain supported.
-- Each ingredient can store a manual Remark.
-- Missing purchase price / package size is visibly flagged in the Library.
-- Purchase price changes preserve the previous package price, package size, unit, and known effective date in Price History; the current price update date is recorded.
-- Thai / English names, aliases, Brand, photos, and existing ingredient IDs are preserved.
+## Current Feature Set
+- IndexedDB primary database, one-time localStorage migration, compatibility fallback, and preserved ingredient-photo storage.
+- Full backup/restore with SHA-256 validation, record relationship checks, staged atomic IndexedDB replacement, rollback, legacy import and photo inclusion.
+- Dual Storage folder guide for iCloud Drive and On My iPhone. iOS Files destinations must be selected by the user.
+- PWA Service Worker caching and iPhone Add to Home Screen installation guide.
+- Recipe scaling with scaled nutrition, dough/batter weight estimates and Baker's Percentage for bread.
+- Category-aware approximate baking plans with preparation, rest/proof, baking, cooling and approximate total time.
+- Multiple local timers, pause/resume/reset.
+- Equipment/container dimensions, approximate volume, material, lid, optional purchase/warranty details, oven profiles and in-app warranty reminders.
+- Stock purchase lots, optional expiry/purchase dates, storage, movements, configurable in-app expiry/low-stock thresholds, FEFO/FIFO ordering and planned-production shopping list.
+- FEFO stock consumption during production, ingredient-lot traceability, actual lot-based ingredient cost, batch cost, revenue and realized gross profit.
+- Baking Journal and photo-backed troubleshooting logs with possible-cause guidance.
+- Recipe version snapshots, restore-to-editor and rule-based formula-change advisor.
+- Ingredient-specific measurement state/density/spoon profiles and source-attributed nutrition data with per-batch/per-piece calculation.
 
-## Data & Validation
-- Existing localStorage keys, recipe IDs, ingredient IDs, linked recipe ingredients, images, and legacy conversion values are preserved.
-- JavaScript syntax, parser behavior, manifest JSON, and HTML structure are checked.
-- Physical iPhone/Safari interaction still requires device verification.
+## Cost and Platform Decision
+- The current release remains a free, local-first PWA. No paid cloud server, subscription backend, or native-app conversion is required.
+- Core recipes, ingredients, calculations, and records remain stored locally in the browser's IndexedDB, with a compatibility mirror and portable full backups.
+
+## Important Limits
+- PWA cannot freely create arbitrary Files folders. Create the matching folder tree in both iCloud Drive and On My iPhone, then save/move exported backups through iOS Files.
+- iCloud Drive and On My iPhone are separate destinations; the app does not automatically mirror one into the other.
+- iOS may suspend timers while the PWA is in the background. Timers are not guaranteed background alarms.
+- Expiry and warranty alerts are currently in-app indicators, not scheduled iOS notifications.
+- Nutrition values must be entered from verified labels/references. Missing data is not guessed.
+- Container suitability and baking time/temperature remain estimates and need user testing.
+- Full Playwright and physical iPhone testing are still pending.
+
+The 10.4.1 hardening branch is not merged into `main`; production GitHub Pages remains unchanged until automated and physical-device checks are complete.
