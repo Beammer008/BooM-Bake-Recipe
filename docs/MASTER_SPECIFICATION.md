@@ -278,7 +278,7 @@ Merged to `main`:
 - GitHub Pages deployment completed successfully for the 10.4.4 main commit.
 
 Not yet verified:
-- Playwright functional workflow has repeatedly reported failure without exposing a usable job result; this is not a passing functional test.
+- A focused mobile Playwright smoke test now passes: PWA shell loads, Ingredient Library purchase fields align, Recipe ingredient name/quantity/unit share one row, and no uncaught JavaScript errors occur. Full end-to-end workflows for recipe saving, Smart Import, stock, production, backup/restore and cross-module relationships are still pending.
 - Real iPhone Safari/PWA layout and interaction checks.
 - Offline launch, service-worker update, and IndexedDB persistence under real iOS conditions.
 - Actual save/move workflow to both iCloud Drive and On My iPhone.
