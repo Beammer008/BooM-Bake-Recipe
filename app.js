@@ -5024,6 +5024,9 @@ function applySmartImportReview() {
     const previousStorage = appStorageSnapshot();
     try {
       db = JSON.parse(JSON.stringify(candidate));
+      if (typeof window.rbReplaceCoreDatabaseSafely === "function") {
+        await window.rbReplaceCoreDatabaseSafely(db);
+      }
       if (settings) {
         Object.keys(previousStorage).forEach(function (key) { localStorage.removeItem(key); });
         Object.keys(settings).forEach(function (key) {
@@ -5033,6 +5036,9 @@ function applySmartImportReview() {
         });
       }
       persist();
+      if (typeof window.rbWaitForCorePersistence === "function") {
+        await window.rbWaitForCorePersistence();
+      }
       if (typeof window.rbWaitForPhotoPersistence === "function") {
         await window.rbWaitForPhotoPersistence();
       }
@@ -5044,9 +5050,15 @@ function applySmartImportReview() {
       return true;
     } catch (error) {
       db = previousDb;
+      if (typeof window.rbReplaceCoreDatabaseSafely === "function") {
+        await window.rbReplaceCoreDatabaseSafely(previousDb);
+      }
       Object.keys(appStorageSnapshot()).forEach(function (key) { localStorage.removeItem(key); });
       Object.keys(previousStorage).forEach(function (key) { localStorage.setItem(key, previousStorage[key]); });
       persist();
+      if (typeof window.rbWaitForCorePersistence === "function") {
+        await window.rbWaitForCorePersistence();
+      }
       throw error;
     }
   }
@@ -5167,6 +5179,48 @@ function applySmartImportReview() {
       if (writeError) throw writeError;
       return true;
     });
+  };
+
+  // Stage the incoming snapshot first. The primary record is replaced only in
+  // the second transaction after reading the staged record back successfully.
+  window.rbReplaceCoreDatabaseSafely = async function (candidate) {
+    const snapshot = JSON.parse(JSON.stringify(candidate));
+    await new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put({
+        key: "restore-staging",
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+        data: snapshot
+      });
+      transaction.oncomplete = resolve;
+      transaction.onerror = function () { reject(transaction.error || new Error("Could not stage restore data")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Restore staging aborted")); };
+    });
+    await new Promise(function (resolve, reject) {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get("restore-staging");
+      request.onsuccess = function () {
+        const staged = request.result;
+        if (!staged || JSON.stringify(staged.data) !== JSON.stringify(snapshot)) {
+          transaction.abort();
+          return;
+        }
+        store.put({
+          key: RECORD_KEY,
+          schemaVersion: 1,
+          updatedAt: new Date().toISOString(),
+          data: snapshot
+        });
+        store.delete("restore-staging");
+      };
+      request.onerror = function () { transaction.abort(); };
+      transaction.oncomplete = resolve;
+      transaction.onerror = function () { reject(transaction.error || new Error("Could not commit staged restore")); };
+      transaction.onabort = function () { reject(transaction.error || new Error("Staged restore was not committed")); };
+    });
+    return true;
   };
 
   // Keep the existing synchronous UI refresh and legacy fallback, while IndexedDB
