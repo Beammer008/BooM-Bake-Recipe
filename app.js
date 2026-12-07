@@ -4952,14 +4952,61 @@ function applySmartImportReview() {
         !Array.isArray(candidate.recipes) || !Array.isArray(candidate.ingredients)) {
       throw new Error("โครงสร้างข้อมูลไม่ถูกต้อง");
     }
+    ["recipeVersions","equipment","ovenProfiles","purchaseRecords","stockLots",
+      "stockMovements","bakeLogs","products","productBatches","bakingTimers"].forEach(function (key) {
+      if (!Array.isArray(candidate[key])) candidate[key] = [];
+    });
+    const ingredientIds = new Set();
+    candidate.ingredients.forEach(function (ingredient) {
+      if (!ingredient || typeof ingredient !== "object" || !ingredient.id ||
+          ingredientIds.has(String(ingredient.id))) {
+        throw new Error("พบวัตถุดิบที่ไม่มี ID หรือมี ID ซ้ำ");
+      }
+      ingredientIds.add(String(ingredient.id));
+    });
+    const recipeIds = new Set();
     candidate.recipes.forEach(function (recipe) {
-      if (!recipe || typeof recipe !== "object" || !Array.isArray(recipe.ingredients || [])) {
-        throw new Error("พบข้อมูลสูตรที่ไม่สมบูรณ์");
+      if (!recipe || typeof recipe !== "object" || !recipe.id ||
+          recipeIds.has(String(recipe.id)) || !Array.isArray(recipe.ingredients || [])) {
+        throw new Error("พบข้อมูลสูตรที่ไม่สมบูรณ์หรือมี ID ซ้ำ");
+      }
+      recipeIds.add(String(recipe.id));
+      (recipe.ingredients || []).forEach(function (line) {
+        if (!line || typeof line !== "object" ||
+            (line.ingredientId && !ingredientIds.has(String(line.ingredientId)))) {
+          throw new Error("สูตรมีการอ้างอิงวัตถุดิบที่ไม่มีอยู่ในคลัง");
+        }
+      });
+    });
+    const lotIds = new Set();
+    candidate.stockLots.forEach(function (lot) {
+      if (!lot || !lot.id || lotIds.has(String(lot.id)) ||
+          !ingredientIds.has(String(lot.ingredientId))) {
+        throw new Error("พบ Stock Lot ที่มี ID ซ้ำหรืออ้างอิงวัตถุดิบไม่ถูกต้อง");
+      }
+      lotIds.add(String(lot.id));
+    });
+    candidate.stockMovements.forEach(function (movement) {
+      if (!movement || !movement.id ||
+          (movement.lotId && !lotIds.has(String(movement.lotId)))) {
+        throw new Error("พบ Stock Movement ที่อ้างอิง Lot ไม่ถูกต้อง");
       }
     });
-    candidate.ingredients.forEach(function (ingredient) {
-      if (!ingredient || typeof ingredient !== "object" || !ingredient.id) {
-        throw new Error("พบข้อมูลวัตถุดิบที่ไม่มี ID");
+    candidate.productBatches.forEach(function (batch) {
+      if (!batch || !batch.id ||
+          (batch.recipeId && !recipeIds.has(String(batch.recipeId)))) {
+        throw new Error("พบ Production Batch ที่อ้างอิงสูตรไม่ถูกต้อง");
+      }
+      (batch.consumedLots || []).forEach(function (link) {
+        if (!lotIds.has(String(link.lotId))) {
+          throw new Error("Production Batch มีการอ้างอิง Stock Lot ที่ไม่พบ");
+        }
+      });
+    });
+    candidate.recipeVersions.forEach(function (version) {
+      if (!version || !version.id ||
+          (version.recipeId && !recipeIds.has(String(version.recipeId)))) {
+        throw new Error("พบ Recipe Version ที่อ้างอิงสูตรไม่ถูกต้อง");
       }
     });
     return true;
