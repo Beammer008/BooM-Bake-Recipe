@@ -5816,7 +5816,7 @@ const list=document.getElementById("rbProductBatchList");
 if(!list)return;
 list.innerHTML=db.productBatches.slice().reverse().map(x=>{
 const lots=(x.consumedLots||[]).map(l=>l.ingredientName+" "+Number(l.quantity).toFixed(2)+" "+l.unit).join(" · ");
-return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+String(x.recipeName).replace(/[&<>"]/g,"")+' · '+x.quantityProduced+' produced · '+x.quantitySold+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>'+lots.replace(/[&<>"]/g,"")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
+return '<div class="studio-line"><span><b>'+String(x.name).replace(/[&<>"]/g,"")+'</b><small>'+String(x.recipeName).replace(/[&<>"]/g,"")+' · '+x.quantityProduced+' produced · '+x.quantitySold+' sold · Best before '+(x.bestBefore||"not set")+' · Traceability: '+(x.stockTraceabilityStatus==="complete"?"FEFO linked":"not recorded")+'</small><small>Batch cost: '+(x.batchCost==null?"not calculated":Number(x.batchCost).toFixed(2))+' · Unit cost: '+(x.unitCost==null?"—":Number(x.unitCost).toFixed(2))+' · Revenue: '+Number(x.grossRevenue||0).toFixed(2)+' · Gross profit: '+(x.realizedGrossProfit==null?"—":Number(x.realizedGrossProfit).toFixed(2))+'</small><small>Cost basis: '+String(x.costBasis||"unknown").replace(/[&<>"]/g,"")+'</small><small>'+lots.replace(/[&<>"]/g,"")+'</small></span><b>'+(x.quantityProduced-x.quantitySold)+' left</b></div>';
 }).join("")||'<p class="muted">No production batches yet.</p>';
 };
 })();
