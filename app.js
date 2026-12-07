@@ -1005,9 +1005,11 @@ function parseSmartRecipeContent(raw){
     let source=String(part||'').trim().replace(/^[-*•]+\s*/,'');
     if(!source)return null;
     const qualifierMatch=source.match(/^(slightly less than|a little less than|just under|less than|about|approximately|approx\.?|ประมาณ)\s*/i);
-    const qualifier=qualifierMatch?qualifierMatch[1]:'';
+    let qualifier=qualifierMatch?qualifierMatch[1]:'';
     if(qualifier)source=source.slice(qualifierMatch[0].length);
     source=normalizeFractions(source).replace(/\s*\([^)]*\)\s*$/,'').trim();
+    const trailingQualifier=source.match(/\s+(slightly|a little|approximately|approx\.?|about|roughly|เล็กน้อย|นิดหน่อย)$/i);
+    if(trailingQualifier){qualifier=[qualifier,trailingQualifier[1]].filter(Boolean).join(', ');source=source.slice(0,trailingQualifier.index).trim();}
     let amount=null,unit=null,name='';
     let match=source.match(startPattern);
     if(match){
@@ -1022,6 +1024,8 @@ function parseSmartRecipeContent(raw){
         unit=unitMap[(match[3]||'').toLowerCase()]||null;
       }
     }
+    const nameQualifier=name.match(/\s+(slightly less than|a little less than|just under|less than|about|approximately|approx\.?|น้อยกว่า|มากกว่า|ประมาณ)$/i);
+    if(nameQualifier){qualifier=[qualifier,nameQualifier[1]].filter(Boolean).join(', ');name=name.slice(0,nameQualifier.index).trim();}
     if(amount!==null&&Number.isFinite(amount)&&amount>0&&name){
       if(!unit){
         if(countable.test(name))unit='pcs';
