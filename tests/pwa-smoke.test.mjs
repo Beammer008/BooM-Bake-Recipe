@@ -186,7 +186,7 @@ try {
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
-  }).locator(".recipe-open-action").click();
+  }).locator(".recipe-open-name").click();
   await page.locator("#recipeViewContent button.primary").click();
   await page.locator("#rbVersionNote").fill("Lifecycle regression test");
   await page.locator("#rInstructions").fill("Updated method for version history.");
