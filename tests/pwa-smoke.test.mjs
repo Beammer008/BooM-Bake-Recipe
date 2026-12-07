@@ -207,6 +207,30 @@ try {
   );
 
 
+
+  // Recipe history must provide a true side-by-side comparison of prior and current saves.
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).locator(".recipe-open-name").click();
+  await page.locator("#recipeViewContent button.primary").click();
+  await page.locator("#rbRecipeHistoryDetails summary").click();
+  await page.locator("#rbRecipeHistory [data-rb-compare]").first().click();
+  await page.locator("#rbVersionCompare .rb-version-compare-column").nth(1).waitFor();
+  assert.equal(
+    await page.locator("#rbVersionCompare .rb-version-compare-column").count(),
+    2,
+    "Version comparison must show previous and current recipe columns"
+  );
+  assert.ok(
+    await page.locator("#rbVersionCompare").innerText().then(value =>
+      value.includes("Updated method for version history.") &&
+      value.includes("Previous version") &&
+      value.includes("Current saved recipe")
+    ),
+    "Version comparison must show the previous and current saved method"
+  );
+  await page.locator("[data-rb-close-compare]").click();
+
   // Production must consume the earliest-expiring lots first and preserve cost traceability.
   await page.locator('.bottom-nav button[data-page="studio"]').click();
   await page.locator('[data-studio-tab="stock"]').click();
