@@ -4385,8 +4385,26 @@ function applySmartImportReview() {
     db.recipes.forEach(function(recipe){
       (recipe.ingredients||[]).forEach(function(row){
         const existing=row.ingredientId&&db.ingredients.find(function(x){return x.id===row.ingredientId;});
-        const match=existing||findIngredient(row.name);
-        if(match){row.ingredientId=match.id;row.name=match.name;}
+        const originalName=String(row.name||"").trim();
+        const match=existing||findIngredient(originalName);
+        if(match){
+          const notes=[];
+          if(/egg yolk|yolk|ไข่แดง/i.test(originalName))notes.push("Yolk");
+          else if(/egg white|ไข่ขาว/i.test(originalName))notes.push("White");
+          else if(/whole egg|ไข่ทั้งฟอง/i.test(originalName))notes.push("Whole egg");
+          if(/melted|ละลาย/i.test(originalName))notes.push("Melted");
+          if(/softened/i.test(originalName))notes.push("Softened");
+          if(/cold|เย็น/i.test(originalName))notes.push("Cold");
+          if(/unsalted|จืด/i.test(originalName))notes.push("Unsalted");
+          if(/(?:^|\s)salted\b|เค็ม/i.test(originalName))notes.push("Salted");
+          if(/plain|unsweetened|รสธรรมชาติ/i.test(originalName))notes.push("Plain / Unsweetened");
+          if(/neutral/i.test(originalName))notes.push("Neutral-flavored");
+          const oldNotes=String(row.preparationNote||"").trim();
+          const merged=[oldNotes].concat(notes).filter(Boolean);
+          row.preparationNote=Array.from(new Set(merged.join("; ").split(/\s*;\s*/))).join("; ");
+          if(originalName&&norm(originalName)!==norm(match.name))row.sourceText=row.sourceText||originalName;
+          row.ingredientId=match.id;row.name=match.name;
+        }
       });
     });
   }
