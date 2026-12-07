@@ -1110,7 +1110,7 @@ function parseSmartRecipeContent(raw){
     if(!seenIngredient&&!result.recipeName&&!group){
       result.recipeName=clean;previousBlank=false;continue;
     }
-    if(groupWords.test(label)||(previousBlank&&nextHasMeasure&&label.length<=70&&!/[.!?]$/.test(label))){
+    if((groupWords.test(label)&&!/\b(?:for|to)\s+(?:garnish|topping|decoration)\b/i.test(label))||(previousBlank&&nextHasMeasure&&label.length<=70&&!/[.!?]$/.test(label))){
       group=label;mode='ingredients';previousBlank=false;continue;
     }
     if(group){addUnquantifiedIngredient(clean);previousBlank=false;continue;}
