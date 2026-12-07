@@ -1,38 +1,32 @@
 # REBEL BAKER 10.4.0
 
 ## Project Source of Truth
-See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the consolidated product requirements, architecture decisions, feature roadmap, development rules, and current implementation status.
+See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the consolidated product requirements, architecture decisions, roadmap, and current implementation status.
 
-## 10.4.0: Dual Storage & Backup Foundation
-- IndexedDB is the authoritative local database for recipes and ingredients.
-- Existing localStorage data is migrated into IndexedDB on first launch; localStorage remains a compatibility mirror/fallback.
-- Existing ingredient photo storage in IndexedDB remains supported.
-- Full-data JSON backups include recipes, ingredients, drafts, preferences, and hydrated photos.
-- SHA-256 integrity verification is required before restoring new-format backups.
-- Restore validates the data structure and requires explicit confirmation before replacing the current dataset.
-- Older JSON backups remain importable with a legacy-format warning.
-- Adds a Backup & Restore center and matching folder structure guide for iCloud Drive and On My iPhone.
-- Adds Service Worker caching for the application shell.
+## 10.4.0 Features
+- IndexedDB primary database with one-time migration from existing localStorage records and a compatibility fallback.
+- Ingredient photos preserved through the existing separate IndexedDB photo store.
+- Full backup and restore with SHA-256 integrity verification, schema validation, confirmation, legacy import support, and photo inclusion.
+- Dual Storage guide for matching iCloud Drive and On My iPhone folder structures.
+- PWA Service Worker caching for the application shell.
+- Recipe scaling (½, 1, 2, 3 and custom multipliers) and category-aware approximate baking plans with preparation, rest/proof, baking, cooling, and approximate total time.
+- Equipment and container dimensions, approximate geometric volume, materials, lid, optional purchase/warranty data, and oven profiles.
+- Stock purchase lots with optional dates, storage locations, stock movements, FEFO/FIFO display ordering, and FEFO ingredient-lot consumption linked to production batches.
+- Baking Journal and production batch records with quantities, best-before/storage details, lot traceability, batch cost, revenue and realized gross profit.
+- Ingredient-specific measurement-state, density and spoon-weight profiles; unsupported conversions are not guessed.
+- Source-attributed ingredient nutrition values and recipe batch/per-piece calculations; incomplete data is explicitly marked.
+- Recipe version snapshots and a rule-based formula change advisor.
+- Expanded Playwright tests for core flows and new Bakery Studio modules.
 
 ## Dual Storage Notes
-The live working database remains on-device in IndexedDB. The Files folders are used for backup, import, export, and restore. A PWA cannot freely create and manage arbitrary Files folders, so the user saves or moves the exported backup through iOS Files. iCloud Drive and On My iPhone are separate destinations and do not automatically synchronize with one another.
+IndexedDB remains the live working database. Files folders are for backup, import, export, restore and user-managed organization. iOS PWA cannot freely create arbitrary Files folders, so exported backups must be saved or moved by the user through Files into both locations. iCloud Drive and On My iPhone do not automatically synchronize with one another.
 
-## Existing Recipe and Ingredient Features
-- Recipe components/groups and Smart Recipe Import.
-- Recipe instructions, notes, references, and drafts.
-- Ingredient Library with Thai/English names, aliases, standard/custom categories, Brand, photos, and purchase data.
-- Ingredient purchase price history and change remarks.
-- Recipe costing, packaging/other costs, and per-piece cost.
-- Measurement preferences and ingredient-specific conversion metadata.
+## Validation
+- JavaScript parser compilation: checked.
+- Service Worker parser compilation: checked.
+- Manifest JSON parsing: checked.
+- Full Playwright run: awaiting GitHub Actions result.
+- Physical iPhone Safari, offline, Files and large-backup restore tests: not yet verified.
 
-## Validation Status
-- JavaScript syntax: checked.
-- Service Worker syntax: checked.
-- Manifest JSON: checked.
-- Playwright: pending workflow result.
-- iPhone Safari, PWA installation, offline mode, and Files workflow: pending physical-device verification.
-
-## Development Safety
-- Do not merge or publish this feature branch until its automated and device tests are reviewed.
-- Preserve all existing recipe, ingredient, photo, draft, and settings data.
-- Do not label planned modules as implemented.
+## Release Safety
+This feature branch is not merged into `main`; GitHub Pages production remains unchanged until automated and device testing is reviewed.
