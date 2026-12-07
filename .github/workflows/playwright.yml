@@ -262,6 +262,13 @@ jobs:
             const versionState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
             assert.equal(versionState.recipeVersions.length, 1, 'Previous recipe must be archived before overwriting');
             assert.equal(versionState.recipeVersions[0].snapshot.ingredients[0].used, 100);
+            await page.locator('#recipeList .recipe-item').filter({ hasText: 'Playwright Test Cookie' }).getByRole('button', { name: 'EDIT' }).click();
+            await page.locator('#rbRecipeHistoryDetails summary').click();
+            await page.locator('#rbRecipeHistory [data-rb-restore]').first().click();
+            assert.equal(await page.locator('#ingredientRows .used-qty').first().inputValue(), '100');
+            await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+            versionState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(versionState.recipeVersions.length, 2, 'Restoring a prior version must preserve the version being replaced');
 
             // 4d. Equipment, oven, stock lot, movement, scaling, journal and production batch.
             await page.locator('.bottom-nav button[data-page="studio"]').click();
@@ -284,15 +291,28 @@ jobs:
             await page.locator('#rbStockPrice').fill('40');
             await page.locator('#rbStockExpiry').fill('2027-01-31');
             await page.locator('button[onclick="rbReceiveStock()"]').click();
+            await page.locator('#rbShoppingRecipe').selectOption({ label: 'Playwright Test Cookie' });
+            await page.locator('#rbShoppingQty').fill('10');
+            await page.locator('button[onclick="rbGenerateShoppingList()"]').click();
+            assert.match(await page.locator('#rbShoppingOutput').innerText(), /Flour/);
             await page.locator('#rbMoveLot').selectOption({ index: 1 });
             await page.locator('#rbMoveQty').fill('100');
             await page.locator('button[onclick="rbRecordMovement()"]').click();
             studioState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
             assert.equal(studioState.stockLots[0].remaining, 900);
             await page.locator('[data-studio-tab="planner"]').click();
+            await page.locator('#rbTimerName').fill('Short Test Timer');
+            await page.locator('#rbTimerMinutes').fill('0.1');
+            await page.locator('button[onclick="rbAddTimer()"]').click();
+            await page.locator('#rbTimerList').getByText('Short Test Timer').waitFor();
+            await page.locator('#rbTimerList button[data-timer-action="start"]').click();
+            await page.waitForTimeout(7000);
+            studioState = await page.evaluate(() => JSON.parse(localStorage.getItem('rebel_baker_v10_local')));
+            assert.equal(studioState.bakingTimers[0].status, 'complete', 'Timer must finish and persist its completed state');
+
             await page.locator('#rbPlanRecipe').selectOption({ label: 'Playwright Test Cookie' });
             await page.locator('#rbPlanMultiplier').selectOption('2');
-            assert.match(await page.locator('#rbScaleOutput').innerText(), /240/);
+            assert.match(await page.locator('#rbScaleOutput').innerText(), /200/);
             await page.locator('button[onclick="rbSaveBakePlan()"]').click();
             await page.locator('[data-studio-tab="journal"]').click();
             await page.locator('#rbJournalRecipe').selectOption({ label: 'Playwright Test Cookie' });
@@ -311,7 +331,7 @@ jobs:
             assert.equal(studioState.productBatches.length, 1);
             assert.equal(studioState.productBatches[0].stockTraceabilityStatus, 'complete');
             assert.equal(studioState.productBatches[0].consumedLots.length, 1);
-            assert.equal(studioState.stockLots[0].remaining, 780, 'Production must consume the linked FEFO stock lot');
+            assert.equal(studioState.stockLots[0].remaining, 800, 'Production must consume the linked FEFO stock lot');
 
             // 5. Smart Import
             await page.locator('#recipes button.primary').click();
