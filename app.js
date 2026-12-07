@@ -4151,7 +4151,8 @@ function applySmartImportReview() {
     {id:"salt",en:"Salt",th:"เกลือ"},
     {id:"spices_seasonings",en:"Spices & Seasonings",th:"เครื่องเทศและเครื่องปรุง"},
     {id:"flavorings",en:"Flavorings & Extracts",th:"วัตถุแต่งกลิ่นและสารสกัด"},
-    {id:"bakery_additives",en:"Bakery Additives",th:"สารปรุงแต่งสำหรับเบเกอรี่"}
+    {id:"bakery_additives",en:"Bakery Additives",th:"สารปรุงแต่งสำหรับเบเกอรี่"},
+    {id:"others",en:"Other Ingredients",th:"วัตถุดิบอื่น ๆ"}
   ];
   const DEFAULTS=[
     ["all_purpose_flour","แป้งอเนกประสงค์","All-Purpose Flour","flour_grains",["plain flour","ap flour","แป้งสาลีอเนกประสงค์"]],
@@ -4218,7 +4219,7 @@ function applySmartImportReview() {
     ["sparkling_water","น้ำโซดา","Sparkling Water","water_liquids",["soda water"]],
     ["instant_yeast","ยีสต์แห้งสำเร็จรูป","Instant Yeast","leaveners",["instant dry yeast","ยีสต์"]],
     ["active_dry_yeast","ยีสต์แห้ง","Active Dry Yeast","leaveners"],
-    ["fresh_yeast","ยีสต์สด","Fresh Yeast","leaveners","compressed yeast"],
+    ["fresh_yeast","ยีสต์สด","Fresh Yeast","leaveners",["compressed yeast"]],
     ["baking_powder","ผงฟู","Baking Powder","leaveners"],
     ["baking_soda","เบกกิ้งโซดา","Baking Soda","leaveners",["bicarbonate of soda"]],
     ["ammonium_bicarbonate","แอมโมเนียไบคาร์บอเนต","Ammonium Bicarbonate","leaveners",["baker's ammonia"]],
@@ -4337,11 +4338,10 @@ function applySmartImportReview() {
   function seedDefaults(){
     DEFAULTS.forEach(function(d){
       const id=d[0],th=d[1],en=d[2],cat=d[3],aliases=d[4]||[];
+      let terms=[th,en].concat(aliases).map(norm);
       let item=db.ingredients.find(function(x){
         return x.systemId===id||x.id==="sys_"+id||
-          [x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(function(v){
-            return norm(v)===norm(en)||norm(v)===norm(th);
-          });
+          [x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(function(v){return terms.includes(norm(v));});
       });
       if(!item){
         item={id:"sys_"+id,name:en,nameTh:th,nameEn:en,type:cat,categoryId:cat,
@@ -4351,7 +4351,7 @@ function applySmartImportReview() {
         db.ingredients.push(item);
       }else{
         item.systemId=id;item.systemDefault=true;item.source=item.source||"system";
-        item.nameTh=item.nameTh||th;item.nameEn=item.nameEn||en;
+        item.name=en;item.nameTh=item.nameTh||th;item.nameEn=item.nameEn||en;
         item.categoryId=cat;item.type=cat;
         item.aliases=Array.isArray(item.aliases)?item.aliases:[];
         aliases.forEach(function(alias){if(!item.aliases.some(function(v){return norm(v)===norm(alias);}))item.aliases.push(alias);});
@@ -4364,11 +4364,20 @@ function applySmartImportReview() {
       const old=String(item.type||"").toLowerCase();
       let category=legacyCategoryMap[old];
       if(!category||category==="others"){
+        const custom=ingredientCustomCategories.find(function(c){return norm(c.th)===norm(item.type)||norm(c.en)===norm(item.type);});
         const found=DEFAULTS.find(function(d){return [d[1],d[2]].concat(d[4]||[]).some(function(v){return norm(v)===norm(item.name)||norm(v)===norm(item.nameTh)||norm(v)===norm(item.nameEn);});});
-        category=found?found[3]:classify(item.nameTh||item.nameEn||item.name);
+        category=custom?custom.id:(found?found[3]:classify(item.nameTh||item.nameEn||item.name));
       }
       if(!CATEGORY_DEFS.some(function(c){return c.id===category;}))category="others";
       item.categoryId=category;item.type=category;
+    });
+    // Link legacy recipe rows to the new canonical records without changing quantities.
+    db.recipes.forEach(function(recipe){
+      (recipe.ingredients||[]).forEach(function(row){
+        const existing=row.ingredientId&&db.ingredients.find(function(x){return x.id===row.ingredientId;});
+        const match=existing||findIngredient(row.name);
+        if(match){row.ingredientId=match.id;row.name=match.name;}
+      });
     });
   }
   // Migrate custom categories saved by older versions as plain strings.
