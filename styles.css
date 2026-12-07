@@ -1844,3 +1844,24 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
     display: none !important;
   }
 }
+
+
+/* Keep optional ingredient metadata out of the primary entry flow. */
+#ingredients .ingredient-advanced-details {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafaf8;
+}
+#ingredients .ingredient-advanced-details > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+}
+#ingredients .ingredient-advanced-details[open] {
+  display: grid;
+  gap: 14px;
+}
+#ingredients .ingredient-advanced-details > details {
+  margin: 0;
+}
