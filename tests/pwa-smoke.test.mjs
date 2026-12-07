@@ -73,6 +73,63 @@ try {
     "Purchase fields must stay on one row in the agreed order"
   );
 
+  // Default ingredients can be edited and hidden, but never deleted.
+  await page.locator("#ingredientBackButton").click();
+  const defaultButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await defaultButter.waitFor({ state: "attached" });
+  await defaultButter.locator("xpath=ancestor::details/summary").click();
+  await defaultButter.waitFor({ state: "visible" });
+  await defaultButter.locator(".edit-ingredient").click();
+  await page.locator("#saveIngredientButton").waitFor();
+  assert.equal(await page.locator("#saveIngredientButton").innerText(), "SAVE CHANGES");
+  await page.locator("#libType").selectOption("sweeteners");
+  const beforeDefaultSave = await page.evaluate(() => ({
+    editingId: editingIngredientId,
+    category: $("libType").value
+  }));
+  assert.equal(beforeDefaultSave.editingId, "sys_butter", "Editing must target the existing default record");
+  assert.equal(beforeDefaultSave.category, "sweeteners", "Selected category must be captured before save");
+  await page.locator("#saveIngredientButton").click();
+  const editedDefaultState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const butterDefault = editedDefaultState.ingredients.find(item => item.systemId === "butter");
+  assert.ok(butterDefault?.systemDefault, "Default ingredient must remain a protected system record after edit");
+  assert.equal(butterDefault.id, "sys_butter", "Editing a default ingredient must preserve its stable ID");
+  assert.equal(butterDefault.categoryId, "sweeteners", "Editing a default ingredient must persist its selected category");
+  assert.equal(butterDefault.type, "sweeteners", "The visible category and stored category ID must remain aligned");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  const categoryAfterReload = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local")).ingredients.find(item => item.systemId === "butter").categoryId
+  );
+  assert.equal(categoryAfterReload, "sweeteners", "Default ingredient category must survive reload");
+  const visibleButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await visibleButter.waitFor({ state: "attached" });
+  await visibleButter.locator("xpath=ancestor::details/summary").click();
+  await visibleButter.waitFor({ state: "visible" });
+  await visibleButter.locator(".ingredient-hide-button").click();
+  await visibleButter.waitFor({ state: "detached" });
+  await page.locator("#rbToggleHiddenIngredients").click();
+  const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await hiddenButter.waitFor({ state: "attached" });
+  await hiddenButter.locator("xpath=ancestor::details/summary").click();
+  await hiddenButter.waitFor({ state: "visible" });
+  assert.equal(await hiddenButter.locator(".ingredient-hide-button").innerText(), "SHOW");
+  const hiddenMatchState = await page.evaluate(() => ({
+    direct: window.rbIngredientFind("Butter"),
+    smart: window.rebelSmartCandidates("Butter").some(item => item.id === "sys_butter")
+  }));
+  assert.equal(hiddenMatchState.direct, null, "Hidden defaults must not be selected by automatic name matching");
+  assert.equal(hiddenMatchState.smart, false, "Hidden defaults must not appear in Smart Import automatic candidates");
+  await hiddenButter.locator(".ingredient-hide-button").click();
+  await page.locator("#rbToggleHiddenIngredients").click();
+  const restoredButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await restoredButter.waitFor({ state: "attached" });
+  await restoredButter.locator("xpath=ancestor::details/summary").click();
+  await restoredButter.waitFor({ state: "visible" });
+
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator("#recipes button.primary").click();
@@ -93,6 +150,11 @@ try {
     rowBoxes[0].x < rowBoxes[1].x && rowBoxes[1].x < rowBoxes[2].x,
     "Recipe ingredient fields must appear in name, quantity, unit order"
   );
+  await firstRow.locator(".name-input").fill("Butter");
+  await page.locator(".cost-missing-summary").waitFor({ state: "visible" });
+  assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter/);
+  assert.equal(await page.locator("#batchTotal").innerText(), "รอข้อมูลซื้อ",
+    "Purchase gaps must keep costing totals pending even before usage quantity is entered");
 
   // Smart Import: recipe-only must not create a Library record.
   await page.locator(".smart-import-launch button").click();

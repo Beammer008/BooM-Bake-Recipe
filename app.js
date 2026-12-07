@@ -531,16 +531,18 @@ function convertUsageToPurchaseBase(q,u,purchaseFamily,density,tspGrams){let z=t
  return null}
 
 function calculate(){
-  let ing=0,batch=0,piece=0,warnings=[],activeIngredientRows=0;
+  let ing=0,batch=0,piece=0,warnings=[],activeIngredientRows=0,missingPurchase=[];
   const rows=[...$('ingredientRows').rows].filter(tr=>tr.classList.contains('ingredient-data-row'));
   rows.forEach((tr,i)=>{
+    tr.classList.remove('ingredient-cost-incomplete');
+    tr.removeAttribute('data-cost-status');
     const name=tr.querySelector('.name-input').value.trim();
     const usedRaw=tr.querySelector('.used-qty').value.trim();
     if(!name && usedRaw==='') return;
     activeIngredientRows++;
     const item=db.ingredients.find(x=>
       (tr.dataset.libraryId && x.id===tr.dataset.libraryId) ||
-      x.name.toLowerCase()===name.toLowerCase()
+      (!x.hidden && x.name.toLowerCase()===name.toLowerCase())
     );
     if(item && !tr.dataset.libraryId) {
       tr.dataset.libraryId=item.id;
@@ -561,11 +563,19 @@ function calculate(){
     const useBase=Number.isFinite(used)
       ?convertUsageToPurchaseBase(used,uu,bf,density,tsp)
       :null;
+    const missing=[];
+    if(!Number.isFinite(buy)||buy<=0)missing.push('ขนาดบรรจุ');
+    if(!Number.isFinite(price)||price<=0)missing.push('ราคาซื้อ');
+    if(missing.length){
+      missingPurchase.push({name,missing});
+      tr.classList.add('ingredient-cost-incomplete');
+      tr.dataset.costStatus='incomplete';
+      warnings.push(name+': ข้อมูลซื้อไม่ครบ ('+missing.join(' และ ')+') กรุณาเติมใน Ingredient Library');
+    }
     if(usedRaw==='' || !Number.isFinite(used) || used<=0){
       warnings.push(name+': กรุณาระบุปริมาณที่ใช้ให้มากกว่า 0');
-    }else if(!Number.isFinite(buy) || buy<=0 ||
-             !Number.isFinite(price) || price<0){
-      warnings.push(name+': กรุณาตรวจสอบขนาดบรรจุและราคาซื้อใน Ingredient Library');
+    }else if(missing.length){
+      // Keep cost totals pending until every ingredient has complete purchase data.
     }else if(!baseBuy || !bf || useBase===null ||
              !Number.isFinite(useBase) || baseBuy.value<=0 || useBase<=0){
       warnings.push(name+': ไม่สามารถแปลงหน่วยได้ กรุณาตรวจสอบหน่วยหรือข้อมูล Density / g per tsp ในคลัง');
@@ -614,17 +624,21 @@ function calculate(){
   const total=ing+batch+piece*safeYield;
   const per=total/safeYield;
   const safePrice=Number.isFinite(sellingPrice)&&sellingPrice>=0?sellingPrice:0;
-  $('ingredientTotal').textContent=moneyText(ing);
+  const purchaseIncomplete=missingPurchase.length>0;
+  $('ingredientTotal').textContent=moneyText(ing)+(purchaseIncomplete?' · ยังไม่ครบ':'');
   $('extraTotal').textContent=moneyText(batch+piece*safeYield);
-  $('batchTotal').textContent=moneyText(total);
-  $('pieceTotal').textContent=moneyText(per);
-  $('profit').textContent=moneyText(safePrice-per);
-  $('margin').textContent='Gross margin '+(safePrice>0?((safePrice-per)/safePrice*100).toFixed(1):'0.0')+'%';
-  $('costWarnings').innerHTML=warnings.length
+  $('batchTotal').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':moneyText(total);
+  $('pieceTotal').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':moneyText(per);
+  $('profit').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':moneyText(safePrice-per);
+  $('margin').textContent=purchaseIncomplete?'รอข้อมูลซื้อ':'Gross margin '+(safePrice>0?((safePrice-per)/safePrice*100).toFixed(1):'0.0')+'%';
+  const missingSummary=purchaseIncomplete
+    ?'<div class="cost-missing-summary"><b>ต้นทุนยังไม่ครบ</b><span>ข้อมูลซื้อที่ต้องเติม: '+missingPurchase.map(x=>esc(x.name)+' ('+esc(x.missing.join(', '))+')').join(' · ')+'</span><small>เข้า Ingredient Library แล้วกด EDIT เพื่อเติมข้อมูลซื้อ ระบบจะคำนวณต้นทุนให้อัตโนมัติ</small></div>'
+    :'';
+  $('costWarnings').innerHTML=missingSummary+(warnings.length
     ?warnings.map(w=>'<div class="warning-line">⚠ '+esc(w)+'</div>').join('')
-    :'<div class="ok-line">✓ ข้อมูลวัตถุดิบและหน่วยพร้อมคำนวณ</div>';
+    :'<div class="ok-line">✓ ข้อมูลวัตถุดิบและหน่วยพร้อมคำนวณ</div>');
   return {
-    ing,batch,piece,total,per,
+    ing,batch,piece,total,per,missingPurchase,
     valid:warnings.length===0,
     ingredientCount:activeIngredientRows,
     yield:safeYield
@@ -1182,7 +1196,7 @@ function renderSmartImportReview(){
       options='<option value="new" selected>เพิ่ม "'+esc(item.name)+'" เป็นวัตถุดิบใหม่ (ยังไม่มีต้นทุน)</option>';
     }
     options+='<option value="skip">ไม่ใส่รายการนี้</option>';
-    db.ingredients.forEach(lib=>{
+    db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
       options+='<option value="lib:'+esc(lib.id)+'">ใช้ '+esc(lib.name)+' แทน</option>';
     });
     return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b><small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
@@ -1438,7 +1452,7 @@ const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br>
 let brand={...brandDefaults};
 try{const storedBrand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null');if(storedBrand&&typeof storedBrand==='object'&&!Array.isArray(storedBrand))brand={...brandDefaults,...storedBrand};}catch(e){brand={...brandDefaults};}
 function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.5';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.7';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -2256,6 +2270,7 @@ function addLibraryIngredient(){
   const oldIndex = editingIngredientId ? db.ingredients.findIndex(function(x){ return x.id === editingIngredientId; }) : -1;
   const previous = oldIndex >= 0 ? db.ingredients[oldIndex] : null;
   const item = {
+    ...(previous || {}),
     id: editingIngredientId || uid(),
     name: name,
     type: $('libType') ? $('libType').value || 'Others' : 'Others',
@@ -3353,7 +3368,7 @@ function applySmartImportReview() {
         details.className='ingredient-category-group';
         details.open=!!term;
         const summary=document.createElement('summary');
-        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count">'+group.items.length+' รายการ · ยังไม่ได้ใส่ราคา '+missing+'</span>';
+        summary.innerHTML='<span class="ingredient-category-title">'+esc(group.type)+'</span><span class="ingredient-category-count"><span>'+group.items.length+' รายการ</span><span class="ingredient-category-incomplete">ข้อมูลซื้อไม่ครบ '+missing+'</span></span>';
         details.appendChild(summary);
         const rows=document.createElement('div');
         rows.className='ingredient-category-items';
@@ -3473,9 +3488,7 @@ function applySmartImportReview() {
         '<option value="' + esc(selected) + '" selected>' +
         esc(selected) + ' · ยังไม่มีในคลัง</option>';
     }
-    const sortedIngredients = db.ingredients.filter(function(item){
-      return rbPriceComplete(item)||(matched&&matched.id===item.id);
-    }).sort(function(a, b) {
+    const sortedIngredients = db.ingredients.slice().sort(function(a, b) {
       function optionLabel(item) {
         const names = rbNames(item);
         return rbPrimary(names, rbLanguage()) || item.name || "";
@@ -3853,6 +3866,32 @@ function applySmartImportReview() {
     renderIngredientOptions();
   };
 
+  window.rbShowHiddenIngredients=false;
+  const hiddenToolbar=document.getElementById("ingredientListToolbar");
+  if(hiddenToolbar&&!document.getElementById("rbToggleHiddenIngredients")){
+    const toggle=document.createElement("button");
+    toggle.type="button";toggle.id="rbToggleHiddenIngredients";toggle.className="secondary rb-hidden-toggle";
+    toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");
+    toggle.addEventListener("click",function(){
+      window.rbShowHiddenIngredients=!window.rbShowHiddenIngredients;
+      toggle.textContent=window.rbShowHiddenIngredients?"กลับไปดูรายการปกติ":"แสดงรายการที่ซ่อน";
+      toggle.setAttribute("aria-pressed",String(window.rbShowHiddenIngredients));renderLibrary();
+    });
+    hiddenToolbar.appendChild(toggle);
+  }
+  const saveDefaultIngredient=addLibraryIngredient;
+  addLibraryIngredient=async function(){
+    const id=editingIngredientId;
+    const existing=id?db.ingredients.find(function(x){return String(x.id)===String(id);}):null;
+    const protectedFields=existing&&existing.systemDefault
+      ?{systemDefault:true,systemId:existing.systemId,source:existing.source||"system",hidden:!!existing.hidden}:null;
+    await saveDefaultIngredient();
+    if(protectedFields){
+      const saved=db.ingredients.find(function(x){return String(x.id)===String(id);});
+      if(saved){Object.assign(saved,protectedFields);persist();renderLibrary();}
+    }
+  };
+
   // Keep recognition diagnostics out of the main form UI.
   renderIngredientRecognition = function () {
     const panel = $("ingredientRecognition");
@@ -4120,6 +4159,10 @@ function applySmartImportReview() {
     }
     return originalCandidates(name);
   };
+  const candidatesWithoutHidden = rebelSmartCandidates;
+  rebelSmartCandidates = function(name) {
+    return candidatesWithoutHidden(name).filter(function(item){return !item.hidden;});
+  };
 
   // After saving/cancelling an Ingredient, explicitly close the keyboard,
   // restore the page scale and return to the top-level fit position.
@@ -4254,7 +4297,7 @@ function applySmartImportReview() {
   });
   persist();queueRecipeDraftSave();
  };
- const calc=calculate;calculate=function(){const result=calc(),box=$("costWarnings");if(box){const keep=[...box.querySelectorAll(".warning-line")].filter(x=>!/ขนาดบรรจุและราคาซื้อใน Ingredient Library/.test(x.textContent||""));box.replaceChildren(...keep);if(!keep.length){const missing=[...$("ingredientRows").querySelectorAll(".ingredient-data-row")].some(row=>{const name=clean(row.querySelector(".name-input").value),item=db.ingredients.find(x=>x.id===row.dataset.libraryId)||db.ingredients.find(x=>norm(x.name)===norm(name));return name&&item&&(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0))});if(missing){const note=document.createElement("div");note.className="cost-info";note.textContent="ต้นทุนจะแสดงเมื่อข้อมูลราคาซื้อและขนาดบรรจุใน Ingredient Library ครบถ้วน";box.appendChild(note)}else if(result.valid){const ok=document.createElement("div");ok.className="ok-line";ok.textContent="✓ ข้อมูลวัตถุดิบและหน่วยพร้อมคำนวณ";box.appendChild(ok)}}}return result};
+ 
  renderLibrary=function(){
   const list=$("ingredientLibrary");if(!list)return;const term=norm($("ingredientSearch")?$("ingredientSearch").value:""),standard=typeof allIngredientTypes==="function"?allIngredientTypes():[],types=standard.concat(Array.from(new Set(db.ingredients.map(x=>x.type||"Others"))).filter(x=>!standard.includes(x))).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
   const shown=db.ingredients.filter(x=>[x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(v=>!term||norm(v).includes(term)));list.replaceChildren();
@@ -4463,12 +4506,13 @@ function applySmartImportReview() {
     const key=norm(value);
     if(!key)return null;
     const found=db.ingredients.filter(function(item){
+      if(item.hidden)return false;
       return [item.name,item.nameTh,item.nameEn].concat(item.aliases||[])
         .some(function(term){return norm(term)===key;});
     });
     if(found.length===1)return found[0];
     const defaults=DEFAULTS.filter(function(d){return [d[1],d[2]].concat(d[4]||[]).some(function(term){return norm(term)===key;});});
-    if(defaults.length===1)return db.ingredients.find(function(x){return x.systemId===defaults[0][0]||x.id==="sys_"+defaults[0][0];})||null;
+    if(defaults.length===1)return db.ingredients.find(function(x){return !x.hidden&&(x.systemId===defaults[0][0]||x.id==="sys_"+defaults[0][0]);})||null;
     return null;
   }
   function displayName(item){
@@ -4485,14 +4529,19 @@ function applySmartImportReview() {
       });
       if(!item){
         item={id:"sys_"+id,name:en,nameTh:th,nameEn:en,type:cat,categoryId:cat,
-          systemId:id,systemDefault:true,source:"system",aliases:aliases.slice(),
+          systemId:id,systemCategoryId:cat,systemDefault:true,source:"system",aliases:aliases.slice(),
           brand:"",packQty:0,packUnit:"g",packPrice:0,density:0,tspGrams:0,
           densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
         db.ingredients.push(item);
       }else{
         item.systemId=id;item.systemDefault=true;item.source=item.source||"system";
         item.name=en;item.nameTh=item.nameTh||th;item.nameEn=item.nameEn||en;
-        item.categoryId=cat;item.type=cat;
+        if(!item.systemCategoryId)item.systemCategoryId=cat;
+        if(!item.categoryId||item.categoryId===item.systemCategoryId){
+          item.categoryId=cat;item.type=cat;item.systemCategoryId=cat;
+        }else{
+          item.type=item.categoryId;
+        }
         item.aliases=Array.isArray(item.aliases)?item.aliases:[];
         aliases.forEach(function(alias){if(!item.aliases.some(function(v){return norm(v)===norm(alias);}))item.aliases.push(alias);});
       }
@@ -4597,7 +4646,7 @@ function applySmartImportReview() {
     ingredientCustomCategories.splice(index,1);saveCustom();persist();renderIngredientTypes();renderLibrary();
   };
   function renderOptions(){
-    const sorted=db.ingredients.slice().sort(function(a,b){
+    const sorted=db.ingredients.filter(function(item){return !item.hidden;}).slice().sort(function(a,b){
       return displayName(a).localeCompare(displayName(b),undefined,{sensitivity:"base",numeric:true});
     });
     const el=$("ingredientOptions");
@@ -4624,7 +4673,9 @@ function applySmartImportReview() {
   renderLibrary=function(){
     const list=$("ingredientLibrary");if(!list)return;
     const term=norm($("ingredientSearch")?$("ingredientSearch").value:"");
+    const showHidden=!!window.rbShowHiddenIngredients;
     const shown=db.ingredients.filter(function(item){
+      if(!!item.hidden!==showHidden)return false;
       return !term||[item.name,item.nameTh,item.nameEn].concat(item.aliases||[]).some(function(v){return norm(v).includes(term);});
     });
     list.innerHTML="";
@@ -4645,7 +4696,7 @@ function applySmartImportReview() {
         details.appendChild(summary);
         const rows=document.createElement("div");rows.className="ingredient-category-items";
         items.forEach(function(item){
-          const row=document.createElement("div");row.className="ingredient-library-row";
+          const row=document.createElement("div");row.className="ingredient-library-row";row.dataset.ingredientId=String(item.id);
           if(item.imageData){
             const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=displayName(item);
             img.addEventListener("click",function(){openIngredientImageById(item.id);});row.appendChild(img);
@@ -4662,14 +4713,19 @@ function applySmartImportReview() {
           if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark);}
           const actions=document.createElement("div");actions.className="library-actions";
           const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",function(){editLibraryIngredient(item.id);});
-          const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");
-          del.addEventListener("click",function(){
-            if(item.systemDefault){
-              alert("วัตถุดิบมาตรฐานของระบบลบไม่ได้ แต่สามารถซ่อนหรือไม่ใช้งานได้ในเวอร์ชันถัดไป");return;
-            }
-            deleteLibraryIngredient(item.id);
-          });
-          actions.append(edit,del);row.append(info,actions);rows.appendChild(row);
+          if(item.systemDefault){
+            const hide=document.createElement("button");hide.type="button";hide.className="ingredient-hide-button";
+            hide.textContent=item.hidden?"SHOW":"HIDE";
+            hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
+            hide.addEventListener("click",function(){item.hidden=!item.hidden;persist();renderLibrary();});
+            actions.append(edit,hide);
+            if(item.hidden)row.classList.add("ingredient-is-hidden");
+          }else{
+            const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");
+            del.addEventListener("click",function(){deleteLibraryIngredient(item.id);});
+            actions.append(edit,del);
+          }
+          row.append(info,actions);rows.appendChild(row);
         });
         details.appendChild(rows);list.appendChild(details);
       });
@@ -4747,6 +4803,15 @@ function applySmartImportReview() {
     const row=button.closest(".ingredient-data-row");if(!row)return;
     const input=row.querySelector(".name-input"),raw=String(input.value||"").trim();if(!raw)return;
     const found=recipeNameMatch(raw);if(found){row.dataset.libraryId=found.id;input.value=displayName(found);button.hidden=true;calculate();return;}
+    const hiddenMatch=db.ingredients.find(function(item){
+      if(!item.hidden)return false;
+      return [item.name,item.nameTh,item.nameEn].concat(item.aliases||[])
+        .some(function(term){return rebelNormalize(term)===rebelNormalize(raw);});
+    });
+    if(hiddenMatch){
+      alert('มีวัตถุดิบนี้อยู่ในคลังแต่ถูกซ่อนไว้ กรุณาเปิดแสดงรายการที่ซ่อนแล้วกด SHOW ก่อนนำไปใช้ เพื่อป้องกันการสร้างรายการซ้ำ');
+      return;
+    }
     if(!confirm('เพิ่ม "'+raw+'" เข้า My Ingredients หรือไม่? จะยังไม่มีราคาซื้อจนกว่าจะกรอกข้อมูลในหน้า Ingredients'))return;
     const isThai=/[\u0E00-\u0E7F]/.test(raw),category=classify(raw);
     const item={id:uid(),name:raw,nameTh:isThai?raw:"",nameEn:isThai?"":raw,type:category,categoryId:category,
@@ -4842,8 +4907,8 @@ function applySmartImportReview() {
     selects.forEach(function(select){
       const item=pendingSmartIngredients[Number(select.dataset.smartIndex)],choice=select.value;if(!item||choice==="skip")return;
       let lib=null,create=choice==="create";
-      if(choice==="matched")lib=db.ingredients.find(function(x){return x.id===item.matchId;})||null;
-      else if(choice.indexOf("lib:")===0)lib=db.ingredients.find(function(x){return x.id===choice.slice(4);})||null;
+      if(choice==="matched")lib=db.ingredients.find(function(x){return x.id===item.matchId&&!x.hidden;})||null;
+      else if(choice.indexOf("lib:")===0)lib=db.ingredients.find(function(x){return x.id===choice.slice(4)&&!x.hidden;})||null;
       else if(create){
         lib=recipeNameMatch(item.name);
         if(!lib){
@@ -4884,8 +4949,53 @@ function applySmartImportReview() {
   // Mark manually created Library records as user-owned and persist stable category IDs.
   const saveLibraryRecord=addLibraryIngredient;
   addLibraryIngredient=function(){
-    const before=new Set(db.ingredients.map(function(x){return x.id;}));
+    const editingId=editingIngredientId;
     const selectedCategory=$("libType")?$("libType").value:"others";
+    const existingIndex=editingId?db.ingredients.findIndex(function(x){return x.id===editingId;}):-1;
+    const existing=existingIndex>=0?db.ingredients[existingIndex]:null;
+    if(existing&&existing.systemDefault){
+      const name=$("libName").value.trim();
+      const packQty=Number($("libPackQty").value)||0;
+      const packPrice=Number($("libPackPrice").value)||0;
+      const density=$("libDensity")?Number($("libDensity").value)||0:0;
+      const tspGrams=$("libTspGrams")?Number($("libTspGrams").value)||0:0;
+      if(!name){alert("กรุณาใส่ชื่อวัตถุดิบ");return;}
+      if(packQty<0||packPrice<0||density<0||tspGrams<0){alert("ตัวเลขต้องไม่ติดลบ");return;}
+      const duplicate=db.ingredients.find(function(x){return x.id!==editingId&&String(x.name||"").toLowerCase()===name.toLowerCase();});
+      if(duplicate){alert("มีวัตถุดิบชื่อนี้ในคลังแล้ว กรุณาแก้ไขรายการเดิมแทน");return;}
+      const updated={
+        ...existing,
+        name:name,
+        type:selectedCategory||(existing.type||"others"),
+        categoryId:selectedCategory||(existing.categoryId||existing.type||"others"),
+        brand:$("libBrand")?$("libBrand").value.trim():"",
+        aliases:$("libAliases")?$("libAliases").value.split(",").map(function(x){return x.trim();}).filter(Boolean):existing.aliases||[],
+        packQty:packQty,
+        packUnit:$("libPackUnit")?$("libPackUnit").value:existing.packUnit||"g",
+        packPrice:packPrice,
+        density:density,
+        tspGrams:tspGrams,
+        densitySource:$("libDensitySource")?$("libDensitySource").value.trim():"",
+        densityReliability:density&&$("libDensityReliability")?$("libDensityReliability").value:"unknown",
+        tspSource:$("libTspSource")?$("libTspSource").value.trim():"",
+        tspReliability:tspGrams&&$("libTspReliability")?$("libTspReliability").value:"unknown",
+        kcalPer100g:$("libKcalPer100g").value===""?null:Number($("libKcalPer100g").value),
+        carbsPer100g:$("libCarbsPer100g").value===""?null:Number($("libCarbsPer100g").value),
+        proteinPer100g:$("libProteinPer100g").value===""?null:Number($("libProteinPer100g").value),
+        fatPer100g:$("libFatPer100g").value===""?null:Number($("libFatPer100g").value),
+        nutritionSource:$("libNutritionSource").value.trim(),
+        measurementState:$("libMeasurementState").value,
+        imageData:rbIngredientPhotoCleared?"":(rbIngredientPhotoChanged?ingredientPhotoDraft:existing.imageData||"")
+      };
+      db.ingredients[existingIndex]=updated;
+      editingIngredientId=null;
+      persist();renderLibrary();
+      if(typeof clearIngredientForm==="function")clearIngredientForm();
+      if(typeof rbShowIngredientList==="function")rbShowIngredientList();
+      alert("บันทึกข้อมูลวัตถุดิบแล้ว");
+      return;
+    }
+    const before=new Set(db.ingredients.map(function(x){return x.id;}));
     saveLibraryRecord();
     const created=db.ingredients.find(function(x){return !before.has(x.id);});
     if(created){
@@ -4920,7 +5030,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.4.5";
+  const APP_VERSION = "10.4.7";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {

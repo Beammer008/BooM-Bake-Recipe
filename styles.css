@@ -1953,3 +1953,69 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
   font-size: 11px;
 }
 .rb-version-compare-button { margin-inline: 4px; }
+
+
+/* REBEL BAKER 10.4.6 · aligned ingredient completeness and explicit recipe costing status */
+.ingredient-category-group>summary{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+}
+.ingredient-category-count{
+  display:grid;
+  grid-template-columns:auto auto;
+  align-items:center;
+  justify-content:end;
+  gap:4px 12px;
+  min-width:0;
+  max-width:none;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.ingredient-category-incomplete{
+  color:#a34b16;
+  text-align:right;
+}
+.ingredient-library-row{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+}
+.ingredient-library-row .rb-bilingual-list-name{min-width:0}
+.ingredient-library-row .library-actions{align-self:center}
+.ingredient-cost-incomplete{
+  background:rgba(245,158,11,.07);
+}
+.cost-missing-summary{
+  display:grid;
+  gap:5px;
+  margin:8px 0;
+  padding:10px 12px;
+  border:1px solid #e7b36e;
+  border-left:4px solid #c47724;
+  border-radius:8px;
+  background:#fff8ed;
+  color:#754315;
+  font-size:11px;
+  line-height:1.55;
+}
+.cost-missing-summary b{font-size:12px}
+.cost-missing-summary small{color:#815c35}
+@media(max-width:650px){
+  .ingredient-category-count{grid-template-columns:auto auto;gap:3px 8px;font-size:9px}
+  .ingredient-category-incomplete{white-space:nowrap}
+  .ingredient-library-row{grid-template-columns:34px minmax(0,1fr) auto;gap:7px}
+}
+
+
+/* REBEL BAKER 10.4.7 · protected default ingredient visibility */
+.ingredient-hide-button,.rb-hidden-toggle{min-height:32px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font:700 10px 'Prompt',sans-serif;white-space:nowrap}
+.ingredient-hide-button{color:#8b4c20;border-color:#e5c39d}
+.ingredient-is-hidden{opacity:.78}
+.ingredient-is-hidden .ingredient-hide-button{color:#27633d;border-color:#a9cdb4}
+.rb-hidden-toggle[aria-pressed="true"]{background:#252525;color:#fff;border-color:#252525}
+.ingredient-list-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ingredient-list-toolbar input{flex:1 1 150px;min-width:0}
+.ingredient-list-toolbar button{flex:0 0 auto}

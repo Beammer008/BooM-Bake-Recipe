@@ -1,4 +1,4 @@
-# REBEL BAKER 10.4.5
+# REBEL BAKER 10.4.7
 
 See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
@@ -16,6 +16,14 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Baking Journal and photo-backed troubleshooting logs with possible-cause guidance.
 - Recipe version snapshots, restore-to-editor and rule-based formula-change advisor.
 - Ingredient-specific measurement state/density/spoon profiles and source-attributed nutrition data with per-batch/per-piece calculation.
+
+## 10.4.7 Fixes
+- Recipe costing now lists every ingredient with missing purchase price or package size, even before its usage quantity is entered. Batch, per-piece, profit and margin totals remain pending until purchase data is complete.
+- Ingredients without purchase details remain selectable in recipes, and affected rows are highlighted with a clear list of the missing fields.
+- Ingredient Library category counts and incomplete-purchase indicators use aligned summary columns.
+- Built-in ingredients can be edited and hidden/restored, but cannot be deleted. Edits preserve the protected system ID and retain the selected category after saving and reload.
+- Hidden built-in ingredients are excluded from automatic recipe and Smart Import matching. The app prevents creating a duplicate Library item when a matching built-in ingredient is hidden.
+- Expanded mobile regression coverage for missing purchase details before quantity entry, hidden matching, and protected default category persistence.
 
 ## 10.4.5 Improvements
 - Added side-by-side comparison of a saved recipe version against the current saved recipe, including ingredients, quantities, costs, method, production details, notes and source links; the two columns remain horizontally scrollable on iPhone.
@@ -42,4 +50,4 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Real iPhone Safari/PWA testing, offline behavior, and iOS Files backup/restore testing remain pending.
 - Some advanced modules are present in source but remain incomplete or unverified, including arbitrary-webpage Smart Import, guided substitutions/formula adjustments, source-backed nutrition lookup, food-safety references, and full bakery sales/reporting.
 
-REBEL BAKER 10.4.5 has been merged into `main`. The merged source passed GitHub Actions Syntax Check and the mobile Playwright regression suite. Physical iPhone Safari/PWA, live Pages publication, and iOS Files backup/restore checks remain pending. Physical iPhone Safari/PWA and iOS Files checks are still pending.
+REBEL BAKER 10.4.7 is being validated on its release branch. Automated browser checks do not replace physical iPhone Safari/PWA testing; live Pages publication and iOS Files backup/restore checks remain pending.
