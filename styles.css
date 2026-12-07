@@ -1703,3 +1703,5 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .rb-version-panel details{margin-top:10px}.rb-version-panel summary{font-size:12px;font-weight:700;cursor:pointer}
 .rb-version-snapshot{white-space:pre-wrap;background:#f5f5f0;padding:10px;border-radius:7px;font:11px/1.6 monospace}
 @media(max-width:420px){.rb-nutrition-inputs .field-grid{grid-template-columns:1fr}}
+
+@media(max-width:650px){.bottom-nav button{min-width:0;flex:1;font-size:15px}.bottom-nav button small{font-size:7px;letter-spacing:.3px}}
