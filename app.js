@@ -6979,3 +6979,94 @@ renderLibrary=function(){
     requestAnimationFrame(function(){window.scrollTo({top:y,behavior:"auto"});});
   },true);
 })();
+
+/* REBEL BAKER 10.4.17 · numbered layered sections, ingredient aliases and non-jumping hide */
+(function(){
+  "use strict";
+  const priorParser=window.parseSmartRecipeContent;
+  const sectionNames=/^(?:almond joconde sponge|joconde sponge|coffee syrup|coffee buttercream|chocolate ganache|chocolate glaze|assembly|storage)$/i;
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const normalized=original.split(/\r?\n/).map(function(line){
+      const match=line.match(/^\s*(\d+)\s*[.)]\s*(.+?)\s*$/);
+      if(match&&sectionNames.test(match[2].replace(/[:：]$/,"").trim())){
+        const title=match[2].replace(/[:：]$/,"").trim();
+        if(/^storage$/i.test(title))return "Notes\nStorage";
+        return "Part "+match[1]+": "+title;
+      }
+      if(/^\s*เรียงชั้นตามลำดับ\s*$/i.test(line))return "Method";
+      return line;
+    }).join("\n");
+    const parsed=priorParser(normalized);
+    parsed.rawSource=original;
+    const yieldMatch=original.match(/(?:yield|จำนวนที่ได้)\s*[:：]?\s*(?:ประมาณ\s*)?(\d+)\s*(?:[-–ถึง]\s*(\d+))?/i);
+    if(yieldMatch&&!parsed.yieldValue)parsed.yieldValue=yieldMatch[1];
+    return parsed;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+
+  // Ingredient wording used in recipes is matched to the canonical Library item.
+  const dictionary=window.REBEL_INGREDIENT_DICTIONARY||REBEL_INGREDIENT_DICTIONARY;
+  dictionary.forEach(function(entry){
+    if(entry.name==="Almond"){
+      ["almond flour","almond meal","ground almond","ground almonds","almond powder","อัลมอนด์ป่น","ผงอัลมอนด์"].forEach(function(alias){
+        if(!entry.terms.some(function(term){return rebelNormalize(term)===rebelNormalize(alias);}))entry.terms.push(alias);
+      });
+    }
+    if(entry.name==="Coffee"){
+      ["espresso","espresso coffee","เอสเพรสโซ","เอสเปรสโซ"].forEach(function(alias){
+        if(!entry.terms.some(function(term){return rebelNormalize(term)===rebelNormalize(alias);}))entry.terms.push(alias);
+      });
+    }
+  });
+
+  // Hide a row in place instead of rebuilding the entire library and losing scroll.
+  document.addEventListener("click",function(event){
+    const button=event.target.closest(".ingredient-hide-button");
+    if(!button)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const row=button.closest(".ingredient-library-row");
+    if(!row)return;
+    const id=row.dataset.ingredientId;
+    const item=db.ingredients.find(function(entry){return String(entry.id)===String(id);});
+    if(!item)return;
+    const list=document.getElementById("ingredientLibrary");
+    const group=row.closest(".ingredient-category-group");
+    const groupId=group&&group.dataset.categoryId;
+    const wasOpen=!!(group&&group.open);
+    const rows=group?Array.from(group.querySelectorAll(".ingredient-library-row")):[];
+    const index=rows.indexOf(row);
+    const anchor=rows[index+1]||rows[index-1]||null;
+    const anchorId=anchor&&anchor.dataset.ingredientId;
+    const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
+    const scroller=document.scrollingElement||document.documentElement;
+    const beforeY=scroller.scrollTop;
+    const showingHidden=!!window.rbShowHiddenIngredients;
+    item.hidden=!item.hidden;
+    persist();
+    if(item.hidden&&!showingHidden){
+      row.remove();
+    }else{
+      row.classList.toggle("ingredient-is-hidden",!!item.hidden);
+      button.textContent=item.hidden?"SHOW":"HIDE";
+      button.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
+    }
+    const restore=function(){
+      const currentList=document.getElementById("ingredientLibrary");
+      const currentGroup=groupId&&currentList&&currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
+      if(currentGroup)currentGroup.open=wasOpen;
+      const currentAnchor=anchorId&&currentList&&currentList.querySelector('.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
+      if(currentAnchor){
+        const delta=currentAnchor.getBoundingClientRect().top-anchorTop;
+        if(Math.abs(delta)>0.5)scroller.scrollTop+=delta;
+      }else{
+        scroller.scrollTop=Math.min(beforeY,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
+      }
+    };
+    if(list)list.style.overflowAnchor="none";
+    scroller.scrollTop=beforeY;
+    requestAnimationFrame(function(){restore();requestAnimationFrame(restore);});
+    setTimeout(restore,80);
+  },true);
+})();
