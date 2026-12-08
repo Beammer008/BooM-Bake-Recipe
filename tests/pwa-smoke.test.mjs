@@ -139,12 +139,12 @@ try {
   }
   const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
   await hiddenSaltSource.waitFor({ state: "attached" });
-  await hiddenSaltSource.locator("xpath=ancestor::details/summary").click();
+  await hiddenSaltSource.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenSaltSource.locator(".ingredient-hide-button").click();
   await page.locator("#rbToggleHiddenIngredients").click();
   const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await hiddenButter.waitFor({ state: "attached" });
-  await hiddenButter.locator("xpath=ancestor::details/summary").click();
+  await hiddenButter.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenButter.waitFor({ state: "visible" });
   assert.equal(await hiddenButter.locator(".ingredient-hide-button").innerText(), "SHOW");
   const hiddenMatchState = await page.evaluate(() => ({
@@ -159,6 +159,7 @@ try {
   await hiddenSalt.waitFor({ state: "attached" });
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
     "Restoring one ingredient must keep the hidden-items view open for further restores");
+  await hiddenSalt.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenSalt.locator(".ingredient-hide-button").click();
   await hiddenSalt.waitFor({ state: "detached" });
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
@@ -170,7 +171,7 @@ try {
   // Egg purchase data is counted by piece, while recipe use is measured in grams.
   const eggRow = page.locator('.ingredient-library-row[data-ingredient-id="sys_egg"]');
   await eggRow.waitFor({ state: "attached" });
-  await eggRow.locator("xpath=ancestor::details/summary").click();
+  await eggRow.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await eggRow.locator(".edit-ingredient").click();
   await page.locator("#libPackPrice").fill("50");
   await page.locator("#libPackQty").fill("10");
