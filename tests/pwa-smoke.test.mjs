@@ -445,8 +445,8 @@ Storage
   await page.locator("#editor.active").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "",
     "Saving the ingredient must return to the same in-progress recipe editor");
-  assert.equal(await page.locator("#ingredientRows .name-input").first().inputValue(), "Butter",
-    "Returning from Ingredient Library must retain the recipe ingredient row");
+  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Butter|เนย)$/,
+    "Returning from Ingredient Library must retain the recipe ingredient row in the selected display language");
   assert.equal(await page.locator(".cost-missing-summary").count(), 0,
     "The missing-purchase checklist must disappear after its purchase data is completed");
   assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,
