@@ -818,6 +818,26 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
   assert.match(danishParsed.instructions, /5\. Mix the glaze and drizzle over cooled pastries/);
 
 
+
+  // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
+  await page.evaluate(() => {
+    const id = "smoke-delete-recipe";
+    const sample = Object.assign({}, db.recipes[0] || {}, {
+      id, name: "SMOKE DELETE RECIPE", category: "Other", yield: 1,
+      ingredients: [], extras: [], instructions: "", notes: "", productionDetails: ""
+    });
+    db.recipes.push(sample);
+    $("recipeSearch").value = "";
+    $("recipeCategoryFilter").value = "all";
+    persist();
+    renderRecipes();
+  });
+  const deleteSmokeRow = page.locator(".recipe-item").filter({ hasText: "SMOKE DELETE RECIPE" });
+  await deleteSmokeRow.locator(".recipe-delete-action").click();
+  await page.waitForFunction(() => !db.recipes.some(recipe => recipe.id === "smoke-delete-recipe"));
+  assert.equal(await page.locator(".recipe-item").filter({ hasText: "SMOKE DELETE RECIPE" }).count(), 0,
+    "Confirmed recipe deletion must remove the saved recipe from the list");
+
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
 } finally {
