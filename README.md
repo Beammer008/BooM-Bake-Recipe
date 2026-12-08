@@ -35,7 +35,7 @@ See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complet
 - Ingredients without purchase details remain selectable in recipes, and affected rows are highlighted with a clear list of the missing fields.
 - Ingredient Library category counts and incomplete-purchase indicators use aligned summary columns.
 - Built-in ingredients can be edited and hidden/restored, but cannot be deleted. Edits preserve the protected system ID and retain the selected category after saving and reload.
-- Hidden built-in ingredients are excluded from automatic recipe and Smart Import matching. The app prevents creating a duplicate Library item when a matching built-in ingredient is hidden.
+- Hidden built-in ingredients remain eligible for exact or unambiguous canonical matching. A confident match restores the existing record to its original category and preserves its ID and purchase data; ambiguous matches are not auto-restored.
 - Expanded mobile regression coverage for missing purchase details before quantity entry, hidden matching, and protected default category persistence.
 
 ## 10.4.5 Improvements
