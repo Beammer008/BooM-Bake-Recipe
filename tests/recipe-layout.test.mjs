@@ -32,9 +32,9 @@ assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nu
 assert.match(app, /\["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar"/, "Bakery Sugar must display as Caster Sugar / น้ำตาลป่นละเอียด");
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
 
-assert.match(app, /pralin\\|mousse\\|joconde\\|jaconde\\|dacquoise/, "Advanced entremet components must be recognized as recipe sections");
-assert.match(app, /rbImportIngredientName/, "Smart Import must normalize ingredient labels before matching");
-assert.match(app, /bakery sugar\\$\\/i\\.test\\(name\\)\\)return "Caster Sugar"/, "Bakery Sugar must resolve to the Caster Sugar Library record");
-assert.match(app, /ผงฟู\\$\\/i\\.test\\(name\\)\\)return "Baking Powder"/, "ผงฟู with a trailing approximate qualifier must resolve to Baking Powder");
-assert.match(app, /rbIngredientHideScrollState/, "Hide must capture its scroll anchor before mutating and rendering the Library");
-assert.match(app, /overflowAnchor="none"/, "Ingredient Library hide must disable native scroll anchoring during restoration");
+assert.ok(app.includes("pralin|mousse|joconde|jaconde|dacquoise"), "Advanced entremet components must be recognized as recipe sections");
+assert.ok(app.includes("rbImportIngredientName"), "Smart Import must normalize ingredient labels before matching");
+assert.ok(app.includes('if(/^bakery sugar$/i.test(name))return "Caster Sugar";'), "Bakery Sugar must resolve to the Caster Sugar Library record");
+assert.ok(app.includes('if(/^ผงฟู$/i.test(name))return "Baking Powder";'), "ผงฟู with a trailing approximate qualifier must resolve to Baking Powder");
+assert.ok(app.includes("rbIngredientHideScrollState"), "Hide must capture its scroll anchor before mutating and rendering the Library");
+assert.ok(app.includes('overflowAnchor="none"'), "Ingredient Library hide must disable native scroll anchoring during restoration");
