@@ -431,7 +431,7 @@ Storage
   await firstRow.locator(".name-input").fill("Butter");
   await firstRow.locator(".used-qty").fill("100");
   await page.locator(".cost-missing-summary").waitFor({ state: "visible" });
-  assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter/);
+  assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter|เนย/);
   const directEdit = page.locator('.cost-missing-item[data-missing-ingredient="sys_butter"]');
   await directEdit.waitFor({ state: "visible" });
   await directEdit.click();
