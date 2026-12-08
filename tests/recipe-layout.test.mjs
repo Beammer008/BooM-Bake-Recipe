@@ -31,3 +31,8 @@ assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nu
 
 assert.match(app, /\["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar"/, "Bakery Sugar must display as Caster Sugar / น้ำตาลป่นละเอียด");
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
+
+assert.match(app, /joconde\|sponge\|genoise\|dacquoise\|feuilletine\|praline/, "Layered pastry components must be recognized as separate sections");
+assert.match(app, /item\.systemId === systemId \|\| item\.id === "sys_" \+ systemId/, "Smart matching must fall back to canonical system ingredient IDs");
+assert.match(app, /scroller\.scrollTop\+=delta/, "Ingredient hide must restore the scroll anchor using the document scroller");
+assert.match(app, /replace\(\/\(\?:\\\\s\*ประมาณ/, "Attached Thai approximate qualifiers must be cleaned before matching");
