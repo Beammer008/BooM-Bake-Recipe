@@ -7055,7 +7055,7 @@ renderLibrary=function(){
     let source=String(value||"").trim(),note=[];
     if(!source)return {source,base:"",note:[]};
     source=source.replace(/\s*\(([^)]*(?:%|unsweetened|plain|room temperature|melted|softened)[^)]*)\)\s*/gi,function(_,v){note.push(v.trim());return " ";});
-    source=source.replace(/\b(\d{1,3}\s*%)\b/g,function(v){note.push(v.replace(/\s+/g,""));return " ";});
+    source=source.replace(/\b(\d{1,3}\s*%)/g,function(v){note.push(v.replace(/\s+/g,""));return " ";});
     source=source.replace(/\b(approximately|approx\.?|about|around|roughly|a little|to taste)\b/gi," ")
       .replace(/ประมาณ/g," ");
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
