@@ -6781,12 +6781,12 @@ function parseSmartRecipeContent(raw){
  function addMethod(v){active().instructions.push(v);method.push(v);}
  function parseIngredient(v){
   const original=trim(v).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s*/,"");if(!original||/^(?:total dough weight|target dough weight|divide\s+\d+|น้ำหนักรวม|น้ำหนักโดว์)/i.test(original))return false;
-  let s=original.replace(/\s*\([^)]*\)\s*$/,"").trim().replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
+  const approximate=/^(?:about|approximately|approx\\.?|~|ประมาณ)\\s*/i.test(original);let s=original.replace(/^(?:about|approximately|approx\\.?|~|ประมาณ)\\s*/i,"").replace(/\\s*\\([^)]*\\)\\s*$/,"").trim().replace(/\\s*,\\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
   if(m){q=amount(m[1]);u=(units.find(x=>x[0].toLowerCase()===trim(m[2]).toLowerCase())||[])[1]||"";name=m[3].trim().replace(/^\\([^)]*\\)\\s*/,"");}
   else{m=s.match(new RegExp("^(.+?)\\s+("+amountPattern+")\\s*("+unitPattern+")$","i"));if(m){name=m[1].trim();q=amount(m[2]);u=(units.find(x=>x[0].toLowerCase()===trim(m[3]).toLowerCase())||[])[1]||"";}}
   if(!(q>0)||!name)return false;if(!u){if(!countable.test(name))return false;u="pcs";}
   name=name.replace(/^(?:large|medium|small|extra[- ]large)\s+/i,"").trim();if(!name)return false;
-  const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:/\\bto\\b|[-–]/i.test((original.match(new RegExp("^("+amountPattern+")"))||[])[1]||"")?"Range: "+((original.match(new RegExp("^("+amountPattern+")"))||[])[1]||""):"",sourceText:original,preparationNote:subgroup||""};
+  const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+( /\\bto\\b|[-–]/i.test((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||"")?"Range: "+((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||""):""),sourceText:original,preparationNote:subgroup||""};
   out.ingredients.push(item);active().ingredients.push(item);seen=true;return true;
  }
  function measured(v){return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(v)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(v);}
