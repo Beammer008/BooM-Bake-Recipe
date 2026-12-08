@@ -7256,22 +7256,42 @@ renderLibrary=function(){
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
   window.rbIngredientCore={parseName,resolve,renderOptions};
   renderIngredientOptions=renderOptions;
+  function setIngredientRowNote(row,notes){
+    if(!row)return;
+    const value=[...new Set((notes||[]).filter(Boolean))].join("; ");
+    row.dataset.preparationNote=value;
+    const old=row.nextElementSibling;
+    if(old&&old.classList.contains("ingredient-prep-row"))old.remove();
+    if(value){
+      const prep=document.createElement("tr");prep.className="ingredient-prep-row";
+      const cell=document.createElement("td");cell.colSpan=4;
+      cell.textContent=(lang()==="en"?"Remark: ":"หมายเหตุ: ")+value;
+      prep.appendChild(cell);row.after(prep);
+    }
+  }
   ingredientPicked=function(input){
     if(!input)return;
     const row=input.closest("tr"),parsed=parseName(input.value),item=resolve(input.value);
-    if(row){row.dataset.libraryId=item?String(item.id):"";if(item){input.value=shownName(item);row.dataset.preparationNote=parsed.note.join("; ");}}
+    if(row){
+      row.dataset.libraryId=item?String(item.id):"";
+      if(item)input.value=shownName(item);
+      setIngredientRowNote(row,parsed.note);
+    }
     calculate();maybeAppendIngredientRow(input);
   };
   window.ingredientPicked=ingredientPicked;
-  if(typeof window.ingredientNameChanged==="function"){
-    window.ingredientNameChanged=function(input){
-      const item=resolve(input&&input.value);
-      const row=input&&input.closest("tr");
-      if(row)row.dataset.libraryId=item?String(item.id):"";
-      if(item&&input)input.value=shownName(item);
-      calculate();maybeAppendIngredientRow(input);
-    };
-  }
+  window.ingredientNameChanged=function(input){
+    if(!input)return;
+    const parsed=parseName(input.value),item=resolve(input.value),row=input.closest("tr");
+    if(row){
+      row.dataset.libraryId=item?String(item.id):"";
+      setIngredientRowNote(row,parsed.note);
+    }
+    if(item)input.value=shownName(item);
+    const button=row&&row.querySelector(".recipe-add-to-library");
+    if(button)button.hidden=!!item||!input.value.trim();
+    calculate();maybeAppendIngredientRow(input);
+  };
   const baseAddRow=addIngredientRow;
   addIngredientRow=function(value){
     const next=Object.assign({},value||{}),item=next.ingredientId
