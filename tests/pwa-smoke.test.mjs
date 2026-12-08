@@ -117,6 +117,76 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
   assert.equal(opera.thaiBakingPowderName, "ผงฟู", "Attached Thai approximate qualifier must be removed from the ingredient name");
 
 
+
+  // Exact Thai Opera Cake source: numbered section titles, Assembly and Storage survive.
+  const thaiOpera = await page.evaluate(() => {
+    const source = `CLASSIC FRENCH OPERA CAKE
+ขนาด: พิมพ์ 20 × 20 ซม.
+Yield: ประมาณ 9–12 ชิ้น
+
+1. Almond Joconde Sponge
+ส่วนผสม
+* อัลมอนด์ป่น 150 กรัม
+* น้ำตาลไอซิ่ง 150 กรัม
+* ไข่ไก่ 200 กรัม
+* แป้งเค้ก 40 กรัม
+* ไข่ขาว 120 กรัม
+* น้ำตาลทราย 25 กรัม
+* เนยจืดละลาย 30 กรัม
+วิธีทำ
+1. ตีอัลมอนด์ป่น น้ำตาลไอซิ่ง และไข่ไก่จนส่วนผสมฟู
+2. ร่อนแป้งเค้กลงไป ตะล่อมให้เข้ากัน
+2. Coffee Syrup
+ส่วนผสม
+* น้ำ 100 กรัม
+* น้ำตาลทราย 60 กรัม
+* Espresso 30 กรัม
+วิธีทำ
+1. ต้มน้ำกับน้ำตาลจนละลาย
+2. ยกลง เติม Espresso
+3. Coffee Buttercream
+ส่วนผสม
+* ไข่แดง 60 กรัม
+* น้ำตาลทราย 100 กรัม
+* น้ำ 30 กรัม
+* เนยจืดนิ่ม 200 กรัม
+* Espresso เข้มข้น 15 กรัม
+วิธีทำ
+1. ตีไข่แดงจนสีอ่อนและฟู
+4. Chocolate Ganache
+ส่วนผสม
+* Dark Chocolate 60% 150 กรัม
+* Whipping Cream 120 กรัม
+* เนยจืด 20 กรัม
+วิธีทำ
+1. อุ่นครีมจนร้อนแต่ไม่เดือด
+5. Chocolate Glaze
+ส่วนผสม
+* Dark Chocolate 60% 150 กรัม
+* เนยจืด 30 กรัม
+* น้ำมันพืช 10 กรัม
+วิธีทำ
+1. ละลายช็อกโกแลตด้วยวิธี Double Boiler
+6. Assembly
+เรียงชั้นตามลำดับ
+1. Joconde Sponge แผ่นที่ 1
+2. ทา Coffee Syrup ให้ทั่ว
+3. ปาด Coffee Buttercream
+Storage
+* เก็บในตู้เย็นในภาชนะปิดสนิท
+* ก่อนเสิร์ฟพักที่อุณหภูมิห้องประมาณ 10–15 นาที`;
+    const parsed=window.parseSmartRecipeContent(source);
+    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name)};
+  });
+  for (const section of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze"]) {
+    assert.ok(thaiOpera.groups.includes(section), "Thai Opera ingredient section missing: "+section);
+    assert.ok(thaiOpera.method.includes(section), "Thai Opera method heading missing: "+section);
+  }
+  assert.ok(thaiOpera.method.includes("Assembly"), "Assembly heading must remain in Method");
+  assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
+  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term");
+  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term");
+
   // Ingredient Library: reopening the page must restore its previous working scroll position.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
   await page.evaluate(() => window.scrollTo(0, Math.min(620, document.documentElement.scrollHeight)));
