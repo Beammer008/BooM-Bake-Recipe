@@ -6601,15 +6601,18 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
     const scroller=document.scrollingElement||document.documentElement;
     const beforeY=scroller.scrollTop;
+    const restoring=!!item.hidden;
     item.hidden=!item.hidden;
-    persist();
-    if(item.hidden&&!window.rbShowHiddenIngredients){
-      row.remove();
-    }else{
-      row.classList.toggle("ingredient-is-hidden",!!item.hidden);
-      button.textContent=item.hidden?"SHOW":"HIDE";
-      button.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
+    if(restoring){
+      window.rbShowHiddenIngredients=true;
+      const toggle=document.getElementById("rbToggleHiddenIngredients");
+      if(toggle){toggle.textContent="กลับหน้าวัตถุดิบ";toggle.setAttribute("aria-pressed","true");}
     }
+    persist();
+    // The current view lists only one state (visible OR hidden), so the row
+    // leaves this view after either action. The user can continue restoring
+    // other hidden ingredients without closing the hidden-items view.
+    row.remove();
     if(list)list.style.overflowAnchor="none";
     const restore=function(){
       const currentList=document.getElementById("ingredientLibrary");
