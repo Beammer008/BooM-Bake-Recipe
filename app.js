@@ -6698,3 +6698,57 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
   if(hiddenToggle){hiddenToggle.textContent=window.rbShowHiddenIngredients?"กลับหน้าวัตถุดิบ":"แสดงรายการที่ซ่อน";hiddenToggle.setAttribute("aria-pressed",String(!!window.rbShowHiddenIngredients));}
   updateScaleButtons();window.rbUpdateRecipeBatchWeight();
 })();
+
+
+/* REBEL BAKER 10.4.11 · preserve Ingredient Library position and flexible recipe scaling */
+(function(){
+  "use strict";
+  const pageScroll=window.rbPageScrollPositions||(window.rbPageScrollPositions={});
+  const previousShowPage=showPage;
+  showPage=function(id){
+    const active=document.querySelector(".page.active");
+    if(active&&active.id)pageScroll[active.id]=window.scrollY;
+    const restoreY=id==="ingredients"?(Number(pageScroll.ingredients)||0):null;
+    const result=previousShowPage.apply(this,arguments);
+    if(id==="ingredients"){
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          window.scrollTo({top:restoreY,behavior:"auto"});
+        });
+      });
+    }
+    return result;
+  };
+
+  window.rbApplyCustomRecipeScale=function(){
+    const input=document.getElementById("rbRecipeScaleCustom");
+    if(!input)return;
+    const value=Number(input.value);
+    if(!input.value.trim()||!Number.isFinite(value)||value<=0){
+      input.setCustomValidity("กรุณาใส่จำนวนมากกว่า 0");
+      input.reportValidity();
+      return;
+    }
+    input.setCustomValidity("");
+    window.rbScaleRecipe(value);
+  };
+
+  const scaleInput=document.getElementById("rbRecipeScaleCustom");
+  if(scaleInput){
+    scaleInput.value=String(window.rbRecipeScaleFactor||1);
+    scaleInput.addEventListener("keydown",function(event){
+      if(event.key==="Enter"){event.preventDefault();window.rbApplyCustomRecipeScale();}
+    });
+  }
+  const previousScale=window.rbScaleRecipe;
+  window.rbScaleRecipe=function(value){
+    previousScale(value);
+    if(scaleInput&&Number.isFinite(Number(value))&&Number(value)>0)scaleInput.value=String(value);
+  };
+  const previousReset=window.rbRecipeScaleReset;
+  window.rbRecipeScaleReset=function(){
+    if(typeof previousReset==="function")previousReset();
+    if(scaleInput)scaleInput.value="1";
+  };
+  if(scaleInput)scaleInput.value=String(window.rbRecipeScaleFactor||1);
+})();
