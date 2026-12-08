@@ -6826,8 +6826,17 @@ const oldRender=renderLibrary;
 renderLibrary=function(){
  const list=$("ingredientLibrary");if(!list)return oldRender.apply(this,arguments);
  const y=window.scrollY,open=[...list.querySelectorAll(".ingredient-category-group[open]")].map(x=>x.dataset.categoryId).filter(Boolean);
- const rows=[...list.querySelectorAll(".ingredient-library-row")].filter(row=>{const item=db.ingredients.find(x=>String(x.id)===String(row.dataset.ingredientId));return item&&!item.hidden;});
- const anchor=rows.find(row=>{const b=row.getBoundingClientRect();return b.bottom>0&&b.top<innerHeight;});
+ const allRows=[...list.querySelectorAll(".ingredient-library-row")];
+ const changedRow=allRows.find(row=>{const item=db.ingredients.find(x=>String(x.id)===String(row.dataset.ingredientId));return item&&item.hidden===!window.rbShowHiddenIngredients;});
+ let anchor=null;
+ if(changedRow){
+  const changedGroup=changedRow.closest(".ingredient-category-group"),siblings=changedGroup?[...changedGroup.querySelectorAll(".ingredient-library-row")]:allRows,index=siblings.indexOf(changedRow);
+  anchor=siblings[index+1]||siblings[index-1]||null;
+  if(!anchor){const globalIndex=allRows.indexOf(changedRow);anchor=allRows[globalIndex+1]||allRows[globalIndex-1]||null;}
+ }else{
+  const rows=allRows.filter(row=>{const item=db.ingredients.find(x=>String(x.id)===String(row.dataset.ingredientId));return item&&!item.hidden;});
+  anchor=rows.find(row=>{const b=row.getBoundingClientRect();return b.bottom>0&&b.top<innerHeight;})||null;
+ }
  const aid=anchor&&anchor.dataset.ingredientId,top=anchor?anchor.getBoundingClientRect().top:0;
  const group=anchor&&anchor.closest(".ingredient-category-group"),gid=group&&group.dataset.categoryId,summary=group&&group.querySelector("summary"),summaryTop=summary?summary.getBoundingClientRect().top:0;
  const result=oldRender.apply(this,arguments);
