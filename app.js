@@ -4904,10 +4904,12 @@ function applySmartImportReview() {
     // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
   };
   // Remove the old salted alias before seeding a separate Salted Butter record.
-  const preSeedButter=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
-  if(preSeedButter){
-    preSeedButter.aliases=Array.isArray(preSeedButter.aliases)?preSeedButter.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim())):[];
-    preSeedButter.name="Unsalted Butter";preSeedButter.nameEn="Unsalted Butter";preSeedButter.nameTh="เนยจืด";
+  if(localStorage.getItem(BUTTER_MIGRATION_KEY)!=="1"){
+    const preSeedButter=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
+    if(preSeedButter){
+      preSeedButter.aliases=Array.isArray(preSeedButter.aliases)?preSeedButter.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim())):[];
+      preSeedButter.name="Unsalted Butter";preSeedButter.nameEn="Unsalted Butter";preSeedButter.nameTh="เนยจืด";
+    }
   }
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
@@ -7052,6 +7054,7 @@ renderLibrary=function(){
 (function(){
   "use strict";
   const LANG_KEY="rb_ingredient_display_language";
+  const BUTTER_MIGRATION_KEY="rb_unsalted_butter_canonical_v1";
   const isThai=s=>/[\u0E00-\u0E7F]/.test(String(s||""));
   const lang=()=>localStorage.getItem(LANG_KEY)==="en"?"en":"th";
   const norm=s=>String(s||"").normalize("NFKC").toLowerCase()
@@ -7398,13 +7401,16 @@ renderLibrary=function(){
       if(thField.dataset.rbAutoValue&&thField.value===thField.dataset.rbAutoValue){thField.value="";delete thField.dataset.rbAutoValue;}
     });
   }
-  const unsaltedButterRecord=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
-  if(unsaltedButterRecord){
-    unsaltedButterRecord.name="Unsalted Butter";unsaltedButterRecord.nameEn="Unsalted Butter";unsaltedButterRecord.nameTh="เนยจืด";
-    unsaltedButterRecord.aliases=Array.isArray(unsaltedButterRecord.aliases)?unsaltedButterRecord.aliases:[];
-    unsaltedButterRecord.aliases=unsaltedButterRecord.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim()));
-    ["butter","เนย","เนยสด","unsalted butter","เนยจืด","melted butter","cold butter","softened butter","เนยละลาย","เนยเย็น"].forEach(v=>{if(!unsaltedButterRecord.aliases.some(x=>norm(x)===norm(v)))unsaltedButterRecord.aliases.push(v);});
-    unsaltedButterRecord.categoryId="fats_oils";unsaltedButterRecord.type="fats_oils";
+  if(localStorage.getItem(BUTTER_MIGRATION_KEY)!=="1"){
+    const unsaltedButterRecord=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
+    if(unsaltedButterRecord){
+      unsaltedButterRecord.name="Unsalted Butter";unsaltedButterRecord.nameEn="Unsalted Butter";unsaltedButterRecord.nameTh="เนยจืด";
+      unsaltedButterRecord.aliases=Array.isArray(unsaltedButterRecord.aliases)?unsaltedButterRecord.aliases:[];
+      unsaltedButterRecord.aliases=unsaltedButterRecord.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim()));
+      ["butter","เนย","เนยสด","unsalted butter","เนยจืด","melted butter","cold butter","softened butter","เนยละลาย","เนยเย็น"].forEach(v=>{if(!unsaltedButterRecord.aliases.some(x=>norm(x)===norm(v)))unsaltedButterRecord.aliases.push(v);});
+      unsaltedButterRecord.categoryId="fats_oils";unsaltedButterRecord.type="fats_oils";
+    }
+    localStorage.setItem(BUTTER_MIGRATION_KEY,"1");
   }
   /* Rename the legacy brewed-coffee default to the agreed canonical Coffee record
      without changing its stable ID or any recipe references. */
