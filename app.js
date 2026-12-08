@@ -7060,8 +7060,8 @@ renderLibrary=function(){
       .replace(/ประมาณ/g," ");
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
-    if(/\bunsalted\b/i.test(base)){note.push("Unsalted");base=base.replace(/\bunsalted\b/ig," ").replace(/\s+/g," ").trim();}
-    else if(/\bsalted\b/i.test(base)){note.push("Salted");base=base.replace(/\bsalted\b/ig," ").replace(/\s+/g," ").trim();}
+    if(/\bunsalted\b/i.test(base)){base="Unsalted Butter";}
+    else if(/\bsalted\b/i.test(base)){base="Salted Butter";}
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
       const m=base.match(/\b(dark|milk|white)\s+chocolate\b/i);
       base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate";
@@ -7216,10 +7216,8 @@ renderLibrary=function(){
     return result;
   };
   function listCloseAll(){const list=$("ingredientLibrary");if(list)list.querySelectorAll(".ingredient-category-group").forEach(x=>x.open=false);}
-  renderLibrary=function(){renderLibraryCore();};
-  function renderLibraryCore(){renderLibrary();}
-  /* Replace the active renderer with the shared renderer without retaining legacy wrappers. */
-  renderLibrary=renderLibraryCore;
+  /* Publish the single shared renderer used by every menu. */
+  window.renderLibrary=renderLibrary;
   function hideIngredient(event){
     const button=event.target.closest(".ingredient-hide-button");if(!button)return;
     event.preventDefault();event.stopImmediatePropagation();
