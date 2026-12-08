@@ -148,7 +148,7 @@ try {
     assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
       "Hiding an ingredient must preserve the nearby list position (before " + hideAnchor.top + "px, after " + afterHideTop + "px)");
   }
-  const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_table_salt"]');
   await hiddenSaltSource.waitFor({ state: "attached" });
   await hiddenSaltSource.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenSaltSource.locator(".ingredient-hide-button").click();
@@ -166,7 +166,7 @@ try {
   assert.equal(hiddenMatchState.smart, false, "Hidden defaults must not appear in Smart Import automatic candidates");
   await hiddenButter.locator(".ingredient-hide-button").click();
   await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "detached" });
-  const hiddenSalt = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  const hiddenSalt = page.locator('.ingredient-library-row[data-ingredient-id="sys_table_salt"]');
   await hiddenSalt.waitFor({ state: "attached" });
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
     "Restoring one ingredient must keep the hidden-items view open for further restores");
