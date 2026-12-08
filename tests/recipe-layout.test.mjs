@@ -29,4 +29,5 @@ assert.match(app, /if\(!targetId\|\|!x\.originalName/, "Skipped and recipe-only 
 assert.match(app, /if\(c\)\{[\s\S]*queueRecipeDraftSave\(\)/, "Ingredient-only Smart Import must still autosave the recipe draft");
 assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds"/, "Peanut Butter must be a distinct canonical ingredient, not a Butter alias");
 
+assert.match(app, /\["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar"/, "Bakery Sugar must display as Caster Sugar / น้ำตาลป่นละเอียด");
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
