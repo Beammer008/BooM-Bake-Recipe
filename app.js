@@ -6983,10 +6983,11 @@ renderLibrary=function(){
     const parsed=priorParser(normalized);
     parsed.rawSource=original;
     (parsed.ingredients||[]).forEach(function(item){
-      const recognized=recognizeRebelIngredient(item.name);
-      if(recognized){
-        item.originalName=item.originalName||item.name;
-        item.name=recognized.canonical;
+      const key=rebelNormalize(item.name);
+      if(["almond flour","almond meal","ground almond","ground almonds","almond powder","อัลมอนด์ป่น","ผงอัลมอนด์"].includes(key)){
+        item.originalName=item.originalName||item.name;item.name="Almond";
+      }else if(["espresso","espresso coffee","เอสเพรสโซ","เอสเปรสโซ"].includes(key)){
+        item.originalName=item.originalName||item.name;item.name="Coffee";
       }
     });
     const yieldMatch=original.match(/(?:yield|จำนวนที่ได้)\s*[:：]?\s*(?:ประมาณ\s*)?(\d+)\s*(?:[-–ถึง]\s*(\d+))?/i);
