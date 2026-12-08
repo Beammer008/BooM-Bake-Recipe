@@ -7115,6 +7115,7 @@ renderLibrary=function(){
   }
   function optionTerms(item){
     const out=[shownName(item),item.name,item.nameTh,item.nameEn].concat(item.aliases||[]);
+    if(/^dark chocolate$/i.test(String(item.nameEn||item.name||"")))out.push("Dark Chocolate 60%");
     const dict=window.REBEL_INGREDIENT_DICTIONARY||[];
     dict.forEach(entry=>{
       const canonical=norm(entry.name);
