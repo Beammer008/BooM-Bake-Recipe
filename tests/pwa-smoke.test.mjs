@@ -11,6 +11,7 @@ const page = await browser.newPage({
 });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
 page.on("dialog", dialog => dialog.accept());
 
 try {
@@ -18,7 +19,12 @@ try {
     waitUntil: "networkidle"
   });
   assert.equal(response.status(), 200, "PWA shell should load");
-  await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  try {
+    await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  } catch (error) {
+    console.error("Startup gate did not clear. Browser errors:", pageErrors);
+    throw error;
+  }
 
   assert.match(await page.title(), /REBEL BAKER/, "App title should be branded");
 
