@@ -7096,9 +7096,31 @@ renderLibrary=function(){
     return [item.name,item.nameTh,item.nameEn].concat(Array.isArray(item.aliases)?item.aliases:[])
       .map(cleanTerm).filter(Boolean);
   }
+  const aliasCanonical={
+    "almond flour":"Almond",
+    "almond meal":"Almond",
+    "ground almond":"Almond",
+    "ground almonds":"Almond",
+    "almond powder":"Almond",
+    "อัลมอนด์ป่น":"Almond",
+    "ผงอัลมอนด์":"Almond",
+    "espresso":"Coffee",
+    "espresso coffee":"Coffee",
+    "espresso powder":"Coffee",
+    "เอสเพรสโซ":"Coffee",
+    "เอสเปรสโซ":"Coffee"
+  };
   function resolveIngredient(value){
     const target=cleanTerm(value);
     if(!target)return null;
+    const forced=aliasCanonical[target];
+    if(forced){
+      const canonical=cleanTerm(forced);
+      const preferred=db.ingredients.filter(function(item){
+        return itemTerms(item).includes(canonical);
+      });
+      if(preferred.length===1)return preferred[0];
+    }
     let matches=db.ingredients.filter(function(item){return itemTerms(item).includes(target);});
     if(matches.length===1)return matches[0];
     if(matches.length>1)return null;
@@ -7119,7 +7141,10 @@ renderLibrary=function(){
     const values=[];
     db.ingredients.filter(function(item){return !item.hidden;}).forEach(function(item){
       values.push({value:item.name,label:item.name});
-      (item.aliases||[]).forEach(function(alias){values.push({value:alias,label:item.name});});
+      (item.aliases||[]).forEach(function(alias){
+        const linked=resolveIngredient(alias);
+        if(linked&&String(linked.id)===String(item.id))values.push({value:alias,label:item.name});
+      });
       const names=itemTerms(item);
       dictionary.forEach(function(entry){
         if(names.includes(cleanTerm(entry.name))){
