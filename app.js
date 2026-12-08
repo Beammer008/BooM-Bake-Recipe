@@ -4476,7 +4476,7 @@ function applySmartImportReview() {
     ["cheddar_cheese","เชดดาร์ชีส","Cheddar Cheese","dairy"],
     ["egg","ไข่","Egg","eggs",["eggs","whole egg","egg yolk","egg white","yolk","white","egg no.2","eggs no.2","ไข่ไก่","ไข่แดง","ไข่ขาว","ไข่ทั้งฟอง","ไข่เบอร์ 2"]],
     ["water","น้ำเปล่า","Water","water_liquids",["น้ำ"]],
-    ["brewed_coffee","กาแฟชง","Brewed Coffee","water_liquids",["coffee"]],
+    ["brewed_coffee","กาแฟ","Coffee","water_liquids",["coffee","instant coffee","espresso","espresso coffee","กาแฟผง","เอสเพรสโซ","เอสเปรสโซ"]],
     ["brewed_tea","ชาชง","Brewed Tea","water_liquids",["tea"]],
     ["coconut_water","น้ำมะพร้าว","Coconut Water","water_liquids"],
     ["fruit_juice","น้ำผลไม้","Fruit Juice","water_liquids"],
