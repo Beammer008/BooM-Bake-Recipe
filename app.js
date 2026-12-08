@@ -1474,7 +1474,7 @@ const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br>
 let brand={...brandDefaults};
 try{const storedBrand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null');if(storedBrand&&typeof storedBrand==='object'&&!Array.isArray(storedBrand))brand={...brandDefaults,...storedBrand};}catch(e){brand={...brandDefaults};}
 function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.12';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.15';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -4787,7 +4787,7 @@ function applySmartImportReview() {
       });
     }
     renderOptions();
-    // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
+    // The outer 10.4.15 wrapper restores the visible row anchor after rendering.
   };
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
@@ -5080,7 +5080,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.4.12";
+  const APP_VERSION = "10.4.15";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
@@ -6802,7 +6802,7 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
 })();
 
 
-/* REBEL BAKER 10.4.12 · multi-component recipe parser and Ingredient Library scroll */
+/* REBEL BAKER 10.4.15 · multi-component recipe parser and Ingredient Library scroll */
 (function(){
 "use strict";
 const trim=v=>String(v==null?"":v).trim();
@@ -6935,7 +6935,7 @@ renderLibrary=function(){
 })();
 
 
-/* 10.4.12 · prevent native disclosure expansion from moving the reader's viewport */
+/* 10.4.15 · prevent native disclosure expansion from moving the reader's viewport */
 (function(){
   document.addEventListener("click",function(event){
     const summary=event.target.closest("#ingredients details > summary");
@@ -6953,7 +6953,7 @@ renderLibrary=function(){
 })();
 
 
-/* 10.4.12 · final disclosure scroll correction after native details toggle */
+/* 10.4.15 · final disclosure scroll correction after native details toggle */
 (function(){
   document.addEventListener("click",function(event){
     const summary=event.target.closest("#ingredients details > summary");
@@ -6966,7 +6966,7 @@ renderLibrary=function(){
 })();
 
 
-/* 10.4.12 · control Advanced disclosure toggle without browser scroll anchoring */
+/* 10.4.15 · control Advanced disclosure toggle without browser scroll anchoring */
 (function(){
   document.addEventListener("click",function(event){
     const summary=event.target.closest(".ingredient-advanced-details > summary");
