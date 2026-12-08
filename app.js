@@ -7110,7 +7110,7 @@ renderLibrary=function(){
   function categoryLabel(id){const v=categoryNames[id];return v?v[lang()==="en"?1:0]:id;}
   let previousPage=document.querySelector(".page.active")?.id||"dashboard";
   let collapseNext=false;
-  function renderLibrary(){
+  function sharedRenderLibrary(){
     const list=$("ingredientLibrary");if(!list)return;
     const term=norm($("ingredientSearch")?.value||"");
     const hiddenView=!!window.rbShowHiddenIngredients;
@@ -7173,7 +7173,8 @@ renderLibrary=function(){
   };
   function listCloseAll(){const list=$("ingredientLibrary");if(list)list.querySelectorAll(".ingredient-category-group").forEach(x=>x.open=false);}
   /* Publish the single shared renderer used by every menu. */
-  window.renderLibrary=renderLibrary;
+  window.renderLibrary=sharedRenderLibrary;
+  renderLibrary=sharedRenderLibrary;
   function hideIngredient(event){
     const button=event.target.closest(".ingredient-hide-button");if(!button)return;
     event.preventDefault();event.stopImmediatePropagation();
@@ -7301,5 +7302,5 @@ renderLibrary=function(){
   }
   /* Ingredient library is the single source for recipe picker and costing links. */
   renderOptions();
-  renderLibrary();
+  sharedRenderLibrary();
 })();
