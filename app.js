@@ -7060,8 +7060,8 @@ renderLibrary=function(){
       .replace(/ประมาณ/g," ");
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
-    if(/\bunsalted\b/i.test(base)){base="Unsalted Butter";}
-    else if(/\bsalted\b/i.test(base)){base="Salted Butter";}
+    if(/\bunsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){base="Unsalted Butter";}
+    else if(/\bsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){base="Salted Butter";}
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
       const m=base.match(/\b(dark|milk|white)\s+chocolate\b/i);
       base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate";
@@ -7285,10 +7285,11 @@ renderLibrary=function(){
   parseSmartRecipeContent=function(raw){
     const result=baseParser(raw);
     (result.ingredients||[]).forEach(item=>{
+      const sourceWasThai=isThai(item.name);
       const parsed=parseName(item.name);
       const match=resolve(item.name);
       item.originalName=item.originalName||item.name;
-      if(match){item.name=shownName(match);item.ingredientId=match.id;}
+      if(match){item.name=sourceWasThai?(match.nameTh||match.name):(match.nameEn||match.name);item.ingredientId=match.id;}
       else item.name=parsed.base||item.name;
       item.preparationNote=[item.preparationNote,...parsed.note].filter(Boolean).join("; ");
     });
