@@ -107,7 +107,7 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
       bakerySugarMatches: rebelSmartCandidates("Bakery Sugar").some(item =>
         [item.name, item.nameEn, item.nameTh].includes("Caster Sugar")
       ),
-      bakingPowderName: parseSmartRecipeContent("Test Cake\\nIngredients\\nBaking powder approximately").ingredients[0]?.name
+      bakingPowderName: parseSmartRecipeContent("Test Cake\nIngredients\nBaking powder approximately").ingredients[0]?.name
     };
   });
   assert.equal(opera.name, "OPERA LAYER CAKE");
