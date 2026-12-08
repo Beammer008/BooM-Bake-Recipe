@@ -998,7 +998,7 @@ Storage
   for (const component of ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"]) {
     assert.ok(saintHonoreGroups.includes(component), `Saint-Honore ingredient component must remain separate: ${component}`);
   }
-  assert.equal(saintHonoreParsed.ingredients.length, 21,
+  assert.equal(saintHonoreParsed.ingredients.length, 22,
     "All quantified Saint-Honore ingredients must be retained");
   assert.match(saintHonoreParsed.instructions, /11\\. Pipe the Chantilly cream/);
   assert.match(saintHonoreParsed.notes, /serve on the same day/);
