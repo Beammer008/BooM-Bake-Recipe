@@ -45,8 +45,18 @@ try {
   assert.equal(canonicalIngredients.waterCategory, "water_liquids");
   assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
 
-  // Ingredient Library: primary fields must be present in the agreed order.
+  // Ingredient Library: reopening the page must restore its previous working scroll position.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.evaluate(() => window.scrollTo(0, Math.min(620, document.documentElement.scrollHeight)));
+  const libraryScrollBeforeSwitch = await page.evaluate(() => window.scrollY);
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.waitForTimeout(120);
+  const libraryScrollAfterReturn = await page.evaluate(() => window.scrollY);
+  assert.ok(Math.abs(libraryScrollAfterReturn - libraryScrollBeforeSwitch) < 8,
+    "Reopening Ingredient Library must return to the previous scroll position");
+
+  // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator("#ingredientAddButton").click();
   // Advanced disclosure should expand without jumping the viewport to the page top.
   const advancedSummary = page.locator(".ingredient-advanced-details > summary");
