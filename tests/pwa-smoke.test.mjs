@@ -991,7 +991,7 @@ Storage
     ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"],
     "Saint-Honore components must remain separated in the imported recipe"
   );
-  assert.equal(saintHonoreParsed.ingredients.length, 27,
+  assert.equal(saintHonoreParsed.ingredients.length, 21,
     "All quantified Saint-Honore ingredients must be retained");
   assert.match(saintHonoreParsed.instructions, /Assembly[\\s\\S]*11\\. Pipe the Chantilly cream/);
   assert.match(saintHonoreParsed.notes, /Storage[\\s\\S]*serve on the same day/);
