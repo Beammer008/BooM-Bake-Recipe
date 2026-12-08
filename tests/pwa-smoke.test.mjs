@@ -137,10 +137,14 @@ try {
     assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
       "Hiding an ingredient must preserve the nearby list position");
   }
+  const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  await hiddenSaltSource.waitFor({ state: "attached" });
+  await hiddenSaltSource.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
+  await hiddenSaltSource.locator(".ingredient-hide-button").click();
   await page.locator("#rbToggleHiddenIngredients").click();
   const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await hiddenButter.waitFor({ state: "attached" });
-  await hiddenButter.locator("xpath=ancestor::details/summary").click();
+  await hiddenButter.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenButter.waitFor({ state: "visible" });
   assert.equal(await hiddenButter.locator(".ingredient-hide-button").innerText(), "SHOW");
   const hiddenMatchState = await page.evaluate(() => ({
@@ -150,10 +154,30 @@ try {
   assert.equal(hiddenMatchState.direct, null, "Hidden defaults must not be selected by automatic name matching");
   assert.equal(hiddenMatchState.smart, false, "Hidden defaults must not appear in Smart Import automatic candidates");
   await hiddenButter.locator(".ingredient-hide-button").click();
-  const restoredButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
-  await restoredButter.waitFor({ state: "attached" });
+  await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "detached" });
+  const hiddenSalt = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  await hiddenSalt.waitFor({ state: "attached" });
+  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
+    "Restoring one ingredient must keep the hidden-items view open for further restores");
+  await hiddenSalt.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
+  await hiddenSalt.locator(".ingredient-hide-button").click();
+  await hiddenSalt.waitFor({ state: "detached" });
+  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
+    "The hidden-items view must remain open until the user exits it");
+  await page.locator("#rbToggleHiddenIngredients").click();
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "false",
-    "Showing an ingredient must return to the normal Library view");
+    "The user must explicitly return to the normal Ingredient Library list");
+
+  // Egg purchase data is counted by piece, while recipe use is measured in grams.
+  const eggRow = page.locator('.ingredient-library-row[data-ingredient-id="sys_egg"]');
+  await eggRow.waitFor({ state: "attached" });
+  await eggRow.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
+  await eggRow.locator(".edit-ingredient").click();
+  await page.locator("#libPackPrice").fill("50");
+  await page.locator("#libPackQty").fill("10");
+  await page.locator("#libPackUnit").selectOption("pcs");
+  await page.locator("#saveIngredientButton").click();
+  await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
 
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
@@ -176,6 +200,7 @@ try {
     "Recipe ingredient fields must appear in name, quantity, unit order"
   );
   await firstRow.locator(".name-input").fill("Butter");
+  await firstRow.locator(".used-qty").fill("100");
   await page.locator(".cost-missing-summary").waitFor({ state: "visible" });
   assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter/);
   const directEdit = page.locator('.cost-missing-item[data-missing-ingredient="sys_butter"]');
@@ -197,6 +222,29 @@ try {
     "The missing-purchase checklist must disappear after its purchase data is completed");
   assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,
     "The duplicate red purchase-data warning must not be shown below the checklist");
+
+  // Egg No. 2: 10 pieces contain an estimated 550 g edible egg, so 110 g costs 10 THB.
+  const eggRecipeRow = page.locator("#ingredientRows .ingredient-data-row").nth(1);
+  await eggRecipeRow.locator(".name-input").fill("Egg");
+  await eggRecipeRow.locator(".name-input").press("Tab");
+  await eggRecipeRow.locator(".used-qty").fill("110");
+  await eggRecipeRow.locator(".used-unit").selectOption("g");
+  await eggRecipeRow.locator(".used-qty").press("Tab");
+  assert.match(await page.locator("#ingredientTotal").innerText(), /20\\.00/,
+    "Egg piece-to-gram conversion must calculate correctly alongside the butter cost");
+  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /210\\s*g/,
+    "Estimated recipe batch weight must include both butter and edible egg weight");
+  await page.locator('[data-rb-scale="2"]').click();
+  assert.equal(await page.locator("#rYield").inputValue(), "24",
+    "2x scaling must double recipe yield");
+  assert.equal(await firstRow.locator(".used-qty").inputValue(), "200");
+  assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "220");
+  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /420\\s*g/);
+  await page.locator('[data-rb-scale="1"]').click();
+  assert.equal(await page.locator("#rYield").inputValue(), "12",
+    "Returning to 1x must restore the base yield");
+  assert.equal(await firstRow.locator(".used-qty").inputValue(), "100");
+  assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "110");
 
   // Smart Import: recipe-only must not create a Library record.
   await page.locator(".smart-import-launch button").click();

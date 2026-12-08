@@ -2035,3 +2035,17 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 /* REBEL BAKER 10.4.9 · compact missing-purchase checklist */
 .cost-missing-summary{gap:7px;}
 .cost-missing-summary .cost-missing-items{margin-top:0;}
+
+
+/* REBEL BAKER 10.4.10 · recipe scaling and approximate batch weight */
+.rb-recipe-scale-panel,.rb-recipe-batch-weight{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel,#fff)}
+.rb-recipe-scale-panel>div:first-child,.rb-recipe-batch-weight>div{display:grid;gap:3px;min-width:0}
+.rb-recipe-scale-panel b{font-size:12px}
+.rb-recipe-scale-panel small,.rb-recipe-batch-weight small{font-size:10px;color:var(--muted);line-height:1.45}
+.rb-recipe-scale-buttons{display:flex;gap:5px;flex:0 0 auto}
+.rb-recipe-scale-buttons button{min-width:38px;min-height:36px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface,#fff);color:var(--ink);font:700 12px 'Prompt',sans-serif}
+.rb-recipe-scale-buttons button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rb-recipe-batch-weight{display:grid;gap:5px;background:var(--surface,#f7f7f4)}
+.rb-recipe-batch-weight span{font-size:9px;letter-spacing:.08em;font-weight:800;color:var(--muted)}
+.rb-recipe-batch-weight b{font-size:19px;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.rb-recipe-scale-panel{align-items:flex-start;flex-direction:column}.rb-recipe-scale-buttons{width:100%}.rb-recipe-scale-buttons button{flex:1}}
