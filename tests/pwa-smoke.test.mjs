@@ -11,7 +11,7 @@ const page = await browser.newPage({
 });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.stack || error.message));
-page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text() + " at " + JSON.stringify(message.location())); });
 page.on("dialog", dialog => dialog.accept());
 
 try {
