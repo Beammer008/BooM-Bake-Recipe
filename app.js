@@ -524,6 +524,22 @@ function builtInTspGrams(name){
   return null;
 }
 
+function isEggIngredient(item){
+  if(!item)return false;
+  if(String(item.systemId||"").toLowerCase()==="egg")return true;
+  const names=[item.name,item.nameEn,item.nameTh].concat(item.aliases||[]).join(" ").toLowerCase();
+  return /(^|\\b)(egg|eggs|egg no\\.? ?2|eggs no\\.? ?2)(\\b|$)|ไข่/.test(names);
+}
+function ingredientQuantityInGrams(q,u,item,density,tspGrams){
+  if(!Number.isFinite(q)||q<0)return null;
+  const unit=U[u];
+  if(!unit)return null;
+  if(unit[0]==="mass")return q*unit[1];
+  if((u==="pcs"||u==="dozen")&&isEggIngredient(item))return q*(u==="dozen"?12:1)*55;
+  if((u==="tsp"||u==="tbsp"||u==="cup")&&tspGrams>0)return q*(u==="tsp"?tspGrams:u==="tbsp"?tspGrams*3:tspGrams*48);
+  if(unit[0]==="volume"&&density>0)return q*unit[1]*density;
+  return null;
+}
 function convertUsageToPurchaseBase(q,u,purchaseFamily,density,tspGrams){let z=toCanonical(q,u);if(!z)return null;if(z.family===purchaseFamily)return z.value;
  // Ingredient-specific teaspoon weight takes precedence for household spoon measures.
  if((u==='tsp'||u==='tbsp'||u==='cup')&&tspGrams>0){let grams=q*(u==='tsp'?tspGrams:u==='tbsp'?tspGrams*3:tspGrams*48);if(purchaseFamily==='mass')return grams;if(purchaseFamily==='volume'&&density>0)return grams/density;return null;}
@@ -558,10 +574,13 @@ function calculate(){
     const bu=item.packUnit||'g';
     const density=Number(item.density||0);
     const tsp=Number(item.tspGrams||builtInTspGrams(item.name)||0);
-    const bf=U[bu]?.[0];
-    const baseBuy=Number.isFinite(buy)?toCanonical(buy,bu):null;
+    const eggItem=isEggIngredient(item);
+    const bf=eggItem?"mass":U[bu]?.[0];
+    const baseBuy=Number.isFinite(buy)
+      ?(eggItem?{family:"mass",value:ingredientQuantityInGrams(buy,bu,item,density,tsp)}:toCanonical(buy,bu))
+      :null;
     const useBase=Number.isFinite(used)
-      ?convertUsageToPurchaseBase(used,uu,bf,density,tsp)
+      ?(eggItem?ingredientQuantityInGrams(used,uu,item,density,tsp):convertUsageToPurchaseBase(used,uu,bf,density,tsp))
       :null;
     const missing=[];
     if(!Number.isFinite(buy)||buy<=0)missing.push('ขนาดบรรจุ');
@@ -3874,7 +3893,7 @@ function applySmartImportReview() {
     toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");
     toggle.addEventListener("click",function(){
       window.rbShowHiddenIngredients=!window.rbShowHiddenIngredients;
-      toggle.textContent=window.rbShowHiddenIngredients?"กลับไปดูรายการปกติ":"แสดงรายการที่ซ่อน";
+      toggle.textContent=window.rbShowHiddenIngredients?"กลับหน้าวัตถุดิบ":"แสดงรายการที่ซ่อน";
       toggle.setAttribute("aria-pressed",String(window.rbShowHiddenIngredients));renderLibrary();
     });
     hiddenToolbar.appendChild(toggle);
@@ -6503,18 +6522,16 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     const rows=group?Array.from(group.querySelectorAll(".ingredient-library-row")):(list?Array.from(list.querySelectorAll(".ingredient-library-row")):[]);
     const rowIndex=rows.indexOf(row);
     const restoring=!!item.hidden;
-    let anchorId=restoring?String(item.id):"";
-    if(!anchorId){
-      const anchor=rows[rowIndex+1]||rows[rowIndex-1]||null;
-      anchorId=anchor?String(anchor.dataset.ingredientId||""):"";
-    }
+    // Keep the remaining hidden rows visible so several can be restored in one pass.
+    const anchor=rows[rowIndex+1]||rows[rowIndex-1]||null;
+    const anchorId=anchor?String(anchor.dataset.ingredientId||""):"";
     const anchorNode=anchorId&&list?list.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]'):null;
     const anchorTop=anchorNode?anchorNode.getBoundingClientRect().top:(group?group.getBoundingClientRect().top:0);
     item.hidden=!item.hidden;
     if(restoring){
-      window.rbShowHiddenIngredients=false;
+      window.rbShowHiddenIngredients=true;
       const toggle=document.getElementById("rbToggleHiddenIngredients");
-      if(toggle){toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");}
+      if(toggle){toggle.textContent="กลับหน้าวัตถุดิบ";toggle.setAttribute("aria-pressed","true");}
     }
     persist();
     renderLibrary();
@@ -6607,4 +6624,66 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     }
     return result;
   };
+})();
+
+
+/* REBEL BAKER 10.4.10 · egg unit conversion, batch weight and recipe scaling */
+(function(){
+  "use strict";
+  window.rbRecipeScaleFactor=1;
+  function formatGrams(value){return (Math.round(value*10)/10).toLocaleString("en-US",{maximumFractionDigits:1});}
+  function updateScaleButtons(){
+    document.querySelectorAll("[data-rb-scale]").forEach(function(button){
+      const active=Math.abs(Number(button.dataset.rbScale)-window.rbRecipeScaleFactor)<0.0001;
+      button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
+    });
+  }
+  window.rbScaleRecipe=function(nextFactor){
+    const next=Number(nextFactor),previous=Number(window.rbRecipeScaleFactor)||1;
+    if(!Number.isFinite(next)||next<=0)return;
+    const ratio=next/previous;
+    document.querySelectorAll("#ingredientRows .ingredient-data-row").forEach(function(row){
+      const input=row.querySelector(".used-qty"),value=Number(input&&input.value);
+      if(input&&input.value.trim()!==""&&Number.isFinite(value))input.value=String(Math.round(value*ratio*10000)/10000);
+    });
+    document.querySelectorAll(".extra-row").forEach(function(row){
+      const fields=row.querySelectorAll("input,select"),mode=fields[3]&&fields[3].value,value=Number(fields[1]&&fields[1].value);
+      if(fields[1]&&mode!=="piece"&&fields[1].value.trim()!==""&&Number.isFinite(value))fields[1].value=String(Math.round(value*ratio*10000)/10000);
+    });
+    const yieldInput=document.getElementById("rYield"),yieldValue=Number(yieldInput&&yieldInput.value);
+    if(yieldInput&&yieldInput.value.trim()!==""&&Number.isFinite(yieldValue))yieldInput.value=String(Math.max(0.01,Math.round(yieldValue*ratio*10000)/10000));
+    window.rbRecipeScaleFactor=next;updateScaleButtons();
+    if(typeof calculate==="function")calculate();
+    if(typeof saveRecipeDraft==="function")saveRecipeDraft();
+  };
+  window.rbUpdateRecipeBatchWeight=function(){
+    const output=document.getElementById("rbRecipeBatchWeight"),note=document.getElementById("rbRecipeBatchWeightNote");
+    if(!output||!note)return;
+    let total=0,skipped=0,usedRows=0;
+    document.querySelectorAll("#ingredientRows .ingredient-data-row").forEach(function(row){
+      const name=row.querySelector(".name-input")?.value.trim()||"",raw=row.querySelector(".used-qty")?.value.trim()||"";
+      if(!name&&!raw)return;
+      if(!name||!raw||!Number.isFinite(Number(raw))||Number(raw)<=0){skipped++;return;}
+      usedRows++;
+      const item=db.ingredients.find(function(x){return (row.dataset.libraryId&&String(x.id)===String(row.dataset.libraryId))||(!x.hidden&&String(x.name||"").toLowerCase()===name.toLowerCase());});
+      const density=Number(item&&item.density||0),tsp=Number(item&&item.tspGrams||builtInTspGrams(name)||0);
+      const grams=ingredientQuantityInGrams(Number(raw),row.querySelector(".used-unit")?.value||"g",item||(/egg|ไข่/i.test(name)?{name:name}:null),density,tsp);
+      if(grams===null||!Number.isFinite(grams)){skipped++;return;}total+=grams;
+    });
+    if(!usedRows){output.textContent="ยังไม่มีข้อมูล";note.textContent="กรอกปริมาณวัตถุดิบเพื่อประเมินน้ำหนักรวม";return;}
+    output.textContent="ประมาณ "+formatGrams(total)+" g";
+    note.textContent=skipped?"ยังไม่รวม "+skipped+" รายการที่ไม่มีข้อมูลแปลงน้ำหนัก · ไม่รวมการสูญเสียน้ำระหว่างอบ":"น้ำหนักรวมวัตถุดิบก่อนผสมโดยประมาณ · ไม่รวมการสูญเสียน้ำระหว่างอบ";
+  };
+  const oldCalculate=calculate;
+  calculate=function(){const result=oldCalculate();window.rbUpdateRecipeBatchWeight();return result;};
+  function resetScale(){window.rbRecipeScaleFactor=1;updateScaleButtons();}
+  const oldNewRecipe=newRecipe;
+  newRecipe=function(){const result=oldNewRecipe.apply(this,arguments);resetScale();calculate();return result;};
+  const oldEditRecipe=editRecipe;
+  editRecipe=function(){const result=oldEditRecipe.apply(this,arguments);resetScale();calculate();return result;};
+  const oldRestoreDraft=restoreRecipeDraft;
+  restoreRecipeDraft=function(){const result=oldRestoreDraft.apply(this,arguments);if(result){resetScale();calculate();}return result;};
+  const hiddenToggle=document.getElementById("rbToggleHiddenIngredients");
+  if(hiddenToggle){hiddenToggle.textContent=window.rbShowHiddenIngredients?"กลับหน้าวัตถุดิบ":"แสดงรายการที่ซ่อน";hiddenToggle.setAttribute("aria-pressed",String(!!window.rbShowHiddenIngredients));}
+  updateScaleButtons();window.rbUpdateRecipeBatchWeight();
 })();
