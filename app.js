@@ -4905,7 +4905,7 @@ function applySmartImportReview() {
     // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
   };
   // Remove the old salted alias before seeding a separate Salted Butter record.
-  if(localStorage.getItem(BUTTER_MIGRATION_KEY)!=="1"){
+  if(localStorage.getItem("rb_unsalted_butter_canonical_v1")!=="1"){
     const preSeedButter=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
     if(preSeedButter){
       preSeedButter.aliases=Array.isArray(preSeedButter.aliases)?preSeedButter.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim())):[];
