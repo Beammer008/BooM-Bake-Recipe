@@ -2415,22 +2415,22 @@ function rebelIngredientMatchVariants(name) {
   let value = original;
 
   // Percentages describe chocolate strength, not a separate ingredient.
-  value = value.replace(/\\b\\d{1,3}\\s*%/g, " ")
-    .replace(/\\s+/g, " ").trim();
+  value = value.replace(/\b\d{1,3}\s*%/g, " ")
+    .replace(/\s+/g, " ").trim();
   if (value) variants.add(value);
 
   // These words describe a form or preparation of the same base ingredient.
   const removable = [
-    /^\\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\\s+/,
-    /\\s+(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\\s*$/,
-    /\\s+(?:purée|puree|juice|powder)\\s*$/
+    /^\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\s+/,
+    /\s+(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\s*$/,
+    /\s+(?:purée|puree|juice|powder)\s*$/
   ];
 
   let changed = true;
   while (changed) {
     changed = false;
     for (const pattern of removable) {
-      const next = value.replace(pattern, " ").replace(/\\s+/g, " ").trim();
+      const next = value.replace(pattern, " ").replace(/\s+/g, " ").trim();
       if (next && next !== value) {
         value = next;
         variants.add(value);
@@ -2440,7 +2440,7 @@ function rebelIngredientMatchVariants(name) {
   }
 
   // Do not reduce compound products to a single raw ingredient.
-  if (/\\b(?:praline|paste|feuilletine|decoration|decorations)\\b/.test(original)) {
+  if (/\b(?:praline|paste|feuilletine|decoration|decorations)\b/.test(original)) {
     return [original];
   }
 
