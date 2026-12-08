@@ -7074,7 +7074,12 @@ renderLibrary=function(){
     const dict=window.REBEL_INGREDIENT_DICTIONARY||[];
     dict.forEach(entry=>{
       const canonical=norm(entry.name);
-      if(terms(item).includes(canonical))out.push(...(entry.terms||[]));
+      if(terms(item).includes(canonical)){
+        const entryTerms=entry.terms||[];
+        out.push(...(canonical==="chocolate"
+          ?entryTerms.filter(term=>!/^(dark|milk|white) chocolate$/.test(norm(term)))
+          :entryTerms));
+      }
     });
     Object.keys(forced).forEach(alias=>{
       const target=norm(forced[alias]);
