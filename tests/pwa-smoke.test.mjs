@@ -685,6 +685,48 @@ try {
   assert.ok(externalParsed.ingredients.some(x => /icing sugar/i.test(x.name)), "Ranged quantities must not drop ingredients");
   assert.match(externalParsed.instructions, /10\. Chill for at least 2 hours/);
 
+  // A second independent external source: Danish pastry with five components.
+  const danishSource = [
+    "Danish Pastry",
+    "Dough",
+    "32 tablespoons unsalted butter",
+    "5 1/2 cups all-purpose flour",
+    "1/3 cup granulated sugar",
+    "4 teaspoons instant yeast",
+    "2 1/2 teaspoons table salt",
+    "1/2 teaspoon ground cardamom",
+    "1 teaspoon vanilla extract",
+    "1 cup milk",
+    "1/3 to 1/2 cup water",
+    "2 large eggs",
+    "Cheese filling",
+    "half an 8-ounce package cream cheese",
+    "1/2 cup cottage cheese or ricotta cheese",
+    "3 tablespoons granulated sugar",
+    "1 large egg",
+    "1/4 teaspoon table salt",
+    "Fruit filling",
+    "about 1 to 1 1/4 cups jam or fruit pie filling",
+    "Topping",
+    "1 large egg white",
+    "Glaze",
+    "1 1/2 cups confectioners sugar",
+    "2 to 2 1/2 tablespoons water or milk",
+    "Directions:",
+    "1. Mix the dough ingredients and refrigerate overnight.",
+    "2. Prepare the cheese filling until smooth.",
+    "3. Shape the dough and add the selected fruit filling.",
+    "4. Brush with egg wash and bake until golden.",
+    "5. Mix the glaze and drizzle over cooled pastries."
+  ].join("\n");
+  const danishParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), danishSource);
+  assert.equal(danishParsed.recipeName, "Danish Pastry");
+  assert.deepEqual(danishParsed.components.map(x => x.title), ["Dough", "Cheese filling", "Fruit filling", "Topping", "Glaze"]);
+  assert.ok(danishParsed.ingredients.length >= 18, "Danish pastry ingredients must not collapse into one group or disappear");
+  assert.ok(danishParsed.ingredients.every(x => x.groupName), "Each Danish ingredient must retain its component association");
+  assert.match(danishParsed.instructions, /5\\. Mix the glaze and drizzle over cooled pastries/);
+
+
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
 } finally {
