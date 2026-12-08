@@ -7165,6 +7165,16 @@ renderLibrary=function(){
   };
   window.rbResolveRecipeIngredient=resolveIngredient;
 
+  const originalSetLanguage=window.rbSetIngredientDisplayLanguage;
+  if(typeof originalSetLanguage==="function"){
+    window.rbSetIngredientDisplayLanguage=function(value){
+      const result=originalSetLanguage.apply(this,arguments);
+      renderIngredientOptions();
+      return result;
+    };
+  }
+
+
   // A fresh visit starts with every category folded. Re-renders within the
   // current visit retain the categories the baker deliberately opened.
   let lastPage=document.querySelector(".page.active")?.id||"dashboard";
