@@ -7209,6 +7209,10 @@ renderLibrary=function(){
   document.addEventListener("click",hideIngredient,true);
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
+  /* Smart Import and Recipe selection must ask the same resolver. */
+  rebelSmartCandidates=function(value){const item=resolve(value);return item?[item]:[];};
+  findRebelSmartMatch=function(value){return resolve(value);};
+  window.rebelSmartCandidates=rebelSmartCandidates;
   window.rbIngredientCore={parseName,resolve,renderOptions};
   renderIngredientOptions=renderOptions;
   function setIngredientRowNote(row,notes){
