@@ -1,4 +1,11 @@
-# REBEL BAKER 10.4.12
+# REBEL BAKER 10.4.20
+
+## 10.4.20
+- Ingredient matching restores an exact or unambiguous hidden default ingredient automatically, preserving its ID, original category, purchase data and recipe references.
+- Hiding or restoring an ingredient preserves the scroll anchor across the full grouped Library, not only within its current category.
+- Generic Butter / เนย resolves to Unsalted Butter; explicit Salted Butter / เนยเค็ม is a separate protected default ingredient.
+- Added Coffee & Tea and Biscuits & Crackers categories. Espresso, Thai Tea, Matcha, Ladyfinger and cracker ingredients are classified in their ingredient families; Coffee Extract remains under Flavorings.
+- Chocolate strength percentages remain part of ingredient identity. Dark Chocolate 60% no longer silently matches generic Dark Chocolate.
 
 ## 10.4.12
 - Added multi-component Smart Import parsing and external-recipe regression coverage.
