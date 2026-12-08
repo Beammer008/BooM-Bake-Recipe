@@ -102,7 +102,8 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.\`;
       bakerySugarMatches: window.rebelSmartCandidates("Bakery Sugar").some(item =>
         [item.name, item.nameEn, item.nameTh].includes("Caster Sugar")
       ),
-      bakingPowderName: window.parseSmartRecipeContent("Test Cake\\nIngredients\\nBaking powder approximately").ingredients[0]?.name
+      bakingPowderName: window.parseSmartRecipeContent("Test Cake\nIngredients\nBaking powder approximately").ingredients[0]?.name,
+      thaiBakingPowderName: window.parseSmartRecipeContent("ทดสอบเค้ก\nส่วนผสม\nผงฟูประมาณ").ingredients[0]?.name
     };
   });
   assert.equal(opera.name, "OPERA LAYER CAKE");
@@ -113,6 +114,7 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.\`;
   assert.ok(opera.method.includes("Layer sponge, syrup, buttercream and ganache."));
   assert.equal(opera.bakerySugarMatches, true, "Bakery Sugar must match Caster Sugar in the library");
   assert.equal(opera.bakingPowderName, "Baking powder", "Trailing approximate qualifier must be removed from the ingredient name");
+  assert.equal(opera.thaiBakingPowderName, "ผงฟู", "Attached Thai approximate qualifier must be removed from the ingredient name");
 
 
   // Ingredient Library: reopening the page must restore its previous working scroll position.
