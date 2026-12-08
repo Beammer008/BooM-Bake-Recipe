@@ -4100,6 +4100,7 @@ function applySmartImportReview() {
       };
       request.onsuccess = function () { resolve(request.result); };
       request.onerror = function () { reject(request.error || new Error("IndexedDB open failed")); };
+      request.onblocked = function () { reject(new Error("Ingredient photo database upgrade is blocked")); };
     });
     return photoDbPromise;
   }
@@ -5711,7 +5712,20 @@ function applySmartImportReview() {
     try {
       // Complete legacy IndexedDB photo hydration before migrating the full
       // database, so existing photos cannot be missed during first launch.
-      if (window.rbIngredientPhotosReady) await window.rbIngredientPhotosReady;
+      if (window.rbIngredientPhotosReady) {
+        // Do not let a stalled legacy photo database keep the whole app behind
+        // the startup gate. Core recipe data is still migrated to its own DB;
+        // photo hydration can finish later without blocking the workspace.
+        const photoReadyResult = await Promise.race([
+          Promise.resolve(window.rbIngredientPhotosReady).then(function () { return "ready"; }),
+          new Promise(function (resolve) {
+            window.setTimeout(function () { resolve("timeout"); }, 6000);
+          })
+        ]);
+        if (photoReadyResult === "timeout") {
+          console.warn("Ingredient photo hydration is taking longer than expected; opening the workspace while it continues.");
+        }
+      }
       await openDatabase();
       const record = await readPrimary();
       if (record && record.data &&
