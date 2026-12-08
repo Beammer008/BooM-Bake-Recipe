@@ -227,6 +227,10 @@ Storage
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
   await page.waitForTimeout(120);
 
+  const libraryScrollAfterReturn = await page.evaluate(() => window.scrollY);
+  assert.ok(Math.abs(libraryScrollAfterReturn - libraryScrollBeforeSwitch) < 8,
+    "Reopening Ingredient Library must return to the previous scroll position");
+
   const reopenedFolderState = await page.evaluate(() => {
     const folders = [...document.querySelectorAll("#ingredientLibrary .ingredient-category-group")];
     if (folders[0]) folders[0].open = true;
@@ -241,9 +245,6 @@ Storage
   assert.equal(foldersAfterFreshEntry, true,
     "Every ingredient category must start collapsed after leaving and re-entering Ingredients");
 
-  const libraryScrollAfterReturn = await page.evaluate(() => window.scrollY);
-  assert.ok(Math.abs(libraryScrollAfterReturn - libraryScrollBeforeSwitch) < 8,
-    "Reopening Ingredient Library must return to the previous scroll position");
 
   // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator("#ingredientAddButton").click();
