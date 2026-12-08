@@ -24,6 +24,14 @@ try {
 
   const canonicalIngredients = await page.evaluate(() => ({
     unsaltedButter: window.rbIngredientFind("unsalted butter")?.systemId,
+    genericButter: window.rbIngredientFind("Butter")?.systemId,
+    saltedButter: window.rbIngredientFind("Salted Butter")?.systemId,
+    coffeeCategory: window.rbIngredientClassify("Espresso"),
+    coffeeExtractCategory: window.rbIngredientClassify("Coffee Extract"),
+    thaiTeaCategory: window.rbIngredientClassify("Thai Tea"),
+    matchaCategory: window.rbIngredientClassify("Matcha"),
+    ladyFingerCategory: window.rbIngredientClassify("Lady Finger"),
+    ritzCrackerCategory: window.rbIngredientClassify("Ritz Salted Cracker"),
     eggYolk: window.rbIngredientFind("egg yolk")?.systemId,
     eggWhite: window.rbIngredientFind("egg white")?.systemId,
     peanutButter: window.rbIngredientFind("peanut butter")?.systemId,
@@ -34,7 +42,15 @@ try {
     waterCategory: window.rbIngredientClassify("Water"),
     oliveOilCategory: window.rbIngredientClassify("Olive Oil")
   }));
-  assert.equal(canonicalIngredients.unsaltedButter, "butter", "Butter variations must map to the single Butter record");
+  assert.equal(canonicalIngredients.unsaltedButter, "butter", "Unsalted Butter must retain the original stable system ID");
+  assert.equal(canonicalIngredients.genericButter, "butter", "Generic Butter must default to Unsalted Butter");
+  assert.equal(canonicalIngredients.saltedButter, "salted_butter", "Salted Butter must remain a separate ingredient");
+  assert.equal(canonicalIngredients.coffeeCategory, "coffee_tea");
+  assert.equal(canonicalIngredients.coffeeExtractCategory, "flavorings");
+  assert.equal(canonicalIngredients.thaiTeaCategory, "coffee_tea");
+  assert.equal(canonicalIngredients.matchaCategory, "coffee_tea");
+  assert.equal(canonicalIngredients.ladyFingerCategory, "biscuits_crackers");
+  assert.equal(canonicalIngredients.ritzCrackerCategory, "biscuits_crackers");
   assert.equal(canonicalIngredients.eggYolk, "egg", "Egg yolk must map to Egg");
   assert.equal(canonicalIngredients.eggWhite, "egg", "Egg white must map to Egg");
   assert.equal(canonicalIngredients.peanutButter, "peanut_butter", "Peanut Butter must remain distinct");
@@ -69,10 +85,12 @@ try {
     "Espresso must resolve to the existing Coffee record");
   assert.equal(recipeAliasMatches.darkChocolate, recipeAliasMatches.darkChocolateLibrary,
     "Dark chocolate must resolve to its existing canonical library record");
-  assert.equal(recipeAliasMatches.darkChocolate60, recipeAliasMatches.darkChocolate,
-    "Dark Chocolate 60% must link to Dark Chocolate, not create a separate ingredient");
-  assert.ok(recipeAliasMatches.darkChocolate60Parsed.note.includes("60%"),
-    "Chocolate percentage must be retained as a preparation/remark note");
+  assert.equal(recipeAliasMatches.darkChocolate60, undefined,
+    "Dark Chocolate 60% must remain unmatched so the user can add the correct priced ingredient");
+  assert.equal(recipeAliasMatches.darkChocolate60Parsed.base, "Dark Chocolate 60%",
+    "Chocolate strength must remain part of the ingredient identity");
+  assert.ok(!recipeAliasMatches.darkChocolate60Parsed.note.includes("60%"),
+    "Chocolate percentage must not be stripped into a preparation note");
   assert.notEqual(recipeAliasMatches.whiteChocolate, recipeAliasMatches.darkChocolate,
     "White chocolate must remain distinct from Dark Chocolate");
   assert.equal(recipeAliasMatches.milkChocolate, recipeAliasMatches.milkChocolateLibrary,
@@ -85,8 +103,8 @@ try {
     "Almond flour must resolve to Almond rather than the separate Almond Flour entry");
   assert.equal(recipeAliasMatches.autocompleteHasEspresso, true,
     "Recipe autocomplete must include dictionary aliases for available ingredients");
-  assert.equal(recipeAliasMatches.autocompleteHasDarkChocolate60, true,
-    "Dark Chocolate 60% must be selectable while linking to Dark Chocolate");
+  assert.equal(recipeAliasMatches.autocompleteHasDarkChocolate60, false,
+    "Generic Dark Chocolate must not offer 60% as an alias");
 
   // Complex Opera Cake fixture: each layer must keep its own ingredient group and method heading.
   const opera = await page.evaluate(() => {
@@ -364,26 +382,39 @@ Storage
   await hiddenButter.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenButter.waitFor({ state: "visible" });
   assert.equal(await hiddenButter.locator(".ingredient-hide-button").innerText(), "SHOW");
-  const hiddenMatchState = await page.evaluate(() => ({
-    direct: window.rbIngredientFind("Butter"),
-    smart: window.rebelSmartCandidates("Butter").some(item => item.id === "sys_butter")
-  }));
-  assert.equal(hiddenMatchState.direct, null, "Hidden defaults must not be selected by automatic name matching");
-  assert.equal(hiddenMatchState.smart, false, "Hidden defaults must not appear in Smart Import automatic candidates");
+  // Manual SHOW keeps the hidden-items view open so users can restore several items in one pass.
   await hiddenButter.locator(".ingredient-hide-button").click();
-  await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "detached" });
+  await hiddenButter.waitFor({ state: "detached" });
+  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true");
   const hiddenSalt = page.locator('.ingredient-library-row[data-ingredient-id="sys_table_salt"]');
   await hiddenSalt.waitFor({ state: "attached" });
-  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
-    "Restoring one ingredient must keep the hidden-items view open for further restores");
   await hiddenSalt.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenSalt.locator(".ingredient-hide-button").click();
   await hiddenSalt.waitFor({ state: "detached" });
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
-    "The hidden-items view must remain open until the user exits it");
+    "Manual restore must keep the hidden-items view open for additional restores");
   await page.locator("#rbToggleHiddenIngredients").click();
-  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "false",
-    "The user must explicitly return to the normal Ingredient Library list");
+  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "false");
+
+  // Re-hide Butter, then verify that a recipe match automatically restores it to its original category.
+  const visibleButterAgain = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
+  await visibleButterAgain.waitFor({ state: "attached" });
+  await visibleButterAgain.evaluate(node => { const group=node.closest("details"); if(group)group.open=true; });
+  await visibleButterAgain.waitFor({ state: "visible" });
+  await visibleButterAgain.locator(".ingredient-hide-button").click();
+  await visibleButterAgain.waitFor({ state: "detached" });
+  await page.locator("#rbToggleHiddenIngredients").click();
+  const autoRestore = await page.evaluate(() => {
+    const item = window.rbIngredientFind("Butter");
+    return { id:item?.id, systemId:item?.systemId, hidden:db.ingredients.find(x=>x.id==="sys_butter").hidden,
+      category:db.ingredients.find(x=>x.id==="sys_butter").categoryId, hiddenView:window.rbShowHiddenIngredients };
+  });
+  assert.equal(autoRestore.id, "sys_butter", "A hidden ingredient must still match its existing Library record");
+  assert.equal(autoRestore.systemId, "butter");
+  assert.equal(autoRestore.hidden, false, "A confident match must automatically restore the hidden ingredient");
+  assert.equal(autoRestore.category, "sweeteners", "Auto-restore must preserve the user's original folder");
+  assert.equal(autoRestore.hiddenView, false, "Auto-restore must return to the normal Library view");
+  await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "visible" });
 
   // Egg purchase data is counted by piece, while recipe use is measured in grams.
   const eggRow = page.locator('.ingredient-library-row[data-ingredient-id="sys_egg"]');
@@ -439,8 +470,8 @@ Storage
   await directEdit.waitFor({ state: "visible" });
   await directEdit.click();
   await page.locator("#ingredientEditorHeading").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#libNameEn").inputValue(), "Butter",
-    "Tapping a missing-purchase ingredient in Recipe must open that exact ingredient for editing");
+  assert.equal(await page.locator("#libNameEn").inputValue(), "Unsalted Butter",
+    "Generic Butter must open the canonical Unsalted Butter record for editing");
   await page.locator("#libPackPrice").fill("100");
   await page.locator("#libPackQty").fill("1000");
   await page.locator("#libPackUnit").selectOption("g");
@@ -448,8 +479,8 @@ Storage
   await page.locator("#editor.active").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "",
     "Saving the ingredient must return to the same in-progress recipe editor");
-  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Butter|เนย)$/,
-    "Returning from Ingredient Library must retain the recipe ingredient row in the selected display language");
+  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Unsalted Butter|เนยจืด)$/,
+    "Returning from Ingredient Library must retain the canonical ingredient name in the selected display language");
   assert.equal(await page.locator(".cost-missing-summary").count(), 0,
     "The missing-purchase checklist must disappear after its purchase data is completed");
   assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,

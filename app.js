@@ -4458,6 +4458,8 @@ function applySmartImportReview() {
   const LANG_KEY="rb_ingredient_display_language";
   const CATEGORY_KEY="rebel_baker_custom_ingredient_categories";
   const CATEGORY_DEFS=[
+    {id:"coffee_tea",en:"Coffee & Tea",th:"กาแฟและชา"},
+    {id:"biscuits_crackers",en:"Biscuits & Crackers",th:"บิสกิตและแครกเกอร์"},
     {id:"flour_grains",en:"Flours",th:"แป้ง"},
     {id:"starches",en:"Starches & Thickeners",th:"แป้งสตาร์ชและสารทำให้ข้น"},
     {id:"sweeteners",en:"Sweeteners",th:"น้ำตาลและสารให้ความหวาน"},
@@ -4507,7 +4509,8 @@ function applySmartImportReview() {
     ["corn_syrup","คอร์นไซรัป","Corn Syrup","sweeteners"],
     ["molasses","โมลาส","Molasses","sweeteners"],
     ["invert_sugar","น้ำตาลอินเวิร์ต","Invert Sugar","sweeteners"],
-    ["butter","เนย","Butter","fats_oils",["unsalted butter","salted butter","cold butter","cold unsalted butter","melted butter","softened butter","เนยจืด","เนยเค็ม","เนยละลาย","เนยเย็น"]],
+    ["butter","เนยจืด","Unsalted Butter","fats_oils",["butter","unsalted butter","cold butter","cold unsalted butter","melted butter","softened butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยเย็น"]],
+    ["salted_butter","เนยเค็ม","Salted Butter","fats_oils",["salted butter","เนยเค็ม"]],
     ["margarine","มาการีน","Margarine","fats_oils"],
     ["shortening","ชอร์ตเทนนิง","Shortening","fats_oils"],
     ["vegetable_oil","น้ำมันพืช","Vegetable Oil","fats_oils",["neutral oil","neutral vegetable oil","neutral-flavored vegetable oil","น้ำมันพืชรสกลาง"]],
@@ -4534,8 +4537,9 @@ function applySmartImportReview() {
     ["cheddar_cheese","เชดดาร์ชีส","Cheddar Cheese","dairy"],
     ["egg","ไข่","Egg","eggs",["eggs","whole egg","egg yolk","egg white","yolk","white","egg no.2","eggs no.2","ไข่ไก่","ไข่แดง","ไข่ขาว","ไข่ทั้งฟอง","ไข่เบอร์ 2"]],
     ["water","น้ำเปล่า","Water","water_liquids",["น้ำ"]],
-    ["brewed_coffee","กาแฟ","Coffee","water_liquids",["coffee","instant coffee","espresso","espresso coffee","กาแฟผง","เอสเพรสโซ","เอสเปรสโซ"]],
-    ["brewed_tea","ชาชง","Brewed Tea","water_liquids",["tea"]],
+    ["brewed_coffee","กาแฟ","Coffee","coffee_tea",["coffee","instant coffee","espresso","espresso coffee","กาแฟผง","เอสเพรสโซ","เอสเปรสโซ"]],
+    ["brewed_tea","ชาชง","Brewed Tea","coffee_tea",["tea"]],
+    ["thai_tea","ชาไทย","Thai Tea","coffee_tea",["thai tea powder","thai tea mix","ผงชาไทย"]],
     ["coconut_water","น้ำมะพร้าว","Coconut Water","water_liquids"],
     ["fruit_juice","น้ำผลไม้","Fruit Juice","water_liquids"],
     ["sparkling_water","น้ำโซดา","Sparkling Water","water_liquids",["soda water"]],
@@ -4586,7 +4590,7 @@ function applySmartImportReview() {
     ["cardamom","กระวาน","Cardamom","spices_seasonings"],
     ["cloves","กานพลู","Cloves","spices_seasonings"],
     ["allspice","ออลสไปซ์","Allspice","spices_seasonings"],
-    ["matcha","ผงมัทฉะ","Matcha Powder","spices_seasonings",["matcha"]],
+    ["matcha","ผงมัทฉะ","Matcha Powder","coffee_tea",["matcha","matcha powder","green tea powder","ผงชาเขียว"]],
     ["vanilla_extract","วานิลลาเอ็กซ์แทรกต์","Vanilla Extract","flavorings",["vanilla extract"]],
     ["vanilla_bean_paste","วานิลลา bean paste","Vanilla Bean Paste","flavorings",["vanilla paste"]],
     ["vanilla_bean","ฝักวานิลลา","Vanilla Bean","flavorings"],
@@ -4596,6 +4600,8 @@ function applySmartImportReview() {
     ["rose_water","น้ำกุหลาบ","Rose Water","flavorings"],
     ["orange_blossom_water","น้ำดอกส้ม","Orange Blossom Water","flavorings"],
     ["coffee_extract","กาแฟเอ็กซ์แทรกต์","Coffee Extract","flavorings"],
+    ["ladyfinger","เลดี้ฟิงเกอร์","Ladyfinger","biscuits_crackers",["lady finger","lady fingers","savoiardi","sponge fingers","เลดี้ฟิงเกอร์บิสกิต"]],
+    ["salted_crackers","แครกเกอร์รสเค็ม","Salted Crackers","biscuits_crackers",["salted cracker","แครกเกอร์เค็ม"]],
     ["emulsifier","อิมัลซิไฟเออร์","Emulsifier","bakery_additives"],
     ["bread_improver","สารปรับปรุงคุณภาพขนมปัง","Bread Improver","bakery_additives"],
     ["cake_gel","เอสพี","Cake Gel","bakery_additives",["sp cake emulsifier"]],
@@ -4625,7 +4631,9 @@ function applySmartImportReview() {
   };
   function classify(name){
     const n=norm(name);
-    if((/water|juice|brewed coffee|brewed tea|coffee|tea|น้ำเปล่า|น้ำผลไม้|น้ำชา|กาแฟชง/.test(n))&&!/extract/.test(n))return "water_liquids";
+    if((/coffee|espresso|tea|matcha|ชาไทย|มัทฉะ|กาแฟ/.test(n))&&!/extract/.test(n))return "coffee_tea";
+    if(/biscuit|cracker|lady.?finger|savoiardi|ritz|บิสกิต|แครกเกอร์/.test(n))return "biscuits_crackers";
+    if((/water|juice|น้ำเปล่า|น้ำผลไม้/.test(n))&&!/extract/.test(n))return "water_liquids";
     if(/egg|ไข่/.test(n))return "eggs";
     if(/salt|เกลือ/.test(n))return "salt";
     if(/cocoa|chocolate|โกโก้|ช็อกโกแลต/.test(n))return "chocolate_cocoa";
@@ -4895,6 +4903,14 @@ function applySmartImportReview() {
     renderOptions();
     // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
   };
+  // Remove the old salted alias before seeding a separate Salted Butter record.
+  if(localStorage.getItem(BUTTER_MIGRATION_KEY)!=="1"){
+    const preSeedButter=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
+    if(preSeedButter){
+      preSeedButter.aliases=Array.isArray(preSeedButter.aliases)?preSeedButter.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim())):[];
+      preSeedButter.name="Unsalted Butter";preSeedButter.nameEn="Unsalted Butter";preSeedButter.nameTh="เนยจืด";
+    }
+  }
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
   const oldPersist=persist;
@@ -7038,6 +7054,7 @@ renderLibrary=function(){
 (function(){
   "use strict";
   const LANG_KEY="rb_ingredient_display_language";
+  const BUTTER_MIGRATION_KEY="rb_unsalted_butter_canonical_v1";
   const isThai=s=>/[\u0E00-\u0E7F]/.test(String(s||""));
   const lang=()=>localStorage.getItem(LANG_KEY)==="en"?"en":"th";
   const norm=s=>String(s||"").normalize("NFKC").toLowerCase()
@@ -7053,8 +7070,12 @@ renderLibrary=function(){
     [/\b(crushed)\b/gi,"Crushed"]
   ];
   const forced={
+    "butter":"unsalted butter","เนย":"unsalted butter","เนยสด":"unsalted butter","เนยจืด":"unsalted butter",
     "espresso":"coffee","espresso coffee":"coffee","espresso powder":"coffee",
     "เอสเพรสโซ":"coffee","เอสเปรสโซ":"coffee",
+    "thai tea":"thai tea","thai tea powder":"thai tea","thai tea mix":"thai tea","ชาไทย":"thai tea","ผงชาไทย":"thai tea",
+    "matcha":"matcha powder","matcha powder":"matcha powder","green tea powder":"matcha powder","ผงมัทฉะ":"matcha powder","ผงชาเขียว":"matcha powder",
+    "lady finger":"ladyfinger","lady fingers":"ladyfinger","savoiardi":"ladyfinger","sponge fingers":"ladyfinger","เลดี้ฟิงเกอร์":"ladyfinger",
     "almond flour":"almond","almond meal":"almond","ground almond":"almond",
     "ground almonds":"almond","almond powder":"almond",
     "อัลมอนด์ป่น":"almond","ผงอัลมอนด์":"almond",
@@ -7067,7 +7088,10 @@ renderLibrary=function(){
     let source=String(value||"").trim(),note=[];
     if(!source)return {source,base:"",note:[]};
     source=source.replace(/\s*\(([^)]*(?:%|unsweetened|plain|room temperature|melted|softened)[^)]*)\)\s*/gi,function(_,v){note.push(v.trim());return " ";});
-    source=source.replace(/\b(\d{1,3}\s*%)/g,function(v){note.push(v.replace(/\s+/g,""));return " ";});
+    source=source.replace(/\b(\d{1,3}\s*%)/g,function(v){
+      if(/\b(?:dark|milk|white)\s+chocolate\b/i.test(source))return v;
+      note.push(v.replace(/\s+/g,""));return " ";
+    });
     source=source.replace(/\b(approximately|approx\.?|about|around|roughly|a little|to taste)\b/gi," ")
       .replace(/ประมาณ/g," ");
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
@@ -7076,7 +7100,8 @@ renderLibrary=function(){
     else if(/\bsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Salted");base="Salted Butter";}
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
       const m=base.match(/\b(dark|milk|white)\s+chocolate\b/i);
-      base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate";
+      const strength=base.match(/\b\d{1,3}\s*%/);
+      base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate"+(strength?" "+strength[0].replace(/\s+/g,""):"");
     } else if(/\bchocolate\b/i.test(base) && /\b(dark|bittersweet|semi[- ]?sweet)\b/i.test(base)){
       base="Dark Chocolate";
     }
@@ -7099,26 +7124,46 @@ renderLibrary=function(){
     return [item.name,item.nameTh,item.nameEn].concat(Array.isArray(item.aliases)?item.aliases:[])
       .map(norm).filter(Boolean);
   }
+  function restoreIfHidden(item){
+    if(!item||!item.hidden)return item;
+    item.hidden=false;
+    if(window.rbShowHiddenIngredients){
+      window.rbShowHiddenIngredients=false;
+      const toggle=$("rbToggleHiddenIngredients");
+      if(toggle){toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");}
+    }
+    try{persist();}catch(error){console.warn("Ingredient restore persistence failed",error);}
+    const page=$("ingredients");
+    if(page&&page.classList.contains("active")){
+      const y=window.scrollY,list=$("ingredientLibrary");
+      const openIds=new Set(list?[...list.querySelectorAll(".ingredient-category-group[open]")].map(x=>x.dataset.categoryId):[]);
+      sharedRenderLibrary();
+      const group=list&&[...list.querySelectorAll(".ingredient-category-group")].find(x=>x.dataset.categoryId===(item.categoryId||item.type||"others"));if(group)group.open=true;
+      if(list)list.querySelectorAll(".ingredient-category-group").forEach(x=>{if(openIds.has(x.dataset.categoryId))x.open=true;});
+      requestAnimationFrame(()=>window.scrollTo({top:y,behavior:"auto"}));
+    }
+    return item;
+  }
   function resolve(value){
     const parsed=parseName(value),target=norm(parsed.base);
     if(!target)return null;
-    const all=(db.ingredients||[]).filter(x=>!x.hidden);
+    const all=(db.ingredients||[]);
     const direct=all.filter(x=>terms(x).includes(target));
-    if(direct.length===1)return direct[0];
+    if(direct.length===1)return restoreIfHidden(direct[0]);
     if(direct.length>1)return null;
     /* Identity-defining chocolate types never fall back to generic Chocolate. */
     if(/^(dark|milk|white) chocolate$/.test(target))return null;
     const canonical=forced[target];
     if(canonical){
       const hits=all.filter(x=>terms(x).includes(canonical));
-      if(hits.length===1)return hits[0];
+      if(hits.length===1)return restoreIfHidden(hits[0]);
       if(hits.length>1)return null;
     }
     const dict=typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY:[];
     const entry=dict.find(x=>(x.terms||[]).some(t=>norm(t)===target)||norm(x.name)===target);
     if(entry){
       const key=norm(entry.name),hits=all.filter(x=>terms(x).includes(key));
-      if(hits.length===1)return hits[0];
+      if(hits.length===1)return restoreIfHidden(hits[0]);
       if(hits.length>1)return null;
     }
     return null;
@@ -7129,7 +7174,6 @@ renderLibrary=function(){
   }
   function optionTerms(item){
     const out=[shownName(item),item.name,item.nameTh,item.nameEn].concat(item.aliases||[]);
-    if(/^dark chocolate$/i.test(String(item.nameEn||item.name||"")))out.push("Dark Chocolate 60%");
     const dict=window.REBEL_INGREDIENT_DICTIONARY||[];
     dict.forEach(entry=>{
       const canonical=norm(entry.name);
@@ -7162,6 +7206,7 @@ renderLibrary=function(){
     });
   }
   const categoryNames={
+    coffee_tea:["กาแฟและชา","Coffee & Tea"],biscuits_crackers:["บิสกิตและแครกเกอร์","Biscuits & Crackers"],
     flour_grains:["แป้ง","Flours"],starches:["แป้งสตาร์ชและสารทำให้ข้น","Starches & Thickeners"],
     sweeteners:["น้ำตาลและสารให้ความหวาน","Sweeteners"],fats_oils:["ไขมันและน้ำมัน","Fats & Oils"],
     dairy:["ผลิตภัณฑ์นม","Dairy Products"],eggs:["ไข่","Eggs"],water_liquids:["น้ำและของเหลวอื่น ๆ","Water & Other Liquids"],
@@ -7245,19 +7290,12 @@ renderLibrary=function(){
     const row=button.closest(".ingredient-library-row"),id=row&&row.dataset.ingredientId;
     const item=(db.ingredients||[]).find(x=>String(x.id)===String(id));if(!item)return;
     const group=row.closest(".ingredient-category-group"),groupId=group&&group.dataset.categoryId,wasOpen=!!(group&&group.open);
-    const siblings=group?[...group.querySelectorAll(".ingredient-library-row")]:[];
+    const siblings=[...$("ingredientLibrary")?.querySelectorAll(".ingredient-library-row")||[]];
     const index=siblings.indexOf(row),anchor=siblings[index+1]||siblings[index-1]||null;
     const anchorId=anchor&&anchor.dataset.ingredientId,anchorTop=anchor?anchor.getBoundingClientRect().top:0;
     const scroller=document.scrollingElement||document.documentElement,beforeY=scroller.scrollTop;
     item.hidden=!item.hidden;
-    if(item.hidden){row.remove();}
-    else {row.remove();}
-    if(!window.rbShowHiddenIngredients&&item.hidden===false){
-      window.rbShowHiddenIngredients=false;
-    }
-    if(item.hidden===false&&window.rbShowHiddenIngredients===false){
-      /* Restored item belongs to the visible list; switch back only when user was viewing hidden records. */
-    }
+    row.remove();
     persist();
     /* Re-render counts and the filtered list from the shared data source. */
     sharedRenderLibrary();
@@ -7363,6 +7401,17 @@ renderLibrary=function(){
       if(thField.dataset.rbAutoValue&&thField.value===thField.dataset.rbAutoValue){thField.value="";delete thField.dataset.rbAutoValue;}
     });
   }
+  if(localStorage.getItem(BUTTER_MIGRATION_KEY)!=="1"){
+    const unsaltedButterRecord=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
+    if(unsaltedButterRecord){
+      unsaltedButterRecord.name="Unsalted Butter";unsaltedButterRecord.nameEn="Unsalted Butter";unsaltedButterRecord.nameTh="เนยจืด";
+      unsaltedButterRecord.aliases=Array.isArray(unsaltedButterRecord.aliases)?unsaltedButterRecord.aliases:[];
+      unsaltedButterRecord.aliases=unsaltedButterRecord.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim()));
+      ["butter","เนย","เนยสด","unsalted butter","เนยจืด","melted butter","cold butter","softened butter","เนยละลาย","เนยเย็น"].forEach(v=>{if(!unsaltedButterRecord.aliases.some(x=>norm(x)===norm(v)))unsaltedButterRecord.aliases.push(v);});
+      unsaltedButterRecord.categoryId="fats_oils";unsaltedButterRecord.type="fats_oils";
+    }
+    localStorage.setItem(BUTTER_MIGRATION_KEY,"1");
+  }
   /* Rename the legacy brewed-coffee default to the agreed canonical Coffee record
      without changing its stable ID or any recipe references. */
   const coffeeRecord=(db.ingredients||[]).find(x=>x.systemId==="brewed_coffee"||x.id==="sys_brewed_coffee");
@@ -7371,9 +7420,11 @@ renderLibrary=function(){
     if(coffeeRecord.nameTh==="กาแฟชง")coffeeRecord.nameTh="กาแฟ";
     coffeeRecord.aliases=Array.isArray(coffeeRecord.aliases)?coffeeRecord.aliases:[];
     ["espresso","espresso coffee","instant coffee","กาแฟผง","เอสเพรสโซ","เอสเปรสโซ"].forEach(v=>{if(!coffeeRecord.aliases.some(x=>norm(x)===norm(v)))coffeeRecord.aliases.push(v);});
+    coffeeRecord.categoryId="coffee_tea";coffeeRecord.type="coffee_tea";
     try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
   }
   /* Ingredient library is the single source for recipe picker and costing links. */
   renderOptions();
   sharedRenderLibrary();
+  try{localStorage.setItem(KEY,JSON.stringify(db));}catch(error){}
 })();
