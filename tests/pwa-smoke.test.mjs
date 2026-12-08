@@ -990,7 +990,7 @@ Storage
     "",
     "Notes",
     "Refrigerate in an airtight container and serve on the same day."
-  ].join("\\n");
+  ].join("\n");
   const saintHonoreParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), saintHonoreSource);
   assert.equal(saintHonoreParsed.recipeName, "GATEAU SAINT-HONORE");
   assert.equal(saintHonoreParsed.yieldValue, "10");
