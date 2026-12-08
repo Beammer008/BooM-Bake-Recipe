@@ -7220,6 +7220,10 @@ renderLibrary=function(){
     const openIds=!collapse&&list
       ?Array.from(list.querySelectorAll(".ingredient-category-group[open]")).map(function(node){return node.dataset.categoryId;}).filter(Boolean)
       :[];
+    if(collapse&&list){
+      // Clear the previous DOM state before older render wrappers snapshot it.
+      list.querySelectorAll(".ingredient-category-group").forEach(function(group){group.open=false;});
+    }
     const result=originalRenderLibrary.apply(this,arguments);
     if(list){
       const current=$("ingredientLibrary");
