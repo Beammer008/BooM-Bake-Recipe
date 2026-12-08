@@ -736,7 +736,8 @@ async function saveRecipe(){
     productionDetails:$('rProductionDetails').value.trim(),
     notes:$('rNotes').value.trim(),
     website:$('rWebsite').value.trim(),
-    youtube:$('rYoutube').value.trim()
+    youtube:$('rYoutube').value.trim(),
+    sourceText:window.rbPendingRecipeSourceText||((editing&&db.recipes.find(x=>String(x.id)===String(editing))||{}).sourceText||'')
   };
 
   const i=db.recipes.findIndex(x=>String(x.id)===String(r.id));
@@ -767,6 +768,7 @@ async function saveRecipe(){
 
   activeDraftId=null;
   editing=null;
+  window.rbPendingRecipeSourceText='';
 
   suppressRecipeDraftSave=true;
   showPage('recipes');
@@ -4261,11 +4263,20 @@ function applySmartImportReview() {
  const $=id=>document.getElementById(id),clean=v=>String(v==null?"":v).trim();
  const norm=v=>typeof rebelNormalize==="function"?rebelNormalize(v):clean(v).toLowerCase();
  function localized(x){const en=localStorage.getItem("rb_ingredient_display_language")==="en";return clean(en?(x.nameEn||x.nameTh||x.name):(x.nameTh||x.nameEn||x.name))}
+ function formatRecipeMethod(recipe){
+  const groups=Array.from(new Set((recipe.ingredients||[]).map(function(x){return String(x.groupName||"").trim();}).filter(Boolean)));
+  return String(recipe.instructions||"").split("\n").map(function(line){
+   const value=String(line||"").trim();
+   if(!value)return '<div class="recipe-method-spacer"></div>';
+   if(groups.some(function(group){return group.toLowerCase()===value.toLowerCase();}))return '<h3 class="recipe-view-group">'+esc(value)+'</h3>';
+   return '<p>'+esc(value)+'</p>';
+  }).join("");
+ }
  window.viewRecipe=function(id){
   const r=db.recipes.find(x=>String(x.id)===String(id));if(!r)return;
   const groups=[];(r.ingredients||[]).forEach(x=>{let g=groups.find(y=>y.name===(x.groupName||""));if(!g){g={name:x.groupName||"",items:[]};groups.push(g)}g.items.push(x)});
   const rows=groups.map(g=>(g.name?'<h3 class="recipe-view-group">'+esc(g.name)+'</h3>':"")+'<div>'+g.items.map(x=>'<div class="recipe-view-ingredient"><b>'+esc(x.name)+'</b><span>'+(Number(x.used)>0?esc(x.used)+' '+esc(x.usageUnit||"g"):"ไม่ระบุ")+'</span>'+(x.preparationNote?'<small class="recipe-prep-note">'+esc(x.preparationNote)+'</small>':"")+(x.quantityNote?'<small class="recipe-prep-note">'+esc((localStorage.getItem("rb_ingredient_display_language")==="en"?"Amount note: ":"หมายเหตุปริมาณ: ")+x.quantityNote)+'</small>':"")+'</div>').join("")+'</div>').join("");
-  $("recipeViewContent").innerHTML='<div class="recipe-view-top"><div><span class="eyebrow">RECIPE DETAILS</span><h1>'+esc(r.name)+'</h1><p>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</p></div><button class="primary" onclick="editRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">EDIT RECIPE</button></div>'+(r.imageData?'<img class="recipe-view-photo" src="'+r.imageData+'" alt="Recipe photo">':"")+'<section><h2>Ingredients</h2>'+rows+'</section>'+(r.productionDetails?'<section><h2>Production Details</h2><div class="recipe-view-prose">'+esc(r.productionDetails)+'</div></section>':"")+(r.instructions?'<section><h2>Method</h2><div class="recipe-view-prose">'+esc(r.instructions)+'</div></section>':"")+(r.notes?'<section><h2>Notes</h2><div class="recipe-view-prose">'+esc(r.notes)+'</div></section>':"")+'<section><h2>Cost Summary</h2><p>'+(r.costStatus==="incomplete"||r.cost==null?"Cost pending":moneyText(r.cost))+'</p></section>'+(r.website?'<p><a href="'+esc(r.website)+'" target="_blank" rel="noopener">Open recipe website ↗</a></p>':"")+(r.youtube?'<p><a href="'+esc(r.youtube)+'" target="_blank" rel="noopener">Open YouTube ↗</a></p>':"");
+  $("recipeViewContent").innerHTML='<div class="recipe-view-top"><div><span class="eyebrow">RECIPE DETAILS</span><h1>'+esc(r.name)+'</h1><p>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</p></div><button class="primary" onclick="editRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">EDIT RECIPE</button></div>'+(r.imageData?'<img class="recipe-view-photo" src="'+r.imageData+'" alt="Recipe photo">':"")+'<section><h2>Ingredients</h2>'+rows+'</section>'+(r.productionDetails?'<section><h2>Production Details</h2><div class="recipe-view-prose">'+esc(r.productionDetails)+'</div></section>':"")+(r.instructions?'<section><h2>Method</h2><div class="recipe-view-prose recipe-method-prose">'+formatRecipeMethod(r)+'</div></section>':"")+(r.notes?'<section><h2>Notes</h2><div class="recipe-view-prose">'+esc(r.notes)+'</div></section>':"")+(r.sourceText?'<details class="recipe-source-original"><summary>Original source text</summary><pre class="recipe-source-text">'+esc(r.sourceText)+'</pre></details>':"")+'<section><h2>Cost Summary</h2><p>'+(r.costStatus==="incomplete"||r.cost==null?"Cost pending":moneyText(r.cost))+'</p></section>'+(r.website?'<p><a href="'+esc(r.website)+'" target="_blank" rel="noopener">Open recipe website ↗</a></p>':"")+(r.youtube?'<p><a href="'+esc(r.youtube)+'" target="_blank" rel="noopener">Open YouTube ↗</a></p>':"");
   showPage("recipeView");document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("selected",b.dataset.page==="recipes"));window.scrollTo(0,0);
  };
  window.renderRecipes=function(){
@@ -6838,7 +6849,7 @@ function parseSmartRecipeContent(raw){
 }
 window.parseSmartRecipeContent=parseSmartRecipeContent;
 const oldImport=importSmartIngredients;
-importSmartIngredients=function(){const parsed=parseSmartRecipeContent($("smartImportText").value);if(parsed.recipeName&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();};
+importSmartIngredients=function(){const rawSource=$("smartImportText").value||"";const existing=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;window.rbPendingRecipeSourceText=[existing&&existing.sourceText||"",rawSource].filter(Boolean).join("\n\n");const parsed=parseSmartRecipeContent(rawSource);if(parsed.recipeName&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();};
 const oldRender=renderLibrary;
 renderLibrary=function(){
  const list=$("ingredientLibrary");if(!list)return oldRender.apply(this,arguments);
