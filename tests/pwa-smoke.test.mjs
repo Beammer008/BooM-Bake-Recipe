@@ -45,8 +45,18 @@ try {
   assert.equal(canonicalIngredients.waterCategory, "water_liquids");
   assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
 
-  // Ingredient Library: primary fields must be present in the agreed order.
+  // Ingredient Library: reopening the page must restore its previous working scroll position.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.evaluate(() => window.scrollTo(0, Math.min(620, document.documentElement.scrollHeight)));
+  const libraryScrollBeforeSwitch = await page.evaluate(() => window.scrollY);
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.waitForTimeout(120);
+  const libraryScrollAfterReturn = await page.evaluate(() => window.scrollY);
+  assert.ok(Math.abs(libraryScrollAfterReturn - libraryScrollBeforeSwitch) < 8,
+    "Reopening Ingredient Library must return to the previous scroll position");
+
+  // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator("#ingredientAddButton").click();
   // Advanced disclosure should expand without jumping the viewport to the page top.
   const advancedSummary = page.locator(".ingredient-advanced-details > summary");
@@ -236,15 +246,23 @@ try {
     "Estimated recipe batch weight must include both butter and edible egg weight");
   await page.locator('[data-rb-scale="2"]').click();
   assert.equal(await page.locator("#rYield").inputValue(), "24",
-    "2x scaling must double recipe yield");
+    "2 scaling must double recipe yield");
   assert.equal(await firstRow.locator(".used-qty").inputValue(), "200");
   assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "220");
   assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /420\\s*g/);
+  await page.locator("#rbRecipeScaleCustom").fill("10");
+  await page.locator("#rbRecipeScaleCustom").press("Enter");
+  assert.equal(await page.locator("#rYield").inputValue(), "120",
+    "Custom 10 multiplier must scale recipe yield");
+  assert.equal(await firstRow.locator(".used-qty").inputValue(), "1000");
+  assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "1100");
+  assert.equal(await page.locator("#rbRecipeScaleCustom").inputValue(), "10");
   await page.locator('[data-rb-scale="1"]').click();
   assert.equal(await page.locator("#rYield").inputValue(), "12",
-    "Returning to 1x must restore the base yield");
+    "Returning to 1 must restore the base yield");
   assert.equal(await firstRow.locator(".used-qty").inputValue(), "100");
   assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "110");
+  assert.equal(await page.locator("#rbRecipeScaleCustom").inputValue(), "1");
 
   // Smart Import: recipe-only must not create a Library record.
   await page.locator(".smart-import-launch button").click();
