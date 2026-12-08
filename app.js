@@ -6967,55 +6967,8 @@ renderLibrary=function(){
     }
   });
 
-  // Hide a row in place instead of rebuilding the entire library and losing scroll.
-  document.addEventListener("click",function(event){
-    const button=event.target.closest(".ingredient-hide-button");
-    if(!button)return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const row=button.closest(".ingredient-library-row");
-    if(!row)return;
-    const id=row.dataset.ingredientId;
-    const item=db.ingredients.find(function(entry){return String(entry.id)===String(id);});
-    if(!item)return;
-    const list=document.getElementById("ingredientLibrary");
-    const group=row.closest(".ingredient-category-group");
-    const groupId=group&&group.dataset.categoryId;
-    const wasOpen=!!(group&&group.open);
-    const rows=group?Array.from(group.querySelectorAll(".ingredient-library-row")):[];
-    const index=rows.indexOf(row);
-    const anchor=rows[index+1]||rows[index-1]||null;
-    const anchorId=anchor&&anchor.dataset.ingredientId;
-    const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
-    const scroller=document.scrollingElement||document.documentElement;
-    const beforeY=scroller.scrollTop;
-    const showingHidden=!!window.rbShowHiddenIngredients;
-    item.hidden=!item.hidden;
-    persist();
-    if(item.hidden&&!showingHidden){
-      row.remove();
-    }else{
-      row.classList.toggle("ingredient-is-hidden",!!item.hidden);
-      button.textContent=item.hidden?"SHOW":"HIDE";
-      button.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
-    }
-    const restore=function(){
-      const currentList=document.getElementById("ingredientLibrary");
-      const currentGroup=groupId&&currentList&&currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
-      if(currentGroup)currentGroup.open=wasOpen;
-      const currentAnchor=anchorId&&currentList&&currentList.querySelector('.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
-      if(currentAnchor){
-        const delta=currentAnchor.getBoundingClientRect().top-anchorTop;
-        if(Math.abs(delta)>0.5)scroller.scrollTop+=delta;
-      }else{
-        scroller.scrollTop=Math.min(beforeY,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
-      }
-    };
-    if(list)list.style.overflowAnchor="none";
-    scroller.scrollTop=beforeY;
-    requestAnimationFrame(function(){restore();requestAnimationFrame(restore);});
-    setTimeout(restore,80);
-  },true);
+  // Ingredient visibility is delegated to the shared Ingredient Core below.
+
 })();
 
 
