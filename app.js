@@ -4789,9 +4789,6 @@ function applySmartImportReview() {
   requestAnimationFrame(function(){restore();requestAnimationFrame(restore);});
   setTimeout(restore,180);
  });
- };
- requestAnimationFrame(function(){requestAnimationFrame(restore);});setTimeout(restore,120);
-});
             actions.append(edit,hide);
             if(item.hidden)row.classList.add("ingredient-is-hidden");
           }else{
