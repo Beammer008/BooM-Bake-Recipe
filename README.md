@@ -64,3 +64,9 @@ REBEL BAKER 10.4.7 has been merged into `main`. GitHub Actions Syntax Check pass
 - Recipe editor shows approximate ingredient batch weight, notes units that cannot be converted, and excludes moisture loss during baking.
 - Added ½×, 1×, 2× and 3× recipe scaling. Ingredient quantities, batch-mode extra quantities and yield scale together; per-piece extras remain unchanged.
 - Restoring a hidden default ingredient keeps the hidden-items view open and preserves the nearby list position, allowing multiple items to be restored before returning to the normal Ingredient Library list.
+
+
+## 10.4.11
+- Ingredient Library remembers its previous scroll position when the user leaves and reopens the page; rendering and returning to the page restore the same working area.
+- Recipe scaling preset controls are compact numeric values without an × suffix. Added a custom multiplier field for any positive amount, including 10× or larger.
+- Recipe ingredient quantity and unit fields use bold text for improved readability.
