@@ -1,4 +1,10 @@
-# REBEL BAKER 10.4.7
+# REBEL BAKER 10.4.12
+
+## 10.4.12
+- Added multi-component Smart Import parsing and external-recipe regression coverage.
+- Preserved original pasted recipe text in saved recipes and displayed component method headings clearly.
+- Stabilized Ingredient Library scrolling during focus changes, category disclosure and hide/restore actions.
+
 
 See [docs/MASTER_SPECIFICATION.md](docs/MASTER_SPECIFICATION.md) for the complete product specification, architecture decisions, roadmap and implementation status.
 
