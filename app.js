@@ -7094,6 +7094,8 @@ renderLibrary=function(){
     const direct=all.filter(x=>terms(x).includes(target));
     if(direct.length===1)return direct[0];
     if(direct.length>1)return null;
+    /* Identity-defining chocolate types never fall back to generic Chocolate. */
+    if(/^(dark|milk|white) chocolate$/.test(target))return null;
     const canonical=forced[target];
     if(canonical){
       const hits=all.filter(x=>terms(x).includes(canonical));
