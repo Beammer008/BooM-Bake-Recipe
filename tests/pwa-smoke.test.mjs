@@ -46,7 +46,7 @@ try {
   assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
   // Complex Opera Cake fixture: each layer must keep its own ingredient group and method heading.
   const opera = await page.evaluate(() => {
-    const source = \`OPERA LAYER CAKE
+    const source = `OPERA LAYER CAKE
 Yield: 1 cake
 
 Ingredients
@@ -93,7 +93,7 @@ Chocolate Glaze
 Melt chocolate and butter together.
 
 Assembly
-Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.\`;
+Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
     const parsed = window.parseSmartRecipeContent(source);
     return {
       name: parsed.recipeName,
@@ -108,8 +108,8 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.\`;
   });
   assert.equal(opera.name, "OPERA LAYER CAKE");
   for (const component of ["Joconde Sponge", "Coffee Syrup", "Coffee Buttercream", "Chocolate Ganache", "Chocolate Glaze"]) {
-    assert.ok(opera.groups.includes(component), \`Opera ingredient component should remain separate: \${component}\`);
-    assert.ok(opera.method.includes(component), \`Opera method should retain its component heading: \${component}\`);
+    assert.ok(opera.groups.includes(component), `Opera ingredient component should remain separate: \${component}`);
+    assert.ok(opera.method.includes(component), `Opera method should retain its component heading: \${component}`);
   }
   assert.ok(opera.method.includes("Layer sponge, syrup, buttercream and ganache."));
   assert.equal(opera.bakerySugarMatches, true, "Bakery Sugar must match Caster Sugar in the library");
