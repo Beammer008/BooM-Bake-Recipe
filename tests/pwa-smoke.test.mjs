@@ -904,6 +904,7 @@ Storage
   assert.deepEqual(externalParsed.components.map(x => x.title), ["Salted Caramel", "Cake", "Crumble", "Frosting"]);
   assert.ok(externalParsed.ingredients.length >= 25, "External recipe parser must retain the multi-part ingredient list");
   assert.ok(externalParsed.ingredients.some(x => /cream cheese/i.test(x.name)));
+  console.log("EXTERNAL_INGREDIENT_DEBUG", JSON.stringify(externalParsed.ingredients.map(x => ({name:x.name,originalName:x.originalName,sourceText:x.sourceText}))));
   assert.ok(externalParsed.ingredients.some(x => /icing sugar/i.test(x.originalName || x.name)), "Ranged quantities must not drop ingredients when the Library uses a canonical synonym");
   assert.match(externalParsed.instructions, /10\. Chill for at least 2 hours/);
 
