@@ -144,6 +144,15 @@ Support user-created categories. Ingredient classification should not incorrectl
 - Do not create duplicate records for preparation states or synonyms.
 - Require user confirmation before creating a missing Library ingredient.
 
+
+
+### Ingredient matching and visibility decisions (10.4.20)
+- Generic Butter / เนย defaults to Unsalted Butter / เนยจืด. Explicit Salted Butter / เนยเค็ม is a separate canonical ingredient with its own purchase data.
+- Dark, milk and white chocolate percentages are identity-defining product details. For example, Dark Chocolate 60% must not silently match generic Dark Chocolate; the user adds/selects the correct priced item.
+- Espresso belongs to Coffee & Tea, while Coffee Extract remains under Flavorings & Extracts. Thai Tea and Matcha also belong to Coffee & Tea. Ladyfinger and crackers, including branded crackers such as Ritz, belong to Biscuits & Crackers; the brand remains separate from ingredient category.
+- Hiding a default ingredient changes visibility only. It remains searchable and matchable. An exact or unambiguous match restores the same record to its existing category/subcategory, preserving IDs, aliases, purchase data and recipe links. Ambiguous matches require user choice.
+- Hiding or restoring an ingredient must preserve the user's current list position and expanded category state throughout the Ingredient Library.
+
 ### Preparation states
 Store preparation instructions separately from the ingredient identity: sifted, softened, melted, warmed, cold, room temperature, separated egg white/yolk, packed, and similar states.
 
