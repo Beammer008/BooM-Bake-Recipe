@@ -1000,7 +1000,7 @@ Storage
   }
   assert.equal(saintHonoreParsed.ingredients.length, 22,
     "All quantified Saint-Honore ingredients must be retained");
-  assert.match(saintHonoreParsed.instructions, /11\\. Pipe the Chantilly cream/);
+  assert.match(saintHonoreParsed.instructions, /11\. Pipe the Chantilly cream/);
   assert.match(saintHonoreParsed.notes, /serve on the same day/);
   assert.ok(saintHonoreParsed.ingredients.every(x => x.groupName),
     "Every Saint-Honore ingredient must keep its component association");
