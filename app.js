@@ -7194,6 +7194,9 @@ renderLibrary=function(){
       /* Restored item belongs to the visible list; switch back only when user was viewing hidden records. */
     }
     persist();
+    const list=$("ingredientLibrary");
+    if(list)list.style.overflowAnchor="none";
+    scroller.scrollTop=beforeY;
     const currentGroup=groupId&&$("ingredientLibrary")?.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
     if(currentGroup)currentGroup.open=wasOpen;
     const restore=()=>{
