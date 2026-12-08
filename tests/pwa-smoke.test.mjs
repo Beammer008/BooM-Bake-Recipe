@@ -832,6 +832,7 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
     persist();
     renderRecipes();
   });
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
   const deleteSmokeRow = page.locator(".recipe-item").filter({ hasText: "SMOKE DELETE RECIPE" });
   await deleteSmokeRow.locator(".recipe-delete-action").click();
   await page.waitForFunction(() => !db.recipes.some(recipe => recipe.id === "smoke-delete-recipe"));
