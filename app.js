@@ -3929,7 +3929,7 @@ function applySmartImportReview() {
     const existing = db.ingredients.find(function (item) {
       return allTerms(item).includes(key);
     });
-    const canonical = findIngredient(field.value);
+    const canonical = typeof window.rbIngredientFind==="function" ? window.rbIngredientFind(field.value) : null;
     const recognized = recognizeRebelIngredient(field.value);
     const legacyType = recognized && legacyCategoryMap[normalize(recognized.type)];
     const inferredType =
