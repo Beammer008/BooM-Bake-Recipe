@@ -6854,3 +6854,16 @@ renderLibrary=function(){
     });
   },true);
 })();
+
+
+/* 10.4.12 · final disclosure scroll correction after native details toggle */
+(function(){
+  document.addEventListener("click",function(event){
+    const summary=event.target.closest("#ingredients details > summary");
+    if(!summary)return;
+    const y=window.scrollY;
+    [0,40,100].forEach(delay=>setTimeout(function(){
+      if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:"auto"});
+    },delay));
+  },true);
+})();
