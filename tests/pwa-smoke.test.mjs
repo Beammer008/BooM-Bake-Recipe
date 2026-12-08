@@ -190,6 +190,21 @@ try {
   await page.locator("#saveIngredientButton").click();
   await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
 
+  // Empty numeric fields must stay empty, not display a misleading zero.
+  assert.equal(await page.locator("#libPackPrice").inputValue(), "",
+    "A new ingredient's purchase price must be blank");
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator("#recipes button.primary").click();
+  assert.equal(await page.locator("#ingredientRows .used-qty").first().inputValue(), "",
+    "A new recipe ingredient quantity must be blank rather than zero");
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.locator("#ingredientAddButton").click();
+  await page.locator("#libNameEn").fill("Playwright Blank Price");
+  await page.locator("#saveIngredientButton").click();
+  const blankPriceState = await page.evaluate(() => JSON.parse(localStorage.getItem("rebel_baker_v10_local")));
+  const blankPriceItem = blankPriceState.ingredients.find(item => item.nameEn === "Playwright Blank Price");
+  assert.equal(blankPriceItem.packPrice, null, "Unentered purchase price must persist as blank/null");
+
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator("#recipes button.primary").click();
