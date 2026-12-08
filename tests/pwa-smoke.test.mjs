@@ -51,7 +51,9 @@ try {
     espresso: window.rbResolveRecipeIngredient("espresso")?.id,
     coffee: window.rbIngredientFind("coffee")?.id,
     darkChocolate: window.rbResolveRecipeIngredient("dark chocolate")?.id,
-    chocolate: window.rbIngredientFind("chocolate")?.id,
+    darkChocolateLibrary: window.rbIngredientFind("dark chocolate")?.id,
+    milkChocolate: window.rbResolveRecipeIngredient("milk chocolate")?.id,
+    milkChocolateLibrary: window.rbIngredientFind("milk chocolate")?.id,
     almondMeal: window.rbResolveRecipeIngredient("almond meal")?.id,
     almond: window.rbIngredientFind("almond")?.id,
     autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso")
@@ -60,8 +62,12 @@ try {
     "Preparation wording must still resolve to the existing unsalted butter record");
   assert.equal(recipeAliasMatches.espresso, recipeAliasMatches.coffee,
     "Espresso must resolve to the existing Coffee record");
-  assert.equal(recipeAliasMatches.darkChocolate, recipeAliasMatches.chocolate,
-    "Dark chocolate must resolve to the existing Chocolate record");
+  assert.equal(recipeAliasMatches.darkChocolate, recipeAliasMatches.darkChocolateLibrary,
+    "Dark chocolate must resolve to its existing canonical library record");
+  assert.equal(recipeAliasMatches.milkChocolate, recipeAliasMatches.milkChocolateLibrary,
+    "Milk chocolate must remain linked to its own library record, not Dark Chocolate");
+  assert.notEqual(recipeAliasMatches.darkChocolate, recipeAliasMatches.milkChocolate,
+    "Dark and milk chocolate must never be merged into the same ingredient");
   assert.equal(recipeAliasMatches.almondMeal, recipeAliasMatches.almond,
     "Almond meal must resolve to the existing Almond record");
   assert.equal(recipeAliasMatches.autocompleteHasEspresso, true,
