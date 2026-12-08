@@ -7303,6 +7303,16 @@ renderLibrary=function(){
       if(thField.dataset.rbAutoValue&&thField.value===thField.dataset.rbAutoValue){thField.value="";delete thField.dataset.rbAutoValue;}
     });
   }
+  /* Rename the legacy brewed-coffee default to the agreed canonical Coffee record
+     without changing its stable ID or any recipe references. */
+  const coffeeRecord=(db.ingredients||[]).find(x=>x.systemId==="brewed_coffee"||x.id==="sys_brewed_coffee");
+  if(coffeeRecord&&coffeeRecord.nameEn==="Brewed Coffee"){
+    coffeeRecord.name="Coffee";coffeeRecord.nameEn="Coffee";
+    if(coffeeRecord.nameTh==="กาแฟชง")coffeeRecord.nameTh="กาแฟ";
+    coffeeRecord.aliases=Array.isArray(coffeeRecord.aliases)?coffeeRecord.aliases:[];
+    ["espresso","espresso coffee","instant coffee","กาแฟผง","เอสเพรสโซ","เอสเปรสโซ"].forEach(v=>{if(!coffeeRecord.aliases.some(x=>norm(x)===norm(v)))coffeeRecord.aliases.push(v);});
+    try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+  }
   /* Ingredient library is the single source for recipe picker and costing links. */
   renderOptions();
   renderLibrary();
