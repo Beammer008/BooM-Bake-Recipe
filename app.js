@@ -6836,3 +6836,21 @@ renderLibrary=function(){
  return result;
 };
 })();
+
+
+/* 10.4.12 · prevent native disclosure expansion from moving the reader's viewport */
+(function(){
+  document.addEventListener("click",function(event){
+    const summary=event.target.closest("#ingredients details > summary");
+    if(!summary)return;
+    const beforeY=window.scrollY,beforeTop=summary.getBoundingClientRect().top;
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        const top=summary.getBoundingClientRect().top;
+        const delta=top-beforeTop;
+        if(Math.abs(delta)>1)window.scrollBy(0,delta);
+        else if(Math.abs(window.scrollY-beforeY)>1)window.scrollTo({top:beforeY,behavior:"auto"});
+      });
+    });
+  },true);
+})();
