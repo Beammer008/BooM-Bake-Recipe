@@ -60,7 +60,8 @@ try {
     almondMeal: window.rbResolveRecipeIngredient("almond meal")?.id,
     almondFlour: window.rbResolveRecipeIngredient("almond flour")?.id,
     almond: window.rbIngredientFind("almond")?.id,
-    autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso")
+    autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso"),
+    autocompleteHasDarkChocolate60: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "dark chocolate 60%")
   }));
   assert.equal(recipeAliasMatches.meltedUnsaltedButter, recipeAliasMatches.unsaltedButter,
     "Preparation wording must still resolve to the existing unsalted butter record");
@@ -84,6 +85,8 @@ try {
     "Almond flour must resolve to Almond rather than the separate Almond Flour entry");
   assert.equal(recipeAliasMatches.autocompleteHasEspresso, true,
     "Recipe autocomplete must include dictionary aliases for available ingredients");
+  assert.equal(recipeAliasMatches.autocompleteHasDarkChocolate60, true,
+    "Dark Chocolate 60% must be selectable while linking to Dark Chocolate");
 
   // Complex Opera Cake fixture: each layer must keep its own ingredient group and method heading.
   const opera = await page.evaluate(() => {
