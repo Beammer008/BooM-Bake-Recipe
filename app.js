@@ -2405,23 +2405,81 @@ function rebelIsButterTerm(name) {
   return /\bbutter\b/.test(value) || value.includes("เนย");
 }
 
-function rebelSmartCandidates(name) {
-  const target = rebelNormalize(name);
-  const recognition = recognizeRebelIngredient(name);
-  const terms = new Set([target]);
+// Normalize safe preparation / specification variants without collapsing
+// genuinely different compound ingredients (e.g. praline paste).
+function rebelIngredientMatchVariants(name) {
+  const original = rebelNormalize(name);
+  if (!original) return [];
 
-  if (recognition) {
-    terms.add(rebelNormalize(recognition.canonical));
-    (recognition.aliases || []).forEach(function(alias) {
-      terms.add(rebelNormalize(alias));
+  const variants = new Set([original]);
+  let value = original;
+
+  // Percentages describe chocolate strength, not a separate ingredient.
+  value = value.replace(/\\b\\d{1,3}\\s*%\\b/g, " ")
+    .replace(/\\s+/g, " ").trim();
+  if (value) variants.add(value);
+
+  // These words describe a form or preparation of the same base ingredient.
+  const removable = [
+    /^\\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\\s+/,
+    /\\s+(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\\s*$/,
+    /\\s+(?:purée|puree|juice|powder)\\s*$/
+  ];
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const pattern of removable) {
+      const next = value.replace(pattern, " ").replace(/\\s+/g, " ").trim();
+      if (next && next !== value) {
+        value = next;
+        variants.add(value);
+        changed = true;
+      }
+    }
+  }
+
+  // Do not reduce compound products to a single raw ingredient.
+  if (/\\b(?:praline|paste|feuilletine|decoration|decorations)\\b/.test(original)) {
+    return [original];
+  }
+
+  return Array.from(variants);
+}
+
+function rebelSmartCandidates(name) {
+  const original = rebelNormalize(name);
+  if (!original) return [];
+
+  const genericButter = rebelIsGenericButter(name);
+  if (genericButter) {
+    return db.ingredients.filter(function(item) {
+      const names = [item.name].concat(item.aliases || []).map(rebelNormalize);
+      return names.some(rebelIsButterTerm);
     });
   }
 
-  const genericButter = rebelIsGenericButter(name);
+  const terms = new Set();
+  rebelIngredientMatchVariants(name).forEach(function(variant) {
+    terms.add(variant);
+    const recognition = recognizeRebelIngredient(variant);
+    if (recognition) {
+      terms.add(rebelNormalize(recognition.canonical));
+      (recognition.aliases || []).forEach(function(alias) {
+        terms.add(rebelNormalize(alias));
+      });
+    }
+  });
+
+  // Exact Library name / Alias always wins over broader normalized variants.
+  const exact = db.ingredients.filter(function(item) {
+    const names = [item.name].concat(item.aliases || []).map(rebelNormalize);
+    return names.includes(original);
+  });
+  if (exact.length) return exact;
 
   return db.ingredients.filter(function(item) {
     const names = [item.name].concat(item.aliases || []).map(rebelNormalize);
-    if (genericButter) return names.some(rebelIsButterTerm);
     return names.some(function(value) { return terms.has(value); });
   });
 }
