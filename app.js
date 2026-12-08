@@ -7124,15 +7124,18 @@ renderLibrary=function(){
   function restoreIfHidden(item){
     if(!item||!item.hidden)return item;
     item.hidden=false;
-    if(window.rbShowHiddenIngredients)window.rbShowHiddenIngredients=false;
+    if(window.rbShowHiddenIngredients){
+      window.rbShowHiddenIngredients=false;
+      const toggle=$("rbToggleHiddenIngredients");
+      if(toggle){toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");}
+    }
     try{persist();}catch(error){console.warn("Ingredient restore persistence failed",error);}
     const page=$("ingredients");
     if(page&&page.classList.contains("active")){
       const y=window.scrollY,list=$("ingredientLibrary");
       const openIds=new Set(list?[...list.querySelectorAll(".ingredient-category-group[open]")].map(x=>x.dataset.categoryId):[]);
       sharedRenderLibrary();
-      const selector=".ingredient-category-group[data-category-id=\\\""+(item.categoryId||item.type||"others")+"\\\"]";
-      const group=list&&list.querySelector(selector);if(group)group.open=true;
+      const group=list&&[...list.querySelectorAll(".ingredient-category-group")].find(x=>x.dataset.categoryId===(item.categoryId||item.type||"others"));if(group)group.open=true;
       if(list)list.querySelectorAll(".ingredient-category-group").forEach(x=>{if(openIds.has(x.dataset.categoryId))x.open=true;});
       requestAnimationFrame(()=>window.scrollTo({top:y,behavior:"auto"}));
     }
@@ -7288,15 +7291,14 @@ renderLibrary=function(){
     const index=siblings.indexOf(row),anchor=siblings[index+1]||siblings[index-1]||null;
     const anchorId=anchor&&anchor.dataset.ingredientId,anchorTop=anchor?anchor.getBoundingClientRect().top:0;
     const scroller=document.scrollingElement||document.documentElement,beforeY=scroller.scrollTop;
+    const wasHidden=!!item.hidden;
     item.hidden=!item.hidden;
-    if(item.hidden){row.remove();}
-    else {row.remove();}
-    if(!window.rbShowHiddenIngredients&&item.hidden===false){
+    if(wasHidden){
       window.rbShowHiddenIngredients=false;
+      const toggle=$("rbToggleHiddenIngredients");
+      if(toggle){toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");}
     }
-    if(item.hidden===false&&window.rbShowHiddenIngredients===false){
-      /* Restored item belongs to the visible list; switch back only when user was viewing hidden records. */
-    }
+    row.remove();
     persist();
     /* Re-render counts and the filtered list from the shared data source. */
     sharedRenderLibrary();
