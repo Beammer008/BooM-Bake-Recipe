@@ -3574,7 +3574,7 @@ function applySmartImportReview() {
   // Smart Recipe: match both names, aliases and dictionary terms.
   // --------------------------------------------------------
   rebelSmartCandidates = function(name) {
-    const cleaned = String(name || "").trim().replace(/\s+(?:approximately|approx\.?|about|around|roughly|ประมาณ)$/i, "").trim();
+    const cleaned = String(name || "").trim().replace(/(?:\s+(?:approximately|approx\.?|about|around|roughly)|ประมาณ)$/i, "").trim();
     const target = rebelNormalize(cleaned);
     if (!target) return [];
     const canonicalTerms = new Set([target]);
@@ -6871,7 +6871,7 @@ function parseSmartRecipeContent(raw){
   if(m){q=amount(m[1]);u=(units.find(x=>x[0].toLowerCase()===trim(m[2]).toLowerCase())||[])[1]||"";name=m[3].trim().replace(/^\([^)]*\)\s*/,"");}
   else{m=s.match(new RegExp("^(.+?)\\s+("+amountPattern+")\\s*("+unitPattern+")$","i"));if(m){name=m[1].trim();q=amount(m[2]);u=(units.find(x=>x[0].toLowerCase()===trim(m[3]).toLowerCase())||[])[1]||"";}}
   if(!(q>0)||!name)return false;if(!u){if(!countable.test(name))return false;u="pcs";}
-  name=name.replace(/^(?:large|medium|small|extra[- ]large)\s+/i,"").replace(/\s+(?:approximately|approx\.?|about|around|roughly|ประมาณ)$/i,"").trim();if(!name)return false;
+  name=name.replace(/^(?:large|medium|small|extra[- ]large)\s+/i,"").replace(/(?:\s+(?:approximately|approx\.?|about|around|roughly)|ประมาณ)$/i,"").trim();if(!name)return false;
   const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+( /\bto\b|[-–]/i.test((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||"")?"Range: "+((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||""):""),sourceText:original,preparationNote:subgroup||""};
   out.ingredients.push(item);active().ingredients.push(item);seen=true;return true;
  }
@@ -6903,7 +6903,7 @@ function parseSmartRecipeContent(raw){
    const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);continue;
   }
   if(mode==="ingredients"&&!measured(line)&&!/\d/.test(line)&&!/:$/.test(line)&&!/[.!?]$/.test(line)&&!/^(?:ingredients?|method|directions?|instructions?|notes?|references?|yield|makes?|servings?)\b/i.test(label)){
-   const original=trim(line).replace(/^[-*•]\s*/,""),name=original.replace(/\s+(?:approximately|approx\.?|about|around|roughly|ประมาณ)$/i,"").trim();
+   const original=trim(line).replace(/^[-*•]\s*/,""),name=original.replace(/(?:\s+(?:approximately|approx\.?|about|around|roughly)|ประมาณ)$/i,"").trim();
    if(name&&name.length<90){const item={name,used:"",usageUnit:"g",groupName:component||"",quantityNote:"",sourceText:original,preparationNote:subgroup||""};out.ingredients.push(item);active().ingredients.push(item);seen=true;}
   } }
  out.instructions=out.components.map(c=>c.instructions.length?c.title+"\n"+c.instructions.join("\n"):"").filter(Boolean).join("\n\n")||method.join("\n");
