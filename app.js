@@ -2248,7 +2248,7 @@ function editLibraryIngredient(id){
   $('libName').value = item.name || '';
   $('libPackQty').value = item.packQty || '';
   $('libPackUnit').value = item.packUnit || 'g';
-  $('libPackPrice').value = item.packPrice == null ? '' : item.packPrice;
+  $('libPackPrice').value = Number(item.packPrice)>0 ? item.packPrice : '';
   if($('libDensity')) $('libDensity').value = item.density || '';
   if($('libDensitySource')) $('libDensitySource').value = item.densitySource || '';
   if($('libDensityReliability')) $('libDensityReliability').value = item.densityReliability || 'unknown';
@@ -3272,7 +3272,7 @@ function applySmartImportReview() {
     const hasNewPurchasePrice=Number(packPrice)>0&&packQty>0;
     const priceUpdatedAt=hasNewPurchasePrice
       ?(purchaseChanged||!previous.priceUpdatedAt?now:previous.priceUpdatedAt)
-      :(previous.priceUpdatedAt||'');
+      :'';
     const item = {
       ...previous,
       // Stable ID: never change an existing record ID.
@@ -6846,6 +6846,9 @@ function parseSmartRecipeContent(raw){
   }
   if(measured(line)){
    const chunks=line.replace(/^[-*•]\s*/,"").split(/[,;](?![^(]*\))/).map(x=>trim(x)).filter(Boolean);let ok=false;chunks.forEach(x=>{if(parseIngredient(x))ok=true;});if(!ok)parseIngredient(line);continue;
+  }
+  if(mode==="ingredients"&&!measured(line)&&nextLine&&hasFollowingMeasure&&label.length<60&&!/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(label)&&! /^(?:ingredients?|method|directions?|instructions?|notes?)$/i.test(label)){
+   setComponent(heading(label));continue;
   }
   if(mode==="ingredients"&&!measured(line)&&isComponentHeading(label)){
    const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);continue;
