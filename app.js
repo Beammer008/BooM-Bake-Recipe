@@ -4392,7 +4392,7 @@ function applySmartImportReview() {
     ["agar_agar","ผงวุ้น","Agar-Agar","starches",["agar"]],
     ["xanthan_gum","แซนแทนกัม","Xanthan Gum","starches",[]],
     ["granulated_sugar","น้ำตาลทราย","Granulated Sugar","sweeteners",["white sugar","น้ำตาลขาว","น้ำตาลทรายขาว"]],
-    ["caster_sugar","น้ำตาลทรายละเอียด","Caster Sugar","sweeteners",["bakery sugar","superfine sugar","น้ำตาลเบเกอรี่"]],
+    ["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar","sweeteners",["bakery sugar","superfine sugar","น้ำตาลเบเกอรี่","น้ำตาลทรายละเอียด"]],
     ["powdered_sugar","น้ำตาลไอซิ่ง","Powdered Sugar","sweeteners",["icing sugar","confectioners sugar"]],
     ["brown_sugar","น้ำตาลทรายแดง","Brown Sugar","sweeteners",["light brown sugar"]],
     ["dark_brown_sugar","น้ำตาลทรายแดงเข้ม","Dark Brown Sugar","sweeteners"],
