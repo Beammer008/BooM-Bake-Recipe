@@ -7122,7 +7122,7 @@ renderLibrary=function(){
       (item.aliases||[]).forEach(function(alias){values.push({value:alias,label:item.name});});
       const names=itemTerms(item);
       dictionary.forEach(function(entry){
-        if(names.includes(cleanTerm(entry.name))||entry.terms.some(function(term){return names.includes(cleanTerm(term));})){
+        if(names.includes(cleanTerm(entry.name))){
           entry.terms.forEach(function(term){values.push({value:term,label:item.name});});
         }
       });
