@@ -55,6 +55,7 @@ try {
     milkChocolate: window.rbResolveRecipeIngredient("milk chocolate")?.id,
     milkChocolateLibrary: window.rbIngredientFind("milk chocolate")?.id,
     almondMeal: window.rbResolveRecipeIngredient("almond meal")?.id,
+    almondFlour: window.rbResolveRecipeIngredient("almond flour")?.id,
     almond: window.rbIngredientFind("almond")?.id,
     autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso")
   }));
@@ -70,6 +71,8 @@ try {
     "Dark and milk chocolate must never be merged into the same ingredient");
   assert.equal(recipeAliasMatches.almondMeal, recipeAliasMatches.almond,
     "Almond meal must resolve to the existing Almond record");
+  assert.equal(recipeAliasMatches.almondFlour, recipeAliasMatches.almond,
+    "Almond flour must resolve to Almond rather than the separate Almond Flour entry");
   assert.equal(recipeAliasMatches.autocompleteHasEspresso, true,
     "Recipe autocomplete must include dictionary aliases for available ingredients");
 
