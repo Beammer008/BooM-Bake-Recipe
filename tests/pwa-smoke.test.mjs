@@ -470,8 +470,8 @@ Storage
   await directEdit.waitFor({ state: "visible" });
   await directEdit.click();
   await page.locator("#ingredientEditorHeading").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#libNameEn").inputValue(), "Butter",
-    "Tapping a missing-purchase ingredient in Recipe must open that exact ingredient for editing");
+  assert.equal(await page.locator("#libNameEn").inputValue(), "Unsalted Butter",
+    "Generic Butter must open the canonical Unsalted Butter record for editing");
   await page.locator("#libPackPrice").fill("100");
   await page.locator("#libPackQty").fill("1000");
   await page.locator("#libPackUnit").selectOption("g");
@@ -479,8 +479,8 @@ Storage
   await page.locator("#editor.active").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "",
     "Saving the ingredient must return to the same in-progress recipe editor");
-  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Butter|เนย)$/,
-    "Returning from Ingredient Library must retain the recipe ingredient row in the selected display language");
+  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Unsalted Butter|เนยจืด)$/,
+    "Returning from Ingredient Library must retain the canonical ingredient name in the selected display language");
   assert.equal(await page.locator(".cost-missing-summary").count(), 0,
     "The missing-purchase checklist must disappear after its purchase data is completed");
   assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,
