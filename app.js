@@ -2415,7 +2415,7 @@ function rebelIngredientMatchVariants(name) {
   let value = original;
 
   // Percentages describe chocolate strength, not a separate ingredient.
-  value = value.replace(/\\b\\d{1,3}\\s*%\\b/g, " ")
+  value = value.replace(/\\b\\d{1,3}\\s*%/g, " ")
     .replace(/\\s+/g, " ").trim();
   if (value) variants.add(value);
 
