@@ -241,9 +241,9 @@ try {
   await eggRecipeRow.locator(".used-qty").fill("110");
   await eggRecipeRow.locator(".used-unit").selectOption("g");
   await eggRecipeRow.locator(".used-qty").press("Tab");
-  assert.match(await page.locator("#ingredientTotal").innerText(), /20\\.00/,
+  assert.match(await page.locator("#ingredientTotal").innerText(), /20\.00/,
     "Egg piece-to-gram conversion must calculate correctly alongside the butter cost");
-  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /210\\s*g/,
+  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /210\s*g/,
     "Estimated recipe batch weight must include both butter and edible egg weight");
   await page.locator('[data-rb-scale="2"]').click();
   assert.equal(await page.locator("#rYield").inputValue(), "24",
