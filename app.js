@@ -7065,3 +7065,184 @@ renderLibrary=function(){
     setTimeout(restore,80);
   },true);
 })();
+
+
+/* REBEL BAKER 10.4.18 · stable ingredient folders and canonical recipe matching */
+(function(){
+  "use strict";
+  const normalize=typeof rebelNormalize==="function"
+    ?rebelNormalize
+    :function(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F]+/g," ").trim();};
+  const prep=/\b(?:melted|softened|soft|room temperature|at room temperature|divided|chopped|grated|sifted|toasted|roasted|roughly chopped|finely chopped)\b/gi;
+  function cleanTerm(value){
+    return normalize(String(value||"").replace(prep," ").replace(/\s+/g," "));
+  }
+  const dictionary=typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"
+    ?REBEL_INGREDIENT_DICTIONARY:[];
+  const extraAliases={
+    "Butter":["melted butter","softened butter"],
+    "Unsalted Butter":["melted unsalted butter","softened unsalted butter"],
+    "Salted Butter":["melted salted butter","softened salted butter"],
+    "Chocolate":["dark chocolate","milk chocolate","bittersweet chocolate","semi sweet chocolate","semi-sweet chocolate"],
+    "Coffee":["espresso","espresso coffee","espresso powder"],
+    "Almond":["almond flour","almond meal","ground almond","ground almonds","almond powder","อัลมอนด์ป่น","ผงอัลมอนด์"]
+  };
+  dictionary.forEach(function(entry){
+    (extraAliases[entry.name]||[]).forEach(function(alias){
+      if(!entry.terms.some(function(term){return cleanTerm(term)===cleanTerm(alias);}))entry.terms.push(alias);
+    });
+  });
+  function itemTerms(item){
+    return [item.name,item.nameTh,item.nameEn].concat(Array.isArray(item.aliases)?item.aliases:[])
+      .map(cleanTerm).filter(Boolean);
+  }
+  const aliasCanonical={
+    "almond flour":"Almond",
+    "almond meal":"Almond",
+    "ground almond":"Almond",
+    "ground almonds":"Almond",
+    "almond powder":"Almond",
+    "อัลมอนด์ป่น":"Almond",
+    "ผงอัลมอนด์":"Almond",
+    "espresso":"Coffee",
+    "espresso coffee":"Coffee",
+    "espresso powder":"Coffee",
+    "เอสเพรสโซ":"Coffee",
+    "เอสเปรสโซ":"Coffee"
+  };
+  function resolveIngredient(value){
+    const target=cleanTerm(value);
+    if(!target)return null;
+    const forced=aliasCanonical[target];
+    if(forced){
+      const canonical=cleanTerm(forced);
+      const preferred=db.ingredients.filter(function(item){
+        return itemTerms(item).includes(canonical);
+      });
+      if(preferred.length===1)return preferred[0];
+    }
+    let matches=db.ingredients.filter(function(item){return itemTerms(item).includes(target);});
+    if(matches.length===1)return matches[0];
+    if(matches.length>1)return null;
+    const entry=dictionary.find(function(candidate){
+      return Array.isArray(candidate.terms)&&candidate.terms.some(function(term){return cleanTerm(term)===target;});
+    });
+    if(!entry)return null;
+    const canonical=cleanTerm(entry.name);
+    matches=db.ingredients.filter(function(item){return itemTerms(item).includes(canonical);});
+    if(matches.length===1)return matches[0];
+    const dictionaryTerms=entry.terms.map(cleanTerm);
+    matches=db.ingredients.filter(function(item){
+      return itemTerms(item).some(function(term){return dictionaryTerms.includes(term);});
+    });
+    return matches.length===1?matches[0]:null;
+  }
+  function optionValues(){
+    const values=[];
+    db.ingredients.filter(function(item){return !item.hidden;}).forEach(function(item){
+      values.push({value:item.name,label:item.name});
+      (item.aliases||[]).forEach(function(alias){
+        const linked=resolveIngredient(alias);
+        if(linked&&String(linked.id)===String(item.id))values.push({value:alias,label:item.name});
+      });
+      const names=itemTerms(item);
+      dictionary.forEach(function(entry){
+        if(names.includes(cleanTerm(entry.name))){
+          entry.terms.forEach(function(term){values.push({value:term,label:item.name});});
+        }
+      });
+    });
+    const seen=new Set();
+    return values.filter(function(option){
+      const key=cleanTerm(option.value);
+      if(!key||seen.has(key))return false;
+      seen.add(key);return true;
+    });
+  }
+  renderIngredientOptions=function(){
+    const el=$("ingredientOptions");
+    if(!el)return;
+    el.innerHTML=optionValues().map(function(option){
+      return '<option value="'+esc(option.value)+'" label="'+esc(option.label)+'"></option>';
+    }).join("");
+  };
+  const originalAdd=addIngredientRow;
+  addIngredientRow=function(value){
+    const next=Object.assign({},value||{});
+    const matched=next.ingredientId
+      ?db.ingredients.find(function(item){return String(item.id)===String(next.ingredientId);})
+      :resolveIngredient(next.name);
+    if(matched){next.ingredientId=matched.id;next.name=matched.name;}
+    originalAdd(next);
+    const row=$("ingredientRows")&&$("ingredientRows").lastElementChild;
+    if(row&&matched)row.dataset.libraryId=matched.id;
+  };
+  ingredientPicked=function(input){
+    if(!input)return;
+    const row=input.closest("tr");
+    const matched=resolveIngredient(input.value);
+    if(row){
+      row.dataset.libraryId=matched?matched.id:"";
+      if(matched)input.value=matched.name;
+    }
+    calculate();
+    maybeAppendIngredientRow(input);
+  };
+  window.rbResolveRecipeIngredient=resolveIngredient;
+
+  const originalSetLanguage=window.rbSetIngredientDisplayLanguage;
+  if(typeof originalSetLanguage==="function"){
+    window.rbSetIngredientDisplayLanguage=function(value){
+      const result=originalSetLanguage.apply(this,arguments);
+      renderIngredientOptions();
+      return result;
+    };
+  }
+
+
+  // A fresh visit starts with every category folded. Re-renders within the
+  // current visit retain the categories the baker deliberately opened.
+  let lastPage=document.querySelector(".page.active")?.id||"dashboard";
+  let collapseOnNextRender=false;
+  const originalShowPage=showPage;
+  showPage=function(id){
+    const enteringIngredients=id==="ingredients"&&lastPage!=="ingredients";
+    if(enteringIngredients)collapseOnNextRender=true;
+    if(lastPage==="ingredients"&&id!=="ingredients")collapseOnNextRender=true;
+    const result=originalShowPage.apply(this,arguments);
+    lastPage=id;
+    return result;
+  };
+  const originalRenderLibrary=renderLibrary;
+  renderLibrary=function(){
+    const collapse=collapseOnNextRender;
+    const list=$("ingredientLibrary");
+    const openIds=!collapse&&list
+      ?Array.from(list.querySelectorAll(".ingredient-category-group[open]")).map(function(node){return node.dataset.categoryId;}).filter(Boolean)
+      :[];
+    if(collapse&&list){
+      // Clear the previous DOM state before older render wrappers snapshot it.
+      list.querySelectorAll(".ingredient-category-group").forEach(function(group){group.open=false;});
+    }
+    const result=originalRenderLibrary.apply(this,arguments);
+    if(list){
+      const current=$("ingredientLibrary");
+      if(collapse){
+        const closeAll=function(){
+          const latest=$("ingredientLibrary");
+          if(latest)latest.querySelectorAll(".ingredient-category-group").forEach(function(group){group.open=false;});
+        };
+        closeAll();
+        // The legacy hide/scroll wrapper may reopen its remembered anchor on the next frame.
+        requestAnimationFrame(function(){closeAll();requestAnimationFrame(closeAll);});
+        collapseOnNextRender=false;
+      }else{
+        openIds.forEach(function(id){
+          const group=current.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(id)+'"]');
+          if(group)group.open=true;
+        });
+      }
+    }
+    return result;
+  };
+})();

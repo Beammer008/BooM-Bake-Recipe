@@ -44,6 +44,38 @@ try {
   assert.equal(canonicalIngredients.cornstarchCategory, "starches");
   assert.equal(canonicalIngredients.waterCategory, "water_liquids");
   assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
+
+  const recipeAliasMatches = await page.evaluate(() => ({
+    meltedUnsaltedButter: window.rbResolveRecipeIngredient("melted unsalted butter")?.id,
+    unsaltedButter: window.rbIngredientFind("unsalted butter")?.id,
+    espresso: window.rbResolveRecipeIngredient("espresso")?.id,
+    coffee: window.rbIngredientFind("coffee")?.id,
+    darkChocolate: window.rbResolveRecipeIngredient("dark chocolate")?.id,
+    darkChocolateLibrary: window.rbIngredientFind("dark chocolate")?.id,
+    milkChocolate: window.rbResolveRecipeIngredient("milk chocolate")?.id,
+    milkChocolateLibrary: window.rbIngredientFind("milk chocolate")?.id,
+    almondMeal: window.rbResolveRecipeIngredient("almond meal")?.id,
+    almondFlour: window.rbResolveRecipeIngredient("almond flour")?.id,
+    almond: window.rbIngredientFind("almond")?.id,
+    autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso")
+  }));
+  assert.equal(recipeAliasMatches.meltedUnsaltedButter, recipeAliasMatches.unsaltedButter,
+    "Preparation wording must still resolve to the existing unsalted butter record");
+  assert.equal(recipeAliasMatches.espresso, recipeAliasMatches.coffee,
+    "Espresso must resolve to the existing Coffee record");
+  assert.equal(recipeAliasMatches.darkChocolate, recipeAliasMatches.darkChocolateLibrary,
+    "Dark chocolate must resolve to its existing canonical library record");
+  assert.equal(recipeAliasMatches.milkChocolate, recipeAliasMatches.milkChocolateLibrary,
+    "Milk chocolate must remain linked to its own library record, not Dark Chocolate");
+  assert.notEqual(recipeAliasMatches.darkChocolate, recipeAliasMatches.milkChocolate,
+    "Dark and milk chocolate must never be merged into the same ingredient");
+  assert.equal(recipeAliasMatches.almondMeal, recipeAliasMatches.almond,
+    "Almond meal must resolve to the existing Almond record");
+  assert.equal(recipeAliasMatches.almondFlour, recipeAliasMatches.almond,
+    "Almond flour must resolve to Almond rather than the separate Almond Flour entry");
+  assert.equal(recipeAliasMatches.autocompleteHasEspresso, true,
+    "Recipe autocomplete must include dictionary aliases for available ingredients");
+
   // Complex Opera Cake fixture: each layer must keep its own ingredient group and method heading.
   const opera = await page.evaluate(() => {
     const source = `OPERA LAYER CAKE
@@ -194,9 +226,25 @@ Storage
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
   await page.waitForTimeout(120);
+
   const libraryScrollAfterReturn = await page.evaluate(() => window.scrollY);
   assert.ok(Math.abs(libraryScrollAfterReturn - libraryScrollBeforeSwitch) < 8,
     "Reopening Ingredient Library must return to the previous scroll position");
+
+  const reopenedFolderState = await page.evaluate(() => {
+    const folders = [...document.querySelectorAll("#ingredientLibrary .ingredient-category-group")];
+    if (folders[0]) folders[0].open = true;
+    return folders.length;
+  });
+  assert.ok(reopenedFolderState > 0, "Ingredient categories should be rendered");
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  const foldersAfterFreshEntry = await page.evaluate(() =>
+    [...document.querySelectorAll("#ingredientLibrary .ingredient-category-group")].every(folder => !folder.open)
+  );
+  assert.equal(foldersAfterFreshEntry, true,
+    "Every ingredient category must start collapsed after leaving and re-entering Ingredients");
+
 
   // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator("#ingredientAddButton").click();
