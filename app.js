@@ -4242,9 +4242,13 @@ function applySmartImportReview() {
   document.addEventListener("focusout", function (event) {
     if (!event.target || !event.target.closest ||
         !event.target.closest("#ingredients")) return;
+    // Moving focus between controls inside Ingredient Library must not reset
+    // the reader to the top. Only run the fit correction when focus leaves the page.
+    if(event.relatedTarget&&event.relatedTarget.closest&&event.relatedTarget.closest("#ingredients"))return;
     setTimeout(function () {
       const active = document.activeElement;
-      if (active && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
+      if (active && /^(INPUT|TEXTAREA|SUMMARY|BUTTON|SELECT)$/.test(active.tagName)) return;
+      if(active&&active.closest&&active.closest("#ingredients"))return;
       forceIngredientFit();
     }, 90);
   }, true);
