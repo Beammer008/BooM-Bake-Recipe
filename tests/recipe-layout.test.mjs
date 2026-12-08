@@ -30,6 +30,11 @@ assert.match(app, /if\(c\)\{[\s\S]*queueRecipeDraftSave\(\)/, "Ingredient-only S
 assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds"/, "Peanut Butter must be a distinct canonical ingredient, not a Butter alias");
 
 assert.match(app, /\["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar"/, "Bakery Sugar must display as Caster Sugar / น้ำตาลป่นละเอียด");
+assert.match(app, /bakery sugar\|น้ำตาลเบเกอรี่[\s\S]*caster sugar/, "Bakery Sugar must surface Caster Sugar as a Smart Import match candidate");
+assert.match(app, /methodHeading[\s\S]*isComponentHeading\(h\)/, "Layered recipe method headings must be separated from their steps");
+assert.match(app, /approximately\|approx[\s\S]*ประมาณ/, "Approximate ingredient qualifiers must be stripped before matching");
+assert.match(app, /recipe-delete-action/, "Saved recipes must expose a delete action in the recipe list");
+assert.match(app, /window\.deleteRecipeById=function/, "Recipe deletion must confirm and remove the selected saved recipe");
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
 
 assert.match(app, /joconde\|sponge\|genoise\|dacquoise\|feuilletine\|praline/, "Layered pastry components must be recognized as separate sections");
