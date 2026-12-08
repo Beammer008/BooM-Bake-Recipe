@@ -399,7 +399,7 @@ Storage
   // Re-hide Butter, then verify that a recipe match automatically restores it to its original category.
   const visibleButterAgain = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await visibleButterAgain.waitFor({ state: "attached" });
-  await visibleButterAgain.locator("xpath=ancestor::details/summary").click();
+  await visibleButterAgain.evaluate(node => { const group=node.closest("details"); if(group)group.open=true; });
   await visibleButterAgain.waitFor({ state: "visible" });
   await visibleButterAgain.locator(".ingredient-hide-button").click();
   await visibleButterAgain.waitFor({ state: "detached" });
