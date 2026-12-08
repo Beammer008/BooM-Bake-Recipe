@@ -57,3 +57,10 @@ REBEL BAKER 10.4.7 has been merged into `main`. GitHub Actions Syntax Check pass
 - Hiding and restoring default ingredients preserves the user's list position; SHOW returns to the normal Library view.
 - Saving purchase details from a Recipe missing-data shortcut returns to the same in-progress recipe.
 - Removed duplicate purchase-data warning lines beneath the clickable missing-data checklist.
+
+
+## 10.4.10
+- Egg purchase units can be counted in pieces while recipe usage is entered in grams, using an estimated 55 g edible egg per Thai No. 2 egg. Actual weighed egg contents take precedence.
+- Recipe editor shows approximate ingredient batch weight, notes units that cannot be converted, and excludes moisture loss during baking.
+- Added ½×, 1×, 2× and 3× recipe scaling. Ingredient quantities, batch-mode extra quantities and yield scale together; per-piece extras remain unchanged.
+- Restoring a hidden default ingredient keeps the hidden-items view open and preserves the nearby list position, allowing multiple items to be restored before returning to the normal Ingredient Library list.
