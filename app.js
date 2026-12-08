@@ -6811,7 +6811,7 @@ function parseSmartRecipeContent(raw){
  for(let i=0;i<lines.length;i++){
   const rawLine=trim(lines[i]);if(!rawLine)continue;const line=rawLine.replace(/^#{1,6}\s*/,""),label=trim(line.replace(/^[-*•]\s*/,"").replace(/[:：]$/,"")),next=lines.slice(i+1).find(x=>trim(x)),nextLine=trim(next),nextLabel=trim(nextLine.replace(/[:：]$/,""));const hasFollowingMeasure=lines.slice(i+1,i+5).some(x=>measured(trim(x)));
   const url=line.match(/https?:\/\/[^\s)]+/i);if(url){if(/youtube\.com|youtu\.be/i.test(url[0]))out.youtube=out.youtube||url[0];else out.website=out.website||url[0];}
-  const y=line.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);if(y){out.yieldValue=y[1];continue;}
+  const y=line.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);if(y){out.yieldValue=y[1];continue;}if(/^(?:makes?|prep(?:aration)? time|cook(?:ing)? time|total time|hands[- ]on|bake time)\b/i.test(label))continue;
   if(!out.recipeName&&!seen&&!component&&!/^(?:ingredients?|method|directions?|instructions?|notes?|part\s*\d+)/i.test(label)&&!measured(line)&&label.length<100){out.recipeName=label;continue;}
   if(/^part\s*\d+\s*[:.)-]/i.test(label)){setComponent(label);mode="ingredients";continue;}
   if(/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(label)){mode="ingredients";subgroup="";continue;}
