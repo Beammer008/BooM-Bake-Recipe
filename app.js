@@ -1046,7 +1046,7 @@ function parseSmartRecipeContent(raw){
     .replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
   const result={recipeName:'',yieldValue:'',ingredients:[],instructions:'',productionDetails:'',notes:'',website:'',youtube:''};
   const lines=String(raw||'').replace(/\r/g,'').split('\n');
-  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก)/i;
+  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|opera|joconde|sponge|genoise|dacquoise|feuilletine|praline|praliné|buttercream|butter cream|ganache|mousse|cremeux|crémeux|curd|compote|confit|insert|entremet|mirror glaze|chocolate layer|coffee syrup|syrup|caramel|meringue|shortcrust|pâte|pastry cream|diplomat|chantilly|namelaka|cake layer|layer|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส|ฐาน|ครัมเบิล|ครัมบ์|ตกแต่ง)/i;
   let mode='ingredients',group='',seenIngredient=false,previousBlank=true;
   function parseIngredientPart(part,groupName){
     let source=String(part||'').trim().replace(/^[-*•]+\s*/,'');
@@ -1161,7 +1161,7 @@ function parseSmartRecipeContent(raw){
     if(!seenIngredient&&!result.recipeName&&!group){
       result.recipeName=clean;previousBlank=false;continue;
     }
-    if((groupWords.test(label)&&!/\b(?:for|to)\s+(?:garnish|topping|decoration)\b/i.test(label))||(previousBlank&&nextHasMeasure&&label.length<=70&&!/[.!?]$/.test(label))){
+    if((groupWords.test(label)&&!/\b(?:for|to)\s+(?:garnish|topping|decoration)\b/i.test(label))||(previousBlank&&nextHasMeasure&&label.length<=90&&!/[.!?]$/.test(label))){
       group=label;mode='ingredients';previousBlank=false;continue;
     }
     if(group){addUnquantifiedIngredient(clean);previousBlank=false;continue;}
@@ -4186,6 +4186,36 @@ function applySmartImportReview() {
     return candidatesWithoutHidden(name).filter(function(item){return !item.hidden;});
   };
 
+  // Canonical fallbacks protect legacy Library records and aliases.
+  const rbCandidatesWithHiddenFilter = rebelSmartCandidates;
+  rebelSmartCandidates = function(name) {
+    const cleanName = String(name || "").trim()
+      .replace(/(?:\\s*ประมาณ|\\s+approximately|\\s+approx\\.?|\\s+about|\\s+around|\\s+roughly)$/i, "").trim();
+    let found = rbCandidatesWithHiddenFilter(cleanName);
+    const key = rebelNormalize(cleanName);
+    const systemId =
+      ["bakery sugar","baking sugar","caster sugar","น้ำตาลเบเกอรี่","น้ำตาลป่นละเอียด","น้ำตาลทรายละเอียด"].includes(key) ? "caster_sugar" :
+      ["baking powder","ผงฟู"].includes(key) ? "baking_powder" : "";
+    if (!found.length && systemId) found = db.ingredients.filter(function(item) {
+      return !item.hidden && (item.systemId === systemId || item.id === "sys_" + systemId);
+    });
+    return found.filter(function(item){return !item.hidden;});
+  };
+  const rbIngredientFindBase = window.rbIngredientFind;
+  window.rbIngredientFind = function(value) {
+    const cleanName = String(value || "").trim()
+      .replace(/(?:\\s*ประมาณ|\\s+approximately|\\s+approx\\.?|\\s+about|\\s+around|\\s+roughly)$/i, "").trim();
+    const found = typeof rbIngredientFindBase === "function" ? rbIngredientFindBase(cleanName) : null;
+    if (found) return found;
+    const key = rebelNormalize(cleanName);
+    const systemId =
+      ["bakery sugar","baking sugar","caster sugar","น้ำตาลเบเกอรี่","น้ำตาลป่นละเอียด","น้ำตาลทรายละเอียด"].includes(key) ? "caster_sugar" :
+      ["baking powder","ผงฟู"].includes(key) ? "baking_powder" : "";
+    return systemId ? db.ingredients.find(function(item) {
+      return !item.hidden && (item.systemId === systemId || item.id === "sys_" + systemId);
+    }) || null : null;
+  };
+
   // After saving/cancelling an Ingredient, explicitly close the keyboard,
   // restore the page scale and return to the top-level fit position.
   function forceIngredientFit() {
@@ -4759,15 +4789,23 @@ function applySmartImportReview() {
  const group=hide.closest(".ingredient-category-group"),groupId=group&&group.dataset.categoryId;
  const rows=group?[...group.querySelectorAll(".ingredient-library-row")]:[],index=rows.indexOf(row);
  const anchor=rows[index+1]||rows[index-1]||null,anchorId=anchor&&anchor.dataset.ingredientId,anchorTop=anchor?anchor.getBoundingClientRect().top:0;
- const beforeY=window.scrollY;item.hidden=!item.hidden;persist();renderLibrary();
+ const scroller=document.scrollingElement||document.documentElement;
+ const beforeY=scroller.scrollTop;
+ item.hidden=!item.hidden;persist();renderLibrary();
  const restore=function(){
   const restored=groupId&&list.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
   if(restored)restored.open=true;
   const target=anchorId&&list.querySelector('.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
-  if(target){const delta=target.getBoundingClientRect().top-anchorTop;if(Math.abs(delta)>0.5)window.scrollBy(0,delta);}
-  else if(!anchorId)window.scrollTo({top:Math.min(beforeY,document.documentElement.scrollHeight-innerHeight),behavior:"auto"});
+  if(target){
+   const delta=target.getBoundingClientRect().top-anchorTop;
+   if(Math.abs(delta)>0.5)scroller.scrollTop+=delta;
+  }else{
+   scroller.scrollTop=Math.min(beforeY,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
+  }
  };
- requestAnimationFrame(function(){requestAnimationFrame(restore);});setTimeout(restore,120);
+ list.style.overflowAnchor="none";
+ requestAnimationFrame(function(){requestAnimationFrame(restore);});
+ setTimeout(restore,80);setTimeout(restore,220);
 });
             actions.append(edit,hide);
             if(item.hidden)row.classList.add("ingredient-is-hidden");
