@@ -137,6 +137,10 @@ try {
     assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
       "Hiding an ingredient must preserve the nearby list position");
   }
+  const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  await hiddenSaltSource.waitFor({ state: "attached" });
+  await hiddenSaltSource.locator("xpath=ancestor::details/summary").click();
+  await hiddenSaltSource.locator(".ingredient-hide-button").click();
   await page.locator("#rbToggleHiddenIngredients").click();
   const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await hiddenButter.waitFor({ state: "attached" });
@@ -150,10 +154,15 @@ try {
   assert.equal(hiddenMatchState.direct, null, "Hidden defaults must not be selected by automatic name matching");
   assert.equal(hiddenMatchState.smart, false, "Hidden defaults must not appear in Smart Import automatic candidates");
   await hiddenButter.locator(".ingredient-hide-button").click();
-  const restoredButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
-  await restoredButter.waitFor({ state: "detached" });
+  await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "detached" });
+  const hiddenSalt = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  await hiddenSalt.waitFor({ state: "attached" });
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
     "Restoring one ingredient must keep the hidden-items view open for further restores");
+  await hiddenSalt.locator(".ingredient-hide-button").click();
+  await hiddenSalt.waitFor({ state: "detached" });
+  assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
+    "The hidden-items view must remain open until the user exits it");
   await page.locator("#rbToggleHiddenIngredients").click();
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "false",
     "The user must explicitly return to the normal Ingredient Library list");
@@ -167,7 +176,7 @@ try {
   await page.locator("#libPackQty").fill("10");
   await page.locator("#libPackUnit").selectOption("pcs");
   await page.locator("#saveIngredientButton").click();
-  await eggRow.waitFor({ state: "attached" });
+  await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
 
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
