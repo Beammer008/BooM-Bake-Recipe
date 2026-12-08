@@ -1005,6 +1005,68 @@ Storage
   assert.ok(saintHonoreParsed.ingredients.every(x => x.groupName),
     "Every Saint-Honore ingredient must keep its component association");
 
+  // End-to-end Smart Import: use the real modal, review, apply, save and reload flow.
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator("#recipes button.primary").click();
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill(saintHonoreSource);
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const saintReviewRows = page.locator('#smartImportReviewList select[data-smart-index]');
+  assert.equal(await saintReviewRows.count(), 22,
+    "Smart Import review must present all 22 Saint-Honore ingredients");
+  await saintReviewRows.evaluateAll(nodes => nodes.forEach(node => {
+    node.value = "recipe";
+    node.dispatchEvent(new Event("change", { bubbles: true }));
+  }));
+  await page.locator("#smartImportReview button.primary").click();
+  await page.locator("#smartImportModal").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#rName").inputValue(), "GATEAU SAINT-HONORE");
+  assert.equal(await page.locator("#rYield").inputValue(), "10");
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row").count(), 23,
+    "The imported recipe must contain 22 ingredients plus one blank entry row");
+  const importedUiState = await page.evaluate(() => ({
+    groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")]
+      .map(node => node.value),
+    ingredientNames: [...document.querySelectorAll("#ingredientRows .ingredient-data-row .name-input")]
+      .map(node => node.value).filter(Boolean),
+    method: document.querySelector("#rInstructions").value,
+    notes: document.querySelector("#rNotes").value
+  }));
+  for (const component of ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"]) {
+    assert.ok(importedUiState.groups.includes(component),
+      "The actual Smart Import UI must render component heading: " + component);
+  }
+  assert.equal(importedUiState.ingredientNames.length, 22);
+  assert.match(importedUiState.method, /11\\. Pipe the Chantilly cream/);
+  assert.match(importedUiState.notes, /serve on the same day/);
+  await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+  const saintSavedState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const saintSavedRecipe = saintSavedState.recipes.find(recipe => recipe.name === "GATEAU SAINT-HONORE");
+  assert.ok(saintSavedRecipe, "Saint-Honore must be saved as a recipe record");
+  assert.equal(saintSavedRecipe.ingredients.length, 22);
+  assert.ok(saintSavedRecipe.ingredients.every(item => item.groupName),
+    "Saved ingredient records must retain their component associations");
+  assert.match(saintSavedRecipe.instructions, /11\\. Pipe the Chantilly cream/);
+  assert.match(saintSavedRecipe.notes, /serve on the same day/);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  const saintReloadedState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const saintReloadedRecipe = saintReloadedState.recipes.find(recipe => recipe.name === "GATEAU SAINT-HONORE");
+  assert.ok(saintReloadedRecipe, "Saint-Honore must persist after a full app reload");
+  assert.equal(saintReloadedRecipe.ingredients.length, 22);
+  assert.deepEqual(
+    [...new Set(saintReloadedRecipe.ingredients.map(item => item.groupName))],
+    ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"],
+    "All six sections must persist in order after reload"
+  );
+  assert.match(saintReloadedRecipe.instructions, /11\\. Pipe the Chantilly cream/);
+  assert.match(saintReloadedRecipe.notes, /serve on the same day/);
+
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {
     const id = "smoke-delete-recipe";
