@@ -154,7 +154,7 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
   }
   assert.ok(opera.method.includes("Layer sponge, syrup, buttercream and ganache."));
   assert.equal(opera.bakerySugarMatches, true, "Bakery Sugar must match Caster Sugar in the library");
-  assert.equal(opera.bakingPowderName, "Baking powder", "Trailing approximate qualifier must be removed from the ingredient name");
+  assert.equal(opera.bakingPowderName, "Baking Powder", "Trailing approximate qualifier must be removed from the ingredient name and use the Library canonical name");
   assert.equal(opera.thaiBakingPowderName, "ผงฟู", "Attached Thai approximate qualifier must be removed from the ingredient name");
 
 
