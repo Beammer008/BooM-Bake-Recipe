@@ -7228,7 +7228,13 @@ renderLibrary=function(){
     if(list){
       const current=$("ingredientLibrary");
       if(collapse){
-        current.querySelectorAll(".ingredient-category-group").forEach(function(group){group.open=false;});
+        const closeAll=function(){
+          const latest=$("ingredientLibrary");
+          if(latest)latest.querySelectorAll(".ingredient-category-group").forEach(function(group){group.open=false;});
+        };
+        closeAll();
+        // The legacy hide/scroll wrapper may reopen its remembered anchor on the next frame.
+        requestAnimationFrame(function(){closeAll();requestAnimationFrame(closeAll);});
         collapseOnNextRender=false;
       }else{
         openIds.forEach(function(id){
