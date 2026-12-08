@@ -257,6 +257,10 @@ Storage
 
   // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator("#ingredientAddButton").click();
+  await page.locator("#libNameEn").fill("Dark Chocolate");
+  assert.equal(await page.locator("#libNameTh").inputValue(), "",
+    "Typing an English ingredient name must not auto-fill the Thai name field");
+  await page.locator("#libNameEn").fill("");
   // Advanced disclosure should expand without jumping the viewport to the page top.
   const advancedSummary = page.locator(".ingredient-advanced-details > summary");
   await advancedSummary.scrollIntoViewIfNeeded();
