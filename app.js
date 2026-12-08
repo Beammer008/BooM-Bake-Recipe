@@ -4758,7 +4758,7 @@ function applySmartImportReview() {
       });
     }
     renderOptions();
-    requestAnimationFrame(function(){window.scrollTo({top:previousScroll,behavior:"auto"});});
+    // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
   };
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
