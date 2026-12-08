@@ -78,6 +78,15 @@
       <button type="button" class="secondary" onclick="openSmartImport()">＋ IMPORT INGREDIENTS</button>
       <small>นำเข้าส่วนผสมจากข้อความสูตรโดยอัตโนมัติ</small>
     </div>
+    <div class="rb-recipe-scale-panel">
+      <div><b>ปรับขนาดสูตร / Scale recipe</b><small>ปรับปริมาณวัตถุดิบและจำนวนผลผลิตพร้อมกัน</small></div>
+      <div class="rb-recipe-scale-buttons" role="group" aria-label="Recipe batch multiplier">
+        <button type="button" data-rb-scale="0.5" onclick="rbScaleRecipe(0.5)" aria-pressed="false">½×</button>
+        <button type="button" data-rb-scale="1" onclick="rbScaleRecipe(1)" class="active" aria-pressed="true">1×</button>
+        <button type="button" data-rb-scale="2" onclick="rbScaleRecipe(2)" aria-pressed="false">2×</button>
+        <button type="button" data-rb-scale="3" onclick="rbScaleRecipe(3)" aria-pressed="false">3×</button>
+      </div>
+    </div>
 
     <datalist id="ingredientOptions"></datalist>
     <div class="table-wrap">
@@ -96,6 +105,10 @@
 
     <div class="ingredient-add-bottom">
       <button class="small-btn" onclick="addIngredientGroup()">＋ ADD COMPONENT</button>
+    </div>
+    <div class="rb-recipe-batch-weight" aria-live="polite">
+      <div><span>ESTIMATED BATCH WEIGHT</span><b id="rbRecipeBatchWeight">ยังไม่มีข้อมูล</b></div>
+      <small id="rbRecipeBatchWeightNote">คำนวณจากน้ำหนักวัตถุดิบที่แปลงหน่วยได้</small>
     </div>
 
     <div id="costWarnings" class="cost-warnings" aria-live="polite"></div>
