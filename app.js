@@ -6561,6 +6561,19 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
         }
       });
     });
+    // Final correction after the renderer's own layout/scroll anchoring has settled.
+    setTimeout(function(){
+      const currentList=document.getElementById("ingredientLibrary");
+      if(!currentList)return;
+      const currentGroup=groupId&&currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
+      if(currentGroup)currentGroup.open=true;
+      const currentAnchor=anchorId&&currentList.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
+      if(currentAnchor){
+        const parent=currentAnchor.closest(".ingredient-category-group");
+        if(parent)parent.open=true;
+        window.scrollTo({top:Math.max(0,window.scrollY+currentAnchor.getBoundingClientRect().top-anchorTop),behavior:"auto"});
+      }
+    },80);
   },true);
 
   // Remember the list position and open categories when switching to hidden items.
