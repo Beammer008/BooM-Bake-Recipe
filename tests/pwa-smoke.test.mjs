@@ -51,8 +51,11 @@ try {
     espresso: window.rbResolveRecipeIngredient("espresso")?.id,
     coffee: window.rbIngredientFind("coffee")?.id,
     darkChocolate: window.rbResolveRecipeIngredient("dark chocolate")?.id,
+    darkChocolate60: window.rbResolveRecipeIngredient("Dark Chocolate 60%")?.id,
+    darkChocolate60Parsed: window.rbIngredientCore.parseName("Dark Chocolate 60%"),
     darkChocolateLibrary: window.rbIngredientFind("dark chocolate")?.id,
     milkChocolate: window.rbResolveRecipeIngredient("milk chocolate")?.id,
+    whiteChocolate: window.rbResolveRecipeIngredient("white chocolate")?.id,
     milkChocolateLibrary: window.rbIngredientFind("milk chocolate")?.id,
     almondMeal: window.rbResolveRecipeIngredient("almond meal")?.id,
     almondFlour: window.rbResolveRecipeIngredient("almond flour")?.id,
@@ -65,6 +68,12 @@ try {
     "Espresso must resolve to the existing Coffee record");
   assert.equal(recipeAliasMatches.darkChocolate, recipeAliasMatches.darkChocolateLibrary,
     "Dark chocolate must resolve to its existing canonical library record");
+  assert.equal(recipeAliasMatches.darkChocolate60, recipeAliasMatches.darkChocolate,
+    "Dark Chocolate 60% must link to Dark Chocolate, not create a separate ingredient");
+  assert.ok(recipeAliasMatches.darkChocolate60Parsed.note.includes("60%"),
+    "Chocolate percentage must be retained as a preparation/remark note");
+  assert.notEqual(recipeAliasMatches.whiteChocolate, recipeAliasMatches.darkChocolate,
+    "White chocolate must remain distinct from Dark Chocolate");
   assert.equal(recipeAliasMatches.milkChocolate, recipeAliasMatches.milkChocolateLibrary,
     "Milk chocolate must remain linked to its own library record, not Dark Chocolate");
   assert.notEqual(recipeAliasMatches.darkChocolate, recipeAliasMatches.milkChocolate,
