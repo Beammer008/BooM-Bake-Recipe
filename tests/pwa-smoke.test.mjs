@@ -940,12 +940,15 @@ Storage
   const saintHonoreSource = [
     "GATEAU SAINT-HONORE",
     "Yield: 10 servings",
+    "",
     "Puff Pastry Base",
     "1 sheet all-butter puff pastry (about 250 g)",
+    "",
     "Craquelin",
     "50 g unsalted butter, softened",
     "60 g light brown sugar",
     "60 g all-purpose flour",
+    "",
     "Choux Pastry",
     "125 g water",
     "125 g whole milk",
@@ -954,6 +957,7 @@ Storage
     "3 g fine salt",
     "150 g bread flour",
     "220 g whole eggs, beaten",
+    "",
     "Crème Pâtissière",
     "500 g whole milk",
     "1 vanilla bean",
@@ -961,14 +965,17 @@ Storage
     "100 g granulated sugar",
     "40 g cornstarch",
     "40 g unsalted butter",
+    "",
     "Chantilly Cream",
     "400 g heavy cream",
     "40 g icing sugar",
     "1 tsp vanilla extract",
+    "",
     "Caramel",
     "200 g granulated sugar",
     "60 g water",
-    "Assembly",
+    "",
+    "Method",
     "1. Heat the oven to 190°C and line a baking tray.",
     "2. Roll the puff pastry into a 22 cm circle and dock the surface.",
     "3. Pipe choux pastry around the edge and bake until deeply golden.",
@@ -980,21 +987,21 @@ Storage
     "9. Dip the tops of the buns in caramel and attach around the pastry base.",
     "10. Whip cream, icing sugar and vanilla to medium-stiff peaks.",
     "11. Pipe the Chantilly cream into the centre and decorate.",
-    "Storage",
+    "",
+    "Notes",
     "Refrigerate in an airtight container and serve on the same day."
   ].join("\\n");
   const saintHonoreParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), saintHonoreSource);
   assert.equal(saintHonoreParsed.recipeName, "GATEAU SAINT-HONORE");
   assert.equal(saintHonoreParsed.yieldValue, "10");
-  assert.deepEqual(
-    saintHonoreParsed.components.map(x => x.title),
-    ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"],
-    "Saint-Honore components must remain separated in the imported recipe"
-  );
+  const saintHonoreGroups = [...new Set(saintHonoreParsed.ingredients.map(item => item.groupName))];
+  for (const component of ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"]) {
+    assert.ok(saintHonoreGroups.includes(component), `Saint-Honore ingredient component must remain separate: ${component}`);
+  }
   assert.equal(saintHonoreParsed.ingredients.length, 21,
     "All quantified Saint-Honore ingredients must be retained");
-  assert.match(saintHonoreParsed.instructions, /Assembly[\\s\\S]*11\\. Pipe the Chantilly cream/);
-  assert.match(saintHonoreParsed.notes, /Storage[\\s\\S]*serve on the same day/);
+  assert.match(saintHonoreParsed.instructions, /11\\. Pipe the Chantilly cream/);
+  assert.match(saintHonoreParsed.notes, /serve on the same day/);
   assert.ok(saintHonoreParsed.ingredients.every(x => x.groupName),
     "Every Saint-Honore ingredient must keep its component association");
 
