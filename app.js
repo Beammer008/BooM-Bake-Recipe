@@ -7204,10 +7204,14 @@ renderLibrary=function(){
       const nextGroup=groupId&&current?.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
       if(nextGroup)nextGroup.open=wasOpen;
       const next=anchorId&&current?.querySelector('.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
-      if(next){const delta=next.getBoundingClientRect().top-anchorTop;if(Math.abs(delta)>.5)scroller.scrollTop+=delta;}
-      else scroller.scrollTop=Math.min(beforeY,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
+      if(next){
+        const delta=next.getBoundingClientRect().top-anchorTop;
+        if(Math.abs(delta)>.5)window.scrollTo(0,Math.max(0,window.scrollY+delta));
+      }else window.scrollTo(0,Math.min(beforeY,Math.max(0,document.documentElement.scrollHeight-window.innerHeight)));
     };
     requestAnimationFrame(()=>{restore();requestAnimationFrame(restore);});
+    setTimeout(restore,60);
+    setTimeout(restore,140);
   }
   document.addEventListener("click",hideIngredient,true);
   window.rbIngredientFind=function(value){return resolve(value);};
