@@ -7056,7 +7056,7 @@ renderLibrary=function(){
       if(hits.length===1)return hits[0];
       if(hits.length>1)return null;
     }
-    const dict=window.REBEL_INGREDIENT_DICTIONARY||[];
+    const dict=typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY:[];
     const entry=dict.find(x=>(x.terms||[]).some(t=>norm(t)===target)||norm(x.name)===target);
     if(entry){
       const key=norm(entry.name),hits=all.filter(x=>terms(x).includes(key));
@@ -7201,6 +7201,8 @@ renderLibrary=function(){
       /* Restored item belongs to the visible list; switch back only when user was viewing hidden records. */
     }
     persist();
+    /* Re-render counts and the filtered list from the shared data source. */
+    sharedRenderLibrary();
     const list=$("ingredientLibrary");
     if(list)list.style.overflowAnchor="none";
     scroller.scrollTop=beforeY;
