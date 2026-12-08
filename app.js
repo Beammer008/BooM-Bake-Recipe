@@ -3936,7 +3936,7 @@ function applySmartImportReview() {
     });
     const canonical = typeof window.rbIngredientFind==="function" ? window.rbIngredientFind(field.value) : null;
     const recognized = recognizeRebelIngredient(field.value);
-    const legacyType = recognized && legacyCategoryMap[normalize(recognized.type)];
+    const legacyType = recognized && (window.legacyCategoryMap || {})[normalize(recognized.type)];
     const inferredType =
       (existing && (existing.categoryId || existing.type)) ||
       (canonical && (canonical.categoryId || canonical.type)) ||
