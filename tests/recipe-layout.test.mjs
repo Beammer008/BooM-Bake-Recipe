@@ -30,4 +30,10 @@ assert.match(app, /if\(c\)\{[\s\S]*queueRecipeDraftSave\(\)/, "Ingredient-only S
 assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds"/, "Peanut Butter must be a distinct canonical ingredient, not a Butter alias");
 
 assert.match(app, /\["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar"/, "Bakery Sugar must display as Caster Sugar / น้ำตาลป่นละเอียด");
+assert.match(app, /bakery sugar\|น้ำตาลเบเกอรี่[\s\S]*caster sugar/, "Bakery Sugar must surface Caster Sugar as a Smart Import match candidate");
+assert.match(app, /methodHeading[\s\S]*groupWords\.test\(methodHeading\)/, "Layered recipes must retain component headings in method steps");
+assert.match(app, /approximately\|approx[\s\S]*ประมาณ/, "Trailing approximate qualifiers must be stripped before Library matching");
+assert.match(app, /recipe-delete-action/, "Saved recipes must expose a delete action in the recipe list");
+assert.match(app, /window\.deleteRecipeById=function/, "Recipe deletion must confirm and remove the selected saved recipe");
+assert.match(app, /window\.scrollTo\(0,beforeY\)[\s\S]*requestAnimationFrame\(function\(\)\{restore\(\)/, "Ingredient Hide must actively restore scroll position after rendering");
 console.log("PASS: mobile recipe ingredient row structure and compact library action.");
