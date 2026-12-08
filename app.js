@@ -6694,14 +6694,14 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
   editRecipe=function(){const result=oldEditRecipe.apply(this,arguments);resetScale();calculate();return result;};
   const oldRestoreDraft=restoreRecipeDraft;
   restoreRecipeDraft=function(){const result=oldRestoreDraft.apply(this,arguments);if(result){resetScale();calculate();}return result;};
-  const scaleInput=document.getElementById("rbRecipeScaleCustom");
-  if(scaleInput){
+  const scaleInputForReset=document.getElementById("rbRecipeScaleCustom");
+  if(scaleInputForReset){
     const oldNewRecipe=newRecipe;
-    newRecipe=function(){const result=oldNewRecipe.apply(this,arguments);scaleInput.value="1";return result;};
+    newRecipe=function(){const result=oldNewRecipe.apply(this,arguments);scaleInputForReset.value="1";return result;};
     const oldEditRecipe=editRecipe;
-    editRecipe=function(){const result=oldEditRecipe.apply(this,arguments);scaleInput.value="1";return result;};
+    editRecipe=function(){const result=oldEditRecipe.apply(this,arguments);scaleInputForReset.value="1";return result;};
     const oldRestoreRecipeDraft=restoreRecipeDraft;
-    restoreRecipeDraft=function(){const result=oldRestoreRecipeDraft.apply(this,arguments);if(result)scaleInput.value="1";return result;};
+    restoreRecipeDraft=function(){const result=oldRestoreRecipeDraft.apply(this,arguments);if(result)scaleInputForReset.value="1";return result;};
   }
   const hiddenToggle=document.getElementById("rbToggleHiddenIngredients");
   if(hiddenToggle){hiddenToggle.textContent=window.rbShowHiddenIngredients?"กลับหน้าวัตถุดิบ":"แสดงรายการที่ซ่อน";hiddenToggle.setAttribute("aria-pressed",String(!!window.rbShowHiddenIngredients));}
