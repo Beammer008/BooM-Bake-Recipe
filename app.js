@@ -7288,6 +7288,13 @@ renderLibrary=function(){
     return result;
   };
   window.parseSmartRecipeContent=parseSmartRecipeContent;
+  /* Shared category map is exposed for legacy form handlers outside the category module. */
+  window.legacyCategoryMap=window.legacyCategoryMap||{
+    "flour & starch":"flour_grains","flour and starch":"flour_grains",
+    "dairy":"dairy","sweeteners":"sweeteners","chocolate & cocoa":"chocolate_cocoa",
+    "leavening agents":"leaveners","eggs":"eggs","nuts & seeds":"nuts_seeds",
+    "flavorings":"flavorings","seasonings":"spices_seasonings","others":"others"
+  };
   /* English-first entry must not auto-generate a Thai name. */
   const enField=$("libNameEn"),thField=$("libNameTh");
   if(enField&&thField){
