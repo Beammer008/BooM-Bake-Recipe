@@ -4273,7 +4273,7 @@ function applySmartImportReview() {
   return String(recipe.instructions||"").split("\n").map(function(line){
    const value=String(line||"").trim();
    if(!value)return '<div class="recipe-method-spacer"></div>';
-   if(groups.some(function(group){return group.toLowerCase()===value.toLowerCase();}))return '<h3 class="recipe-view-group">'+esc(value)+'</h3>';
+   if(groups.some(function(group){return group.toLowerCase()===value.toLowerCase();})||/^(?:for the )?(?:opera|joconde|sponge|almond sponge|coffee syrup|simple syrup|espresso syrup|buttercream|coffee buttercream|ganache|chocolate ganache|praline|praliné|feuilletine|crunch|mousse|cremeux|crèmeux|biscuit|mirror glaze|chocolate glaze|glaze|assembly|to assemble|layering|finish(?:ing)?|cake batter|topping|filling|crumble|sauce|caramel|insert|compote|curd|dacquoise|genoise|génoise)(?:[:：].*)?$/i.test(value))return '<h3 class="recipe-view-group">'+esc(value)+'</h3>';
    return '<p>'+esc(value)+'</p>';
   }).join("");
  }
