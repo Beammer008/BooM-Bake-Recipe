@@ -4558,6 +4558,7 @@ function applySmartImportReview() {
     const custom=ingredientCustomCategories.find(x=>x.id===id);
     return custom?(language()==="en"?(custom.en||custom.th):(custom.th||custom.en)):String(id||"Others");
   };
+  window.rbIngredientCategoryLabel=categoryLabel;
   const legacyCategoryMap={
     "flour & starch":"flour_grains","flour and starch":"flour_grains",
     "dairy":"dairy","sweeteners":"sweeteners","chocolate & cocoa":"chocolate_cocoa",
@@ -7112,7 +7113,7 @@ renderLibrary=function(){
     bakery_additives:["สารปรุงแต่งสำหรับเบเกอรี่","Bakery Additives"],others:["วัตถุดิบอื่น ๆ","Other Ingredients"]
   };
   function categoryId(item){return item.categoryId||item.type||"others";}
-  function categoryLabel(id){const v=categoryNames[id];return v?v[lang()==="en"?1:0]:id;}
+  function categoryLabel(id){const v=categoryNames[id];return window.rbIngredientCategoryLabel?window.rbIngredientCategoryLabel(id):(v?v[lang()==="en"?1:0]:id);}
   let previousPage=document.querySelector(".page.active")?.id||"dashboard";
   let collapseNext=false;
   function sharedRenderLibrary(){
