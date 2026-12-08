@@ -736,7 +736,8 @@ async function saveRecipe(){
     productionDetails:$('rProductionDetails').value.trim(),
     notes:$('rNotes').value.trim(),
     website:$('rWebsite').value.trim(),
-    youtube:$('rYoutube').value.trim()
+    youtube:$('rYoutube').value.trim(),
+    sourceText:window.rbPendingRecipeSourceText||((editing&&db.recipes.find(x=>String(x.id)===String(editing))||{}).sourceText||'')
   };
 
   const i=db.recipes.findIndex(x=>String(x.id)===String(r.id));
@@ -767,6 +768,7 @@ async function saveRecipe(){
 
   activeDraftId=null;
   editing=null;
+  window.rbPendingRecipeSourceText='';
 
   suppressRecipeDraftSave=true;
   showPage('recipes');
@@ -1472,7 +1474,7 @@ const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br>
 let brand={...brandDefaults};
 try{const storedBrand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null');if(storedBrand&&typeof storedBrand==='object'&&!Array.isArray(storedBrand))brand={...brandDefaults,...storedBrand};}catch(e){brand={...brandDefaults};}
 function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.7';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.12';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -4242,9 +4244,13 @@ function applySmartImportReview() {
   document.addEventListener("focusout", function (event) {
     if (!event.target || !event.target.closest ||
         !event.target.closest("#ingredients")) return;
+    // Moving focus between controls inside Ingredient Library must not reset
+    // the reader to the top. Only run the fit correction when focus leaves the page.
+    if(event.relatedTarget&&event.relatedTarget.closest&&event.relatedTarget.closest("#ingredients"))return;
     setTimeout(function () {
       const active = document.activeElement;
-      if (active && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
+      if (active && /^(INPUT|TEXTAREA|SUMMARY|BUTTON|SELECT)$/.test(active.tagName)) return;
+      if(active&&active.closest&&active.closest("#ingredients"))return;
       forceIngredientFit();
     }, 90);
   }, true);
@@ -4257,11 +4263,20 @@ function applySmartImportReview() {
  const $=id=>document.getElementById(id),clean=v=>String(v==null?"":v).trim();
  const norm=v=>typeof rebelNormalize==="function"?rebelNormalize(v):clean(v).toLowerCase();
  function localized(x){const en=localStorage.getItem("rb_ingredient_display_language")==="en";return clean(en?(x.nameEn||x.nameTh||x.name):(x.nameTh||x.nameEn||x.name))}
+ function formatRecipeMethod(recipe){
+  const groups=Array.from(new Set((recipe.ingredients||[]).map(function(x){return String(x.groupName||"").trim();}).filter(Boolean)));
+  return String(recipe.instructions||"").split("\n").map(function(line){
+   const value=String(line||"").trim();
+   if(!value)return '<div class="recipe-method-spacer"></div>';
+   if(groups.some(function(group){return group.toLowerCase()===value.toLowerCase();}))return '<h3 class="recipe-view-group">'+esc(value)+'</h3>';
+   return '<p>'+esc(value)+'</p>';
+  }).join("");
+ }
  window.viewRecipe=function(id){
   const r=db.recipes.find(x=>String(x.id)===String(id));if(!r)return;
   const groups=[];(r.ingredients||[]).forEach(x=>{let g=groups.find(y=>y.name===(x.groupName||""));if(!g){g={name:x.groupName||"",items:[]};groups.push(g)}g.items.push(x)});
   const rows=groups.map(g=>(g.name?'<h3 class="recipe-view-group">'+esc(g.name)+'</h3>':"")+'<div>'+g.items.map(x=>'<div class="recipe-view-ingredient"><b>'+esc(x.name)+'</b><span>'+(Number(x.used)>0?esc(x.used)+' '+esc(x.usageUnit||"g"):"ไม่ระบุ")+'</span>'+(x.preparationNote?'<small class="recipe-prep-note">'+esc(x.preparationNote)+'</small>':"")+(x.quantityNote?'<small class="recipe-prep-note">'+esc((localStorage.getItem("rb_ingredient_display_language")==="en"?"Amount note: ":"หมายเหตุปริมาณ: ")+x.quantityNote)+'</small>':"")+'</div>').join("")+'</div>').join("");
-  $("recipeViewContent").innerHTML='<div class="recipe-view-top"><div><span class="eyebrow">RECIPE DETAILS</span><h1>'+esc(r.name)+'</h1><p>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</p></div><button class="primary" onclick="editRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">EDIT RECIPE</button></div>'+(r.imageData?'<img class="recipe-view-photo" src="'+r.imageData+'" alt="Recipe photo">':"")+'<section><h2>Ingredients</h2>'+rows+'</section>'+(r.productionDetails?'<section><h2>Production Details</h2><div class="recipe-view-prose">'+esc(r.productionDetails)+'</div></section>':"")+(r.instructions?'<section><h2>Method</h2><div class="recipe-view-prose">'+esc(r.instructions)+'</div></section>':"")+(r.notes?'<section><h2>Notes</h2><div class="recipe-view-prose">'+esc(r.notes)+'</div></section>':"")+'<section><h2>Cost Summary</h2><p>'+(r.costStatus==="incomplete"||r.cost==null?"Cost pending":moneyText(r.cost))+'</p></section>'+(r.website?'<p><a href="'+esc(r.website)+'" target="_blank" rel="noopener">Open recipe website ↗</a></p>':"")+(r.youtube?'<p><a href="'+esc(r.youtube)+'" target="_blank" rel="noopener">Open YouTube ↗</a></p>':"");
+  $("recipeViewContent").innerHTML='<div class="recipe-view-top"><div><span class="eyebrow">RECIPE DETAILS</span><h1>'+esc(r.name)+'</h1><p>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</p></div><button class="primary" onclick="editRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">EDIT RECIPE</button></div>'+(r.imageData?'<img class="recipe-view-photo" src="'+r.imageData+'" alt="Recipe photo">':"")+'<section><h2>Ingredients</h2>'+rows+'</section>'+(r.productionDetails?'<section><h2>Production Details</h2><div class="recipe-view-prose">'+esc(r.productionDetails)+'</div></section>':"")+(r.instructions?'<section><h2>Method</h2><div class="recipe-view-prose recipe-method-prose">'+formatRecipeMethod(r)+'</div></section>':"")+(r.notes?'<section><h2>Notes</h2><div class="recipe-view-prose">'+esc(r.notes)+'</div></section>':"")+(r.sourceText?'<details class="recipe-source-original"><summary>Original source text</summary><pre class="recipe-source-text">'+esc(r.sourceText)+'</pre></details>':"")+'<section><h2>Cost Summary</h2><p>'+(r.costStatus==="incomplete"||r.cost==null?"Cost pending":moneyText(r.cost))+'</p></section>'+(r.website?'<p><a href="'+esc(r.website)+'" target="_blank" rel="noopener">Open recipe website ↗</a></p>':"")+(r.youtube?'<p><a href="'+esc(r.youtube)+'" target="_blank" rel="noopener">Open YouTube ↗</a></p>':"");
   showPage("recipeView");document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("selected",b.dataset.page==="recipes"));window.scrollTo(0,0);
  };
  window.renderRecipes=function(){
@@ -4322,7 +4337,7 @@ function applySmartImportReview() {
   const list=$("ingredientLibrary");if(!list)return;const term=norm($("ingredientSearch")?$("ingredientSearch").value:""),standard=typeof allIngredientTypes==="function"?allIngredientTypes():[],types=standard.concat(Array.from(new Set(db.ingredients.map(x=>x.type||"Others"))).filter(x=>!standard.includes(x))).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
   const shown=db.ingredients.filter(x=>[x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(v=>!term||norm(v).includes(term)));list.replaceChildren();
   if(!shown.length){const empty=document.createElement("div");empty.className="ingredient-list-empty";empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";list.appendChild(empty)}
-  else types.forEach(type=>{const items=shown.filter(x=>(x.type||"Others")===type).sort((a,b)=>localized(a).localeCompare(localized(b),undefined,{sensitivity:"base",numeric:true})),missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length,details=document.createElement("details");details.className="ingredient-category-group";details.open=!!term;const summary=document.createElement("summary");summary.innerHTML='<span class="ingredient-category-title">'+esc(type)+'</span><span class="ingredient-category-count">'+items.length+' รายการ</span><span class="ingredient-incomplete-count">ข้อมูลซื้อไม่ครบ '+missing+'</span>';details.appendChild(summary);const rows=document.createElement("div");rows.className="ingredient-category-items";
+  else types.forEach(type=>{const items=shown.filter(x=>(x.type||"Others")===type).sort((a,b)=>localized(a).localeCompare(localized(b),undefined,{sensitivity:"base",numeric:true})),missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length,details=document.createElement("details");details.className="ingredient-category-group";details.dataset.categoryId=type;details.open=!!term;const summary=document.createElement("summary");summary.innerHTML='<span class="ingredient-category-title">'+esc(type)+'</span><span class="ingredient-category-count">'+items.length+' รายการ</span><span class="ingredient-incomplete-count">ข้อมูลซื้อไม่ครบ '+missing+'</span>';details.appendChild(summary);const rows=document.createElement("div");rows.className="ingredient-category-items";
    items.forEach(item=>{const row=document.createElement("div");row.className="ingredient-library-row";if(item.imageData){const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=item.name||"Ingredient";img.addEventListener("click",()=>openIngredientImageById(item.id));row.appendChild(img)}else{const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph)}const info=document.createElement("div");info.className="rb-bilingual-list-name";const title=document.createElement("b");title.textContent=localized(item)||item.name||"";info.appendChild(title);if(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit){const meta=document.createElement("small");meta.className="ingredient-library-meta ingredient-incomplete-info";const missing=[];if(!(Number(item.packPrice)>0))missing.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missing.push("ขนาดบรรจุ/หน่วย");meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missing.join(" และ ");info.appendChild(meta)}if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark)}const actions=document.createElement("div");actions.className="library-actions";const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.append(edit,del);row.append(info,actions);rows.appendChild(row)});details.appendChild(rows);list.appendChild(details)});
   if(typeof renderIngredientOptions==="function")renderIngredientOptions();
  };
@@ -4754,7 +4769,7 @@ function applySmartImportReview() {
       });
     }
     renderOptions();
-    requestAnimationFrame(function(){window.scrollTo({top:previousScroll,behavior:"auto"});});
+    // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
   };
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
@@ -5054,7 +5069,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.4.7";
+  const APP_VERSION = "10.4.12";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
@@ -6557,6 +6572,19 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
         }
       });
     });
+    // Final correction after the renderer's own layout/scroll anchoring has settled.
+    setTimeout(function(){
+      const currentList=document.getElementById("ingredientLibrary");
+      if(!currentList)return;
+      const currentGroup=groupId&&currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
+      if(currentGroup)currentGroup.open=true;
+      const currentAnchor=anchorId&&currentList.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
+      if(currentAnchor){
+        const parent=currentAnchor.closest(".ingredient-category-group");
+        if(parent)parent.open=true;
+        window.scrollTo({top:Math.max(0,window.scrollY+currentAnchor.getBoundingClientRect().top-anchorTop),behavior:"auto"});
+      }
+    },80);
   },true);
 
   // Remember the list position and open categories when switching to hidden items.
@@ -6760,4 +6788,132 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     if(scaleInput)scaleInput.value="1";
   };
   if(scaleInput)scaleInput.value=String(window.rbRecipeScaleFactor||1);
+})();
+
+
+/* REBEL BAKER 10.4.12 · multi-component recipe parser and Ingredient Library scroll */
+(function(){
+"use strict";
+const trim=v=>String(v==null?"":v).trim();
+const units=[["fl oz","fl oz"],["tablespoons","tbsp"],["tablespoon","tbsp"],["tbsp","tbsp"],["teaspoons","tsp"],["teaspoon","tsp"],["tsp","tsp"],["kilograms","kg"],["kilogram","kg"],["kg","kg"],["grams","g"],["gram","g"],["g","g"],["milliliters","ml"],["milliliter","ml"],["ml","ml"],["liters","L"],["liter","L"],["l","L"],["cups","cup"],["cup","cup"],["ounces","oz"],["ounce","oz"],["oz","oz"],["pounds","lb"],["pound","lb"],["lbs","lb"],["lb","lb"],["packages","pcs"],["package","pcs"],["pkgs","pcs"],["pkg","pcs"],["pieces","pcs"],["piece","pcs"],["pcs","pcs"],["pc","pcs"],["ฟอง","pcs"],["ชิ้น","pcs"],["เม็ด","pcs"],["ลูก","pcs"],["แผ่น","pcs"],["แท่ง","pcs"],["ถ้วย","cup"],["กรัม","g"],["กิโลกรัม","kg"],["มิลลิลิตร","ml"],["ช้อนชา","tsp"],["ช้อนโต๊ะ","tbsp"]];
+const unitPattern=units.map(x=>x[0]).join("|");
+const amountPattern="(?:(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\\s*(?:to|[-–])\\s*(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
+function amount(v){let s=trim(v).replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,n,f)=>Number(n)+({"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875}[f]));const range=s.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i);if(range)s=range[1];const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);const f=s.match(/^(\d+)\/(\d+)$/);return f?+f[1]/+f[2]:Number(s);}
+function parseSmartRecipeContent(raw){
+ const lines=String(raw||"").replace(/\r/g,"").split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",components:[],rawSource:String(raw||"")};
+ const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|cashews?|nuts?)\b|ไข่|ฟอง|ชิ้น|เม็ด/i;
+ const componentWords=/cake|sponge|caramel|toffee|topping|frosting|icing|filling|crumble|streusel|glaze|sauce|dough|preferment|poolish|starter|levain|custard|ganache|cream|pastry|fruit|cheese|assembly|garnish|decoration|base|crust|ส่วนที่|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง/i;
+ let mode="ingredients",component="",subgroup="",seen=false,method=[];
+ function setComponent(v){let name=trim(v).replace(/^part\s*\d+\s*[:.)-]?\s*/i,"").replace(/^for\s+the\s+/i,"").replace(/[:：]$/,"").trim();if(!name)return;component=name;subgroup="";if(!out.components.some(x=>x.title.toLowerCase()===name.toLowerCase()))out.components.push({title:name,ingredients:[],instructions:[]});}
+ function active(){if(!component)setComponent("Ingredients");return out.components.find(x=>x.title===component)||out.components[0];}
+ function addMethod(v){active().instructions.push(v);method.push(v);}
+ function parseIngredient(v){
+  const original=trim(v).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s*/,"");if(!original||/^(?:total dough weight|target dough weight|divide\s+\d+|น้ำหนักรวม|น้ำหนักโดว์)/i.test(original))return false;
+  const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(original);let s=original.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").replace(/\s*\([^)]*\)\s*$/,"").trim().replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
+  if(m){q=amount(m[1]);u=(units.find(x=>x[0].toLowerCase()===trim(m[2]).toLowerCase())||[])[1]||"";name=m[3].trim().replace(/^\([^)]*\)\s*/,"");}
+  else{m=s.match(new RegExp("^(.+?)\\s+("+amountPattern+")\\s*("+unitPattern+")$","i"));if(m){name=m[1].trim();q=amount(m[2]);u=(units.find(x=>x[0].toLowerCase()===trim(m[3]).toLowerCase())||[])[1]||"";}}
+  if(!(q>0)||!name)return false;if(!u){if(!countable.test(name))return false;u="pcs";}
+  name=name.replace(/^(?:large|medium|small|extra[- ]large)\s+/i,"").trim();if(!name)return false;
+  const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+( /\bto\b|[-–]/i.test((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||"")?"Range: "+((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||""):""),sourceText:original,preparationNote:subgroup||""};
+  out.ingredients.push(item);active().ingredients.push(item);seen=true;return true;
+ }
+ function measured(v){const s=trim(v).replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"");return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(s)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(s);}
+ function heading(v){return trim(v).replace(/^#{1,6}\s*/,"").replace(/^part\s*\d+\s*[:.)-]?\s*/i,"").replace(/^for\s+the\s+/i,"").replace(/[:：]$/,"").trim();}
+ function isComponentHeading(v){return /^(?:cake batter|cake layers?|cake|sponge|dough|butter block|preferment|poolish|starter|levain|salted caramel|caramel|cheese filling|fruit filling|filling|topping|toffee topping|crumble|streusel|frosting|icing|glaze|sauce|ganache|custard|pastry cream|egg wash|base|crust|assembly|garnish|decoration|ส่วนที่\s*\d+|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง)$/i.test(heading(v));}
+ for(let i=0;i<lines.length;i++){
+  const rawLine=trim(lines[i]);if(!rawLine)continue;const line=rawLine.replace(/^#{1,6}\s*/,""),label=trim(line.replace(/^[-*•]\s*/,"").replace(/[:：]$/,"")),next=lines.slice(i+1).find(x=>trim(x)),nextLine=trim(next),nextLabel=trim(nextLine.replace(/[:：]$/,""));const hasFollowingMeasure=lines.slice(i+1,i+5).some(x=>measured(trim(x)));
+  const url=line.match(/https?:\/\/[^\s)]+/i);if(url){if(/youtube\.com|youtu\.be/i.test(url[0]))out.youtube=out.youtube||url[0];else out.website=out.website||url[0];}
+  const y=line.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);if(y){out.yieldValue=y[1];continue;}if(/^(?:makes?|prep(?:aration)? time|cook(?:ing)? time|total time|hands[- ]on|bake time)\b/i.test(label))continue;
+  if(!out.recipeName&&!seen&&!component&&!/^(?:ingredients?|method|directions?|instructions?|notes?|part\s*\d+)/i.test(label)&&!measured(line)&&label.length<100){out.recipeName=label;continue;}
+  if(/^part\s*\d+\s*[:.)-]/i.test(label)){setComponent(label);mode="ingredients";continue;}
+  if(/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(label)){mode="ingredients";subgroup="";continue;}
+  if(/^(?:method|directions?|instructions?|วิธีทำ)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i.test(label)){mode="instructions";subgroup="";continue;}
+  if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){mode="notes";continue;}
+  if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode="references";continue;}
+  if(mode==="notes"){out.notes+=(out.notes?"\n":"")+rawLine;continue;}if(mode==="references")continue;
+  if(mode==="instructions"){
+   const h=heading(label);if(!/^\d+[.)]\s*/.test(rawLine)&&componentWords.test(h)&&h.length<70&&nextLine&&(/^(?:ingredients?|ส่วนผสม|method|directions?)/i.test(nextLabel)||hasFollowingMeasure)){setComponent(h);mode="ingredients";continue;}
+   addMethod(rawLine);continue;
+  }
+  if((/^for\s+the\s+.+[:：]$/i.test(line)||(/[:：]$/.test(line)&&componentWords.test(label)))&&!measured(line)){
+   const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);mode="ingredients";continue;
+  }
+  if(measured(line)){
+   const chunks=line.replace(/^[-*•]\s*/,"").split(/[,;](?![^(]*\))/).map(x=>trim(x)).filter(Boolean);let ok=false;chunks.forEach(x=>{if(parseIngredient(x))ok=true;});if(!ok)parseIngredient(line);continue;
+  }
+  if(mode==="ingredients"&&!measured(line)&&isComponentHeading(label)){
+   const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);continue;
+  } }
+ out.instructions=out.components.map(c=>c.instructions.length?c.title+"\n"+c.instructions.join("\n"):"").filter(Boolean).join("\n\n")||method.join("\n");
+ return out;
+}
+window.parseSmartRecipeContent=parseSmartRecipeContent;
+const oldImport=importSmartIngredients;
+importSmartIngredients=function(){const rawSource=$("smartImportText").value||"";const existing=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;window.rbPendingRecipeSourceText=[existing&&existing.sourceText||"",rawSource].filter(Boolean).join("\n\n");const parsed=parseSmartRecipeContent(rawSource);if(parsed.recipeName&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();};
+const oldRender=renderLibrary;
+renderLibrary=function(){
+ const list=$("ingredientLibrary");if(!list)return oldRender.apply(this,arguments);
+ const y=window.scrollY,open=[...list.querySelectorAll(".ingredient-category-group[open]")].map(x=>x.dataset.categoryId).filter(Boolean);
+ const allRows=[...list.querySelectorAll(".ingredient-library-row")];
+ const changedRow=allRows.find(row=>{const item=db.ingredients.find(x=>String(x.id)===String(row.dataset.ingredientId));return item&&item.hidden===!window.rbShowHiddenIngredients;});
+ let anchor=null;
+ if(changedRow){
+  const changedGroup=changedRow.closest(".ingredient-category-group"),siblings=changedGroup?[...changedGroup.querySelectorAll(".ingredient-library-row")]:allRows,index=siblings.indexOf(changedRow);
+  anchor=siblings[index+1]||siblings[index-1]||null;
+  if(!anchor){const globalIndex=allRows.indexOf(changedRow);anchor=allRows[globalIndex+1]||allRows[globalIndex-1]||null;}
+ }else{
+  const rows=allRows.filter(row=>{const item=db.ingredients.find(x=>String(x.id)===String(row.dataset.ingredientId));return item&&!item.hidden;});
+  anchor=rows.find(row=>{const b=row.getBoundingClientRect();return b.bottom>0&&b.top<innerHeight;})||null;
+ }
+ const aid=anchor&&anchor.dataset.ingredientId,top=anchor?anchor.getBoundingClientRect().top:0;
+ const group=anchor&&anchor.closest(".ingredient-category-group"),gid=group&&group.dataset.categoryId,summary=group&&group.querySelector("summary"),summaryTop=summary?summary.getBoundingClientRect().top:0;
+ const result=oldRender.apply(this,arguments);
+ requestAnimationFrame(()=>{const next=$("ingredientLibrary");if(!next)return;open.forEach(id=>{const d=next.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(id)+'"]');if(d)d.open=true;});if(gid){const d=next.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(gid)+'"]');if(d)d.open=true;}
+ requestAnimationFrame(()=>{const a=aid&&next.querySelector('[data-ingredient-id="'+CSS.escape(aid)+'"]');if(a)window.scrollBy(0,a.getBoundingClientRect().top-top);else if(gid){const d=next.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(gid)+'"]'),s=d&&d.querySelector("summary");if(s)window.scrollBy(0,s.getBoundingClientRect().top-summaryTop);else window.scrollTo(0,Math.min(y,document.documentElement.scrollHeight-innerHeight));}else window.scrollTo(0,Math.min(y,document.documentElement.scrollHeight-innerHeight));});});
+ return result;
+};
+})();
+
+
+/* 10.4.12 · prevent native disclosure expansion from moving the reader's viewport */
+(function(){
+  document.addEventListener("click",function(event){
+    const summary=event.target.closest("#ingredients details > summary");
+    if(!summary)return;
+    const beforeY=window.scrollY,beforeTop=summary.getBoundingClientRect().top;
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        const top=summary.getBoundingClientRect().top;
+        const delta=top-beforeTop;
+        if(Math.abs(delta)>1)window.scrollBy(0,delta);
+        else if(Math.abs(window.scrollY-beforeY)>1)window.scrollTo({top:beforeY,behavior:"auto"});
+      });
+    });
+  },true);
+})();
+
+
+/* 10.4.12 · final disclosure scroll correction after native details toggle */
+(function(){
+  document.addEventListener("click",function(event){
+    const summary=event.target.closest("#ingredients details > summary");
+    if(!summary)return;
+    const y=window.scrollY;
+    [0,40,100].forEach(delay=>setTimeout(function(){
+      if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:"auto"});
+    },delay));
+  },true);
+})();
+
+
+/* 10.4.12 · control Advanced disclosure toggle without browser scroll anchoring */
+(function(){
+  document.addEventListener("click",function(event){
+    const summary=event.target.closest(".ingredient-advanced-details > summary");
+    if(!summary)return;
+    event.preventDefault();
+    const details=summary.parentElement,y=window.scrollY;
+    details.open=!details.open;
+    requestAnimationFrame(function(){window.scrollTo({top:y,behavior:"auto"});});
+  },true);
 })();

@@ -139,15 +139,16 @@ try {
   });
   await visibleButter.locator(".ingredient-hide-button").click();
   await visibleButter.waitFor({ state: "detached" });
+  await page.waitForTimeout(120); // allow the two-frame scroll-anchor restoration to settle
   assert.ok((await page.locator("#ingredients").getAttribute("class")).includes("active"),
     "Hiding an ingredient must keep the Ingredient Library page open");
   await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
   if (hideAnchor) {
     const afterHideTop = await page.locator('.ingredient-library-row[data-ingredient-id="' + hideAnchor.id + '"]').evaluate(node => node.getBoundingClientRect().top);
     assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
-      "Hiding an ingredient must preserve the nearby list position");
+      "Hiding an ingredient must preserve the nearby list position (before " + hideAnchor.top + "px, after " + afterHideTop + "px)");
   }
-  const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_table_salt"]');
   await hiddenSaltSource.waitFor({ state: "attached" });
   await hiddenSaltSource.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
   await hiddenSaltSource.locator(".ingredient-hide-button").click();
@@ -165,7 +166,7 @@ try {
   assert.equal(hiddenMatchState.smart, false, "Hidden defaults must not appear in Smart Import automatic candidates");
   await hiddenButter.locator(".ingredient-hide-button").click();
   await page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]').waitFor({ state: "detached" });
-  const hiddenSalt = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
+  const hiddenSalt = page.locator('.ingredient-library-row[data-ingredient-id="sys_table_salt"]');
   await hiddenSalt.waitFor({ state: "attached" });
   assert.equal(await page.locator("#rbToggleHiddenIngredients").getAttribute("aria-pressed"), "true",
     "Restoring one ingredient must keep the hidden-items view open for further restores");
@@ -240,16 +241,16 @@ try {
   await eggRecipeRow.locator(".used-qty").fill("110");
   await eggRecipeRow.locator(".used-unit").selectOption("g");
   await eggRecipeRow.locator(".used-qty").press("Tab");
-  assert.match(await page.locator("#ingredientTotal").innerText(), /20\\.00/,
+  assert.match(await page.locator("#ingredientTotal").innerText(), /20\.00/,
     "Egg piece-to-gram conversion must calculate correctly alongside the butter cost");
-  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /210\\s*g/,
+  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /210\s*g/,
     "Estimated recipe batch weight must include both butter and edible egg weight");
   await page.locator('[data-rb-scale="2"]').click();
   assert.equal(await page.locator("#rYield").inputValue(), "24",
     "2 scaling must double recipe yield");
   assert.equal(await firstRow.locator(".used-qty").inputValue(), "200");
   assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "220");
-  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /420\\s*g/);
+  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /420\s*g/);
   await page.locator("#rbRecipeScaleCustom").fill("10");
   await page.locator("#rbRecipeScaleCustom").press("Enter");
   assert.equal(await page.locator("#rYield").inputValue(), "120",
@@ -570,6 +571,162 @@ try {
     backup.payload.database.recipes,
     "A valid backup must restore the exported recipe data"
   );
+
+
+  // Complex external recipe regression: Honey Toffee Cake with two separately
+  // grouped components, egg-yolk/egg-white subgroups, and full method retention.
+  const honeySource = [
+    "HONEY TOFFEE CAKE",
+    "Yield: 8 pieces",
+    "Part 1: Cake Batter",
+    "Ingredients:",
+    "Egg yolks:",
+    "4 egg yolks",
+    "80 g Bakery Sugar",
+    "40 g milk",
+    "60 g water",
+    "75 g rice bran oil",
+    "100 g cake flour",
+    "about 15 g cocoa powder",
+    "4 g baking powder",
+    "1/4 tsp salt",
+    "Egg whites:",
+    "4 egg whites",
+    "60 g Bakery Sugar",
+    "Method 1-8:",
+    "1. Prepare an 8x8 pan with baking paper.",
+    "2. Mix egg yolks and sugar.",
+    "3. Add milk, water and oil.",
+    "4. Sift cake flour, cocoa, baking powder and salt, then mix smooth.",
+    "5. Whip egg whites until foamy, add sugar gradually and whip to stiff peaks.",
+    "6. Fold meringue into yolk mixture in 2-3 additions.",
+    "7. Pour into the pan and level.",
+    "8. Bake until cooked and cool before topping.",
+    "Part 2: Toffee Topping",
+    "Ingredients:",
+    "96 g salted butter",
+    "96 g Bakery Sugar",
+    "10 g honey",
+    "46 g milk (26 g + 20 g)",
+    "10 g cake flour",
+    "128 g cashews",
+    "Method 1-8:",
+    "1. Prepare cashews.",
+    "2. Melt butter, sugar and honey together in a pot.",
+    "3. Add 26 g milk.",
+    "4. Mix cake flour with remaining 20 g milk.",
+    "5. Add flour mixture into pot and stir.",
+    "6. Add cashews and mix.",
+    "7. Pour topping over the prepared cake and spread.",
+    "8. Bake until topping is golden and cashews are fragrant.",
+    "Notes:",
+    "No SP, no coffee, no syrup. Use milk instead of evaporated milk. Use Bakery Sugar."
+  ].join("\n");
+  const honeyParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), honeySource);
+  assert.equal(honeyParsed.recipeName, "HONEY TOFFEE CAKE");
+  assert.equal(honeyParsed.yieldValue, "8");
+  assert.deepEqual(honeyParsed.components.map(x => x.title), ["Cake Batter", "Toffee Topping"]);
+  assert.equal(honeyParsed.ingredients.length, 17, "All 17 cake and toffee ingredients must be retained");
+  assert.equal(honeyParsed.ingredients.filter(x => x.groupName === "Cake Batter").length, 11);
+  assert.equal(honeyParsed.ingredients.filter(x => x.groupName === "Toffee Topping").length, 6);
+  assert.match(honeyParsed.instructions, /Cake Batter[\s\S]*8\. Bake until cooked/);
+  assert.match(honeyParsed.instructions, /Toffee Topping[\s\S]*8\. Bake until topping is golden/);
+  assert.match(honeyParsed.notes, /No SP, no coffee, no syrup/);
+
+  // External multi-part cake from Anna Olson: caramel, cake, crumble and frosting.
+  const externalSource = [
+    "Salted Caramel Layer Cake",
+    "Makes one 8-inch (20 cm) 3-layer cake",
+    "Salted Caramel:",
+    "1/4 cup water",
+    "2 cups granulated sugar",
+    "1 tsp white vinegar",
+    "1 cup whipping cream",
+    "1/2 cup unsalted butter",
+    "2 tsp flaked sea salt",
+    "Cake:",
+    "2 cups all-purpose flour",
+    "3/4 cup granulated sugar",
+    "1/2 tsp fine salt",
+    "3/4 cup dark brown sugar",
+    "1/2 cup unsalted butter",
+    "2/3 cup buttermilk",
+    "3 large eggs",
+    "2 tsp vanilla extract",
+    "1 Tbsp white vinegar",
+    "1 tsp baking soda",
+    "Crumble:",
+    "1 cup all-purpose flour",
+    "1/3 cup dark brown sugar",
+    "1/4 cup granulated sugar",
+    "6 Tbsp unsalted butter",
+    "1/2 tsp flaked sea salt",
+    "Frosting:",
+    "1 lb unsalted butter",
+    "1 1/2 packages cream cheese",
+    "2 to 3 cups icing sugar",
+    "1/4 cup salted caramel sauce",
+    "Directions:",
+    "1. Make the salted caramel and chill for at least 2 hours.",
+    "2. Prepare three 8-inch cake pans.",
+    "3. Mix the dry ingredients and blend in the butter.",
+    "4. Add buttermilk, eggs and vanilla, then mix until fluffy.",
+    "5. Divide batter between pans and bake for 25-30 minutes.",
+    "6. Make the crumble and bake until golden.",
+    "7. Beat butter and cream cheese, then add icing sugar and caramel.",
+    "8. Assemble cake layers with frosting, caramel and crumble.",
+    "9. Decorate the cake with caramel drips and remaining crumble.",
+    "10. Chill for at least 2 hours before slicing."
+  ].join("\n");
+  const externalParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), externalSource);
+  assert.equal(externalParsed.recipeName, "Salted Caramel Layer Cake");
+  assert.deepEqual(externalParsed.components.map(x => x.title), ["Salted Caramel", "Cake", "Crumble", "Frosting"]);
+  assert.ok(externalParsed.ingredients.length >= 25, "External recipe parser must retain the multi-part ingredient list");
+  assert.ok(externalParsed.ingredients.some(x => /cream cheese/i.test(x.name)));
+  assert.ok(externalParsed.ingredients.some(x => /icing sugar/i.test(x.name)), "Ranged quantities must not drop ingredients");
+  assert.match(externalParsed.instructions, /10\. Chill for at least 2 hours/);
+
+  // A second independent external source: Danish pastry with five components.
+  const danishSource = [
+    "Danish Pastry",
+    "Dough",
+    "32 tablespoons unsalted butter",
+    "5 1/2 cups all-purpose flour",
+    "1/3 cup granulated sugar",
+    "4 teaspoons instant yeast",
+    "2 1/2 teaspoons table salt",
+    "1/2 teaspoon ground cardamom",
+    "1 teaspoon vanilla extract",
+    "1 cup milk",
+    "1/3 to 1/2 cup water",
+    "2 large eggs",
+    "Cheese filling",
+    "half an 8-ounce package cream cheese",
+    "1/2 cup cottage cheese or ricotta cheese",
+    "3 tablespoons granulated sugar",
+    "1 large egg",
+    "1/4 teaspoon table salt",
+    "Fruit filling",
+    "about 1 to 1 1/4 cups jam or fruit pie filling",
+    "Topping",
+    "1 large egg white",
+    "Glaze",
+    "1 1/2 cups confectioners sugar",
+    "2 to 2 1/2 tablespoons water or milk",
+    "Directions:",
+    "1. Mix the dough ingredients and refrigerate overnight.",
+    "2. Prepare the cheese filling until smooth.",
+    "3. Shape the dough and add the selected fruit filling.",
+    "4. Brush with egg wash and bake until golden.",
+    "5. Mix the glaze and drizzle over cooled pastries."
+  ].join("\n");
+  const danishParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), danishSource);
+  assert.equal(danishParsed.recipeName, "Danish Pastry");
+  assert.deepEqual(danishParsed.components.map(x => x.title), ["Dough", "Cheese filling", "Fruit filling", "Topping", "Glaze"]);
+  assert.ok(danishParsed.ingredients.length >= 18, "Danish pastry ingredients must not collapse into one group or disappear");
+  assert.ok(danishParsed.ingredients.every(x => x.groupName), "Each Danish ingredient must retain its component association");
+  assert.match(danishParsed.instructions, /5\. Mix the glaze and drizzle over cooled pastries/);
+
 
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
