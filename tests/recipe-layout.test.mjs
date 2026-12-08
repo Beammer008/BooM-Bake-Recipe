@@ -31,7 +31,7 @@ assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nu
 
 assert.match(app, /\["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar"/, "Bakery Sugar must display as Caster Sugar / น้ำตาลป่นละเอียด");
 assert.match(app, /bakery sugar\|น้ำตาลเบเกอรี่[\s\S]*caster sugar/, "Bakery Sugar must surface Caster Sugar as a Smart Import match candidate");
-assert.match(app, /methodHeading[\s\S]*isComponentHeading\(h\)/, "Layered recipe method headings must be separated from their steps");
+assert.match(app, /mode==="instructions"[\s\S]*isComponentHeading\(h\)/, "Layered recipe method headings must be separated from their steps");
 assert.match(app, /approximately\|approx[\s\S]*ประมาณ/, "Approximate ingredient qualifiers must be stripped before matching");
 assert.match(app, /recipe-delete-action/, "Saved recipes must expose a delete action in the recipe list");
 assert.match(app, /window\.deleteRecipeById=function/, "Recipe deletion must confirm and remove the selected saved recipe");
