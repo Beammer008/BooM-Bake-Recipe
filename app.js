@@ -6898,7 +6898,7 @@ renderLibrary=function(){
   const rbPreviousSmartCandidates=rebelSmartCandidates;
   function rbImportIngredientName(value){
     let name=String(value||"").trim();
-    name=name.replace(/\\s*(?:ประมาณ|approximately|approx\\.?|about|around|roughly|a little|to taste)\\s*$/i,"").trim();
+    name=name.replace(/\s*(?:ประมาณ|approximately|approx\.?|about|around|roughly|a little|to taste)\s*$/i,"").trim();
     if(/^bakery sugar$/i.test(name))return "Caster Sugar";
     if(/^ผงฟู$/i.test(name))return "Baking Powder";
     return name;
@@ -6916,11 +6916,11 @@ renderLibrary=function(){
     const parsed=rbPreviousSmartParser(raw);
     (parsed.ingredients||[]).forEach(function(item){
       const original=String(item.name||"").trim();
-      const suffix=original.match(/\\s*(ประมาณ|approximately|approx\\.?|about|around|roughly|a little|to taste)\\s*$/i);
+      const suffix=original.match(/\s*(ประมาณ|approximately|approx\.?|about|around|roughly|a little|to taste)\s*$/i);
       const name=rbImportIngredientName(original);
       if(suffix){
-        const note=/^(approximately|approx\\.?|about|around|roughly|a little|to taste)$/i.test(suffix[1])?"Approximately":"ประมาณ";
-        const notes=String(item.quantityNote||"").split(/\\s*;\\s*/).filter(Boolean);
+        const note=/^(approximately|approx\.?|about|around|roughly|a little|to taste)$/i.test(suffix[1])?"Approximately":"ประมาณ";
+        const notes=String(item.quantityNote||"").split(/\s*;\s*/).filter(Boolean);
         if(!notes.includes(note))notes.push(note);
         item.quantityNote=notes.join("; ");
       }
