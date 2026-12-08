@@ -6580,69 +6580,52 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
 (function(){
   "use strict";
 
-  // HIDE removes the row from the current view. SHOW restores it and returns
-  // to the normal Library view. Keep the nearest useful row at the same screen position.
+  // HIDE updates the row in place and preserves the current viewport.
   document.addEventListener("click",function(event){
     const button=event.target.closest(".ingredient-hide-button");
     if(!button)return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const row=button.closest(".ingredient-library-row");
-    const id=row&&row.dataset.ingredientId;
-    const item=db.ingredients.find(function(entry){return String(entry.id)===String(id);});
+    if(!row)return;
+    const item=db.ingredients.find(function(entry){return String(entry.id)===String(row.dataset.ingredientId);});
     if(!item)return;
     const list=document.getElementById("ingredientLibrary");
     const group=row.closest(".ingredient-category-group");
     const groupId=group&&group.dataset.categoryId;
-    const rows=group?Array.from(group.querySelectorAll(".ingredient-library-row")):(list?Array.from(list.querySelectorAll(".ingredient-library-row")):[]);
-    const rowIndex=rows.indexOf(row);
-    const restoring=!!item.hidden;
-    // Keep the remaining hidden rows visible so several can be restored in one pass.
-    let anchor=rows[rowIndex+1]||rows[rowIndex-1]||null;
-    if(!anchor&&list){
-      const allRows=Array.from(list.querySelectorAll(".ingredient-library-row"));
-      const globalIndex=allRows.indexOf(row);
-      anchor=allRows[globalIndex+1]||allRows[globalIndex-1]||null;
-    }
-    const anchorId=anchor?String(anchor.dataset.ingredientId||""):"";
-    const anchorNode=anchorId&&list?list.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]'):null;
-    const anchorTop=anchorNode?anchorNode.getBoundingClientRect().top:(group?group.getBoundingClientRect().top:0);
+    const wasOpen=!!(group&&group.open);
+    const rows=group?Array.from(group.querySelectorAll(".ingredient-library-row")):[];
+    const index=rows.indexOf(row);
+    const anchor=rows[index+1]||rows[index-1]||null;
+    const anchorId=anchor&&anchor.dataset.ingredientId;
+    const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
+    const scroller=document.scrollingElement||document.documentElement;
+    const beforeY=scroller.scrollTop;
     item.hidden=!item.hidden;
-    if(restoring){
-      window.rbShowHiddenIngredients=true;
-      const toggle=document.getElementById("rbToggleHiddenIngredients");
-      if(toggle){toggle.textContent="กลับหน้าวัตถุดิบ";toggle.setAttribute("aria-pressed","true");}
-    }
     persist();
-    renderLibrary();
-    requestAnimationFrame(function(){
-      requestAnimationFrame(function(){
-        const currentList=document.getElementById("ingredientLibrary");
-        const anchor=anchorId&&currentList?currentList.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]'):null;
-        const currentGroup=groupId&&currentList?currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'):null;
-        if(currentGroup)currentGroup.open=true;
-        if(anchor){
-          const anchorGroup=anchor.closest(".ingredient-category-group");
-          if(anchorGroup)anchorGroup.open=true;
-          window.scrollBy(0,anchor.getBoundingClientRect().top-anchorTop);
-        }else if(currentGroup){
-          window.scrollBy(0,currentGroup.getBoundingClientRect().top-anchorTop);
-        }
-      });
-    });
-    // Final correction after the renderer's own layout/scroll anchoring has settled.
-    setTimeout(function(){
+    if(item.hidden&&!window.rbShowHiddenIngredients){
+      row.remove();
+    }else{
+      row.classList.toggle("ingredient-is-hidden",!!item.hidden);
+      button.textContent=item.hidden?"SHOW":"HIDE";
+      button.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
+    }
+    if(list)list.style.overflowAnchor="none";
+    const restore=function(){
       const currentList=document.getElementById("ingredientLibrary");
-      if(!currentList)return;
-      const currentGroup=groupId&&currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
-      if(currentGroup)currentGroup.open=true;
-      const currentAnchor=anchorId&&currentList.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
+      const currentGroup=groupId&&currentList&&currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
+      if(currentGroup)currentGroup.open=wasOpen;
+      const currentAnchor=anchorId&&currentList&&currentList.querySelector('.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
       if(currentAnchor){
-        const parent=currentAnchor.closest(".ingredient-category-group");
-        if(parent)parent.open=true;
-        window.scrollTo({top:Math.max(0,window.scrollY+currentAnchor.getBoundingClientRect().top-anchorTop),behavior:"auto"});
+        const delta=currentAnchor.getBoundingClientRect().top-anchorTop;
+        if(Math.abs(delta)>0.5)scroller.scrollTop+=delta;
+      }else{
+        scroller.scrollTop=Math.min(beforeY,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
       }
-    },80);
+    };
+    scroller.scrollTop=beforeY;
+    requestAnimationFrame(function(){restore();requestAnimationFrame(restore);});
+    setTimeout(restore,80);
   },true);
 
   // Remember the list position and open categories when switching to hidden items.
@@ -6999,6 +6982,13 @@ renderLibrary=function(){
     }).join("\n");
     const parsed=priorParser(normalized);
     parsed.rawSource=original;
+    (parsed.ingredients||[]).forEach(function(item){
+      const recognized=recognizeRebelIngredient(item.name);
+      if(recognized){
+        item.originalName=item.originalName||item.name;
+        item.name=recognized.canonical;
+      }
+    });
     const yieldMatch=original.match(/(?:yield|จำนวนที่ได้)\s*[:：]?\s*(?:ประมาณ\s*)?(\d+)\s*(?:[-–ถึง]\s*(\d+))?/i);
     if(yieldMatch&&!parsed.yieldValue)parsed.yieldValue=yieldMatch[1];
     return parsed;
