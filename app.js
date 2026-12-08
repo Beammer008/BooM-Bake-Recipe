@@ -3936,7 +3936,7 @@ function applySmartImportReview() {
       (existing && (existing.categoryId || existing.type)) ||
       (canonical && (canonical.categoryId || canonical.type)) ||
       legacyType ||
-      classify(field.value);
+      window.rbIngredientClassify(field.value);
     // Do not replace a user's current choice with "Others" for an unknown name.
     if (inferredType && inferredType !== "others" &&
         Array.from(type.options).some(function (option) {
@@ -4865,7 +4865,7 @@ function applySmartImportReview() {
       return;
     }
     if(!confirm('เพิ่ม "'+raw+'" เข้า My Ingredients หรือไม่? จะยังไม่มีราคาซื้อจนกว่าจะกรอกข้อมูลในหน้า Ingredients'))return;
-    const isThai=/[\u0E00-\u0E7F]/.test(raw),category=classify(raw);
+    const isThai=/[\u0E00-\u0E7F]/.test(raw),category=window.rbIngredientClassify(raw);
     const item={id:uid(),name:raw,nameTh:isThai?raw:"",nameEn:isThai?"":raw,type:category,categoryId:category,
       source:"user",systemDefault:false,aliases:[],brand:"",packQty:0,packUnit:"g",packPrice:0,
       density:0,tspGrams:0,densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
@@ -4957,7 +4957,7 @@ function applySmartImportReview() {
       else if(create){
         lib=recipeNameMatch(item.name);
         if(!lib){
-          const isThai=/[\u0E00-\u0E7F]/.test(item.name),cat=classify(item.name);
+          const isThai=/[\u0E00-\u0E7F]/.test(item.name),cat=window.rbIngredientClassify(item.name);
           lib={id:uid(),name:item.name,nameTh:isThai?item.name:"",nameEn:isThai?"":item.name,
             type:cat,categoryId:cat,source:"user",systemDefault:false,brand:"",
             aliases:[],packQty:0,packUnit:(item.usageUnit==="ml"||item.usageUnit==="L")?"ml":"g",packPrice:0,
@@ -5059,7 +5059,7 @@ function applySmartImportReview() {
     field.addEventListener("blur",function(){
       const current=$("libType")?$("libType").value:"others";
       if(current==="others"){
-        const guessed=classify(field.value);
+        const guessed=window.rbIngredientClassify(field.value);
         if(guessed!=="others")renderIngredientTypes(guessed);
       }
     });
