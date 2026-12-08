@@ -4768,7 +4768,7 @@ function applySmartImportReview() {
   else if(!anchorId)window.scrollTo({top:Math.min(beforeY,document.documentElement.scrollHeight-innerHeight),behavior:"auto"});
  };
  requestAnimationFrame(function(){requestAnimationFrame(restore);});setTimeout(restore,120);
-});});});
+});
             actions.append(edit,hide);
             if(item.hidden)row.classList.add("ingredient-is-hidden");
           }else{
