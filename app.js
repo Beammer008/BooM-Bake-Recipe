@@ -7291,13 +7291,7 @@ renderLibrary=function(){
     const index=siblings.indexOf(row),anchor=siblings[index+1]||siblings[index-1]||null;
     const anchorId=anchor&&anchor.dataset.ingredientId,anchorTop=anchor?anchor.getBoundingClientRect().top:0;
     const scroller=document.scrollingElement||document.documentElement,beforeY=scroller.scrollTop;
-    const wasHidden=!!item.hidden;
     item.hidden=!item.hidden;
-    if(wasHidden){
-      window.rbShowHiddenIngredients=false;
-      const toggle=$("rbToggleHiddenIngredients");
-      if(toggle){toggle.textContent="แสดงรายการที่ซ่อน";toggle.setAttribute("aria-pressed","false");}
-    }
     row.remove();
     persist();
     /* Re-render counts and the filtered list from the shared data source. */
