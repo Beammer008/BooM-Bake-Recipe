@@ -4550,7 +4550,7 @@ function applySmartImportReview() {
       if(!item){
         item={id:"sys_"+id,name:en,nameTh:th,nameEn:en,type:cat,categoryId:cat,
           systemId:id,systemCategoryId:cat,systemDefault:true,source:"system",aliases:aliases.slice(),
-          brand:"",packQty:0,packUnit:"g",packPrice:0,density:0,tspGrams:0,
+          brand:"",packQty:0,packUnit:id==="egg"?"pcs":"g",packPrice:0,density:0,tspGrams:0,
           densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
         db.ingredients.push(item);
       }else{
@@ -4564,6 +4564,7 @@ function applySmartImportReview() {
         }
         item.aliases=Array.isArray(item.aliases)?item.aliases:[];
         aliases.forEach(function(alias){if(!item.aliases.some(function(v){return norm(v)===norm(alias);}))item.aliases.push(alias);});
+        if(id==="egg"&&!(Number(item.packQty)>0))item.packUnit="pcs";
       }
     });
     db.ingredients.forEach(function(item){
