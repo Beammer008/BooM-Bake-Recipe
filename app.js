@@ -6828,7 +6828,7 @@ function amount(v){let s=trim(v).replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g
 function parseSmartRecipeContent(raw){
  const lines=String(raw||"").replace(/\r/g,"").split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",components:[],rawSource:String(raw||"")};
  const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|cashews?|nuts?)\b|ไข่|ฟอง|ชิ้น|เม็ด/i;
- const componentWords=/cake|sponge|caramel|toffee|topping|frosting|icing|filling|crumble|streusel|glaze|sauce|dough|preferment|poolish|starter|levain|custard|ganache|cream|pastry|fruit|cheese|assembly|garnish|decoration|base|crust|ส่วนที่|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง/i;
+ const componentWords=/opera|joconde|sponge|syrup|buttercream|butter cream|caramel|toffee|topping|frosting|icing|filling|crumble|streusel|glaze|sauce|dough|preferment|poolish|starter|levain|custard|ganache|cream|pastry|fruit|cheese|assembly|garnish|decoration|base|crust|pralin[eé]|feuilletine|crunch|mousse|cremeux|crèmeux|biscuit|dacquoise|genoise|génoise|compote|curd|insert|mirror|ส่วนที่|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส/i;
  let mode="ingredients",component="",subgroup="",seen=false,method=[];
  function setComponent(v){let name=trim(v).replace(/^part\s*\d+\s*[:.)-]?\s*/i,"").replace(/^for\s+the\s+/i,"").replace(/[:：]$/,"").trim();if(!name)return;component=name;subgroup="";if(!out.components.some(x=>x.title.toLowerCase()===name.toLowerCase()))out.components.push({title:name,ingredients:[],instructions:[]});}
  function active(){if(!component)setComponent("Ingredients");return out.components.find(x=>x.title===component)||out.components[0];}
@@ -6839,13 +6839,13 @@ function parseSmartRecipeContent(raw){
   if(m){q=amount(m[1]);u=(units.find(x=>x[0].toLowerCase()===trim(m[2]).toLowerCase())||[])[1]||"";name=m[3].trim().replace(/^\([^)]*\)\s*/,"");}
   else{m=s.match(new RegExp("^(.+?)\\s+("+amountPattern+")\\s*("+unitPattern+")$","i"));if(m){name=m[1].trim();q=amount(m[2]);u=(units.find(x=>x[0].toLowerCase()===trim(m[3]).toLowerCase())||[])[1]||"";}}
   if(!(q>0)||!name)return false;if(!u){if(!countable.test(name))return false;u="pcs";}
-  name=name.replace(/^(?:large|medium|small|extra[- ]large)\s+/i,"").trim();if(!name)return false;
+  name=name.replace(/^(?:large|medium|small|extra[- ]large)\s+/i,"").replace(/\s+(?:approximately|approx\.?|about|around|roughly|ประมาณ)$/i,"").trim();if(!name)return false;
   const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+( /\bto\b|[-–]/i.test((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||"")?"Range: "+((original.match(new RegExp("^(?:about|approximately|approx\\.?|~|ประมาณ\\s*)?("+amountPattern+")"))||[])[1]||""):""),sourceText:original,preparationNote:subgroup||""};
   out.ingredients.push(item);active().ingredients.push(item);seen=true;return true;
  }
  function measured(v){const s=trim(v).replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"");return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(s)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(s);}
  function heading(v){return trim(v).replace(/^#{1,6}\s*/,"").replace(/^part\s*\d+\s*[:.)-]?\s*/i,"").replace(/^for\s+the\s+/i,"").replace(/[:：]$/,"").trim();}
- function isComponentHeading(v){return /^(?:cake batter|cake layers?|cake|sponge|dough|butter block|preferment|poolish|starter|levain|salted caramel|caramel|cheese filling|fruit filling|filling|topping|toffee topping|crumble|streusel|frosting|icing|glaze|sauce|ganache|custard|pastry cream|egg wash|base|crust|assembly|garnish|decoration|ส่วนที่\s*\d+|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง)$/i.test(heading(v));}
+ function isComponentHeading(v){const h=heading(v);return /^(?:cake batter|cake layers?|cake|sponge|dough|butter block|preferment|poolish|starter|levain|salted caramel|caramel|cheese filling|fruit filling|filling|topping|toffee topping|crumble|streusel|frosting|icing|glaze|sauce|ganache|custard|pastry cream|egg wash|base|crust|assembly|garnish|decoration|ส่วนที่\s*\d+|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง)$/i.test(h)||(componentWords.test(h)&&h.split(/\s+/).length<=6&&!/[.!?]$/.test(h));}
  for(let i=0;i<lines.length;i++){
   const rawLine=trim(lines[i]);if(!rawLine)continue;const line=rawLine.replace(/^#{1,6}\s*/,""),label=trim(line.replace(/^[-*•]\s*/,"").replace(/[:：]$/,"")),next=lines.slice(i+1).find(x=>trim(x)),nextLine=trim(next),nextLabel=trim(nextLine.replace(/[:：]$/,""));const hasFollowingMeasure=lines.slice(i+1,i+5).some(x=>measured(trim(x)));
   const url=line.match(/https?:\/\/[^\s)]+/i);if(url){if(/youtube\.com|youtu\.be/i.test(url[0]))out.youtube=out.youtube||url[0];else out.website=out.website||url[0];}
@@ -6858,7 +6858,7 @@ function parseSmartRecipeContent(raw){
   if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode="references";continue;}
   if(mode==="notes"){out.notes+=(out.notes?"\n":"")+rawLine;continue;}if(mode==="references")continue;
   if(mode==="instructions"){
-   const h=heading(label);if(!/^\d+[.)]\s*/.test(rawLine)&&componentWords.test(h)&&h.length<70&&nextLine&&(/^(?:ingredients?|ส่วนผสม|method|directions?)/i.test(nextLabel)||hasFollowingMeasure)){setComponent(h);mode="ingredients";continue;}
+   const h=heading(label);if(!/^\d+[.)]\s*/.test(rawLine)&&isComponentHeading(h)&&h.length<70&&!/[.!?]$/.test(h)){setComponent(h);continue;}
    addMethod(rawLine);continue;
   }
   if((/^for\s+the\s+.+[:：]$/i.test(line)||(/[:：]$/.test(line)&&componentWords.test(label)))&&!measured(line)){
@@ -6869,6 +6869,10 @@ function parseSmartRecipeContent(raw){
   }
   if(mode==="ingredients"&&!measured(line)&&isComponentHeading(label)){
    const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);continue;
+  }
+  if(mode==="ingredients"&&!measured(line)&&!/:$/.test(line)&&!/[.!?]$/.test(line)&&!/^(?:ingredients?|method|directions?|instructions?|notes?|references?|yield|makes?|servings?)\b/i.test(label)){
+   const original=trim(line).replace(/^[-*•]\s*/,""),name=original.replace(/\s+(?:approximately|approx\.?|about|around|roughly|ประมาณ)$/i,"").trim();
+   if(name&&name.length<90){const item={name,used:"",usageUnit:"g",groupName:component||"",quantityNote:"",sourceText:original,preparationNote:subgroup||""};out.ingredients.push(item);active().ingredients.push(item);seen=true;}
   } }
  out.instructions=out.components.map(c=>c.instructions.length?c.title+"\n"+c.instructions.join("\n"):"").filter(Boolean).join("\n\n")||method.join("\n");
  return out;
