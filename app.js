@@ -6870,7 +6870,7 @@ function parseSmartRecipeContent(raw){
   if(mode==="ingredients"&&!measured(line)&&isComponentHeading(label)){
    const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);continue;
   }
-  if(mode==="ingredients"&&!measured(line)&&!/:$/.test(line)&&!/[.!?]$/.test(line)&&!/^(?:ingredients?|method|directions?|instructions?|notes?|references?|yield|makes?|servings?)\b/i.test(label)){
+  if(mode==="ingredients"&&!measured(line)&&!/\d/.test(line)&&!/:$/.test(line)&&!/[.!?]$/.test(line)&&!/^(?:ingredients?|method|directions?|instructions?|notes?|references?|yield|makes?|servings?)\b/i.test(label)){
    const original=trim(line).replace(/^[-*•]\s*/,""),name=original.replace(/\s+(?:approximately|approx\.?|about|around|roughly|ประมาณ)$/i,"").trim();
    if(name&&name.length<90){const item={name,used:"",usageUnit:"g",groupName:component||"",quantityNote:"",sourceText:original,preparationNote:subgroup||""};out.ingredients.push(item);active().ingredients.push(item);seen=true;}
   } }
