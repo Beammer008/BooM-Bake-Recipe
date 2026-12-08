@@ -528,7 +528,8 @@ function isEggIngredient(item){
   if(!item)return false;
   if(String(item.systemId||"").toLowerCase()==="egg")return true;
   const names=[item.name,item.nameEn,item.nameTh].concat(item.aliases||[]).join(" ").toLowerCase();
-  return /(^|\\b)(egg|eggs|egg no\\.? ?2|eggs no\\.? ?2)(\\b|$)|ไข่/.test(names);
+  const words=names.split(/[^a-z0-9]+/);
+  return words.includes("egg")||words.includes("eggs")||names.includes("ไข่");
 }
 function ingredientQuantityInGrams(q,u,item,density,tspGrams){
   if(!Number.isFinite(q)||q<0)return null;
@@ -6523,7 +6524,12 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     const rowIndex=rows.indexOf(row);
     const restoring=!!item.hidden;
     // Keep the remaining hidden rows visible so several can be restored in one pass.
-    const anchor=rows[rowIndex+1]||rows[rowIndex-1]||null;
+    let anchor=rows[rowIndex+1]||rows[rowIndex-1]||null;
+    if(!anchor&&list){
+      const allRows=Array.from(list.querySelectorAll(".ingredient-library-row"));
+      const globalIndex=allRows.indexOf(row);
+      anchor=allRows[globalIndex+1]||allRows[globalIndex-1]||null;
+    }
     const anchorId=anchor?String(anchor.dataset.ingredientId||""):"";
     const anchorNode=anchorId&&list?list.querySelector('[data-ingredient-id="'+CSS.escape(anchorId)+'"]'):null;
     const anchorTop=anchorNode?anchorNode.getBoundingClientRect().top:(group?group.getBoundingClientRect().top:0);
@@ -6542,6 +6548,8 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
         const currentGroup=groupId&&currentList?currentList.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'):null;
         if(currentGroup)currentGroup.open=true;
         if(anchor){
+          const anchorGroup=anchor.closest(".ingredient-category-group");
+          if(anchorGroup)anchorGroup.open=true;
           window.scrollBy(0,anchor.getBoundingClientRect().top-anchorTop);
         }else if(currentGroup){
           window.scrollBy(0,currentGroup.getBoundingClientRect().top-anchorTop);
@@ -6672,7 +6680,9 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
     });
     if(!usedRows){output.textContent="ยังไม่มีข้อมูล";note.textContent="กรอกปริมาณวัตถุดิบเพื่อประเมินน้ำหนักรวม";return;}
     output.textContent="ประมาณ "+formatGrams(total)+" g";
-    note.textContent=skipped?"ยังไม่รวม "+skipped+" รายการที่ไม่มีข้อมูลแปลงน้ำหนัก · ไม่รวมการสูญเสียน้ำระหว่างอบ":"น้ำหนักรวมวัตถุดิบก่อนผสมโดยประมาณ · ไม่รวมการสูญเสียน้ำระหว่างอบ";
+    const usesEgg=Array.from(document.querySelectorAll("#ingredientRows .ingredient-data-row")).some(function(row){const item=db.ingredients.find(function(x){return row.dataset.libraryId&&String(x.id)===String(row.dataset.libraryId);});return isEggIngredient(item)||/egg|ไข่/i.test(row.querySelector(".name-input")?.value||"");});
+    const eggNote=usesEgg?" · ไข่เบอร์ 2 ประเมินเนื้อไข่ 55 g/ฟอง":"";
+    note.textContent=(skipped?"ยังไม่รวม "+skipped+" รายการที่ไม่มีข้อมูลแปลงน้ำหนัก":"น้ำหนักรวมวัตถุดิบก่อนผสมโดยประมาณ")+eggNote+" · ไม่รวมการสูญเสียน้ำระหว่างอบ";
   };
   const oldCalculate=calculate;
   calculate=function(){const result=oldCalculate();window.rbUpdateRecipeBatchWeight();return result;};
