@@ -50,6 +50,76 @@ try {
   assert.equal(canonicalIngredients.cornstarchCategory, "starches");
   assert.equal(canonicalIngredients.waterCategory, "water_liquids");
   assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
+  // Complex Opera Cake fixture: each layer must keep its own ingredient group and method heading.
+  const opera = await page.evaluate(() => {
+    const source = `OPERA LAYER CAKE
+Yield: 1 cake
+
+Ingredients
+
+Joconde Sponge
+6 eggs
+120 g almond flour
+100 g caster sugar
+30 g cake flour
+
+Coffee Syrup
+120 ml espresso
+60 g granulated sugar
+
+Coffee Buttercream
+4 egg yolks
+100 g caster sugar
+150 g unsalted butter
+
+Chocolate Ganache
+150 g dark chocolate
+120 ml heavy cream
+
+Chocolate Glaze
+100 g dark chocolate
+20 g butter
+
+Method
+
+Joconde Sponge
+Whip the eggs and sugar until thick and pale.
+Fold in almond flour and cake flour, then bake in a thin sheet.
+
+Coffee Syrup
+Dissolve the sugar in hot espresso and cool completely.
+
+Coffee Buttercream
+Cook the yolks and sugar gently, then whip until cool. Beat in butter.
+
+Chocolate Ganache
+Pour hot cream over chocolate and stir until smooth.
+
+Chocolate Glaze
+Melt chocolate and butter together.
+
+Assembly
+Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
+    const parsed = parseSmartRecipeContent(source);
+    return {
+      name: parsed.recipeName,
+      groups: Array.from(new Set(parsed.ingredients.map(item => item.groupName))),
+      method: parsed.instructions,
+      bakerySugarMatches: rebelSmartCandidates("Bakery Sugar").some(item =>
+        [item.name, item.nameEn, item.nameTh].includes("Caster Sugar")
+      ),
+      bakingPowderName: parseSmartRecipeContent("Test Cake\\nIngredients\\nBaking powder approximately").ingredients[0]?.name
+    };
+  });
+  assert.equal(opera.name, "OPERA LAYER CAKE");
+  for (const component of ["Joconde Sponge", "Coffee Syrup", "Coffee Buttercream", "Chocolate Ganache", "Chocolate Glaze"]) {
+    assert.ok(opera.groups.includes(component), `Opera ingredient component should remain separate: ${component}`);
+    assert.ok(opera.method.includes(component), `Opera method should retain its component heading: ${component}`);
+  }
+  assert.ok(opera.method.includes("Layer sponge, syrup, buttercream and ganache."));
+  assert.equal(opera.bakerySugarMatches, true, "Bakery Sugar must match Caster Sugar in the library");
+  assert.equal(opera.bakingPowderName, "Baking powder", "Trailing approximate qualifier must be removed from the ingredient name");
+
 
   // Ingredient Library: reopening the page must restore its previous working scroll position.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
