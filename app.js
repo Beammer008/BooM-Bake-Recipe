@@ -4903,6 +4903,12 @@ function applySmartImportReview() {
     renderOptions();
     // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
   };
+  // Remove the old salted alias before seeding a separate Salted Butter record.
+  const preSeedButter=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
+  if(preSeedButter){
+    preSeedButter.aliases=Array.isArray(preSeedButter.aliases)?preSeedButter.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim())):[];
+    preSeedButter.name="Unsalted Butter";preSeedButter.nameEn="Unsalted Butter";preSeedButter.nameTh="เนยจืด";
+  }
   // Preserve the user's purchase data while adding bilingual category IDs.
   seedDefaults();
   const oldPersist=persist;
@@ -7278,7 +7284,7 @@ renderLibrary=function(){
     const row=button.closest(".ingredient-library-row"),id=row&&row.dataset.ingredientId;
     const item=(db.ingredients||[]).find(x=>String(x.id)===String(id));if(!item)return;
     const group=row.closest(".ingredient-category-group"),groupId=group&&group.dataset.categoryId,wasOpen=!!(group&&group.open);
-    const siblings=group?[...group.querySelectorAll(".ingredient-library-row")]:[];
+    const siblings=[...$("ingredientLibrary")?.querySelectorAll(".ingredient-library-row")||[]];
     const index=siblings.indexOf(row),anchor=siblings[index+1]||siblings[index-1]||null;
     const anchorId=anchor&&anchor.dataset.ingredientId,anchorTop=anchor?anchor.getBoundingClientRect().top:0;
     const scroller=document.scrollingElement||document.documentElement,beforeY=scroller.scrollTop;
