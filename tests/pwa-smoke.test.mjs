@@ -1038,7 +1038,7 @@ Storage
       "The actual Smart Import UI must render component heading: " + component);
   }
   assert.equal(importedUiState.ingredientNames.length, 22);
-  assert.match(importedUiState.method, /11\\. Pipe the Chantilly cream/);
+  assert.match(importedUiState.method, /11\. Pipe the Chantilly cream/);
   assert.match(importedUiState.notes, /serve on the same day/);
   await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
   const saintSavedState = await page.evaluate(() =>
@@ -1049,7 +1049,7 @@ Storage
   assert.equal(saintSavedRecipe.ingredients.length, 22);
   assert.ok(saintSavedRecipe.ingredients.every(item => item.groupName),
     "Saved ingredient records must retain their component associations");
-  assert.match(saintSavedRecipe.instructions, /11\\. Pipe the Chantilly cream/);
+  assert.match(saintSavedRecipe.instructions, /11\. Pipe the Chantilly cream/);
   assert.match(saintSavedRecipe.notes, /serve on the same day/);
   await page.reload({ waitUntil: "networkidle" });
   await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
@@ -1064,7 +1064,7 @@ Storage
     ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"],
     "All six sections must persist in order after reload"
   );
-  assert.match(saintReloadedRecipe.instructions, /11\\. Pipe the Chantilly cream/);
+  assert.match(saintReloadedRecipe.instructions, /11\. Pipe the Chantilly cream/);
   assert.match(saintReloadedRecipe.notes, /serve on the same day/);
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
