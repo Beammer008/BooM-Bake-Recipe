@@ -6820,7 +6820,7 @@ function parseSmartRecipeContent(raw){
   if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode="references";continue;}
   if(mode==="notes"){out.notes+=(out.notes?"\n":"")+rawLine;continue;}if(mode==="references")continue;
   if(mode==="instructions"){
-   const h=heading(label);if(componentWords.test(h)&&h.length<70&&nextLine&&(/^(?:ingredients?|ส่วนผสม|method|directions?)/i.test(nextLabel)||hasFollowingMeasure)){setComponent(h);mode="ingredients";continue;}
+   const h=heading(label);if(!/^\d+[.)]\s*/.test(rawLine)&&componentWords.test(h)&&h.length<70&&nextLine&&(/^(?:ingredients?|ส่วนผสม|method|directions?)/i.test(nextLabel)||hasFollowingMeasure)){setComponent(h);mode="ingredients";continue;}
    addMethod(rawLine);continue;
   }
   if((/^for\s+the\s+.+[:：]$/i.test(line)||(/[:：]$/.test(line)&&componentWords.test(label)))&&!measured(line)){
