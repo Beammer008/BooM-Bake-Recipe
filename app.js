@@ -7201,6 +7201,8 @@ renderLibrary=function(){
       /* Restored item belongs to the visible list; switch back only when user was viewing hidden records. */
     }
     persist();
+    /* Re-render counts and the filtered list from the shared data source. */
+    sharedRenderLibrary();
     const list=$("ingredientLibrary");
     if(list)list.style.overflowAnchor="none";
     scroller.scrollTop=beforeY;
