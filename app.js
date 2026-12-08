@@ -4100,6 +4100,7 @@ function applySmartImportReview() {
       };
       request.onsuccess = function () { resolve(request.result); };
       request.onerror = function () { reject(request.error || new Error("IndexedDB open failed")); };
+      request.onblocked = function () { reject(new Error("Ingredient photo database upgrade is blocked")); };
     });
     return photoDbPromise;
   }
@@ -4904,7 +4905,7 @@ function applySmartImportReview() {
     // The outer 10.4.12 wrapper restores the visible row anchor after rendering.
   };
   // Remove the old salted alias before seeding a separate Salted Butter record.
-  if(localStorage.getItem(BUTTER_MIGRATION_KEY)!=="1"){
+  if(localStorage.getItem("rb_unsalted_butter_canonical_v1")!=="1"){
     const preSeedButter=(db.ingredients||[]).find(x=>x.systemId==="butter"||x.id==="sys_butter");
     if(preSeedButter){
       preSeedButter.aliases=Array.isArray(preSeedButter.aliases)?preSeedButter.aliases.filter(v=>!/^salted butter$|^เนยเค็ม$/i.test(String(v).trim())):[];
@@ -5711,7 +5712,20 @@ function applySmartImportReview() {
     try {
       // Complete legacy IndexedDB photo hydration before migrating the full
       // database, so existing photos cannot be missed during first launch.
-      if (window.rbIngredientPhotosReady) await window.rbIngredientPhotosReady;
+      if (window.rbIngredientPhotosReady) {
+        // Do not let a stalled legacy photo database keep the whole app behind
+        // the startup gate. Core recipe data is still migrated to its own DB;
+        // photo hydration can finish later without blocking the workspace.
+        const photoReadyResult = await Promise.race([
+          Promise.resolve(window.rbIngredientPhotosReady).then(function () { return "ready"; }),
+          new Promise(function (resolve) {
+            window.setTimeout(function () { resolve("timeout"); }, 6000);
+          })
+        ]);
+        if (photoReadyResult === "timeout") {
+          console.warn("Ingredient photo hydration is taking longer than expected; opening the workspace while it continues.");
+        }
+      }
       await openDatabase();
       const record = await readPrimary();
       if (record && record.data &&

@@ -10,7 +10,11 @@ const page = await browser.newPage({
   hasTouch: true
 });
 const pageErrors = [];
+const consoleErrors = [];
+const failedRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+page.on("requestfailed", request => failedRequests.push({url: request.url(), error: request.failure()?.errorText || "request failed"}));
 page.on("dialog", dialog => dialog.accept());
 
 try {
@@ -18,7 +22,27 @@ try {
     waitUntil: "networkidle"
   });
   assert.equal(response.status(), 200, "PWA shell should load");
-  await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  try {
+    await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      readyState: document.readyState,
+      gate: document.querySelector("#rbStartupGate")?.outerHTML,
+      appScript: [...document.scripts].map(script => ({src: script.src, loaded: !!script.src})),
+      appFunctions: {
+        refresh: typeof window.refresh,
+        renderLibrary: typeof window.renderLibrary,
+        coreMode: window.rbCoreStorageMode,
+        photoReady: !!window.rbIngredientPhotosReady
+      },
+      storageError: window.rbStorageError?.message || null,
+      dataError: window.rbStartupDataError?.message || null
+    }));
+    throw new Error("Startup gate diagnostics: " + JSON.stringify({
+      diagnostics, pageErrors, consoleErrors, failedRequests,
+      original: error.message
+    }));
+  }
 
   assert.match(await page.title(), /REBEL BAKER/, "App title should be branded");
 
