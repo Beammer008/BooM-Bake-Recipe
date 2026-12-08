@@ -250,7 +250,7 @@ try {
     "2 scaling must double recipe yield");
   assert.equal(await firstRow.locator(".used-qty").inputValue(), "200");
   assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "220");
-  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /420\\s*g/);
+  assert.match(await page.locator("#rbRecipeBatchWeight").innerText(), /420\s*g/);
   await page.locator("#rbRecipeScaleCustom").fill("10");
   await page.locator("#rbRecipeScaleCustom").press("Enter");
   assert.equal(await page.locator("#rYield").inputValue(), "120",
@@ -725,7 +725,7 @@ try {
   assert.deepEqual(danishParsed.components.map(x => x.title), ["Dough", "Cheese filling", "Fruit filling", "Topping", "Glaze"]);
   assert.ok(danishParsed.ingredients.length >= 18, "Danish pastry ingredients must not collapse into one group or disappear");
   assert.ok(danishParsed.ingredients.every(x => x.groupName), "Each Danish ingredient must retain its component association");
-  assert.match(danishParsed.instructions, /5\\. Mix the glaze and drizzle over cooled pastries/);
+  assert.match(danishParsed.instructions, /5\. Mix the glaze and drizzle over cooled pastries/);
 
 
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
