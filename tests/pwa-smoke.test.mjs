@@ -51,13 +51,17 @@ try {
     espresso: window.rbResolveRecipeIngredient("espresso")?.id,
     coffee: window.rbIngredientFind("coffee")?.id,
     darkChocolate: window.rbResolveRecipeIngredient("dark chocolate")?.id,
+    darkChocolate60: window.rbResolveRecipeIngredient("Dark Chocolate 60%")?.id,
+    darkChocolate60Parsed: window.rbIngredientCore.parseName("Dark Chocolate 60%"),
     darkChocolateLibrary: window.rbIngredientFind("dark chocolate")?.id,
     milkChocolate: window.rbResolveRecipeIngredient("milk chocolate")?.id,
+    whiteChocolate: window.rbResolveRecipeIngredient("white chocolate")?.id,
     milkChocolateLibrary: window.rbIngredientFind("milk chocolate")?.id,
     almondMeal: window.rbResolveRecipeIngredient("almond meal")?.id,
     almondFlour: window.rbResolveRecipeIngredient("almond flour")?.id,
     almond: window.rbIngredientFind("almond")?.id,
-    autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso")
+    autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso"),
+    autocompleteHasDarkChocolate60: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "dark chocolate 60%")
   }));
   assert.equal(recipeAliasMatches.meltedUnsaltedButter, recipeAliasMatches.unsaltedButter,
     "Preparation wording must still resolve to the existing unsalted butter record");
@@ -65,6 +69,12 @@ try {
     "Espresso must resolve to the existing Coffee record");
   assert.equal(recipeAliasMatches.darkChocolate, recipeAliasMatches.darkChocolateLibrary,
     "Dark chocolate must resolve to its existing canonical library record");
+  assert.equal(recipeAliasMatches.darkChocolate60, recipeAliasMatches.darkChocolate,
+    "Dark Chocolate 60% must link to Dark Chocolate, not create a separate ingredient");
+  assert.ok(recipeAliasMatches.darkChocolate60Parsed.note.includes("60%"),
+    "Chocolate percentage must be retained as a preparation/remark note");
+  assert.notEqual(recipeAliasMatches.whiteChocolate, recipeAliasMatches.darkChocolate,
+    "White chocolate must remain distinct from Dark Chocolate");
   assert.equal(recipeAliasMatches.milkChocolate, recipeAliasMatches.milkChocolateLibrary,
     "Milk chocolate must remain linked to its own library record, not Dark Chocolate");
   assert.notEqual(recipeAliasMatches.darkChocolate, recipeAliasMatches.milkChocolate,
@@ -75,6 +85,8 @@ try {
     "Almond flour must resolve to Almond rather than the separate Almond Flour entry");
   assert.equal(recipeAliasMatches.autocompleteHasEspresso, true,
     "Recipe autocomplete must include dictionary aliases for available ingredients");
+  assert.equal(recipeAliasMatches.autocompleteHasDarkChocolate60, true,
+    "Dark Chocolate 60% must be selectable while linking to Dark Chocolate");
 
   // Complex Opera Cake fixture: each layer must keep its own ingredient group and method heading.
   const opera = await page.evaluate(() => {
@@ -145,7 +157,7 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
   }
   assert.ok(opera.method.includes("Layer sponge, syrup, buttercream and ganache."));
   assert.equal(opera.bakerySugarMatches, true, "Bakery Sugar must match Caster Sugar in the library");
-  assert.equal(opera.bakingPowderName, "Baking powder", "Trailing approximate qualifier must be removed from the ingredient name");
+  assert.equal(opera.bakingPowderName, "Baking Powder", "Trailing approximate qualifier must be removed from the ingredient name and use the Library canonical name");
   assert.equal(opera.thaiBakingPowderName, "ผงฟู", "Attached Thai approximate qualifier must be removed from the ingredient name");
 
 
@@ -248,6 +260,10 @@ Storage
 
   // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator("#ingredientAddButton").click();
+  await page.locator("#libNameEn").fill("Dark Chocolate");
+  assert.equal(await page.locator("#libNameTh").inputValue(), "",
+    "Typing an English ingredient name must not auto-fill the Thai name field");
+  await page.locator("#libNameEn").fill("");
   // Advanced disclosure should expand without jumping the viewport to the page top.
   const advancedSummary = page.locator(".ingredient-advanced-details > summary");
   await advancedSummary.scrollIntoViewIfNeeded();
@@ -418,7 +434,7 @@ Storage
   await firstRow.locator(".name-input").fill("Butter");
   await firstRow.locator(".used-qty").fill("100");
   await page.locator(".cost-missing-summary").waitFor({ state: "visible" });
-  assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter/);
+  assert.match(await page.locator(".cost-missing-summary").innerText(), /Butter|เนย/);
   const directEdit = page.locator('.cost-missing-item[data-missing-ingredient="sys_butter"]');
   await directEdit.waitFor({ state: "visible" });
   await directEdit.click();
@@ -432,8 +448,8 @@ Storage
   await page.locator("#editor.active").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "",
     "Saving the ingredient must return to the same in-progress recipe editor");
-  assert.equal(await page.locator("#ingredientRows .name-input").first().inputValue(), "Butter",
-    "Returning from Ingredient Library must retain the recipe ingredient row");
+  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Butter|เนย)$/,
+    "Returning from Ingredient Library must retain the recipe ingredient row in the selected display language");
   assert.equal(await page.locator(".cost-missing-summary").count(), 0,
     "The missing-purchase checklist must disappear after its purchase data is completed");
   assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,
@@ -888,7 +904,7 @@ Storage
   assert.deepEqual(externalParsed.components.map(x => x.title), ["Salted Caramel", "Cake", "Crumble", "Frosting"]);
   assert.ok(externalParsed.ingredients.length >= 25, "External recipe parser must retain the multi-part ingredient list");
   assert.ok(externalParsed.ingredients.some(x => /cream cheese/i.test(x.name)));
-  assert.ok(externalParsed.ingredients.some(x => /icing sugar/i.test(x.name)), "Ranged quantities must not drop ingredients");
+  assert.ok(externalParsed.ingredients.some(x => /icing sugar/i.test(x.originalName || x.name)), "Ranged quantities must not drop ingredients when the Library uses a canonical synonym");
   assert.match(externalParsed.instructions, /10\. Chill for at least 2 hours/);
 
   // A second independent external source: Danish pastry with five components.
