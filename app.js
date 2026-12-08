@@ -6876,3 +6876,16 @@ renderLibrary=function(){
     },delay));
   },true);
 })();
+
+
+/* 10.4.12 · control Advanced disclosure toggle without browser scroll anchoring */
+(function(){
+  document.addEventListener("click",function(event){
+    const summary=event.target.closest(".ingredient-advanced-details > summary");
+    if(!summary)return;
+    event.preventDefault();
+    const details=summary.parentElement,y=window.scrollY;
+    details.open=!details.open;
+    requestAnimationFrame(function(){window.scrollTo({top:y,behavior:"auto"});});
+  },true);
+})();
