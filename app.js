@@ -4795,7 +4795,7 @@ function applySmartImportReview() {
 
   // Ingredient row free-text entry. A match links to the shared Library;
   // an unmatched name stays recipe-only until the user explicitly adds it.
-  function recipeNameMatch(value){return findIngredient(value);}
+  function recipeNameMatch(value){return typeof window.rbIngredientFind==="function"?window.rbIngredientFind(value):null;}
   const baseAddRow=addIngredientRow;
   addIngredientRow=function(v){
     v=v||{};
