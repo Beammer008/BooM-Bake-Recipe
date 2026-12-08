@@ -7060,8 +7060,8 @@ renderLibrary=function(){
       .replace(/ประมาณ/g," ");
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
-    if(/\bunsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){base="Unsalted Butter";}
-    else if(/\bsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){base="Salted Butter";}
+    if(/\bunsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Unsalted");base="Unsalted Butter";}
+    else if(/\bsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Salted");base="Salted Butter";}
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
       const m=base.match(/\b(dark|milk|white)\s+chocolate\b/i);
       base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate";
