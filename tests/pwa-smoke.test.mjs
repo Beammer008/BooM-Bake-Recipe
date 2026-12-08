@@ -44,6 +44,78 @@ try {
   assert.equal(canonicalIngredients.cornstarchCategory, "starches");
   assert.equal(canonicalIngredients.waterCategory, "water_liquids");
   assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
+  // Complex Opera Cake fixture: each layer must keep its own ingredient group and method heading.
+  const opera = await page.evaluate(() => {
+    const source = `OPERA LAYER CAKE
+Yield: 1 cake
+
+Ingredients
+
+Joconde Sponge
+6 eggs
+120 g almond flour
+100 g caster sugar
+30 g cake flour
+
+Coffee Syrup
+120 ml espresso
+60 g granulated sugar
+
+Coffee Buttercream
+4 egg yolks
+100 g caster sugar
+150 g unsalted butter
+
+Chocolate Ganache
+150 g dark chocolate
+120 ml heavy cream
+
+Chocolate Glaze
+100 g dark chocolate
+20 g butter
+
+Method
+
+Joconde Sponge
+Whip the eggs and sugar until thick and pale.
+Fold in almond flour and cake flour, then bake in a thin sheet.
+
+Coffee Syrup
+Dissolve the sugar in hot espresso and cool completely.
+
+Coffee Buttercream
+Cook the yolks and sugar gently, then whip until cool. Beat in butter.
+
+Chocolate Ganache
+Pour hot cream over chocolate and stir until smooth.
+
+Chocolate Glaze
+Melt chocolate and butter together.
+
+Assembly
+Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
+    const parsed = window.parseSmartRecipeContent(source);
+    return {
+      name: parsed.recipeName,
+      groups: Array.from(new Set(parsed.ingredients.map(item => item.groupName))),
+      method: parsed.instructions,
+      bakerySugarMatches: window.rebelSmartCandidates("Bakery Sugar").some(item =>
+        [item.name, item.nameEn, item.nameTh].includes("Caster Sugar")
+      ),
+      bakingPowderName: window.parseSmartRecipeContent("Test Cake\nIngredients\nBaking powder approximately").ingredients[0]?.name,
+      thaiBakingPowderName: window.parseSmartRecipeContent("ทดสอบเค้ก\nส่วนผสม\nผงฟูประมาณ").ingredients[0]?.name
+    };
+  });
+  assert.equal(opera.name, "OPERA LAYER CAKE");
+  for (const component of ["Joconde Sponge", "Coffee Syrup", "Coffee Buttercream", "Chocolate Ganache", "Chocolate Glaze"]) {
+    assert.ok(opera.groups.includes(component), `Opera ingredient component should remain separate: \${component}`);
+    assert.ok(opera.method.includes(component), `Opera method should retain its component heading: \${component}`);
+  }
+  assert.ok(opera.method.includes("Layer sponge, syrup, buttercream and ganache."));
+  assert.equal(opera.bakerySugarMatches, true, "Bakery Sugar must match Caster Sugar in the library");
+  assert.equal(opera.bakingPowderName, "Baking powder", "Trailing approximate qualifier must be removed from the ingredient name");
+  assert.equal(opera.thaiBakingPowderName, "ผงฟู", "Attached Thai approximate qualifier must be removed from the ingredient name");
+
 
   // Ingredient Library: reopening the page must restore its previous working scroll position.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
@@ -742,6 +814,27 @@ try {
   assert.ok(danishParsed.ingredients.every(x => x.groupName), "Each Danish ingredient must retain its component association");
   assert.match(danishParsed.instructions, /5\. Mix the glaze and drizzle over cooled pastries/);
 
+
+
+  // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
+  await page.evaluate(() => {
+    const id = "smoke-delete-recipe";
+    const sample = Object.assign({}, db.recipes[0] || {}, {
+      id, name: "SMOKE DELETE RECIPE", category: "Other", yield: 1,
+      ingredients: [], extras: [], instructions: "", notes: "", productionDetails: ""
+    });
+    db.recipes.push(sample);
+    $("recipeSearch").value = "";
+    $("recipeCategoryFilter").value = "all";
+    persist();
+    renderRecipes();
+  });
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const deleteSmokeRow = page.locator(".recipe-item").filter({ hasText: "SMOKE DELETE RECIPE" });
+  await deleteSmokeRow.locator(".recipe-delete-action").click();
+  await page.waitForFunction(() => !db.recipes.some(recipe => recipe.id === "smoke-delete-recipe"));
+  assert.equal(await page.locator(".recipe-item").filter({ hasText: "SMOKE DELETE RECIPE" }).count(), 0,
+    "Confirmed recipe deletion must remove the saved recipe from the list");
 
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
