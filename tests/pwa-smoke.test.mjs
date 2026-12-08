@@ -139,13 +139,14 @@ try {
   });
   await visibleButter.locator(".ingredient-hide-button").click();
   await visibleButter.waitFor({ state: "detached" });
+  await page.waitForTimeout(120); // allow the two-frame scroll-anchor restoration to settle
   assert.ok((await page.locator("#ingredients").getAttribute("class")).includes("active"),
     "Hiding an ingredient must keep the Ingredient Library page open");
   await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
   if (hideAnchor) {
     const afterHideTop = await page.locator('.ingredient-library-row[data-ingredient-id="' + hideAnchor.id + '"]').evaluate(node => node.getBoundingClientRect().top);
     assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
-      "Hiding an ingredient must preserve the nearby list position");
+      "Hiding an ingredient must preserve the nearby list position (before " + hideAnchor.top + "px, after " + afterHideTop + "px)");
   }
   const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_salt"]');
   await hiddenSaltSource.waitFor({ state: "attached" });
