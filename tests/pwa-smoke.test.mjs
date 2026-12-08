@@ -1005,6 +1005,146 @@ Storage
 
 
 
+  // Saint-Honore stress test: choux, craquelin, pastry cream, chantilly,
+  // caramel and assembly must survive as separate recipe components.
+  const saintHonoreSource = [
+    "GATEAU SAINT-HONORE",
+    "Yield: 10 servings",
+    "",
+    "Puff Pastry Base",
+    "1 sheet all-butter puff pastry (about 250 g)",
+    "",
+    "Craquelin",
+    "50 g unsalted butter, softened",
+    "60 g light brown sugar",
+    "60 g all-purpose flour",
+    "",
+    "Choux Pastry",
+    "125 g water",
+    "125 g whole milk",
+    "100 g unsalted butter",
+    "5 g granulated sugar",
+    "3 g fine salt",
+    "150 g bread flour",
+    "220 g whole eggs, beaten",
+    "",
+    "Crème Pâtissière",
+    "500 g whole milk",
+    "1 vanilla bean",
+    "100 g egg yolks",
+    "100 g granulated sugar",
+    "40 g cornstarch",
+    "40 g unsalted butter",
+    "",
+    "Chantilly Cream",
+    "400 g heavy cream",
+    "40 g icing sugar",
+    "1 tsp vanilla extract",
+    "",
+    "Caramel",
+    "200 g granulated sugar",
+    "60 g water",
+    "",
+    "Method",
+    "1. Heat the oven to 190°C and line a baking tray.",
+    "2. Roll the puff pastry into a 22 cm circle and dock the surface.",
+    "3. Pipe choux pastry around the edge and bake until deeply golden.",
+    "4. Pipe small choux buns and top each with a craquelin disc.",
+    "5. Bake the buns until crisp, then cool completely.",
+    "6. Cook the pastry cream until thick, whisk in butter and chill.",
+    "7. Fill each choux bun with pastry cream.",
+    "8. Cook sugar and water to an amber caramel.",
+    "9. Dip the tops of the buns in caramel and attach around the pastry base.",
+    "10. Whip cream, icing sugar and vanilla to medium-stiff peaks.",
+    "11. Pipe the Chantilly cream into the centre and decorate.",
+    "12. Cool the choux completely.",
+    "",
+    "Notes",
+    "Refrigerate in an airtight container and serve on the same day."
+  ].join("\n");
+  const saintHonoreParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), saintHonoreSource);
+  assert.equal(saintHonoreParsed.recipeName, "GATEAU SAINT-HONORE");
+  assert.equal(saintHonoreParsed.yieldValue, "10");
+  const saintHonoreGroups = [...new Set(saintHonoreParsed.ingredients.map(item => item.groupName))];
+  for (const component of ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"]) {
+    assert.ok(saintHonoreGroups.includes(component), `Saint-Honore ingredient component must remain separate: ${component}`);
+  }
+  assert.equal(saintHonoreParsed.ingredients.length, 22,
+    "All quantified Saint-Honore ingredients must be retained");
+  assert.match(saintHonoreParsed.instructions, /11\. Pipe the Chantilly cream/);
+  assert.match(saintHonoreParsed.instructions, /12\. Cool the choux completely/);
+  assert.match(saintHonoreParsed.notes, /serve on the same day/);
+  assert.ok(saintHonoreParsed.ingredients.every(x => x.groupName),
+    "Every Saint-Honore ingredient must keep its component association");
+
+  // End-to-end Smart Import: use the real modal, review, apply, save and reload flow.
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator("#recipes button.primary").click();
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill(saintHonoreSource);
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const saintReviewRows = page.locator('#smartImportReviewList select[data-smart-index]');
+  assert.equal(await saintReviewRows.count(), 22,
+    "Smart Import review must present all 22 Saint-Honore ingredients");
+  const reviewChoices = await saintReviewRows.evaluateAll(nodes => nodes.map(node => ({
+    selected: node.value,
+    offered: [...node.options].some(option => option.value === node.value)
+  })));
+  assert.ok(reviewChoices.every(choice => choice.offered && (
+    [ "matched", "new" ].includes(choice.selected) || choice.selected.startsWith("lib:")
+  )), "Every review selection must be an option actually offered by the Smart Import UI");
+  await page.locator("#smartImportReview button.primary").click();
+  await page.locator("#smartImportModal").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#rName").inputValue(), "GATEAU SAINT-HONORE");
+  assert.equal(await page.locator("#rYield").inputValue(), "10");
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row").count(), 23,
+    "The imported recipe must contain 22 ingredients plus one blank entry row");
+  const importedUiState = await page.evaluate(() => ({
+    groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")]
+      .map(node => node.value),
+    ingredientNames: [...document.querySelectorAll("#ingredientRows .ingredient-data-row .name-input")]
+      .map(node => node.value).filter(Boolean),
+    method: document.querySelector("#rInstructions").value,
+    notes: document.querySelector("#rNotes").value
+  }));
+  for (const component of ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"]) {
+    assert.ok(importedUiState.groups.includes(component),
+      "The actual Smart Import UI must render component heading: " + component);
+  }
+  assert.equal(importedUiState.ingredientNames.length, 22);
+  assert.match(importedUiState.method, /11\. Pipe the Chantilly cream/);
+  assert.match(importedUiState.method, /12\. Cool the choux completely/);
+  assert.match(importedUiState.notes, /serve on the same day/);
+  await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+  const saintSavedState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const saintSavedRecipe = saintSavedState.recipes.find(recipe => recipe.name === "GATEAU SAINT-HONORE");
+  assert.ok(saintSavedRecipe, "Saint-Honore must be saved as a recipe record");
+  assert.equal(saintSavedRecipe.ingredients.length, 22);
+  assert.ok(saintSavedRecipe.ingredients.every(item => item.groupName),
+    "Saved ingredient records must retain their component associations");
+  assert.match(saintSavedRecipe.instructions, /11\. Pipe the Chantilly cream/);
+  assert.match(saintSavedRecipe.instructions, /12\. Cool the choux completely/);
+  assert.match(saintSavedRecipe.notes, /serve on the same day/);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  const saintReloadedState = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
+  );
+  const saintReloadedRecipe = saintReloadedState.recipes.find(recipe => recipe.name === "GATEAU SAINT-HONORE");
+  assert.ok(saintReloadedRecipe, "Saint-Honore must persist after a full app reload");
+  assert.equal(saintReloadedRecipe.ingredients.length, 22);
+  assert.deepEqual(
+    [...new Set(saintReloadedRecipe.ingredients.map(item => item.groupName))],
+    ["Puff Pastry Base", "Craquelin", "Choux Pastry", "Crème Pâtissière", "Chantilly Cream", "Caramel"],
+    "All six sections must persist in order after reload"
+  );
+  assert.match(saintReloadedRecipe.instructions, /11\. Pipe the Chantilly cream/);
+  assert.match(saintReloadedRecipe.instructions, /12\. Cool the choux completely/);
+  assert.match(saintReloadedRecipe.notes, /serve on the same day/);
+
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {
     const id = "smoke-delete-recipe";
