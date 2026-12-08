@@ -1072,6 +1072,7 @@ Storage
   assert.equal(saintHonoreParsed.ingredients.length, 22,
     "All quantified Saint-Honore ingredients must be retained");
   assert.match(saintHonoreParsed.instructions, /11\. Pipe the Chantilly cream/);
+  assert.match(saintHonoreParsed.instructions, /12\. Cool the choux completely/);
   assert.match(saintHonoreParsed.notes, /serve on the same day/);
   assert.ok(saintHonoreParsed.ingredients.every(x => x.groupName),
     "Every Saint-Honore ingredient must keep its component association");
@@ -1113,6 +1114,7 @@ Storage
   }
   assert.equal(importedUiState.ingredientNames.length, 22);
   assert.match(importedUiState.method, /11\. Pipe the Chantilly cream/);
+  assert.match(importedUiState.method, /12\. Cool the choux completely/);
   assert.match(importedUiState.notes, /serve on the same day/);
   await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
   const saintSavedState = await page.evaluate(() =>
@@ -1124,6 +1126,7 @@ Storage
   assert.ok(saintSavedRecipe.ingredients.every(item => item.groupName),
     "Saved ingredient records must retain their component associations");
   assert.match(saintSavedRecipe.instructions, /11\. Pipe the Chantilly cream/);
+  assert.match(saintSavedRecipe.instructions, /12\. Cool the choux completely/);
   assert.match(saintSavedRecipe.notes, /serve on the same day/);
   await page.reload({ waitUntil: "networkidle" });
   await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
@@ -1139,6 +1142,7 @@ Storage
     "All six sections must persist in order after reload"
   );
   assert.match(saintReloadedRecipe.instructions, /11\. Pipe the Chantilly cream/);
+  assert.match(saintReloadedRecipe.instructions, /12\. Cool the choux completely/);
   assert.match(saintReloadedRecipe.notes, /serve on the same day/);
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
