@@ -2049,3 +2049,40 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 .rb-recipe-batch-weight span{font-size:9px;letter-spacing:.08em;font-weight:800;color:var(--muted)}
 .rb-recipe-batch-weight b{font-size:19px;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.rb-recipe-scale-panel{align-items:flex-start;flex-direction:column}.rb-recipe-scale-buttons{width:100%}.rb-recipe-scale-buttons button{flex:1}}
+
+
+/* REBEL BAKER 10.4.11 · compact scale controls and clearer recipe quantities */
+.rb-recipe-scale-panel{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:9px 0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+}
+.rb-recipe-scale-heading{display:grid;gap:2px;min-width:0}
+.rb-recipe-scale-heading b{font-size:12px}
+.rb-recipe-scale-heading small{font-size:10px;color:var(--muted)}
+.rb-recipe-scale-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.rb-recipe-scale-buttons{display:flex;gap:4px}
+.rb-recipe-scale-buttons button{
+  min-width:30px;min-height:29px;height:29px;padding:3px 7px;
+  border:1px solid var(--line);border-radius:6px;background:var(--surface,#fff);
+  color:var(--ink);font:700 11px 'DM Sans','Prompt',sans-serif;line-height:1;
+}
+.rb-recipe-scale-buttons button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rb-recipe-scale-custom{display:flex;align-items:center;gap:5px;font:600 10px 'Prompt',sans-serif}
+.rb-recipe-scale-custom span{white-space:nowrap}
+.rb-recipe-scale-custom input{
+  width:58px;min-width:58px;height:29px;padding:3px 5px;
+  border:1px solid var(--line);border-radius:6px;background:#fff;
+  color:var(--ink);font:700 12px 'DM Sans','Prompt',sans-serif;text-align:center;
+}
+.rb-recipe-scale-custom button{
+  height:29px;min-width:34px;padding:3px 8px;border:0;border-radius:6px;
+  background:var(--lime);color:var(--ink);font:800 10px 'Prompt',sans-serif;
+}
+#editor #ingredientRows .used-qty,
+#editor #ingredientRows .used-unit{font-weight:800!important}
+@media(max-width:520px){
+  .rb-recipe-scale-panel{align-items:flex-start;flex-direction:column;gap:7px;padding:8px 9px}
+  .rb-recipe-scale-controls{width:100%;justify-content:space-between;gap:7px}
+  .rb-recipe-scale-buttons button{min-width:28px;height:28px;min-height:28px}
+  .rb-recipe-scale-custom input{width:54px;min-width:54px}
+}
