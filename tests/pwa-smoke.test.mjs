@@ -1091,9 +1091,9 @@ Storage
     selected: node.value,
     offered: [...node.options].some(option => option.value === node.value)
   })));
-  assert.ok(reviewChoices.every(choice => choice.offered && [ "matched", "new" ].includes(choice.selected)
-    || (choice.offered && choice.selected.startsWith("lib:")),
-    "Every review selection must be an option actually offered by the Smart Import UI");
+  assert.ok(reviewChoices.every(choice => choice.offered && (
+    [ "matched", "new" ].includes(choice.selected) || choice.selected.startsWith("lib:")
+  )), "Every review selection must be an option actually offered by the Smart Import UI");
   await page.locator("#smartImportReview button.primary").click();
   await page.locator("#smartImportModal").waitFor({ state: "hidden" });
   assert.equal(await page.locator("#rName").inputValue(), "GATEAU SAINT-HONORE");
