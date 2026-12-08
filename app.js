@@ -6977,6 +6977,7 @@ renderLibrary=function(){
         if(/^storage$/i.test(title))return "Notes\nStorage";
         return "Part "+match[1]+": "+title;
       }
+      if(/^\s*Storage\s*$/i.test(line))return "Notes\nStorage";
       if(/^\s*เรียงชั้นตามลำดับ\s*$/i.test(line))return "Method";
       return line;
     }).join("\n");
