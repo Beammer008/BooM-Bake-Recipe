@@ -7443,6 +7443,9 @@ renderLibrary=function(){
     restorePosition();
     requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
     setTimeout(restorePosition,100);
+    /* WebKit can apply its native scroll-anchor correction after the first
+       layout settles, so make one final correction after that delayed pass. */
+    setTimeout(restorePosition,260);
   }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
