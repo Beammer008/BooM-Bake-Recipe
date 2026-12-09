@@ -37,7 +37,24 @@ const thai=parse([
 assert.equal(thai.ingredients.length,5,"Thai abbreviated milliliter unit must be recognized");
 assert.equal(thai.ingredients.find(x=>x.name==="นมสด")?.usageUnit,"ml");
 assert.match(thai.instructions,/ร่อนแป้งและผงโกโก้/);
-const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
+
+const thaiAbbreviations=parse([
+  "บราวนี่สูตรบ้าน","ส่วนผสม",
+  "เนยละลาย 100 ก.","ดาร์กช็อกโกแลต 150 กรัม","น้ำตาลทราย 120 ก.",
+  "ไข่ไก่ ๒ ฟอง","แป้งอเนกประสงค์ 80 ก.","เกลือ ๑/๒ ชช.","กลิ่นวานิลลา 1 ชช.",
+  "วิธีทำ","ละลายเนยและช็อกโกแลตให้เข้ากัน","ใส่น้ำตาลและไข่ ตีให้เข้ากัน","อบ 170 องศา 25 นาที"
+].join("\n"));
+assert.equal(thaiAbbreviations.ingredients.length,7,"Thai gram/tsp abbreviations and Thai numerals must be parsed");
+assert.deepEqual(thaiAbbreviations.ingredients.map(x=>x.usageUnit),["g","g","g","pcs","g","tsp","tsp"]);
+assert.equal(thaiAbbreviations.ingredients[5].used,0.5,"Thai-digit fractions must be normalized");
+assert.match(thaiAbbreviations.instructions,/ละลายเนยและช็อกโกแลต/);
+const thaiPrefix=parse([
+  "เค้ก","ส่วนผสม","๑๘๐ กรัม แป้งเค้ก","๑๕๐ กรัม น้ำตาลทราย",
+  "๒ ฟอง ไข่ไก่","๑๒๐ มล. นมสด","วิธีทำ","ผสมและอบ"
+].join("\n"));
+assert.equal(thaiPrefix.ingredients.length,4,"Thai digits and quantity-first ingredient lines must parse");
+assert.deepEqual(thaiPrefix.ingredients.map(x=>x.usageUnit),["g","g","pcs","ml"]);
+\nconst metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
 assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
 const stripMetadata=new Function(app.slice(metadataStart,metadataEnd)+";return stripRecipeMetadataLines;")();
