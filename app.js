@@ -7048,8 +7048,8 @@ renderLibrary=function(){
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const normalized=original.split(/\r?\n/).filter(function(line){
-      const compact=String(line||"").replace(/[\\s\\u00A0\\uFEFF]/g,"");
-      return !(compact && /^[\\p{Pd}_=＝*•·]+$/u.test(compact));
+      const compact=String(line||"").replace(/[\s\u00A0\uFEFF]/g,"");
+      return !(compact && /^[\p{Pd}_=＝*•·]+$/u.test(compact));
     }).map(function(line){
       const componentMatch=line.match(/^\s*component\s+(\d+)\s*[:.)-]\s*(.+?)\s*$/i);
       if(componentMatch)return "Part "+componentMatch[1]+": "+componentMatch[2].trim();
