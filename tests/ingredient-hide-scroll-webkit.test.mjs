@@ -161,8 +161,12 @@ try {
       ...[...document.querySelectorAll("#ingredientLibrary .ingredient-category-group > summary")]
         .filter(node => node.parentElement !== group && node.getClientRects().length)
         .map(node => ({kind:"summary", key:node.parentElement.dataset.categoryId, top:node.getBoundingClientRect().top}))
-    ].sort((a,b) => Math.abs(a.top-row.getBoundingClientRect().top)-Math.abs(b.top-row.getBoundingClientRect().top));
-    return {anchor:candidates[0], scrollY:window.scrollY, targetTop:row.getBoundingClientRect().top, groupHeight:group.getBoundingClientRect().height};
+    ];
+    const targetTop=row.getBoundingClientRect().top,targetBottom=row.getBoundingClientRect().bottom;
+    const below=candidates.filter(item=>item.top>=targetBottom).sort((a,b)=>a.top-b.top)[0];
+    const above=candidates.filter(item=>item.top<targetTop).sort((a,b)=>b.top-a.top)[0];
+    const anchor=below?{...below,direction:"below"}:above?{...above,direction:"above"}:null;
+    return {anchor, scrollY:window.scrollY, targetTop, groupHeight:group.getBoundingClientRect().height};
   });
   assert.ok(singletonBefore.scrollY > 100, "Singleton regression fixture must be scrolled");
   await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="webkit-singleton-target"] .ingredient-hide-button').click());
@@ -180,7 +184,7 @@ try {
     "Removing a one-item category must keep the user's scroll offset unchanged"
   );
   assert.ok(
-    Math.abs(singletonAfter.top - (singletonBefore.anchor.top - singletonBefore.groupHeight)) < 4,
+    Math.abs(singletonAfter.top - (singletonBefore.anchor.top - (singletonBefore.anchor.direction==="below"?singletonBefore.groupHeight:0))) < 4,
     "Removing a one-item category must let the following folder or row move up into its place (before " +
       singletonBefore.anchor.top + "px, removed category " + singletonBefore.groupHeight + "px, after " + singletonAfter.top + "px)"
   );
