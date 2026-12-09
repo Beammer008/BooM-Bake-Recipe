@@ -59,4 +59,34 @@ const englishSizedRecipe=parse(stripMetadata([
 assert.deepEqual(englishSizedRecipe.ingredients.map(x=>x.name),["flour"]);
 console.log("PASS: pan dimensions and serving-count metadata are excluded from Smart Import ingredients.");
 
+const entremets=parse([
+  "CHOCOLATE, HAZELNUT & RASPBERRY ENTREMETS",
+  "Yield: 1 entremets, 18 cm diameter, 8–10 servings",
+  "COMPONENT 1: CHOCOLATE DACQUOISE","Ingredients",
+  "100 g egg whites","80 g caster sugar","75 g hazelnut flour",
+  "Method","Whip egg whites until foamy.",
+  "COMPONENT 2: RASPBERRY INSERT","Ingredients",
+  "180 g raspberry purée","35 g caster sugar","4 g NH pectin",
+  "Method","Heat purée and add pectin.",
+  "COMPONENT 3: HAZELNUT PRALINE CRUNCH","Ingredients",
+  "70 g hazelnut praline paste","45 g milk chocolate","35 g feuilletine",
+  "COMPONENT 4: CHOCOLATE CREMEUX","Ingredients",
+  "120 g whole milk","120 g heavy cream","45 g egg yolks",
+  "COMPONENT 5: HAZELNUT CHOCOLATE MOUSSE","Ingredients",
+  "180 g whole milk","35 g egg yolks","320 g heavy cream",
+  "COMPONENT 6: CHOCOLATE MIRROR GLAZE","Ingredients",
+  "150 g caster sugar","150 g glucose syrup","75 g water",
+  "COMPONENT 7: CHOCOLATE SPRAY MIX","Ingredients",
+  "100 g dark chocolate","100 g cocoa butter",
+  "COMPONENT 8: RASPBERRY GLAZE AND DECORATION","Ingredients",
+  "100 g raspberry purée","25 g caster sugar","3 g NH pectin",
+  "Method","Mix sugar and pectin.",
+  "FINAL ASSEMBLY","1. Assemble the frozen inserts.",
+  "STORAGE & SERVICE","Store at 2–4°C."
+].join("\n"));
+assert.equal(entremets.ingredients.length,24,"all measured ingredients across eight COMPONENT headings must be extracted");
+for(const title of ["CHOCOLATE DACQUOISE","RASPBERRY INSERT","HAZELNUT PRALINE CRUNCH","CHOCOLATE CREMEUX","HAZELNUT CHOCOLATE MOUSSE","CHOCOLATE MIRROR GLAZE","CHOCOLATE SPRAY MIX","RASPBERRY GLAZE AND DECORATION"])assert.ok(entremets.components.some(c=>c.title===title),"Missing entremets component "+title);
+assert.match(entremets.instructions,/Whip egg whites/);
+assert.match(entremets.instructions,/Heat purée/);
+
 console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, prepared sub-recipes, storage notes, and multi-part coffee cake.");
