@@ -65,6 +65,13 @@
       <small>รูปจะถูกย่อขนาดก่อนจัดเก็บในเครื่อง</small>
     </div>
 
+    <label>Original recipe / Credit
+      <input id="rSourceCredit" type="text" placeholder="e.g. Original creation by ...">
+    </label>
+    <label>Composition overview
+      <textarea id="rComposition" rows="3" placeholder="Component overview, layers and insert weights. Not ingredients."></textarea>
+    </label>
+
     <div class="subhead">
       <div>
         <span class="eyebrow">01 / INGREDIENTS</span>
@@ -120,9 +127,34 @@
 
     <div id="costWarnings" class="cost-warnings" aria-live="polite"></div>
 
+    <div class="subhead">
+      <div>
+        <span class="eyebrow">02 / METHOD & REFERENCES</span>
+        <h2>วิธีทำและแหล่งอ้างอิง</h2>
+      </div>
+    </div>
+
+    <div class="recipe-method-fields">
+      <label>วิธีทำอย่างละเอียด
+        <textarea id="rInstructions" rows="9" placeholder="1. เตรียมวัตถุดิบ&#10;2. ขั้นตอนการผสม&#10;3. ขั้นตอนการอบ&#10;4. วิธีสังเกตว่าสุกแล้ว"></textarea>
+      </label>
+      <label>Website / Recipe source
+        <input id="rWebsite" type="url" placeholder="https://example.com/recipe">
+        <button type="button" class="text-btn reference-open" onclick="openRecipeReference('website')">OPEN WEBSITE ↗</button>
+      </label>
+      <label>YouTube
+        <input id="rYoutube" type="url" placeholder="https://youtube.com/watch?v=...">
+        <button type="button" class="text-btn reference-open" onclick="openRecipeReference('youtube')">OPEN YOUTUBE ↗</button>
+      </label>
+      <label>Recipe Notes / หมายเหตุ
+        <textarea id="rNotes" rows="4" placeholder="ข้อสังเกต เคล็ดลับ หรือสิ่งที่ต้องจำ"></textarea>
+      </label>
+    </div>
+
+
     <div class="subhead cost-breakdown-heading">
       <div>
-        <span class="eyebrow">02 / COST BREAKDOWN</span>
+        <span class="eyebrow">03 / COST BREAKDOWN</span>
         <h2>Cost breakdown</h2>
       </div>
     </div>
@@ -147,6 +179,18 @@
     </div>
 
     <div class="rb-nutrition-panel"><span class="eyebrow">NUTRITION · REFERENCE BASED</span><h3>Nutrition estimate</h3><div id="rbNutritionOutput">Add verified nutrition values and sources to Ingredient Library to calculate this recipe.</div></div>
+    <div class="subhead">
+      <div>
+        <span class="eyebrow">02 / PACKAGING & OTHER</span>
+        <h2>Packaging & other</h2>
+      </div>
+    </div>
+    <div id="extraRows"></div>
+    <div class="extra-add-bottom">
+      <button class="small-btn" onclick="addExtraRow()">＋ ADD COST</button>
+    </div>
+
+
     <div class="field-grid pricing">
       <label>ราคาขายต่อชิ้น
         <input id="sellingPrice" type="number" inputmode="decimal" min="0" step="any" value="0" oninput="calculate()">
@@ -158,16 +202,6 @@
       </div>
     </div>
 
-    <div class="subhead">
-      <div>
-        <span class="eyebrow">03 / PACKAGING & OTHER</span>
-        <h2>Packaging & other</h2>
-      </div>
-    </div>
-    <div id="extraRows"></div>
-    <div class="extra-add-bottom">
-      <button class="small-btn" onclick="addExtraRow()">＋ ADD COST</button>
-    </div>
 
     <div class="subhead">
       <div>
@@ -179,29 +213,6 @@
       <textarea id="rProductionDetails" rows="3" placeholder="เช่น น้ำหนักโดว์รวมประมาณ 750 กรัม&#10;แบ่ง 3 ก้อน ก้อนละ 250 กรัม"></textarea>
     </label>
 
-    <div class="subhead">
-      <div>
-        <span class="eyebrow">05 / METHOD & REFERENCES</span>
-        <h2>วิธีทำและแหล่งอ้างอิง</h2>
-      </div>
-    </div>
-
-    <div class="recipe-method-fields">
-      <label>วิธีทำอย่างละเอียด
-        <textarea id="rInstructions" rows="9" placeholder="1. เตรียมวัตถุดิบ&#10;2. ขั้นตอนการผสม&#10;3. ขั้นตอนการอบ&#10;4. วิธีสังเกตว่าสุกแล้ว"></textarea>
-      </label>
-      <label>Website / Recipe source
-        <input id="rWebsite" type="url" placeholder="https://example.com/recipe">
-        <button type="button" class="text-btn reference-open" onclick="openRecipeReference('website')">OPEN WEBSITE ↗</button>
-      </label>
-      <label>YouTube
-        <input id="rYoutube" type="url" placeholder="https://youtube.com/watch?v=...">
-        <button type="button" class="text-btn reference-open" onclick="openRecipeReference('youtube')">OPEN YOUTUBE ↗</button>
-      </label>
-      <label>Recipe Notes / หมายเหตุ
-        <textarea id="rNotes" rows="4" placeholder="ข้อสังเกต เคล็ดลับ หรือสิ่งที่ต้องจำ"></textarea>
-      </label>
-    </div>
 
     <div class="rb-adjustment-panel">
       <span class="eyebrow">RECIPE ADJUSTMENT ADVISOR</span>
