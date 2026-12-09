@@ -24,3 +24,5 @@ jobs:
         run: node tests/recipe-layout.test.mjs
       - name: Run Smart Import parser regression tests
         run: node tests/smart-import-parser.test.mjs
+      - name: Run Smart Import ingredient matching regression tests
+        run: node tests/smart-import-matching.test.mjs
