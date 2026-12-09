@@ -387,9 +387,14 @@ Storage
   });
   await visibleButter.locator(".ingredient-hide-button").click();
   await visibleButter.waitFor({ state: "detached" });
-  await page.waitForTimeout(120); // allow the two-frame scroll-anchor restoration to settle
+  await page.waitForTimeout(220); // include Safari's delayed scroll anchoring pass
   assert.ok((await page.locator("#ingredients").getAttribute("class")).includes("active"),
     "Hiding an ingredient must keep the Ingredient Library page open");
+  assert.equal(
+    await page.locator('.ingredient-category-group[data-category-id="sweeteners"]').evaluate(node => node.open),
+    true,
+    "Hiding an ingredient must keep its current category expanded"
+  );
   await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
   if (hideAnchor) {
     const afterHideTop = await page.locator('.ingredient-library-row[data-ingredient-id="' + hideAnchor.id + '"]').evaluate(node => node.getBoundingClientRect().top);

@@ -7299,38 +7299,67 @@ renderLibrary=function(){
   window.renderLibrary=sharedRenderLibrary;
   renderLibrary=sharedRenderLibrary;
   function hideIngredient(event){
-    const button=event.target.closest(".ingredient-hide-button");if(!button)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    const row=button.closest(".ingredient-library-row"),id=row&&row.dataset.ingredientId;
-    const item=(db.ingredients||[]).find(x=>String(x.id)===String(id));if(!item)return;
-    const group=row.closest(".ingredient-category-group"),groupId=group&&group.dataset.categoryId,wasOpen=!!(group&&group.open);
-    const siblings=[...$("ingredientLibrary")?.querySelectorAll(".ingredient-library-row")||[]];
-    const index=siblings.indexOf(row),anchor=siblings[index+1]||siblings[index-1]||null;
-    const anchorId=anchor&&anchor.dataset.ingredientId,anchorTop=anchor?anchor.getBoundingClientRect().top:0;
-    const scroller=document.scrollingElement||document.documentElement,beforeY=scroller.scrollTop;
-    item.hidden=!item.hidden;
-    row.remove();
-    persist();
-    /* Re-render counts and the filtered list from the shared data source. */
-    sharedRenderLibrary();
+    const button=event.target.closest(".ingredient-hide-button");
+    if(!button)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const row=button.closest(".ingredient-library-row");
+    const id=row&&row.dataset.ingredientId;
+    const item=(db.ingredients||[]).find(x=>String(x.id)===String(id));
+    if(!row||!item)return;
+
     const list=$("ingredientLibrary");
+    const group=row.closest(".ingredient-category-group");
+    const groupId=group&&group.dataset.categoryId;
+    const wasOpen=!!(group&&group.open);
+
+    /* Anchor to a neighbour in the same open folder, not to the page's raw
+       scroll offset. Removing a row changes document height and Safari may
+       otherwise apply its own scroll anchoring after our handler runs. */
+    const siblings=group?[...group.querySelectorAll(".ingredient-library-row")]:[];
+    const index=siblings.indexOf(row);
+    const anchor=siblings[index+1]||siblings[index-1]||null;
+    const anchorId=anchor&&String(anchor.dataset.ingredientId);
+    const anchorTop=anchor?anchor.getBoundingClientRect().top:null;
+    const beforeY=window.scrollY;
+
+    /* Disable native scroll anchoring BEFORE changing the DOM. */
+    document.documentElement.style.overflowAnchor="none";
+    document.body.style.overflowAnchor="none";
     if(list)list.style.overflowAnchor="none";
-    scroller.scrollTop=beforeY;
-    const currentGroup=groupId&&$("ingredientLibrary")?.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
-    if(currentGroup)currentGroup.open=wasOpen;
-    const restore=()=>{
-      const current=$("ingredientLibrary");
-      const nextGroup=groupId&&current?.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
-      if(nextGroup)nextGroup.open=wasOpen;
-      const next=anchorId&&current?.querySelector('.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
-      if(next){
+
+    item.hidden=!item.hidden;
+    persist();
+    sharedRenderLibrary();
+
+    const restorePosition=()=>{
+      const currentList=$("ingredientLibrary");
+      const currentGroup=groupId&&currentList?.querySelector(
+        '.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'
+      );
+      if(currentGroup)currentGroup.open=wasOpen;
+
+      const next=anchorId&&currentList?.querySelector(
+        '.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]'
+      );
+      if(next&&anchorTop!==null){
         const delta=next.getBoundingClientRect().top-anchorTop;
-        if(Math.abs(delta)>.5)window.scrollTo(0,Math.max(0,window.scrollY+delta));
-      }else window.scrollTo(0,Math.min(beforeY,Math.max(0,document.documentElement.scrollHeight-window.innerHeight)));
+        if(Math.abs(delta)>.5){
+          const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+          window.scrollTo({top:Math.max(0,Math.min(max,window.scrollY+delta)),behavior:"instant"});
+        }
+      }else{
+        const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+        window.scrollTo({top:Math.max(0,Math.min(max,beforeY)),behavior:"instant"});
+      }
     };
-    requestAnimationFrame(()=>{restore();requestAnimationFrame(restore);});
-    setTimeout(restore,60);
-    setTimeout(restore,140);
+
+    /* Re-apply after layout and Safari's delayed anchoring pass. */
+    restorePosition();
+    requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
+    setTimeout(restorePosition,80);
+    setTimeout(restorePosition,180);
   }
   document.addEventListener("click",hideIngredient,true);
   window.rbIngredientFind=function(value){return resolve(value);};
