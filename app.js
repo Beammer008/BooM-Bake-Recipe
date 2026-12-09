@@ -7071,8 +7071,10 @@ renderLibrary=function(){
     [/\b(room temperature|at room temperature|room-temp)\b/gi,"Room temperature"],
     [/\b(melted)\b/gi,"Melted"],[/\b(softened)\b/gi,"Softened"],
     [/\b(chopped|roughly chopped|finely chopped)\b/gi,"Chopped"],
+    [/\b(fresh)\b/gi,"Fresh"],[/\b(cold)\b/gi,"Cold"],
     [/\b(grated)\b/gi,"Grated"],[/\b(sifted)\b/gi,"Sifted"],
     [/\b(toasted)\b/gi,"Toasted"],[/\b(roasted)\b/gi,"Roasted"],
+    [/คั่ว/g,"Roasted"],[/สับ/g,"Chopped"],[/สด/g,"Fresh"],[/เย็น/g,"Cold"],[/ละลาย/g,"Melted"],
     [/\b(divided)\b/gi,"Divided"],[/\b(beaten)\b/gi,"Beaten"],
     [/\b(whipped)\b/gi,"Whipped"],[/\b(diced)\b/gi,"Diced"],
     [/\b(crushed)\b/gi,"Crushed"]
@@ -7126,6 +7128,11 @@ renderLibrary=function(){
       else if(/plain|unsweetened/i.test(base))note.push("Plain / Unsweetened");
       base=isThai(base)?"โยเกิร์ต":"Yogurt";
     }
+    if(/(?:gelatin|gelatine|เจลาติน)/i.test(base)&&/(?:powder|ผง)/i.test(base)){
+      base=base.replace(/\bpowder\b/gi," ").replace(/ผง/g," ").replace(/\s+/g," ").trim();
+      note.push("Powder");
+    }
+    if(/^ผง\s*เจลาติน$/i.test(base))base="เจลาติน";
     const key=norm(base);
     if(forced[key])base=forced[key][0].toUpperCase()+forced[key].slice(1);
     return {source,base,note:[...new Set(note.filter(Boolean))]};
@@ -7139,7 +7146,12 @@ renderLibrary=function(){
   if(typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"){
     const recipeAliasEntries=[
       {name:"Yogurt",type:"Dairy",terms:["yogurt","plain yogurt","plain unsweetened yogurt","unsweetened yogurt","โยเกิร์ต"]},
-      {name:"Vegetable Oil",type:"Fats & Oils",terms:["vegetable oil","neutral vegetable oil","neutral oil","น้ำมันพืช"]}
+      {name:"Vegetable Oil",type:"Fats & Oils",terms:["vegetable oil","neutral vegetable oil","neutral oil","น้ำมันพืช"]},
+      {name:"Unsalted Butter",type:"Fats & Oils",terms:["unsalted butter","butter","melted butter","cold butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยจืดละลาย"]},
+      {name:"Water",type:"Water & Other Liquids",terms:["water","cold water","น้ำ","น้ำเปล่า","น้ำเย็น"]},
+      {name:"Gelatin",type:"Starches & Thickeners",terms:["gelatin","gelatine","gelatin powder","powdered gelatin","เจลาติน","เจลาตินผง","ผงเจลาติน"]},
+      {name:"Hazelnut",type:"Nuts & Seeds",terms:["hazelnut","hazelnuts","roasted hazelnut","chopped hazelnut","roasted chopped hazelnut","เฮเซลนัต","เฮเซลนัตคั่ว","เฮเซลนัตสับ","เฮเซลนัตคั่วสับ"]},
+      {name:"Raspberry",type:"Fruits",terms:["raspberry","raspberries","fresh raspberry","fresh raspberries","ราสป์เบอร์รี","ราสป์เบอร์รีสด"]}
     ];
     recipeAliasEntries.forEach(entry=>{
       if(!REBEL_INGREDIENT_DICTIONARY.some(x=>norm(x.name)===norm(entry.name))){
