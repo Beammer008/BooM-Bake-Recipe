@@ -2178,3 +2178,26 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
   .ingredient-category-count,.ingredient-category-incomplete,.ingredient-incomplete-count{font-size:9px}
   .ingredient-category-group>summary .rb-category-sort-handle{width:30px;min-width:30px}
 }
+
+
+/* REBEL BAKER 10.4.32 · compact app-wide fixed header */
+.topbar{
+  position:fixed!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  width:100%;
+  height:calc(48px + env(safe-area-inset-top));
+  min-height:calc(48px + env(safe-area-inset-top));
+  box-sizing:border-box;
+  padding:env(safe-area-inset-top) 14px 0;
+  z-index:40;
+}
+.topbar .brand{gap:8px;min-width:0}
+.topbar .mark{width:30px;height:30px;flex:0 0 30px;font-size:18px}
+.topbar .brand b{font-size:11px;letter-spacing:1.4px;white-space:nowrap}
+.topbar .brand small{display:none!important}
+.topbar .avatar{width:30px;height:30px;flex:0 0 30px;font-size:11px}
+main{padding-top:calc(48px + env(safe-area-inset-top) + 14px)!important}
+.bottom-nav{height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
