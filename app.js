@@ -7308,8 +7308,9 @@ renderLibrary=function(){
   }
   /* Touch-friendly drag sorting for folders and ingredients. Order is stored locally. */
   let ingredientSortDrag=null,ingredientSortTimer=null;
-  list.addEventListener("click",function(event){const handle=event.target.closest(".rb-sort-handle");if(handle){event.preventDefault();event.stopPropagation();}});
-  list.addEventListener("pointerdown",function(event){
+  const sortList=$("ingredientLibrary");
+  if(sortList)sortList.addEventListener("click",function(event){const handle=event.target.closest(".rb-sort-handle");if(handle){event.preventDefault();event.stopPropagation();}});
+  if(sortList)sortList.addEventListener("pointerdown",function(event){
     const handle=event.target.closest(".rb-sort-handle");if(!handle)return;
     event.preventDefault();event.stopPropagation();
     const categoryHandle=handle.classList.contains("rb-category-sort-handle");
@@ -7356,7 +7357,8 @@ renderLibrary=function(){
       drag.node.classList.remove("rb-sort-dragging");
       document.body.classList.remove("rb-sort-active");
       if(drag.kind==="category"){
-        const visible=[...list.querySelectorAll(":scope > .ingredient-category-group")].map(node=>node.dataset.categoryId);
+        const activeList=$("ingredientLibrary");
+        const visible=activeList?[...activeList.querySelectorAll(":scope > .ingredient-category-group")].map(node=>node.dataset.categoryId):[];
         const full=orderedCategoryIds();
         db.ingredientCategoryOrder=mergeVisibleOrder(full,visible);
       }else{
