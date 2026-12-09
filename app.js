@@ -1063,7 +1063,7 @@ function parseSmartRecipeContent(raw){
   const result={recipeName:'',yieldValue:'',ingredients:[],instructions:'',productionDetails:'',notes:'',website:'',youtube:'',sourceCredit:'',composition:''};
   let compositionMode=false,sourceCreditPending=false;
   const lines=String(raw||'').replace(/\r/g,'').split('\n');
-  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|opera|joconde|sponge|genoise|dacquoise|feuilletine|praline|praliné|buttercream|butter cream|ganache|mousse|cremeux|crémeux|curd|compote|confit|insert|entremet|mirror glaze|chocolate layer|coffee syrup|syrup|caramel|meringue|shortcrust|pâte|pastry cream|diplomat|chantilly|namelaka|cake layer|layer|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส|ฐาน|ครัมเบิล|ครัมบ์|ตกแต่ง)/i;
+  const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|opera|joconde|sponge|genoise|dacquoise|feuilletine|praline|praliné|buttercream|butter cream|ganache|mousse|cremeux|crémeux|curd|compote|confit|insert|entremet|mirror glaze|chocolate layer|coffee syrup|syrup|caramel|meringue|shortcrust|sablé|sable|choux pastry|pâte|pastry cream|diplomat|chantilly|namelaka|cake layer|layer|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส|ฐาน|ครัมเบิล|ครัมบ์|ตกแต่ง)/i;
   let mode='ingredients',group='',seenIngredient=false,previousBlank=true;
   function parseIngredientPart(part,groupName){
     let source=String(part||'').trim().replace(/^[-*•]+\s*/,'');
@@ -1105,7 +1105,7 @@ function parseSmartRecipeContent(raw){
       new RegExp('.+\\s+('+amountPattern+')\\s*('+unitPattern+')$','i').test(normalized);
   }
   function isSectionHeading(value){
-    return /^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|references?|sources?)$/i.test(value);
+    return /^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|storage(?:\s*&\s*service)?|references?|sources?)$/i.test(value);
   }
   function addUnquantifiedIngredient(value){
     const source=String(value||'').replace(/^[-*•]+\s*/,'').trim();
@@ -1158,15 +1158,15 @@ function parseSmartRecipeContent(raw){
     if(/^(?:method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?)\s*[:：]?$/i.test(label)){
       mode='instructions';previousBlank=false;continue;
     }
-    if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){
+    if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|storage(?:\s*&\s*service)?)\s*[:：]?$/i.test(label)){
       mode='notes';previousBlank=false;continue;
     }
     if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode='references';previousBlank=false;continue;}
     if(mode==='instructions'){
-      if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){mode='notes';previousBlank=false;continue;}
+      if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|storage(?:\s*&\s*service)?)\s*[:：]?$/i.test(label)){mode='notes';previousBlank=false;continue;}
       const resumedIngredient=parseIngredientPart(clean,group);
       if(resumedIngredient){mode='ingredients';result.ingredients.push(resumedIngredient);seenIngredient=true;previousBlank=false;continue;}
-      if(groupWords.test(label)&&nextHasMeasure){group=label;mode='ingredients';previousBlank=false;continue;}
+      if(groupWords.test(label)){group=label;previousBlank=false;continue;}
       result.instructions+=(result.instructions?'\n':'')+line;
       previousBlank=false;continue;
     }
