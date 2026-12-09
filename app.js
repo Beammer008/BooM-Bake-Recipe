@@ -7437,6 +7437,7 @@ renderLibrary=function(){
       const finalTop=Math.max(0,Math.min(max,target));
       window.scrollTo(0,finalTop);
       currentScroller.scrollTop=finalTop;
+      console.log("RB_HIDE_RESTORE",JSON.stringify({scrollY:window.scrollY,rootTop:currentScroller.scrollTop,target,max,scrollHeight:currentScroller.scrollHeight,clientHeight:currentScroller.clientHeight,listHeight:currentList?.scrollHeight,spacer:currentList?.querySelector(".rb-hide-scroll-spacer")?.style.height||""}));
     };
 
     restorePosition();
