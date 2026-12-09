@@ -4872,6 +4872,7 @@ function applySmartImportReview() {
             hide.addEventListener("click",function(event){
               event.preventDefault();
               event.stopPropagation();
+              console.log("RB_HIDE_BUTTON_CLICK",typeof hideIngredient);
               hideIngredient(event,hide);
             });
             actions.append(edit,hide);
@@ -7284,6 +7285,7 @@ renderLibrary=function(){
   window.renderLibrary=sharedRenderLibrary;
   renderLibrary=sharedRenderLibrary;
   function hideIngredient(event,button){
+    console.log("RB_HIDE_HANDLER_ENTER",button&&button.dataset.ingredientId);
     button=button||event.target.closest(".ingredient-hide-button");
     if(!button)return;
     event.preventDefault();
