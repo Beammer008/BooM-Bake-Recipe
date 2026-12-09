@@ -5,8 +5,8 @@ const start = app.lastIndexOf("function parseSmartRecipeContent(raw)");
 const end = app.indexOf("\nwindow.parseSmartRecipeContent=parseSmartRecipeContent;", start);
 assert.ok(start >= 0 && end > start, "Final parser must exist");
 const parserSource = app.slice(start, end);
-const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มล.","ml"],["มิลลิลิตร","ml"],["ฟอง","pcs"]];
-const unitPattern = "(?:grams?|g|kilograms?|kg|milliliters?|ml|liters?|l|teaspoons?|tsp|tablespoons?|tbsp|cups?|pieces?|pcs|มล\\.?|มิลลิลิตร|ฟอง)";
+const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มล.","ml"],["มิลลิลิตร","ml"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
+const unitPattern = "(?:grams?|g|kilograms?|kg|milliliters?|ml|liters?|l|teaspoons?|tsp|tablespoons?|tbsp|cups?|pieces?|pcs|มล\\.?|มิลลิลิตร|ฟอง|batches?|batch)";
 const amountPattern = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
 const amount = value => { const s=String(value).trim(); const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(m)return +m[1]+(+m[2]/+m[3]); const f=s.match(/^(\d+)\/(\d+)$/); return f?+f[1]/+f[2]:Number(s); };
 const trim = value => String(value ?? "").trim();
@@ -20,6 +20,15 @@ const coffeeCake=parse(["Chocolate Chip Cookie Coffee Cake","Crumble","Ingredien
 for(const title of ["Crumble","Filling","Cake"])assert.ok(coffeeCake.components.some(c=>c.title===title),"Missing coffee cake component "+title);
 assert.equal(coffeeCake.ingredients.length,9); assert.match(coffeeCake.instructions,/Make the crumble/); assert.match(coffeeCake.instructions,/Bake until a tester/);
 
+const nested=parse([
+  "Raspberry Honey Sheet Cake","Frosting","Ingredients",
+  "2 batches Swiss Buttercream, prepared","6 tablespoons honey","1 tablespoon vanilla bean paste",
+  "Cake","Ingredients","2 batches of Hot Milk Cake, prepared as 13 x 18 inch half-sheet layers; cooled or frozen",
+  "Method","Assemble the cake and chill until set."
+].join("\n"));
+assert.equal(nested.ingredients.length,4,"prepared sub-recipe batches must remain ingredient references");
+assert.deepEqual(nested.ingredients.filter(x=>x.usageUnit==="batch").map(x=>x.name),["Swiss Buttercream","Hot Milk Cake"]);
+assert.match(nested.instructions,/Assemble the cake/);
 const thai=parse([
   "เค้กช็อกโกแลต","ขนาด 18 ซม.","ส่วนผสม",
   "แป้งเค้ก 180 กรัม","น้ำตาล 150 กรัม","ไข่ไก่ 2 ฟอง","นมสด 120 มล.","ผงโกโก้ 30 กรัม",
@@ -50,4 +59,4 @@ const englishSizedRecipe=parse(stripMetadata([
 assert.deepEqual(englishSizedRecipe.ingredients.map(x=>x.name),["flour"]);
 console.log("PASS: pan dimensions and serving-count metadata are excluded from Smart Import ingredients.");
 
-console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, storage notes, and multi-part coffee cake.");
+console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, prepared sub-recipes, storage notes, and multi-part coffee cake.");
