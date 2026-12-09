@@ -107,7 +107,7 @@ assert.match(assemblyOnly.instructions,/Stack the layers/,"standalone Assembly h
 assert.match(assemblyOnly.instructions,/Chill until firm/);
 assert.match(entremets.notes,/Store at 2–4°C/,"storage and service notes must be retained");
 
-const separator=parse(["Separator Test","Ingredients","100 g flour","———","50 g sugar","Method","Mix and bake."].join("\\n"));
+const separator=parse(["Separator Test","Ingredients","100 g flour","———","50 g sugar","Method","Mix and bake."].join("\n"));
 assert.deepEqual(separator.ingredients.map(x=>x.name),["flour","sugar"],"em-dash separators must never become ingredient rows");
 assert.ok(!separator.ingredients.some(x=>/^[-—–_]+$/.test(x.name)),"separator-only text must be excluded");
 console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, prepared sub-recipes, storage notes, multi-part coffee cake, and separator exclusion.");
