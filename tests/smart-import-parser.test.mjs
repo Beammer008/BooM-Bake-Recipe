@@ -11,12 +11,12 @@ const units = [
   ["ml", "ml"], ["l", "l"], ["tsp", "tsp"], ["tbsp", "tbsp"],
   ["cup", "cup"], ["cups", "cup"], ["pcs", "pcs"], ["piece", "pcs"], ["pieces", "pcs"]
 ];
-const unitPattern = "(?:grams?|g|kilograms?|kg|milliliters?|ml|liters?|l|teaspoons?|tsp|tablespoons?|tbsp|cups?|pieces?|pcs)";
+const amountPattern = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
 const amountPattern = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
 const amount = value => {
-  const text = String(value).trim();
+  const mixed = text.match(/^(\d+)\s+(\d+)\/(\d+)$/);
   const mixed = text.match(/^(\\d+)\\s+(\\d+)\\/(\\d+)$/);
-  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  const fraction = text.match(/^(\d+)\/(\d+)$/);
   const fraction = text.match(/^(\\d+)\\/(\\d+)$/);
   return fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(text);
 };
