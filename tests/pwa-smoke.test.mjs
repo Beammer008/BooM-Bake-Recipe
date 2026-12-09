@@ -13,7 +13,6 @@ const page = await browser.newPage({
 const consoleErrors = [];
 const failedRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
-page.on("console", message => { if (message.text().startsWith("RB_HIDE")) console.log(message.text()); });
 page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 page.on("requestfailed", request => failedRequests.push({url: request.url(), error: request.failure()?.errorText || "request failed"}));
 page.on("dialog", dialog => dialog.accept());
@@ -399,8 +398,6 @@ Storage
   await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
   if (hideAnchor) {
     const afterHideTop = await page.locator('.ingredient-library-row[data-ingredient-id="' + hideAnchor.id + '"]').evaluate(node => node.getBoundingClientRect().top);
-    const hideScrollDebug = await page.evaluate(() => ({scrollY:window.scrollY,root:document.scrollingElement?.tagName,rootTop:document.scrollingElement?.scrollTop,htmlTop:document.documentElement.scrollTop,bodyTop:document.body.scrollTop,htmlHeight:document.documentElement.scrollHeight,bodyHeight:document.body.scrollHeight,viewport:window.innerHeight}));
-    console.log("HIDE_SCROLL_DEBUG", JSON.stringify({hideAnchor,afterHideTop,hideScrollDebug}));
     assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
       "Hiding an ingredient must preserve the nearby list position (before " + hideAnchor.top + "px, after " + afterHideTop + "px)");
   }
