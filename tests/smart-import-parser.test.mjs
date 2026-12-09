@@ -128,4 +128,45 @@ assert.ok(!receivedByBase.split("\n").some(line=>/^[\s\u00A0\uFEFF]*[\p{Pd}_=＝
   "The final active parser must strip em-dash, asterisk, and underscore divider lines before ingredient parsing");
 assert.equal(wrappedResult.rawSource,dividerInput,"Original pasted source must remain preserved");
 
-console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, prepared sub-recipes, storage notes, multi-part coffee cake, and separator exclusion.");
+const sourceAndComposition=parse([
+  "Paris Brest Entremets",
+  "Original recipe: Julien Alvarez",
+  "COMPOSITION :",
+  "Crunchy base 778 g",
+  "Choux pastry sponge 519 g",
+  "Hazelnut cremeux 255 g",
+  "Ingredients",
+  "190 g brown sugar",
+  "170 g T55 flour",
+  "Method",
+  "Mix and bake."
+].join("\\n"));
+assert.equal(sourceAndComposition.sourceCredit,"Julien Alvarez","original recipe credit must be metadata, not an ingredient");
+assert.match(sourceAndComposition.composition,/Crunchy base 778 g/);
+assert.match(sourceAndComposition.composition,/Hazelnut cremeux 255 g/);
+assert.deepEqual(sourceAndComposition.ingredients.map(x=>x.name),["brown sugar","T55 flour"],"Composition lines must never enter the ingredient list");
+assert.match(sourceAndComposition.instructions,/Mix and bake/);
+const specialNames=parse([
+  "Specification Test","Ingredients",
+  "100 g Sugar N1","50 g Sugar N2","12 g Gelatin 200 Bloom",
+  "200 g Milk Chocolate 45%","8 g Orange Zest","Method","Mix."
+].join("\\n"));
+assert.equal(specialNames.ingredients.length,5);
+const wrapperAt=app.lastIndexOf("/* REBEL BAKER 10.4.17");
+const coreAt=app.indexOf("function parseName(value)",wrapperAt);
+assert.ok(coreAt>0,"Shared ingredient name parser must exist");
+const parseNameStart=coreAt;
+const parseNameEnd=app.indexOf("\\n  function terms(item)",parseNameStart);
+assert.ok(parseNameEnd>parseNameStart,"Ingredient name parser function must be extractable");
+const parseNameSource=app.slice(parseNameStart,parseNameEnd);
+const parseName=new Function("isThai",parseNameSource+";return parseName;")(s=>/[\\u0E00-\\u0E7F]/.test(String(s||"")));
+assert.equal(parseName("Sugar N1").base,"Sugar");
+assert.equal(parseName("Sugar N2").base,"Sugar");
+assert.ok(parseName("Sugar N1").note.includes("N1"));
+assert.equal(parseName("Gelatin 200 Bloom").base,"Gelatin");
+assert.ok(parseName("Gelatin 200 Bloom").note.includes("200 Bloom"));
+assert.equal(parseName("Milk Chocolate 45%").base,"Milk Chocolate");
+assert.ok(parseName("Milk Chocolate 45%").note.includes("Cocoa 45%"));
+assert.equal(parseName("Orange Zest").base,"Orange");
+assert.ok(parseName("Orange Zest").note.includes("Zest"));
+console.log("PASS: metadata separation, Composition exclusion, Sugar N1/N2, Bloom, chocolate cocoa %, Orange Zest, and prior parser regressions.");
