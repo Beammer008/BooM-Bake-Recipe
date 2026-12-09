@@ -2096,3 +2096,7 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 
 /* Recipe list actions */
 .recipe-list-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}.recipe-delete-action{border:1px solid #e6b7b7;background:#fff;color:#a32626;padding:9px 10px;font-size:9px;font-weight:900;letter-spacing:.7px;cursor:pointer}.recipe-delete-action:active{background:#ffe8e8}@media(max-width:520px){.recipe-list-actions{gap:4px}.recipe-delete-action,.recipe-open-action{padding:8px 7px;font-size:8px}}
+
+
+/* Keep WebKit from selecting a disappearing ingredient row as its native scroll anchor. */
+#ingredientLibrary{overflow-anchor:none}
