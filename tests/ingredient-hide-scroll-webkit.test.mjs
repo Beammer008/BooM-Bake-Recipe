@@ -60,6 +60,10 @@ try {
       anchorId: anchor?.dataset.ingredientId || "",
       anchorTop: anchor?.getBoundingClientRect().top ?? null,
       scrollY: window.scrollY,
+      root: document.scrollingElement?.tagName,
+      rootTop: document.scrollingElement?.scrollTop,
+      htmlTop: document.documentElement.scrollTop,
+      bodyTop: document.body.scrollTop,
       targetTop: row.getBoundingClientRect().top,
       groupOpen: group.open
     };
@@ -77,11 +81,16 @@ try {
     return {
       anchorTop: anchor?.getBoundingClientRect().top ?? null,
       scrollY: window.scrollY,
+      root: document.scrollingElement?.tagName,
+      rootTop: document.scrollingElement?.scrollTop,
+      htmlTop: document.documentElement.scrollTop,
+      bodyTop: document.body.scrollTop,
       groupOpen: group?.open ?? false,
       pageActive: document.querySelector("#ingredients").classList.contains("active")
     };
   }, before.anchorId);
 
+  console.log("WEBKIT_HIDE_DEBUG", JSON.stringify({before,after}));
   assert.equal(after.pageActive, true, "Hide must keep the Ingredient Library page active");
   assert.equal(after.groupOpen, true, "Hide must keep the current category expanded");
   assert.notEqual(after.anchorTop, null, "The neighboring row must remain in the list");
