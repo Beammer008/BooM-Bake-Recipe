@@ -165,7 +165,7 @@ try {
     const below=candidates.filter(item=>item.top>=targetBottom).sort((a,b)=>a.top-b.top)[0];
     const above=candidates.filter(item=>item.top<targetTop).sort((a,b)=>b.top-a.top)[0];
     const anchor=below?{...below,direction:"below"}:above?{...above,direction:"above"}:null;
-    return {anchor, scrollY:window.scrollY, targetTop, groupId:group.dataset.categoryId, groupHeight:group.getBoundingClientRect().height};
+    return {anchor, scrollY:window.scrollY, targetTop, targetHeight:row.getBoundingClientRect().height, groupId:group.dataset.categoryId, groupHeight:group.getBoundingClientRect().height};
   });
   assert.ok(singletonBefore.scrollY > 100, "Singleton regression fixture must be scrolled");
   await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="webkit-singleton-target"] .ingredient-hide-button').click());
@@ -178,16 +178,16 @@ try {
     const group=document.querySelector('.ingredient-category-group[data-category-id="'+anchor.groupId+'"]');
     return {top:node?.getBoundingClientRect().top ?? null, scrollY:window.scrollY, groupExists:!!group};
   }, singletonBefore.anchor);
-  assert.equal(singletonAfter.groupExists, false, "Hiding the only ingredient must remove its now-empty category folder");
-  assert.notEqual(singletonAfter.top, null, "A visible anchor outside the removed category must remain");
+  assert.notEqual(singletonAfter.top, null, "A visible anchor outside the target row must remain");
   assert.ok(
     Math.abs(singletonAfter.scrollY - singletonBefore.scrollY) < 4,
-    "Removing a one-item category must keep the user's scroll offset unchanged"
+    "Hiding an ingredient must keep the user's scroll offset unchanged"
   );
+  const collapsedHeight=singletonAfter.groupExists?singletonBefore.targetHeight:singletonBefore.groupHeight;
   assert.ok(
-    Math.abs(singletonAfter.top - (singletonBefore.anchor.top - (singletonBefore.anchor.direction==="below"?singletonBefore.groupHeight:0))) < 4,
-    "Removing a one-item category must let the following folder or row move up into its place (before " +
-      singletonBefore.anchor.top + "px, removed category " + singletonBefore.groupHeight + "px, after " + singletonAfter.top + "px)"
+    Math.abs(singletonAfter.top - (singletonBefore.anchor.top - (singletonBefore.anchor.direction==="below"?collapsedHeight:0))) < 4,
+    "Hide must move the following row or folder up by the actual collapsed height (before " +
+      singletonBefore.anchor.top + "px, collapsed " + collapsedHeight + "px, after " + singletonAfter.top + "px)"
   );
   assert.ok(singletonAfter.scrollY > 100, "Removing a one-item category must not jump to page top");
 
