@@ -6999,10 +6999,10 @@ function parseSmartRecipeContent(raw){
   if(mode==="notes"){out.notes+=(out.notes?"\n":"")+rawLine;continue;}if(mode==="references")continue;
   if(mode==="instructions"){
    const h=heading(label);if(!/^\d+[.)]\s*/.test(rawLine)&&isComponentHeading(h)&&h.length<70&&!/[.!?]$/.test(h)){setComponent(h);continue;}
-   if(measured(line)){mode="ingredients";const chunks=line.replace(/^[-*•]\s*/,"").split(/[,;](?![^(]*\\))/).map(x=>trim(x)).filter(Boolean);let ok=false;chunks.forEach(x=>{if(parseIngredient(x))ok=true;});if(!ok)parseIngredient(line);continue;}
+   if(measured(line)){mode="ingredients";const chunks=line.replace(/^[-*•]\s*/,"").split(/[,;](?![^(]*\))/).map(x=>trim(x)).filter(Boolean);let ok=false;chunks.forEach(x=>{if(parseIngredient(x))ok=true;});if(!ok)parseIngredient(line);continue;}
    addMethod(rawLine);continue;
   }
-  if(mode==="ingredients"&&component&&/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\\b/i.test(label)){
+  if(mode==="ingredients"&&component&&/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(label)){
    mode="instructions";addMethod(rawLine);continue;
   }
   if((/^for\s+the\s+.+[:：]$/i.test(line)||(/[:：]$/.test(line)&&componentWords.test(label)))&&!measured(line)){
