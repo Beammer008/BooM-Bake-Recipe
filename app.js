@@ -7326,6 +7326,11 @@ renderLibrary=function(){
     drag.x=event.clientX;drag.y=event.clientY;
     if(!drag.active)return;
     event.preventDefault();
+    /* Auto-scroll the page when the drag handle is held near a viewport edge.
+       Normal page scrolling remains native whenever the user is not dragging. */
+    const edge=64, viewportHeight=window.innerHeight||document.documentElement.clientHeight;
+    if(event.clientY<edge)window.scrollBy(0,-Math.max(4,Math.ceil((edge-event.clientY)/5)));
+    else if(event.clientY>viewportHeight-edge)window.scrollBy(0,Math.max(4,Math.ceil((event.clientY-(viewportHeight-edge))/5)));
     const hit=document.elementFromPoint(event.clientX,event.clientY);
     if(!hit)return;
     if(drag.kind==="category"){
@@ -7395,61 +7400,28 @@ renderLibrary=function(){
     const item=(db.ingredients||[]).find(x=>String(x.id)===String(id));
     if(!row||!item)return;
 
-    const list=$("ingredientLibrary");
-    const group=row.closest(".ingredient-category-group");
-    const groupId=group&&group.dataset.categoryId;
-    const wasOpen=!!(group&&group.open);
-    const rowTop=row.getBoundingClientRect().top;
-
-    /* Keep the list DOM intact. Replacing every category after one Hide
-       makes mobile WebKit lose its viewport anchor. */
-    let anchor=null;
-    if(group){
-      const siblings=[...group.querySelectorAll(".ingredient-library-row")];
-      const index=siblings.indexOf(row);
-      const neighbor=siblings[index+1]||siblings[index-1]||null;
-      if(neighbor)anchor={kind:"row",key:String(neighbor.dataset.ingredientId),node:neighbor,top:neighbor.getBoundingClientRect().top};
-    }
-    if(!anchor&&list){
-      const anchors=[];
-      list.querySelectorAll(".ingredient-library-row").forEach(candidate=>{
-        if(candidate===row||!candidate.getClientRects().length)return;
-        anchors.push({kind:"row",key:String(candidate.dataset.ingredientId),node:candidate,top:candidate.getBoundingClientRect().top});
-      });
-      list.querySelectorAll(".ingredient-category-group > summary").forEach(candidate=>{
-        if(candidate.parentElement===group||!candidate.getClientRects().length)return;
-        anchors.push({kind:"summary",key:String(candidate.parentElement.dataset.categoryId),node:candidate,top:candidate.getBoundingClientRect().top});
-      });
-      anchors.sort((a,b)=>Math.abs(a.top-rowTop)-Math.abs(b.top-rowTop));
-      anchor=anchors[0]||null;
-    }
-    const anchorKind=anchor&&anchor.kind;
-    const anchorKey=anchor&&anchor.key;
-    const anchorTop=anchor?anchor.top:null;
-    const scroller=document.scrollingElement||document.documentElement;
-    const beforeY=scroller.scrollTop;
-    const hideToken=(window.rbIngredientHideToken||0)+1;
-    window.rbIngredientHideToken=hideToken;
-    window.rbIngredientHideInProgress=true;
-    setTimeout(function(){
-      if(window.rbIngredientHideToken===hideToken)window.rbIngredientHideInProgress=false;
-    },1000);
-    /* Blur the tapped control only after the scroll-reset guard is active. */
-    if(document.activeElement===button)button.blur();
+    /* Keep the exact row slot in the document. Hiding changes visibility,
+       never the position of the rows around it or the user's viewport. */
+    const rowHeight=Math.max(1,Math.ceil(row.getBoundingClientRect().height));
+    const slot=document.createElement("div");
+    slot.className="ingredient-hidden-slot";
+    slot.setAttribute("aria-hidden","true");
+    slot.style.height=rowHeight+"px";
+    slot.style.minHeight=rowHeight+"px";
+    row.replaceWith(slot);
 
     item.hidden=!item.hidden;
-    row.remove();
     persist();
 
-    const term=norm($("ingredientSearch")?.value||"");
-    const visibleItems=(db.ingredients||[]).filter(candidate=>
-      !!candidate.hidden===!!window.rbShowHiddenIngredients &&
-      categoryId(candidate)===groupId &&
-      (!term||[candidate.name,candidate.nameTh,candidate.nameEn].concat(candidate.aliases||[]).some(value=>norm(value).includes(term)))
-    );
-    if(!visibleItems.length){
-      if(group)group.remove();
-    }else if(group){
+    const group=slot.closest(".ingredient-category-group");
+    if(group){
+      const category=group.dataset.categoryId;
+      const term=norm($("ingredientSearch")?.value||"");
+      const visibleItems=(db.ingredients||[]).filter(candidate=>
+        !!candidate.hidden===!!window.rbShowHiddenIngredients &&
+        categoryId(candidate)===category &&
+        (!term||[candidate.name,candidate.nameTh,candidate.nameEn].concat(candidate.aliases||[]).some(value=>norm(value).includes(term)))
+      );
       const count=group.querySelector(".ingredient-category-count");
       const incomplete=group.querySelector(".ingredient-incomplete-count");
       const missing=visibleItems.filter(candidate=>
@@ -7458,103 +7430,7 @@ renderLibrary=function(){
       if(count)count.textContent=visibleItems.length+" รายการ";
       if(incomplete)incomplete.textContent="ข้อมูลซื้อไม่ครบ "+missing;
     }
-    if(list&&!list.querySelector(".ingredient-category-group")){
-      const empty=document.createElement("div");
-      empty.className="ingredient-list-empty";
-      empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";
-      list.replaceChildren(empty);
-    }
     renderOptions();
-
-    const restorePosition=()=>{
-      if(!$("ingredients")?.classList.contains("active"))return;
-      const currentList=$("ingredientLibrary");
-      const currentGroup=groupId&&currentList?.querySelector(
-        '.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'
-      );
-      if(currentGroup)currentGroup.open=wasOpen;
-      let next=null;
-      if(anchorKind==="row"){
-        next=currentList?.querySelector(
-          '.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorKey)+'"]'
-        );
-      }else if(anchorKind==="summary"){
-        const anchorGroup=currentList?.querySelector(
-          '.ingredient-category-group[data-category-id="'+CSS.escape(anchorKey)+'"]'
-        );
-        next=anchorGroup&&anchorGroup.querySelector(":scope > summary");
-      }
-      const currentScroller=document.scrollingElement||document.documentElement;
-      let max=Math.max(0,currentScroller.scrollHeight-currentScroller.clientHeight);
-      const target=next&&anchorTop!==null
-        ?currentScroller.scrollTop+(next.getBoundingClientRect().top-anchorTop)
-        :beforeY;
-
-      /* At the very bottom, removing content can clamp scrollTop before the
-         anchor is restored. Add invisible scroll range temporarily, then
-         release it once the user scrolls above the unpadded bottom. */
-      if(target>max+1&&currentList&&currentList.querySelector(".ingredient-category-group")){
-        let spacer=currentList.querySelector(".rb-hide-scroll-spacer");
-        if(!spacer){
-          spacer=document.createElement("div");
-          spacer.className="rb-hide-scroll-spacer";
-          spacer.setAttribute("aria-hidden","true");
-          spacer.style.cssText="height:0px;visibility:hidden;pointer-events:none";
-          currentList.appendChild(spacer);
-        }
-        const extra=target-max;
-        spacer.style.height=(Math.max(0,parseFloat(spacer.style.height)||0)+extra)+"px";
-        max=Math.max(0,currentScroller.scrollHeight-currentScroller.clientHeight);
-
-        if(!window.rbHideScrollSpacerRelease){
-          window.rbHideScrollSpacerRelease=function(){
-            const activeList=$("ingredientLibrary");
-            const activeSpacer=activeList&&activeList.querySelector(".rb-hide-scroll-spacer");
-            if(!activeSpacer){
-              window.removeEventListener("scroll",window.rbHideScrollSpacerRelease);
-              window.rbHideScrollSpacerRelease=null;
-              return;
-            }
-            const root=document.scrollingElement||document.documentElement;
-            const height=Math.max(0,parseFloat(activeSpacer.style.height)||0);
-            const unpaddedMax=Math.max(0,root.scrollHeight-root.clientHeight-height);
-            if(root.scrollTop<=unpaddedMax+1){
-              activeSpacer.remove();
-              window.removeEventListener("scroll",window.rbHideScrollSpacerRelease);
-              window.rbHideScrollSpacerRelease=null;
-            }
-          };
-          window.addEventListener("scroll",window.rbHideScrollSpacerRelease,{passive:true});
-        }
-      }
-      const finalTop=Math.max(0,Math.min(max,target));
-      window.scrollTo(0,finalTop);
-      currentScroller.scrollTop=finalTop;
-    };
-
-    restorePosition();
-    let userInteracted=false;
-    const cancelScrollCorrection=()=>{
-      userInteracted=true;
-      window.removeEventListener("touchstart",cancelScrollCorrection);
-      window.removeEventListener("pointerdown",cancelScrollCorrection);
-      window.removeEventListener("wheel",cancelScrollCorrection);
-      window.removeEventListener("keydown",cancelScrollCorrection);
-    };
-    window.addEventListener("touchstart",cancelScrollCorrection,{once:true,passive:true});
-    window.addEventListener("pointerdown",cancelScrollCorrection,{once:true,passive:true});
-    window.addEventListener("wheel",cancelScrollCorrection,{once:true,passive:true});
-    window.addEventListener("keydown",cancelScrollCorrection,{once:true});
-    const correctionStarted=Date.now();
-    const maintainAnchor=()=>{
-      if(userInteracted||Date.now()-correctionStarted>700){
-        cancelScrollCorrection();
-        return;
-      }
-      restorePosition();
-      requestAnimationFrame(maintainAnchor);
-    };
-    requestAnimationFrame(maintainAnchor);
   }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
