@@ -175,6 +175,19 @@ assert.ok(app.includes('["lime_puree"'),"Default Library must include Lime Puré
 assert.ok(app.includes('["cream","ครีม","Cream","dairy"'),"Generic Cream must be categorized as Dairy");
 assert.ok(app.includes('["orange"')&&app.includes('"orange zest"'),"Orange Zest must resolve to Orange");
 assert.ok(app.includes('["milk_chocolate"')&&app.includes('"milk chocolate 45%"'),"Milk Chocolate 45% must resolve to Milk Chocolate with cocoa specification");
+const compositionWithoutIngredients=parse([
+  "Nested Composition Test",
+  "COMPOSITION",
+  "Crunchy base 778 g",
+  "Choux pastry sponge 519 g",
+  "1. Hazelnut Crunchy Base",
+  "Melt the cocoa fat and hazelnut paste.",
+  "400 g hazelnut sablé"
+].join("\n"));
+assert.match(compositionWithoutIngredients.composition,/Crunchy base 778 g/);
+assert.match(compositionWithoutIngredients.composition,/Choux pastry sponge 519 g/);
+assert.ok(compositionWithoutIngredients.ingredients.some(x=>x.name==="hazelnut sablé"&&Number(x.used)===400),
+  "component parsing must resume after Composition even when no Ingredients heading is present");
 const parisBrest=parse([
   "Paris Brest Entremets",
   "Original recipe: Julien Alvarez",
