@@ -100,6 +100,24 @@ try {
     almondMeal: window.rbResolveRecipeIngredient("almond meal")?.id,
     almondFlour: window.rbResolveRecipeIngredient("almond flour")?.id,
     almond: window.rbIngredientFind("almond")?.id,
+    cocoaApprox: window.rbResolveRecipeIngredient("ผงโกโก้ประมาณ")?.id,
+    cocoa: window.rbIngredientFind("Cocoa Powder")?.id,
+    bakingSodaQualifier: window.rbResolveRecipeIngredient("baking soda less than 1/4")?.id,
+    bakingSoda: window.rbIngredientFind("Baking Soda")?.id,
+    nutmegQualifier: window.rbResolveRecipeIngredient("Nutmeg a little")?.id,
+    nutmeg: window.rbIngredientFind("Nutmeg")?.id,
+    meltedButter: window.rbResolveRecipeIngredient("melted butter")?.id,
+    plainYogurt: window.rbResolveRecipeIngredient("plain unsweetened yogurt")?.id,
+    yogurt: window.rbIngredientFind("Yogurt")?.id,
+    neutralOil: window.rbResolveRecipeIngredient("neutral vegetable oil")?.id,
+    vegetableOil: window.rbIngredientFind("Vegetable Oil")?.id,
+    bakerySugar: window.rbResolveRecipeIngredient("Bakery Sugar")?.id,
+    casterSugar: window.rbIngredientFind("Caster Sugar")?.id,
+    eggYolkMatch: window.rbResolveRecipeIngredient("egg yolk")?.id,
+    eggMatch: window.rbIngredientFind("Egg")?.id,
+    cocoaName: window.rbIngredientCore.parseName("ผงโกโก้ประมาณ"),
+    sodaName: window.rbIngredientCore.parseName("baking soda less than 1/4"),
+    nutmegName: window.rbIngredientCore.parseName("Nutmeg a little"),
     autocompleteHasEspresso: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "espresso"),
     autocompleteHasDarkChocolate60: [...document.querySelectorAll("#ingredientOptions option")].some(option => option.value.toLowerCase() === "dark chocolate 60%")
   }));
@@ -125,6 +143,27 @@ try {
     "Almond meal must resolve to the existing Almond record");
   assert.equal(recipeAliasMatches.almondFlour, recipeAliasMatches.almond,
     "Almond flour must resolve to Almond rather than the separate Almond Flour entry");
+  assert.equal(recipeAliasMatches.cocoaApprox, recipeAliasMatches.cocoa,
+    "Thai cocoa powder with an approximate qualifier must resolve to Cocoa Powder");
+  assert.equal(recipeAliasMatches.bakingSodaQualifier, recipeAliasMatches.bakingSoda,
+    "Baking soda with a less-than quantity note must resolve to Baking Soda");
+  assert.equal(recipeAliasMatches.nutmegQualifier, recipeAliasMatches.nutmeg,
+    "Nutmeg with an informal amount qualifier must resolve to Nutmeg");
+  assert.equal(recipeAliasMatches.meltedButter, recipeAliasMatches.unsaltedButter,
+    "Melted butter must resolve to the existing Butter Library record");
+  assert.equal(recipeAliasMatches.plainYogurt, recipeAliasMatches.yogurt,
+    "Plain unsweetened yogurt must resolve to Yogurt");
+  assert.equal(recipeAliasMatches.neutralOil, recipeAliasMatches.vegetableOil,
+    "Neutral vegetable oil must resolve to Vegetable Oil");
+  assert.equal(recipeAliasMatches.bakerySugar, recipeAliasMatches.casterSugar,
+    "Bakery Sugar must resolve to Caster Sugar");
+  assert.equal(recipeAliasMatches.eggYolkMatch, recipeAliasMatches.eggMatch,
+    "Egg yolk must resolve to Egg");
+  assert.equal(recipeAliasMatches.cocoaName.base, "ผงโกโก้");
+  assert.equal(recipeAliasMatches.sodaName.base, "baking soda");
+  assert.deepEqual(recipeAliasMatches.sodaName.note, ["less than 1/4"]);
+  assert.equal(recipeAliasMatches.nutmegName.base, "Nutmeg");
+  assert.deepEqual(recipeAliasMatches.nutmegName.note, ["A little"]);
   assert.equal(recipeAliasMatches.autocompleteHasEspresso, true,
     "Recipe autocomplete must include dictionary aliases for available ingredients");
   assert.equal(recipeAliasMatches.autocompleteHasDarkChocolate60, false,
