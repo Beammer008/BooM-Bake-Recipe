@@ -7335,10 +7335,14 @@ renderLibrary=function(){
     const anchorTop=anchor?anchor.top:null;
     const scroller=document.scrollingElement||document.documentElement;
     const beforeY=scroller.scrollTop;
+    console.log("RB_HIDE_STAGE_BEFORE",beforeY);
+    button.blur();
 
     item.hidden=!item.hidden;
     row.remove();
+    console.log("RB_HIDE_STAGE_REMOVED",window.scrollY,scroller.scrollTop);
     persist();
+    console.log("RB_HIDE_STAGE_PERSIST",window.scrollY,scroller.scrollTop);
 
     const term=norm($("ingredientSearch")?.value||"");
     const visibleItems=(db.ingredients||[]).filter(candidate=>
@@ -7429,6 +7433,7 @@ renderLibrary=function(){
       const finalTop=Math.max(0,Math.min(max,target));
       window.scrollTo(0,finalTop);
       currentScroller.scrollTop=finalTop;
+      console.log("RB_HIDE_STAGE_RESTORE",window.scrollY,currentScroller.scrollTop,finalTop,max);
     };
 
     restorePosition();
