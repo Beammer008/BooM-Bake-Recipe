@@ -7405,7 +7405,7 @@ renderLibrary=function(){
     const term=norm($("ingredientSearch")?.value||"");
 
     /* Remove the row from normal flow so the next row moves up into its place.
-       Do not call persist(): persist() invokes refresh(), which rebuilds the
+       Do not call the shared persistence helper because it rebuilds the
        application shell and can send iOS Safari back to the top. */
     item.hidden=!item.hidden;
     row.remove();
