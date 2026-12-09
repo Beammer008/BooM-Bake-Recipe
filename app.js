@@ -7260,6 +7260,7 @@ renderLibrary=function(){
             const hide=document.createElement("button");hide.type="button";hide.className="ingredient-hide-button";hide.dataset.ingredientId=String(item.id);
             hide.textContent=item.hidden?"SHOW":"HIDE";hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
             hide.addEventListener("click",event=>{
+              console.log("RB_HIDE_ACTIVE_CLICK",typeof hideIngredient);
               event.preventDefault();
               event.stopPropagation();
               hideIngredient(event,hide);
@@ -7290,6 +7291,7 @@ renderLibrary=function(){
   window.renderLibrary=sharedRenderLibrary;
   renderLibrary=sharedRenderLibrary;
   function hideIngredient(event,button){
+    console.log("RB_HIDE_HANDLER",button&&button.dataset.ingredientId);
     button=button||event.target.closest(".ingredient-hide-button");
     if(!button)return;
     event.preventDefault();
