@@ -7400,28 +7400,22 @@ renderLibrary=function(){
     const item=(db.ingredients||[]).find(x=>String(x.id)===String(id));
     if(!row||!item)return;
 
-    /* Keep the exact row slot in the document. Hiding changes visibility,
-       never the position of the rows around it or the user's viewport. */
-    const rowHeight=Math.max(1,Math.ceil(row.getBoundingClientRect().height));
-    const slot=document.createElement("div");
-    slot.className="ingredient-hidden-slot";
-    slot.setAttribute("aria-hidden","true");
-    slot.style.height=rowHeight+"px";
-    slot.style.minHeight=rowHeight+"px";
-    row.replaceWith(slot);
+    const group=row.closest(".ingredient-category-group");
+    const category=group&&group.dataset.categoryId;
+    const term=norm($("ingredientSearch")?.value||"");
 
+    /* Remove the row from normal flow so the next row moves up into its place.
+       Do not call persist(): persist() invokes refresh(), which rebuilds the
+       application shell and can send iOS Safari back to the top. */
     item.hidden=!item.hidden;
-    persist();
+    row.remove();
 
-    const group=slot.closest(".ingredient-category-group");
+    const visibleItems=(db.ingredients||[]).filter(candidate=>
+      !!candidate.hidden===!!window.rbShowHiddenIngredients &&
+      categoryId(candidate)===category &&
+      (!term||[candidate.name,candidate.nameTh,candidate.nameEn].concat(candidate.aliases||[]).some(value=>norm(value).includes(term)))
+    );
     if(group){
-      const category=group.dataset.categoryId;
-      const term=norm($("ingredientSearch")?.value||"");
-      const visibleItems=(db.ingredients||[]).filter(candidate=>
-        !!candidate.hidden===!!window.rbShowHiddenIngredients &&
-        categoryId(candidate)===category &&
-        (!term||[candidate.name,candidate.nameTh,candidate.nameEn].concat(candidate.aliases||[]).some(value=>norm(value).includes(term)))
-      );
       const count=group.querySelector(".ingredient-category-count");
       const incomplete=group.querySelector(".ingredient-incomplete-count");
       const missing=visibleItems.filter(candidate=>
@@ -7429,7 +7423,12 @@ renderLibrary=function(){
       ).length;
       if(count)count.textContent=visibleItems.length+" รายการ";
       if(incomplete)incomplete.textContent="ข้อมูลซื้อไม่ครบ "+missing;
+      /* If the category is now empty in this view, remove its folder too. */
+      if(!visibleItems.length)group.remove();
     }
+
+    try{localStorage.setItem(KEY,JSON.stringify(db));}
+    catch(error){console.error("Ingredient visibility save failed",error);}
     renderOptions();
   }
   window.rbIngredientFind=function(value){return resolve(value);};
