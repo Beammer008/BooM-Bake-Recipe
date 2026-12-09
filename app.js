@@ -7403,10 +7403,10 @@ renderLibrary=function(){
     const group=row.closest(".ingredient-category-group");
     const category=group&&group.dataset.categoryId;
     const term=norm($("ingredientSearch")?.value||"");
-
-    /* Remove the row from normal flow so the next row moves up into its place.
-       Do not call the shared persistence helper because it rebuilds the
-       application shell and can send iOS Safari back to the top. */
+    /* Keep the viewport fixed. Removing the row lets the following row move
+       naturally into its place; restore the same scroll offset after Safari's
+       layout/scroll-anchor passes so the page itself does not jump upward. */
+    const savedScrollY=window.scrollY;
     item.hidden=!item.hidden;
     row.remove();
 
@@ -7423,13 +7423,19 @@ renderLibrary=function(){
       ).length;
       if(count)count.textContent=visibleItems.length+" รายการ";
       if(incomplete)incomplete.textContent="ข้อมูลซื้อไม่ครบ "+missing;
-      /* If the category is now empty in this view, remove its folder too. */
       if(!visibleItems.length)group.remove();
     }
 
     try{localStorage.setItem(KEY,JSON.stringify(db));}
     catch(error){console.error("Ingredient visibility save failed",error);}
     renderOptions();
+
+    const restoreViewport=()=>{
+      const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+      window.scrollTo({top:Math.min(savedScrollY,maxScroll),behavior:"auto"});
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(restoreViewport));
+    [0,40,100].forEach(delay=>setTimeout(restoreViewport,delay));
   }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
