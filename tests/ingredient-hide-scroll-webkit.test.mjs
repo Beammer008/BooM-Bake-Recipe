@@ -209,6 +209,13 @@ try {
   assert.equal(folderOrderAfter[0],secondFolderId,"Dragging a folder down must move it below the next folder");
   assert.equal(folderOrderAfter[1],firstFolderId,"The dragged folder must occupy the next position");
   await page.evaluate(()=>renderLibrary());
+  const folderDiagnostics=await page.evaluate(()=>({
+    showHidden:!!window.rbShowHiddenIngredients,
+    fixtureItems:db.ingredients.filter(item=>String(item.categoryId||item.type).startsWith("rb-sort-")).map(item=>({id:item.id,categoryId:item.categoryId,hidden:item.hidden})),
+    categoryIds:[...document.querySelectorAll("#ingredientLibrary > .ingredient-category-group")].map(node=>node.dataset.categoryId),
+    savedOrder:db.ingredientCategoryOrder
+  }));
+  console.log("RB_SORT_AFTER_RENDER",JSON.stringify(folderDiagnostics));
   const folderOrderPersisted=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
   assert.deepEqual(folderOrderPersisted,folderOrderAfter,"Folder order must persist after re-render");
 
