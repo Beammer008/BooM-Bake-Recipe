@@ -7435,7 +7435,6 @@ renderLibrary=function(){
     const anchorKind=anchor&&anchor.kind;
     const anchorKey=anchor&&anchor.key;
     const anchorTop=anchor?anchor.top:null;
-    const anchorNode=anchor&&anchor.node;
     const scroller=document.scrollingElement||document.documentElement;
     const beforeY=scroller.scrollTop;
     const hideToken=(window.rbIngredientHideToken||0)+1;
@@ -7444,13 +7443,8 @@ renderLibrary=function(){
     setTimeout(function(){
       if(window.rbIngredientHideToken===hideToken)window.rbIngredientHideInProgress=false;
     },1000);
-    if(anchorNode&&typeof anchorNode.focus==="function"){
-      const addedTabIndex=!anchorNode.hasAttribute("tabindex");
-      if(addedTabIndex)anchorNode.setAttribute("tabindex","-1");
-      anchorNode.style.outline="none";
-      anchorNode.focus({preventScroll:true});
-      if(addedTabIndex)setTimeout(()=>{if(anchorNode.isConnected)anchorNode.removeAttribute("tabindex");},1200);
-    }
+    /* Blur the tapped control only after the scroll-reset guard is active. */
+    if(document.activeElement===button)button.blur();
 
     item.hidden=!item.hidden;
     row.remove();
