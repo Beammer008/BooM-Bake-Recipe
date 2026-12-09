@@ -5,8 +5,8 @@ const start = app.lastIndexOf("function parseSmartRecipeContent(raw)");
 const end = app.indexOf("\nwindow.parseSmartRecipeContent=parseSmartRecipeContent;", start);
 assert.ok(start >= 0 && end > start, "Final parser must exist");
 const parserSource = app.slice(start, end);
-const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["tablespoon","tbsp"],["tablespoons","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มิลลิลิตร","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","l"],["ล.","l"],["ล","l"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
-const unitPattern = "(?:milliliters?|ml|มิลลิลิตร|มล\\.?|ซีซี|cc|kilograms?|kg|กิโลกรัม|กก\\.?|grams?|g|กรัม|กร\\.?|ก\\.?|liters?|l|ลิตร|ล\\.?|teaspoons?|tsp|ช้อนชา|ชช\\.?|tablespoons?|tbsp|ช้อนโต๊ะ|ชต\\.?|cups?|cup|pieces?|pcs|ฟอง|batches|batch)";
+const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["tablespoon","tbsp"],["tablespoons","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มิลลิลิตร","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","l"],["ล.","l"],["ล","l"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ถ้วยตวง","cup"],["ออนซ์","oz"],["ปอนด์","lb"],["หัว","pcs"],["กลีบ","pcs"],["ใบ","pcs"],["ผล","pcs"],["ซอง","pcs"],["กระป๋อง","pcs"],["ขวด","pcs"],["ห่อ","pcs"],["ก้าน","pcs"],["ต้น","pcs"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
+const unitPattern = "(?:milliliters?|ml|มิลลิลิตร|มล\\.?|ซีซี|cc|kilograms?|kg|กิโลกรัม|กก\\.?|grams?|g|กรัม|กร\\.?|ก\\.?|liters?|l|ลิตร|ล\\.?|teaspoons?|tsp|ช้อนชา|ชช\\.?|ถ้วยตวง|ออนซ์|ปอนด์|หัว|กลีบ|ใบ|ผล|ซอง|กระป๋อง|ขวด|ห่อ|ก้าน|ต้น|tablespoons?|tbsp|ช้อนโต๊ะ|ชต\\.?|cups?|cup|pieces?|pcs|ฟอง|batches|batch)";
 const amountPattern = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
 const amount = value => { const s=String(value).trim(); const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(m)return +m[1]+(+m[2]/+m[3]); const f=s.match(/^(\d+)\/(\d+)$/); return f?+f[1]/+f[2]:Number(s); };
 const trim = value => String(value ?? "").trim();
@@ -54,6 +54,17 @@ const thaiPrefix=parse([
 ].join("\n"));
 assert.equal(thaiPrefix.ingredients.length,4,"Thai digits and quantity-first ingredient lines must parse");
 assert.deepEqual(thaiPrefix.ingredients.map(x=>x.usageUnit),["g","g","pcs","ml"]);
+
+const thaiAdvanced=parse([
+  "เค้กทดลอง","ส่วนประกอบ",
+  "1.5 กรัม ผงโกโก้","แป้งเค้ก 125.5 กรัม","น้ำผึ้ง 1 ชต.",
+  "วิธีการทำ","ผสมส่วนผสมและอบจนสุก"
+].join("\n"));
+assert.equal(thaiAdvanced.ingredients.length,3,"Thai component and method headings plus decimal quantities must parse");
+assert.equal(thaiAdvanced.ingredients[0].used,1.5,"Decimal quantities must not be mistaken for numbered list markers");
+assert.equal(thaiAdvanced.ingredients[1].used,125.5);
+assert.match(thaiAdvanced.instructions,/ผสมส่วนผสมและอบ/);
+
 const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
 assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
