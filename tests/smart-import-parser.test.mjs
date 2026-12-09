@@ -101,6 +101,10 @@ for(const title of ["CHOCOLATE DACQUOISE","RASPBERRY INSERT","HAZELNUT PRALINE C
 assert.match(entremets.instructions,/Whip egg whites/);
 assert.match(entremets.instructions,/Heat purée/);
 assert.match(entremets.instructions,/Mix sugar and pectin/,"nested component method must be retained");
+assert.match(entremets.instructions,/FINAL ASSEMBLY\n1\. Assemble the frozen inserts/,"final assembly numbered steps must be retained as method text");
+const assemblyOnly=parse(["Layer Cake","Cake","Ingredients","200 g flour","Assembly","1. Stack the layers.","2. Chill until firm."].join("\n"));
+assert.match(assemblyOnly.instructions,/Stack the layers/,"standalone Assembly heading must switch to method mode");
+assert.match(assemblyOnly.instructions,/Chill until firm/);
 assert.match(entremets.notes,/Store at 2–4°C/,"storage and service notes must be retained");
 
 console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, prepared sub-recipes, storage notes, and multi-part coffee cake.");
