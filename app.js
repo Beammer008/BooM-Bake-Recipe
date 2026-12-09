@@ -7303,6 +7303,8 @@ renderLibrary=function(){
     if(!button)return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    /* A removed focused button can make mobile browsers reset the viewport. */
+    button.blur();
 
     const row=button.closest(".ingredient-library-row");
     const id=row&&row.dataset.ingredientId;
