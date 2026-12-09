@@ -130,8 +130,7 @@ try {
   // Hiding the only item in a category removes that entire category. The
   // viewport must stay anchored to the nearest visible item in another folder.
   await page.evaluate(() => {
-    const firstGroup=document.querySelector("#ingredientLibrary > .ingredient-category-group");
-    const categoryId=firstGroup?.dataset.categoryId||"flour_grains";
+    const categoryId="fats_oils";
     db.ingredients=db.ingredients.filter(item=>(item.categoryId||item.type||"others")!==categoryId);
     db.ingredients.push({
       id:"webkit-singleton-target",name:"WebKit Singleton Target",nameEn:"WebKit Singleton Target",nameTh:"",
