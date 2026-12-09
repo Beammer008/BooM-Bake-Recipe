@@ -83,6 +83,7 @@ try {
       htmlTop: document.documentElement.scrollTop,
       bodyTop: document.body.scrollTop,
       targetTop: row.getBoundingClientRect().top,
+      targetHeight: row.getBoundingClientRect().height,
       groupOpen: group.open
     };
   });
@@ -116,9 +117,13 @@ try {
   assert.equal(after.groupOpen, true, "Hide must keep the current category expanded");
   assert.notEqual(after.anchorTop, null, "The neighboring row must remain in the list");
   assert.ok(
-    Math.abs(after.anchorTop - before.anchorTop) < 4,
-    "WebKit Hide must preserve the neighboring row's viewport position (before " +
-      before.anchorTop + "px, after " + after.anchorTop + "px)"
+    Math.abs(after.scrollY - before.scrollY) < 4,
+    "WebKit Hide must keep the user's scroll offset unchanged"
+  );
+  assert.ok(
+    Math.abs(after.anchorTop - (before.anchorTop - before.targetHeight)) < 4,
+    "WebKit Hide must move the next row up into the removed row's place (before " +
+      before.anchorTop + "px, removed row " + before.targetHeight + "px, after " + after.anchorTop + "px)"
   );
   assert.ok(after.scrollY > 100, "WebKit Hide must not jump the page back to the top");
 
@@ -157,7 +162,7 @@ try {
         .filter(node => node.parentElement !== group && node.getClientRects().length)
         .map(node => ({kind:"summary", key:node.parentElement.dataset.categoryId, top:node.getBoundingClientRect().top}))
     ].sort((a,b) => Math.abs(a.top-row.getBoundingClientRect().top)-Math.abs(b.top-row.getBoundingClientRect().top));
-    return {anchor:candidates[0], scrollY:window.scrollY, targetTop:row.getBoundingClientRect().top};
+    return {anchor:candidates[0], scrollY:window.scrollY, targetTop:row.getBoundingClientRect().top, groupHeight:group.getBoundingClientRect().height};
   });
   assert.ok(singletonBefore.scrollY > 100, "Singleton regression fixture must be scrolled");
   await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="webkit-singleton-target"] .ingredient-hide-button').click());
@@ -171,9 +176,13 @@ try {
   }, singletonBefore.anchor);
   assert.notEqual(singletonAfter.top, null, "A visible anchor outside the removed category must remain");
   assert.ok(
-    Math.abs(singletonAfter.top - singletonBefore.anchor.top) < 4,
-    "WebKit must preserve position when Hide removes the entire category (before " +
-      singletonBefore.anchor.top + "px, after " + singletonAfter.top + "px)"
+    Math.abs(singletonAfter.scrollY - singletonBefore.scrollY) < 4,
+    "Removing a one-item category must keep the user's scroll offset unchanged"
+  );
+  assert.ok(
+    Math.abs(singletonAfter.top - (singletonBefore.anchor.top - singletonBefore.groupHeight)) < 4,
+    "Removing a one-item category must let the following folder or row move up into its place (before " +
+      singletonBefore.anchor.top + "px, removed category " + singletonBefore.groupHeight + "px, after " + singletonAfter.top + "px)"
   );
   assert.ok(singletonAfter.scrollY > 100, "Removing a one-item category must not jump to page top");
 
