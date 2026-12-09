@@ -54,6 +54,8 @@ function getRecipeDraftData(){
     draftId:activeDraftId||(editing?'recipe:'+editing:'new:'+uid()),
     editing,
     name:$('rName').value,
+    sourceCredit:$('rSourceCredit').value,
+    composition:$('rComposition').value,
     category:$('rCategory').value,
     yield:$('rYield').value,
     sellingPrice:$('sellingPrice').value,
@@ -134,6 +136,8 @@ function recipeDraftHasChanges(d){
 
   const current={
     name:String(d.name||''),
+    sourceCredit:String(d.sourceCredit||''),
+    composition:String(d.composition||''),
     category:d.category||'Cookies',
     yield:String(d.yield||12),
     sellingPrice:String(d.sellingPrice||0),
@@ -149,6 +153,8 @@ function recipeDraftHasChanges(d){
 
   const original={
     name:String(saved.name||''),
+    sourceCredit:String(saved.sourceCredit||''),
+    composition:String(saved.composition||''),
     category:saved.category||'Cookies',
     yield:String(saved.yield||12),
     sellingPrice:String(saved.sellingPrice||0),
@@ -212,6 +218,8 @@ function restoreRecipeDraft(draftId){
     '<span class="dot">.</span>';
 
   $('rName').value=d.name||'';
+  $('rSourceCredit').value=d.sourceCredit||'';
+  $('rComposition').value=d.composition||'';
   $('rCategory').value=d.category||'Cookies';
   $('rYield').value=d.yield||12;
   $('sellingPrice').value=d.sellingPrice||0;
@@ -297,6 +305,8 @@ function newRecipe(){
 
   $('editorTitle').innerHTML='New recipe<span class="dot">.</span>';
   $('rName').value='';
+  $('rSourceCredit').value='';
+  $('rComposition').value='';
   $('rCategory').value='Cookies';
   $('rYield').value=12;
   $('sellingPrice').value=0;
@@ -737,7 +747,9 @@ async function saveRecipe(){
     notes:$('rNotes').value.trim(),
     website:$('rWebsite').value.trim(),
     youtube:$('rYoutube').value.trim(),
-    sourceText:window.rbPendingRecipeSourceText||((editing&&db.recipes.find(x=>String(x.id)===String(editing))||{}).sourceText||'')
+    sourceText:window.rbPendingRecipeSourceText||((editing&&db.recipes.find(x=>String(x.id)===String(editing))||{}).sourceText||''),
+    sourceCredit:$('rSourceCredit').value.trim(),
+    composition:$('rComposition').value.trim()
   };
 
   const i=db.recipes.findIndex(x=>String(x.id)===String(r.id));
@@ -855,6 +867,8 @@ function editRecipe(id){
 
   $('editorTitle').innerHTML='Edit recipe<span class="dot">.</span>';
   $('rName').value=r.name||'';
+  $('rSourceCredit').value=r.sourceCredit||'';
+  $('rComposition').value=r.composition||'';
   $('rCategory').value=r.category||'Cookies';
   $('rYield').value=r.yield||12;
   $('sellingPrice').value=r.sellingPrice||0;
@@ -1044,7 +1058,8 @@ function parseSmartRecipeContent(raw){
   const normalizeFractions=value=>String(value||'')
     .replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,whole,f)=>whole+' '+fractions[f])
     .replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
-  const result={recipeName:'',yieldValue:'',ingredients:[],instructions:'',productionDetails:'',notes:'',website:'',youtube:''};
+  const result={recipeName:'',yieldValue:'',ingredients:[],instructions:'',productionDetails:'',notes:'',website:'',youtube:'',sourceCredit:'',composition:''};
+  let compositionMode=false,sourceCreditPending=false;
   const lines=String(raw||'').replace(/\r/g,'').split('\n');
   const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|opera|joconde|sponge|genoise|dacquoise|feuilletine|praline|praliné|buttercream|butter cream|ganache|mousse|cremeux|crémeux|curd|compote|confit|insert|entremet|mirror glaze|chocolate layer|coffee syrup|syrup|caramel|meringue|shortcrust|pâte|pastry cream|diplomat|chantilly|namelaka|cake layer|layer|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส|ฐาน|ครัมเบิล|ครัมบ์|ตกแต่ง)/i;
   let mode='ingredients',group='',seenIngredient=false,previousBlank=true;
@@ -1116,6 +1131,14 @@ function parseSmartRecipeContent(raw){
     const nextLine=lines.slice(index+1).find(x=>String(x||'').trim())||'';
     const nextHasMeasure=nextLine?hasMeasure(String(nextLine).trim()):false;
     const urlMatch=clean.match(/https?:\/\/[^\s)]+/i);
+    const creditMatch=clean.match(/^(?:original\s+recipe|original\s+creation\s+by|recipe\s+by|created\s+by|author)\s*[:：]?\s*(.*)$/i);
+    if(creditMatch){sourceCreditPending=!creditMatch[1].trim();if(creditMatch[1].trim())result.sourceCredit=creditMatch[1].trim();previousBlank=false;continue;}
+    if(sourceCreditPending){if(!hasMeasure(clean)&&!isSectionHeading(label)){result.sourceCredit=clean;sourceCreditPending=false;previousBlank=false;continue;}sourceCreditPending=false;}
+    if(/^composition\s*[:：]?$/i.test(label)){compositionMode=true;group='';previousBlank=false;continue;}
+    if(compositionMode){
+      if(/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?)\s*[:：]?$/i.test(label)){compositionMode=false;}
+      else{result.composition+=(result.composition?'\n':'')+line;previousBlank=false;continue;}
+    }
     if(urlMatch){
       const url=urlMatch[0].replace(/[.,;]+$/,'');
       if(/(?:youtube\.com|youtu\.be)/i.test(url))result.youtube=result.youtube||url;
@@ -1229,6 +1252,8 @@ function renderSmartImportReview(){
     const content=pendingSmartRecipeContent||{};
     const sections=[];
     if(content.recipeName)sections.push('<b>'+esc(content.recipeName)+'</b>');
+    if(content.sourceCredit)sections.push('<div><strong>Original recipe / Credit</strong><p>'+esc(content.sourceCredit)+'</p></div>');
+    if(content.composition)sections.push('<div><strong>Composition overview</strong><p>'+esc(content.composition).replace(/\n/g,'<br>')+'</p></div>');
     if(content.instructions)sections.push('<div><strong>วิธีทำที่อ่านได้</strong><p>'+esc(content.instructions).replace(/\n/g,'<br>')+'</p></div>');
     if(content.notes)sections.push('<div><strong>หมายเหตุ</strong><p>'+esc(content.notes).replace(/\n/g,'<br>')+'</p></div>');
     preview.innerHTML=sections.join('')||'<small>ไม่มีวิธีทำหรือหมายเหตุในข้อความที่นำเข้า</small>';
@@ -1324,6 +1349,8 @@ function applySmartImportReview(){
   addIngredientRow();
   const imported=pendingSmartRecipeContent||{};
   if(imported.recipeName&&!$('rName').value.trim())$('rName').value=imported.recipeName;
+  if(imported.sourceCredit&&!$('rSourceCredit').value.trim())$('rSourceCredit').value=imported.sourceCredit;
+  if(imported.composition&&!$('rComposition').value.trim())$('rComposition').value=imported.composition;
   if(imported.yieldValue&&Number(imported.yieldValue)>0)$('rYield').value=imported.yieldValue;
   if(imported.instructions){
     const existing=$('rInstructions').value.trim();
@@ -4504,6 +4531,7 @@ function applySmartImportReview() {
     ["bread_flour","แป้งขนมปัง","Bread Flour","flour_grains",["strong flour","แป้งสำหรับทำขนมปัง"]],
     ["cake_flour","แป้งเค้ก","Cake Flour","flour_grains",["soft flour","แป้งสำหรับทำเค้ก"]],
     ["pastry_flour","แป้งเพสตรี้","Pastry Flour","flour_grains",["แป้งพาย"]],
+    ["flour_t55","แป้งสาลี T55","Wheat Flour T55","flour_grains",["T55 flour","flour T55","French T55 flour"]],
     ["self_rising_flour","แป้ง self-rising","Self-Rising Flour","flour_grains",["self raising flour"]],
     ["whole_wheat_flour","แป้งโฮลวีต","Whole Wheat Flour","flour_grains",["wholemeal flour"]],
     ["rye_flour","แป้งไรย์","Rye Flour","flour_grains",[]],
@@ -4549,6 +4577,7 @@ function applySmartImportReview() {
     ["milk_powder","นมผง","Milk Powder","dairy",["dried milk"]],
     ["condensed_milk","นมข้นหวาน","Sweetened Condensed Milk","dairy",["condensed milk"]],
     ["evaporated_milk","นมข้นจืด","Evaporated Milk","dairy"],
+    ["cream","ครีม","Cream","dairy",[]],
     ["heavy_cream","เฮฟวี่ครีม","Heavy Cream","dairy",["double cream"]],
     ["whipping_cream","วิปปิ้งครีม","Whipping Cream","dairy"],
     ["buttermilk","บัตเตอร์มิลค์","Buttermilk","dairy"],
@@ -4576,7 +4605,7 @@ function applySmartImportReview() {
     ["cocoa_butter","เนยโกโก้","Cocoa Butter","chocolate_cocoa"],
     ["dutch_cocoa","ผงโกโก้ดัตช์","Dutch-Process Cocoa","chocolate_cocoa",["dutch processed cocoa"]],
     ["dark_chocolate","ดาร์กช็อกโกแลต","Dark Chocolate","chocolate_cocoa"],
-    ["milk_chocolate","มิลค์ช็อกโกแลต","Milk Chocolate","chocolate_cocoa"],
+    ["milk_chocolate","มิลค์ช็อกโกแลต","Milk Chocolate","chocolate_cocoa",["milk chocolate 45%","45% milk chocolate"]],
     ["white_chocolate","ไวท์ช็อกโกแลต","White Chocolate","chocolate_cocoa"],
     ["chocolate_chips","ช็อกโกแลตชิพ","Chocolate Chips","chocolate_cocoa",["choc chips","chocolate chip","dark chocolate chips","milk chocolate chips"]],
     ["chocolate_chunks","ช็อกโกแลตชังก์","Chocolate Chunks","chocolate_cocoa"],
@@ -4599,7 +4628,8 @@ function applySmartImportReview() {
     ["raspberry","ราสป์เบอร์รี","Raspberry","fruits"],
     ["freeze_dried_raspberry_pieces","ราสป์เบอร์รีฟรีซดรายแบบชิ้น","Freeze-Dried Raspberry Pieces","fruits",["freeze dried raspberry pieces","freeze-dried raspberries","freeze dried raspberries"]],
     ["lemon","เลมอน","Lemon","fruits",["lemon juice","น้ำเลมอน"]],
-    ["orange","ส้ม","Orange","fruits"],
+    ["orange","ส้ม","Orange","fruits",["orange zest","orange peel","grated orange zest","ผิวส้ม","ผิวส้มขูด"]],
+    ["lime_puree","ไลม์เพียวเร","Lime Purée","fruits",["lime puree","lime purée","puree of lime"]],
     ["raisins","ลูกเกด","Raisins","fruits",["raisin"]],
     ["dried_cranberries","แครนเบอร์รีอบแห้ง","Dried Cranberries","fruits"],
     ["dates","อินทผลัม","Dates","fruits"],
@@ -7155,6 +7185,14 @@ renderLibrary=function(){
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
     if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
+    const sugarPart=base.match(/^(sugar)\s+n\s*([12])$/i);
+    if(sugarPart){base="Sugar";note.push("N"+sugarPart[2]);}
+    const bloom=base.match(/\b(\d{2,3})\s*bloom\b/i);
+    if(bloom){note.push(bloom[1]+" Bloom");base=base.replace(bloom[0]," ").replace(/\s+/g," ").trim();}
+    if(/\bmilk\s+chocolate\s+\d{1,3}\s*%/i.test(base)){
+      const pct=base.match(/\b(\d{1,3})\s*%/)[1];note.push("Cocoa "+pct+"%");base="Milk Chocolate";
+    }
+    if(/^orange\s+zest$/i.test(base)){note.push("Zest");base="Orange";}
     if(/\bunsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Unsalted");base="Unsalted Butter";}
     else if(/\bsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Salted");base="Salted Butter";}
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
