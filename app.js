@@ -4872,7 +4872,6 @@ function applySmartImportReview() {
             hide.addEventListener("click",function(event){
               event.preventDefault();
               event.stopPropagation();
-              console.log("RB_HIDE_BUTTON_CLICK",typeof hideIngredient);
               hideIngredient(event,hide);
             });
             actions.append(edit,hide);
@@ -7259,7 +7258,13 @@ renderLibrary=function(){
           const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));actions.appendChild(edit);
           if(item.systemDefault){
             const hide=document.createElement("button");hide.type="button";hide.className="ingredient-hide-button";hide.dataset.ingredientId=String(item.id);
-            hide.textContent=item.hidden?"SHOW":"HIDE";hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");actions.appendChild(hide);
+            hide.textContent=item.hidden?"SHOW":"HIDE";hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
+            hide.addEventListener("click",event=>{
+              event.preventDefault();
+              event.stopPropagation();
+              hideIngredient(event,hide);
+            });
+            actions.appendChild(hide);
           }else{
             const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.appendChild(del);
           }
@@ -7285,7 +7290,6 @@ renderLibrary=function(){
   window.renderLibrary=sharedRenderLibrary;
   renderLibrary=sharedRenderLibrary;
   function hideIngredient(event,button){
-    console.log("RB_HIDE_HANDLER_ENTER",button&&button.dataset.ingredientId);
     button=button||event.target.closest(".ingredient-hide-button");
     if(!button)return;
     event.preventDefault();
