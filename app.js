@@ -6919,7 +6919,7 @@ function parseSmartRecipeContent(raw){
   if(!out.recipeName&&!seen&&!component&&!/^(?:ingredients?|method|directions?|instructions?|notes?|part\s*\d+)/i.test(label)&&!measured(line)&&label.length<100){out.recipeName=label;continue;}
   if(/^component\s+\d+\s*[:.)-]/i.test(label)){setComponent(label.replace(/^component\s+/i,"Part "));mode="ingredients";continue;}
   if(/^part\s*\d+\s*[:.)-]/i.test(label)){setComponent(label);mode="ingredients";continue;}
-  const numberedHeading=label.match(/^\d+\s*[.)]\s*(.+)$/);if(numberedHeading){const candidate=heading(numberedHeading[1]);const isAssemblyHeading=/^(?:assembly|assembling|garnish|decoration)$/i.test(candidate);const nextStartsIngredients=/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(nextLabel);if(candidate&&isComponentHeading(candidate)&&(isAssemblyHeading||(hasFollowingMeasure&&(mode!=="instructions"||nextStartsIngredients)))&&candidate.length<70&&!/[.!?]$/.test(candidate)){setComponent(candidate);mode="ingredients";continue;}}
+  const numberedHeading=label.match(/^\d+\s*[.)]\s*(.+)$/);if(numberedHeading){const candidate=heading(numberedHeading[1]);const isAssemblyHeading=/^(?:assembly|assembling|garnish|decoration)$/i.test(candidate);const nextStartsIngredients=/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(nextLabel);if(candidate&&isComponentHeading(candidate)&&(isAssemblyHeading||(hasFollowingMeasure&&(mode!=="instructions"||nextStartsIngredients)))&&candidate.length<70&&!/[.!?]$/.test(candidate)){setComponent(candidate);mode=isAssemblyHeading?"instructions":"ingredients";continue;}}
   if(/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(label)){mode="ingredients";subgroup="";continue;}
   if(/^(?:method|directions?|instructions?|วิธีทำ)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i.test(label)){mode="instructions";subgroup="";if(component==="Ingredients")setComponent("Method");continue;}
   const nestedSection=label.match(/^(.+?)\s+(ingredients|method)$/i);
@@ -6933,13 +6933,13 @@ function parseSmartRecipeContent(raw){
    addMethod(rawLine);continue;
   }
   if((/^for\s+the\s+.+[:：]$/i.test(line)||(/[:：]$/.test(line)&&componentWords.test(label)))&&!measured(line)){
-   const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);mode="ingredients";continue;
+   const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);mode=/^(?:final\s+)?assembly$/i.test(h)?"instructions":"ingredients";continue;
   }
   if(measured(line)){
    const chunks=line.replace(/^[-*•]\s*/,"").split(/[,;](?![^(]*\))/).map(x=>trim(x)).filter(Boolean);let ok=false;chunks.forEach(x=>{if(parseIngredient(x))ok=true;});if(!ok)parseIngredient(line);continue;
   }
   if(mode==="ingredients"&&!measured(line)&&isComponentHeading(label)){
-   const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);continue;
+   const h=heading(label);if(/^(?:egg yolks?|egg whites?|yolks?|whites?)$/i.test(h)){subgroup=h;continue;}setComponent(h);if(/^(?:final\s+)?assembly$/i.test(h))mode="instructions";continue;
   }
   if(mode==="ingredients"&&!measured(line)&&!/\d/.test(line)&&!/:$/.test(line)&&!/[.!?]$/.test(line)&&!/^(?:ingredients?|method|directions?|instructions?|notes?|references?|yield|makes?|servings?)\b/i.test(label)){
    const original=trim(line).replace(/^[-*•]\s*/,""),name=original.replace(/(?:\s+(?:approximately|approx\.?|about|around|roughly)|ประมาณ)$/i,"").trim();
