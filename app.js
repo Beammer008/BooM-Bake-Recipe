@@ -7312,6 +7312,7 @@ renderLibrary=function(){
   if(sortList)sortList.addEventListener("click",function(event){const handle=event.target.closest(".rb-sort-handle");if(handle){event.preventDefault();event.stopPropagation();}});
   if(sortList)sortList.addEventListener("pointerdown",function(event){
     const handle=event.target.closest(".rb-sort-handle");if(!handle)return;
+    console.log("RB_SORT_DOWN",handle.className,event.clientX,event.clientY);
     event.preventDefault();event.stopPropagation();
     const categoryHandle=handle.classList.contains("rb-category-sort-handle");
     const node=categoryHandle?handle.closest(".ingredient-category-group"):handle.closest(".ingredient-library-row");
@@ -7320,6 +7321,7 @@ renderLibrary=function(){
     ingredientSortTimer=setTimeout(function(){
       if(!ingredientSortDrag)return;
       ingredientSortDrag.active=true;
+      console.log("RB_SORT_ACTIVE",ingredientSortDrag.kind);
       ingredientSortDrag.node.classList.add("rb-sort-dragging");
       document.body.classList.add("rb-sort-active");
     },180);
@@ -7336,6 +7338,7 @@ renderLibrary=function(){
     event.preventDefault();
     const hit=document.elementFromPoint(event.clientX,event.clientY);
     if(!hit)return;
+    console.log("RB_SORT_MOVE",drag.kind,hit.className||hit.tagName,event.clientY);
     if(drag.kind==="category"){
       const target=hit.closest(".ingredient-category-group");
       if(!target||target===drag.node||target.parentElement!==drag.node.parentElement)return;
@@ -7354,6 +7357,7 @@ renderLibrary=function(){
     const drag=ingredientSortDrag;if(!drag)return;
     clearTimeout(ingredientSortTimer);ingredientSortTimer=null;
     if(drag.active){
+      console.log("RB_SORT_END",drag.kind,drag.node.parentElement?.className);
       drag.node.classList.remove("rb-sort-dragging");
       document.body.classList.remove("rb-sort-active");
       if(drag.kind==="category"){
