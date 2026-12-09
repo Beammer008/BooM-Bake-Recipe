@@ -4292,6 +4292,7 @@ function applySmartImportReview() {
       : "";
 
     function restore() {
+      if (window.rbIngredientHideInProgress) return;
       if (window.visualViewport) {
         const covered = window.innerHeight -
           window.visualViewport.height -
@@ -4336,12 +4337,14 @@ function applySmartImportReview() {
 
   // Keyboard Done / Enter and iOS keyboard dismissal.
   document.addEventListener("focusout", function (event) {
+    if (window.rbIngredientHideInProgress) return;
     if (!event.target || !event.target.closest ||
         !event.target.closest("#ingredients")) return;
     // Moving focus between controls inside Ingredient Library must not reset
     // the reader to the top. Only run the fit correction when focus leaves the page.
     if(event.relatedTarget&&event.relatedTarget.closest&&event.relatedTarget.closest("#ingredients"))return;
     setTimeout(function () {
+      if (window.rbIngredientHideInProgress) return;
       const active = document.activeElement;
       if (active && /^(INPUT|TEXTAREA|SUMMARY|BUTTON|SELECT)$/.test(active.tagName)) return;
       if(active&&active.closest&&active.closest("#ingredients"))return;
@@ -7260,7 +7263,6 @@ renderLibrary=function(){
             const hide=document.createElement("button");hide.type="button";hide.className="ingredient-hide-button";hide.dataset.ingredientId=String(item.id);
             hide.textContent=item.hidden?"SHOW":"HIDE";hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
             hide.addEventListener("click",event=>{
-              console.log("RB_HIDE_ACTIVE_CLICK",typeof hideIngredient);
               event.preventDefault();
               event.stopPropagation();
               hideIngredient(event,hide);
@@ -7291,7 +7293,6 @@ renderLibrary=function(){
   window.renderLibrary=sharedRenderLibrary;
   renderLibrary=sharedRenderLibrary;
   function hideIngredient(event,button){
-    console.log("RB_HIDE_HANDLER",button&&button.dataset.ingredientId);
     button=button||event.target.closest(".ingredient-hide-button");
     if(!button)return;
     event.preventDefault();
@@ -7335,14 +7336,17 @@ renderLibrary=function(){
     const anchorTop=anchor?anchor.top:null;
     const scroller=document.scrollingElement||document.documentElement;
     const beforeY=scroller.scrollTop;
-    console.log("RB_HIDE_STAGE_BEFORE",beforeY);
+    const hideToken=(window.rbIngredientHideToken||0)+1;
+    window.rbIngredientHideToken=hideToken;
+    window.rbIngredientHideInProgress=true;
+    setTimeout(function(){
+      if(window.rbIngredientHideToken===hideToken)window.rbIngredientHideInProgress=false;
+    },1000);
     button.blur();
 
     item.hidden=!item.hidden;
     row.remove();
-    console.log("RB_HIDE_STAGE_REMOVED",window.scrollY,scroller.scrollTop);
     persist();
-    console.log("RB_HIDE_STAGE_PERSIST",window.scrollY,scroller.scrollTop);
 
     const term=norm($("ingredientSearch")?.value||"");
     const visibleItems=(db.ingredients||[]).filter(candidate=>
@@ -7433,7 +7437,6 @@ renderLibrary=function(){
       const finalTop=Math.max(0,Math.min(max,target));
       window.scrollTo(0,finalTop);
       currentScroller.scrollTop=finalTop;
-      console.log("RB_HIDE_STAGE_RESTORE",window.scrollY,currentScroller.scrollTop,finalTop,max);
     };
 
     restorePosition();
