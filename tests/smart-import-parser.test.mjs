@@ -19,4 +19,27 @@ assert.equal(opera.ingredients.length,17); assert.match(opera.notes,/Storage/); 
 const coffeeCake=parse(["Chocolate Chip Cookie Coffee Cake","Crumble","Ingredients","80 g flour","60 g brown sugar","50 g butter","Filling","Ingredients","100 g chocolate chips","40 g brown sugar","Cake","Ingredients","200 g flour","150 g sugar","2 eggs","120 g yogurt","Method","Make the crumble and set aside.","Spread filling over the batter.","Bake until a tester comes out clean."].join("\n"));
 for(const title of ["Crumble","Filling","Cake"])assert.ok(coffeeCake.components.some(c=>c.title===title),"Missing coffee cake component "+title);
 assert.equal(coffeeCake.ingredients.length,9); assert.match(coffeeCake.instructions,/Make the crumble/); assert.match(coffeeCake.instructions,/Bake until a tester/);
+
+const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
+const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
+assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
+const stripMetadata=new Function(app.slice(metadataStart,metadataEnd)+";return stripRecipeMetadataLines;")();
+const sizedRecipe=parse(stripMetadata([
+  "CHOCOLATE HAZELNUT RASPBERRY ENTREMETS",
+  "ขนาด 18 ซม. · 8–10 ชิ้น",
+  "Ingredients",
+  "150 g raspberry puree",
+  "35 g sugar"
+].join("\n")));
+assert.deepEqual(sizedRecipe.ingredients.map(x=>x.name),["raspberry puree","sugar"]);
+assert.ok(!sizedRecipe.ingredients.some(x=>/18|ซม|ชิ้น/.test(x.name)),"Pan size and serving metadata must not become ingredients");
+const englishSizedRecipe=parse(stripMetadata([
+  "Chocolate Cake",
+  "Pan size: 18 cm",
+  "Ingredients",
+  "200 g flour"
+].join("\n")));
+assert.deepEqual(englishSizedRecipe.ingredients.map(x=>x.name),["flour"]);
+console.log("PASS: pan dimensions and serving-count metadata are excluded from Smart Import ingredients.");
+
 console.log("PASS: simple cookies, numbered Opera Cake sections, storage notes, and multi-part coffee cake.");
