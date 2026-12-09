@@ -4870,25 +4870,10 @@ function applySmartImportReview() {
             hide.textContent=item.hidden?"SHOW":"HIDE";
             hide.setAttribute("aria-label",item.hidden?"แสดงวัตถุดิบ":"ซ่อนวัตถุดิบ");
             hide.addEventListener("click",function(event){
-  event.preventDefault();event.stopPropagation();
-  const group=hide.closest(".ingredient-category-group"),groupId=group&&group.dataset.categoryId;
-  const rows=group?[...group.querySelectorAll(".ingredient-library-row")]:[],index=rows.indexOf(row);
-  const anchor=rows[index+1]||rows[index-1]||null,anchorId=anchor&&anchor.dataset.ingredientId,anchorTop=anchor?anchor.getBoundingClientRect().top:0;
-  const scroller=document.scrollingElement||document.documentElement;
-  const beforeY=scroller.scrollTop,wasOpen=!!(group&&group.open);
-  item.hidden=!item.hidden;persist();renderLibrary();
-  const restore=function(){
-   const restored=groupId&&list.querySelector('.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]');
-   if(restored)restored.open=wasOpen;
-   const target=anchorId&&list.querySelector('.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]');
-   if(target){const delta=target.getBoundingClientRect().top-anchorTop;if(Math.abs(delta)>0.5)scroller.scrollTop+=delta;}
-   else scroller.scrollTop=Math.min(beforeY,Math.max(0,scroller.scrollHeight-scroller.clientHeight));
-  };
-  list.style.overflowAnchor="none";
-  scroller.scrollTop=beforeY;
-  requestAnimationFrame(function(){restore();requestAnimationFrame(restore);});
-  setTimeout(restore,100);setTimeout(restore,220);
- });
+              event.preventDefault();
+              event.stopPropagation();
+              if(typeof window.rbHideIngredient==="function")window.rbHideIngredient(event,hide);
+            });
             actions.append(edit,hide);
             if(item.hidden)row.classList.add("ingredient-is-hidden");
           }else{
@@ -7298,11 +7283,11 @@ renderLibrary=function(){
   /* Publish the single shared renderer used by every menu. */
   window.renderLibrary=sharedRenderLibrary;
   renderLibrary=sharedRenderLibrary;
-  function hideIngredient(event){
-    const button=event.target.closest(".ingredient-hide-button");
+  window.rbHideIngredient=function(event,button){
+    button=button||event.target.closest(".ingredient-hide-button");
     if(!button)return;
     event.preventDefault();
-    event.stopImmediatePropagation();
+    event.stopPropagation();
 
     const row=button.closest(".ingredient-library-row");
     const id=row&&row.dataset.ingredientId;
@@ -7441,8 +7426,7 @@ renderLibrary=function(){
     restorePosition();
     requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
     setTimeout(restorePosition,100);
-  }
-  document.addEventListener("click",hideIngredient,true);
+  };
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
   /* Smart Import and Recipe selection must ask the same resolver. */
