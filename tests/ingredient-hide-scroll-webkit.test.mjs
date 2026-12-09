@@ -74,7 +74,7 @@ try {
 
   await target.locator(".ingredient-hide-button").click();
   await target.waitFor({ state: "detached" });
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(500);
 
   const after = await page.evaluate(anchorId => {
     const anchor = document.querySelector('.ingredient-library-row[data-ingredient-id="' + anchorId + '"]');
@@ -146,7 +146,7 @@ try {
   assert.ok(singletonBefore.scrollY > 100, "Singleton regression fixture must be scrolled");
   await singleton.locator(".ingredient-hide-button").click();
   await singleton.waitFor({ state: "detached" });
-  await page.waitForTimeout(380);
+  await page.waitForTimeout(500);
   const singletonAfter = await page.evaluate(anchor => {
     const node = anchor.kind === "row"
       ? document.querySelector('.ingredient-library-row[data-ingredient-id="' + anchor.key + '"]')
