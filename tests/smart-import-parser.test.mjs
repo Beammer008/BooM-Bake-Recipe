@@ -175,4 +175,65 @@ assert.match(app,/\\["]lime_puree["]/,"Default Library must include Lime Purée"
 assert.match(app,/\\["]cream["].*?dairy/,"Generic Cream must be categorized as Dairy");
 assert.match(app,/\\["]orange["].*?orange zest/,"Orange Zest must resolve to Orange");
 assert.match(app,/\\["]milk_chocolate["].*?45%/,"Milk Chocolate 45% must resolve to Milk Chocolate with cocoa specification");
+const parisBrest=parse([
+  "Paris Brest Entremets",
+  "Original recipe: Julien Alvarez",
+  "MAIN RECIPE",
+  "FOR 12 SERVINGS",
+  "ASSEMBLY",
+  "Spread the crunchy base to a thickness of 5 mm.",
+  "Place the choux pastry sponge on top and freeze.",
+  "CRUNCHY BASE",
+  "Melt the cocoa fat. Add the hazelnut paste and praline to obtain a uniform emulsion.",
+  "400 g hazelnut sablé",
+  "75 g homemade hazelnut praline",
+  "75 g roasted hazelnut paste",
+  "200 g hazelnut praline 60%",
+  "2.5 g sea salt",
+  "25 g deodorized coconut fat",
+  "HAZELNUT SABLÉ",
+  "Mix the sugar with the other powdered ingredients.",
+  "190 g brown sugar",
+  "170 g T55 flour",
+  "95 g almond flour",
+  "CHOUX PASTRY SPONGE",
+  "Prepare the choux pastry dough with butter, milk, flour and egg.",
+  "45 g unsalted butter",
+  "35 g whole milk",
+  "45 g T55 flour",
+  "30 g T45 flour",
+  "90 g whole egg",
+  "75 g egg yolk",
+  "HAZELNUT CRÉMEUX",
+  "Mix the sugar with inulin and pectin. Heat the almond drink and hazelnut paste.",
+  "20 g muscovado sugar",
+  "4 g inulin",
+  "1 g acid-free pectin",
+  "115 g almond drink",
+  "115 g hazelnut paste",
+  "LIGHT HAZELNUT PRALINE MOUSSE",
+  "Heat the water and gelatin mass. Add praline and emulsify.",
+  "135 g water",
+  "30 g gelatin mass",
+  "160 g hazelnut praline",
+  "100 g cream",
+  "50 g egg white",
+  "CARAMELIA AZELIA GLAZE",
+  "Melt the couvertures and cocoa butter at 40°C. Emulsify with oil.",
+  "430 g Azelia 35% couverture",
+  "430 g Caramelia 36% couverture",
+  "43 g cocoa butter",
+  "87 g grape seed oil",
+  "DECORATION",
+  "50 g raw hazelnut",
+  "STORAGE",
+  "2 days at 4°C."
+].join("\\n"));
+assert.equal(parisBrest.sourceCredit,"Julien Alvarez");
+assert.ok(parisBrest.ingredients.length>=25,"Paris Brest sub-recipes must yield a substantial measured ingredient list");
+assert.ok(!parisBrest.ingredients.some(x=>/^(?:Melt|Mix|Prepare|Spread|Place|Heat)\\b/i.test(x.name)),"Method paragraphs must never become ingredient names");
+assert.match(parisBrest.instructions,/Melt the cocoa fat/);
+assert.match(parisBrest.instructions,/Prepare the choux pastry dough/);
+assert.match(parisBrest.instructions,/Emulsify with oil/);
+assert.match(parisBrest.notes,/2 days at 4°C/);
 console.log("PASS: metadata separation, Composition exclusion, Sugar N1/N2, Bloom, chocolate cocoa %, Orange Zest, and prior parser regressions.");
