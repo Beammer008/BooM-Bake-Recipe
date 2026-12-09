@@ -1,117 +1,22 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
 const app = await readFile("app.js", "utf8");
 const start = app.lastIndexOf("function parseSmartRecipeContent(raw)");
 const end = app.indexOf("\nwindow.parseSmartRecipeContent=parseSmartRecipeContent;", start);
-assert.ok(start >= 0 && end > start, "Final Smart Import parser must be present");
+assert.ok(start >= 0 && end > start, "Final parser must exist");
 const parserSource = app.slice(start, end);
-const units = [
-  ["g", "g"], ["gram", "g"], ["grams", "g"], ["kg", "kg"],
-  ["ml", "ml"], ["l", "l"], ["tsp", "tsp"], ["tbsp", "tbsp"],
-  ["cup", "cup"], ["cups", "cup"], ["pcs", "pcs"], ["piece", "pcs"], ["pieces", "pcs"]
-];
+const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"]];
+const unitPattern = "(?:grams?|g|kilograms?|kg|milliliters?|ml|liters?|l|teaspoons?|tsp|tablespoons?|tbsp|cups?|pieces?|pcs)";
 const amountPattern = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
-const amountPattern = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?)";
-const amount = value => {
-  const mixed = text.match(/^(\d+)\s+(\d+)\/(\d+)$/);
-  const mixed = text.match(/^(\\d+)\\s+(\\d+)\\/(\\d+)$/);
-  const fraction = text.match(/^(\d+)\/(\d+)$/);
-  const fraction = text.match(/^(\\d+)\\/(\\d+)$/);
-  return fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(text);
-};
+const amount = value => { const s=String(value).trim(); const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(m)return +m[1]+(+m[2]/+m[3]); const f=s.match(/^(\d+)\/(\d+)$/); return f?+f[1]/+f[2]:Number(s); };
 const trim = value => String(value ?? "").trim();
-const parse = new Function("trim", "units", "unitPattern", "amountPattern", "amount", parserSource + "; return parseSmartRecipeContent;")(trim, units, unitPattern, amountPattern, amount);
-
-const simple = parse(`Chocolate Chip Cookies
-Ingredients
-225 g unsalted butter, softened
-200 g brown sugar
-100 g white sugar
-2 eggs
-350 g all-purpose flour
-5 g baking soda
-3 g salt
-Method
-Cream butter and sugars.
-Add eggs one at a time.
-Fold in dry ingredients.
-Scoop and bake at 180°C for 12 minutes.
-Yield: 18 cookies`);
-assert.equal(simple.recipeName, "Chocolate Chip Cookies");
-assert.equal(simple.ingredients.length, 7);
-assert.equal(simple.yieldValue, "18");
-assert.match(simple.instructions, /Cream butter and sugars/);
-assert.match(simple.instructions, /bake at 180°C for 12 minutes/);
-
-const opera = parse(`Opera Cake
-1. Almond Joconde Sponge
-Ingredients
-120 g almond flour
-100 g icing sugar
-3 eggs
-30 g flour
-2 egg whites
-25 g sugar
-25 g butter
-2. Coffee Syrup
-Ingredients
-100 g coffee
-80 g sugar
-3. Coffee Buttercream
-Ingredients
-100 g sugar
-30 g water
-3 egg yolks
-180 g butter
-4. Chocolate Ganache
-Ingredients
-150 g dark chocolate
-120 g cream
-5. Chocolate Glaze
-Ingredients
-100 g chocolate
-80 g cream
-6. Assembly
-Method
-Layer sponge with syrup, buttercream and ganache.
-Finish with chocolate glaze.
-Storage
-Refrigerate in an airtight container.`);
-const titles = opera.components.map(component => component.title);
-for (const title of ["Almond Joconde Sponge", "Coffee Syrup", "Coffee Buttercream", "Chocolate Ganache", "Chocolate Glaze", "Assembly"]) {
-  assert.ok(titles.includes(title), "Missing Opera Cake component: " + title);
-}
-assert.equal(opera.ingredients.length, 17);
-assert.match(opera.notes, /Refrigerate in an airtight container/);
-assert.match(opera.instructions, /Layer sponge with syrup/);
-assert.match(opera.instructions, /Finish with chocolate glaze/);
-
-const coffeeCake = parse(`Chocolate Chip Cookie Coffee Cake
-Crumble
-Ingredients
-80 g flour
-60 g brown sugar
-50 g butter
-Filling
-Ingredients
-100 g chocolate chips
-40 g brown sugar
-Cake
-Ingredients
-200 g flour
-150 g sugar
-2 eggs
-120 g yogurt
-Method
-Make the crumble and set aside.
-Spread filling over the batter.
-Bake until a tester comes out clean.`);
-for (const title of ["Crumble", "Filling", "Cake"]) {
-  assert.ok(coffeeCake.components.some(component => component.title === title), "Missing coffee cake component: " + title);
-}
-assert.equal(coffeeCake.ingredients.length, 10);
-assert.match(coffeeCake.instructions, /Make the crumble/);
-assert.match(coffeeCake.instructions, /Bake until a tester/);
-
-console.log("PASS: Smart Import parser handles simple cookies, numbered Opera Cake components, storage notes, and multi-part coffee cake.");
+const parse = new Function("trim","units","unitPattern","amountPattern","amount",parserSource+";return parseSmartRecipeContent;")(trim,units,unitPattern,amountPattern,amount);
+const simple=parse(["Chocolate Chip Cookies","Ingredients","225 g unsalted butter, softened","200 g brown sugar","100 g white sugar","2 eggs","350 g all-purpose flour","5 g baking soda","3 g salt","Method","Cream butter and sugars.","Add eggs one at a time.","Fold in dry ingredients.","Scoop and bake at 180°C for 12 minutes.","Yield: 18 cookies"].join("\n"));
+assert.equal(simple.recipeName,"Chocolate Chip Cookies"); assert.equal(simple.ingredients.length,7); assert.equal(simple.yieldValue,"18"); assert.match(simple.instructions,/Cream butter and sugars/); assert.match(simple.instructions,/bake at 180°C for 12 minutes/);
+const opera=parse(["Opera Cake","1. Almond Joconde Sponge","Ingredients","120 g almond flour","100 g icing sugar","3 eggs","30 g flour","2 egg whites","25 g sugar","25 g butter","2. Coffee Syrup","Ingredients","100 g coffee","80 g sugar","3. Coffee Buttercream","Ingredients","100 g sugar","30 g water","3 egg yolks","180 g butter","4. Chocolate Ganache","Ingredients","150 g dark chocolate","120 g cream","5. Chocolate Glaze","Ingredients","100 g chocolate","80 g cream","6. Assembly","Method","Layer sponge with syrup, buttercream and ganache.","Finish with chocolate glaze.","Storage","Refrigerate in an airtight container."].join("\n"));
+const titles=opera.components.map(c=>c.title); for(const title of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze","Assembly"])assert.ok(titles.includes(title),"Missing Opera component "+title);
+assert.equal(opera.ingredients.length,17); assert.match(opera.notes,/Refrigerate in an airtight container/); assert.match(opera.instructions,/Layer sponge with syrup/); assert.match(opera.instructions,/Finish with chocolate glaze/);
+const coffeeCake=parse(["Chocolate Chip Cookie Coffee Cake","Crumble","Ingredients","80 g flour","60 g brown sugar","50 g butter","Filling","Ingredients","100 g chocolate chips","40 g brown sugar","Cake","Ingredients","200 g flour","150 g sugar","2 eggs","120 g yogurt","Method","Make the crumble and set aside.","Spread filling over the batter.","Bake until a tester comes out clean."].join("\n"));
+for(const title of ["Crumble","Filling","Cake"])assert.ok(coffeeCake.components.some(c=>c.title===title),"Missing coffee cake component "+title);
+assert.equal(coffeeCake.ingredients.length,9); assert.match(coffeeCake.instructions,/Make the crumble/); assert.match(coffeeCake.instructions,/Bake until a tester/);
+console.log("PASS: simple cookies, numbered Opera Cake sections, storage notes, and multi-part coffee cake.");
