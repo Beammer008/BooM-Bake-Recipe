@@ -7054,6 +7054,7 @@ renderLibrary=function(){
 
 
 
+/* 10.4.31 · Ingredient Hide keeps scroll offset and lets following rows collapse upward. */
 /* REBEL BAKER 10.4.19 · shared Ingredient Core
    One resolver, one picker source, one visibility handler, one library renderer. */
 (function(){
