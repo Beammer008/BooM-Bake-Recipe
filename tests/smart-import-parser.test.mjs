@@ -54,7 +54,7 @@ const thaiPrefix=parse([
 ].join("\n"));
 assert.equal(thaiPrefix.ingredients.length,4,"Thai digits and quantity-first ingredient lines must parse");
 assert.deepEqual(thaiPrefix.ingredients.map(x=>x.usageUnit),["g","g","pcs","ml"]);
-\nconst metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
+const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
 assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
 const stripMetadata=new Function(app.slice(metadataStart,metadataEnd)+";return stripRecipeMetadataLines;")();
