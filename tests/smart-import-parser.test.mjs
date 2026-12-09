@@ -154,12 +154,12 @@ const specialNames=parse([
 assert.equal(specialNames.ingredients.length,5);
 const wrapperAt=app.lastIndexOf("/* REBEL BAKER 10.4.17");
 const prepAt=app.indexOf("const prepWords=",wrapperAt);
-const termsAt=app.indexOf("\\n  function terms(item)",prepAt);
+const termsAt=app.indexOf("function terms(item)",prepAt);
 assert.ok(prepAt>0&&termsAt>prepAt,"Ingredient name parser dependencies must be extractable");
 const parseNameSource=app.slice(prepAt,termsAt);
 const parseName=new Function("norm","isThai",parseNameSource+";return parseName;")(
-  value=>String(value||"").normalize("NFKC").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," "),
-  value=>/[\\u0E00-\\u0E7F]/.test(String(value||""))
+  value=>String(value||"").normalize("NFKC").toLowerCase().trim().replace(/\\s+/g," "),
+  value=>/[\u0E00-\u0E7F]/.test(String(value||""))
 );
 assert.equal(parseName("Sugar N1").base,"Sugar");
 assert.equal(parseName("Sugar N2").base,"Sugar");
