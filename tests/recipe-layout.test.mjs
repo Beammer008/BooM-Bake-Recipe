@@ -46,4 +46,5 @@ assert.match(app.slice(app.indexOf("function hideIngredient(event,button){"), ap
 assert.match(css, /ingredient-category-group>summary\{[\s\S]*grid-template-areas:"title count handle" "\. incomplete handle"/, "Ingredient folders must use the compact two-line header layout");
 assert.match(app, /window\.scrollBy\(0,-Math\.max\(4,Math\.ceil\(\(edge-event\.clientY\)\/5\)\)\)/, "Touch drag sorting must auto-scroll upward near the viewport edge");
 assert.match(app, /window\.scrollBy\(0,Math\.max\(4,Math\.ceil\(\(event\.clientY-\(viewportHeight-edge\)\)\/5\)\)\)/, "Touch drag sorting must auto-scroll downward near the viewport edge");
+assert.match(app, /10\\.4\\.12 · final disclosure scroll correction[\\s\\S]*if\\(window\\.rbIngredientHideInProgress\\)return/, "Delayed folder scroll correction must not override an Ingredient Hide operation");
 assert.match(app, /replace\(\/\(\?:\\\\s\*ประมาณ/, "Attached Thai approximate qualifiers must be cleaned before matching");
