@@ -40,6 +40,9 @@ console.log("PASS: mobile recipe ingredient row structure and compact library ac
 assert.match(app, /joconde\|sponge\|genoise\|dacquoise\|feuilletine\|praline/, "Layered pastry components must be recognized as separate sections");
 assert.match(app, /item\.systemId === systemId \|\| item\.id === "sys_" \+ systemId/, "Smart matching must fall back to canonical system ingredient IDs");
 assert.match(app, /hide\.dataset\.ingredientId[\s\S]*hide\.addEventListener\("click"[\s\S]*hideIngredient\(event,hide\)/, "Active shared Ingredient renderer must bind Hide to the scroll-safe handler");
-assert.match(app, /function hideIngredient\(event,button\)[\s\S]*row\.remove\(\)[\s\S]*currentScroller\.scrollTop=finalTop/, "Ingredient Hide must remove only the selected row and restore the document scroll position");
-assert.match(app, /rb-hide-scroll-spacer/, "Ingredient Hide must preserve scroll range when WebKit clamps at the page bottom");
+assert.match(app, /function hideIngredient\(event,button\)[\s\S]*ingredient-hidden-slot[\s\S]*row\.replaceWith\(slot\)/, "Ingredient Hide must preserve the selected row's layout slot");
+assert.doesNotMatch(app.slice(app.indexOf("function hideIngredient(event,button){"), app.indexOf("window.rbIngredientFind=function(value){")), /window\.scrollTo|scrollTop\s*=/, "Ingredient Hide must not programmatically move the user's viewport");
+assert.match(css, /ingredient-category-group>summary\{[\s\S]*grid-template-areas:"title count handle" "\. incomplete handle"/, "Ingredient folders must use the compact two-line header layout");
+assert.match(app, /window\.scrollBy\(0,-Math\.max\(4,Math\.ceil\(\(edge-event\.clientY\)\/5\)\)\)/, "Touch drag sorting must auto-scroll upward near the viewport edge");
+assert.match(app, /window\.scrollBy\(0,Math\.max\(4,Math\.ceil\(\(event\.clientY-\(viewportHeight-edge\)\)\/5\)\)\)/, "Touch drag sorting must auto-scroll downward near the viewport edge");
 assert.match(app, /replace\(\/\(\?:\\\\s\*ประมาณ/, "Attached Thai approximate qualifiers must be cleaned before matching");
