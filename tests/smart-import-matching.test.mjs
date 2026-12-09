@@ -52,7 +52,7 @@ for (const [source, expected, note] of cases) {
   const parsed = parseName(source);
   const matched = resolve(source);
   assert.equal(matched?.name, expected, source + " should match " + expected);
-  assert.ok(parsed.note.includes(note), source + " should retain preparation note " + note);
+  if(note) assert.ok(parsed.note.includes(note), source + " should retain preparation note " + note);
 }
 const freezeDried=parseName("Freeze-dried raspberry pieces");
 assert.equal(freezeDried.base,"Freeze-dried raspberry pieces","freeze-dried form must remain identity-defining");
