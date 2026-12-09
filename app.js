@@ -7303,7 +7303,6 @@ renderLibrary=function(){
     if(!button)return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    button.blur();
 
     const row=button.closest(".ingredient-library-row");
     const id=row&&row.dataset.ingredientId;
@@ -7343,14 +7342,6 @@ renderLibrary=function(){
     const anchorTop=anchor?anchor.top:null;
     const scroller=document.scrollingElement||document.documentElement;
     const beforeY=scroller.scrollTop;
-    if(!window.rbHideScrollAnchorOriginals){
-      window.rbHideScrollAnchorOriginals={
-        root:scroller.style.overflowAnchor,
-        list:list?list.style.overflowAnchor:""
-      };
-    }
-    scroller.style.overflowAnchor="none";
-    if(list)list.style.overflowAnchor="none";
 
     item.hidden=!item.hidden;
     row.remove();
@@ -7442,7 +7433,9 @@ renderLibrary=function(){
           window.addEventListener("scroll",window.rbHideScrollSpacerRelease,{passive:true});
         }
       }
-      currentScroller.scrollTop=Math.max(0,Math.min(max,target));
+      const finalTop=Math.max(0,Math.min(max,target));
+      window.scrollTo(0,finalTop);
+      currentScroller.scrollTop=finalTop;
     };
 
     restorePosition();
@@ -7450,23 +7443,6 @@ renderLibrary=function(){
     setTimeout(restorePosition,100);
   }
   document.addEventListener("click",hideIngredient,true);
-
-  /* Restore native scroll anchoring when leaving the Ingredient Library. */
-  if(!window.rbHideScrollPageWrapped){
-    const originalShowPage=showPage;
-    showPage=function(id){
-      if(id!=="ingredients"&&window.rbHideScrollAnchorOriginals){
-        const root=document.scrollingElement||document.documentElement;
-        const activeList=$("ingredientLibrary");
-        root.style.overflowAnchor=window.rbHideScrollAnchorOriginals.root;
-        if(activeList)activeList.style.overflowAnchor=window.rbHideScrollAnchorOriginals.list;
-        activeList?.querySelector(".rb-hide-scroll-spacer")?.remove();
-        window.rbHideScrollAnchorOriginals=null;
-      }
-      return originalShowPage(id);
-    };
-    window.rbHideScrollPageWrapped=true;
-  }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
   /* Smart Import and Recipe selection must ask the same resolver. */
