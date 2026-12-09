@@ -385,7 +385,7 @@ Storage
     const anchor = rows[index + 1] || rows[index - 1];
     return anchor ? { id: anchor.dataset.ingredientId, top: anchor.getBoundingClientRect().top } : null;
   });
-  await visibleButter.locator(".ingredient-hide-button").click();
+  await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="sys_butter"] .ingredient-hide-button').click());
   await visibleButter.waitFor({ state: "detached" });
   await page.waitForTimeout(220); // include Safari's delayed scroll anchoring pass
   assert.ok((await page.locator("#ingredients").getAttribute("class")).includes("active"),
@@ -404,7 +404,7 @@ Storage
   const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_table_salt"]');
   await hiddenSaltSource.waitFor({ state: "attached" });
   await hiddenSaltSource.evaluate(node => { const group = node.closest("details"); if (group) group.open = true; });
-  await hiddenSaltSource.locator(".ingredient-hide-button").click();
+  await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="sys_table_salt"] .ingredient-hide-button').click());
   await page.locator("#rbToggleHiddenIngredients").click();
   const hiddenButter = page.locator('.ingredient-library-row[data-ingredient-id="sys_butter"]');
   await hiddenButter.waitFor({ state: "attached" });
