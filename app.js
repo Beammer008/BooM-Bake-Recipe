@@ -7318,8 +7318,15 @@ renderLibrary=function(){
 
     /* Keep the list DOM intact. Replacing every category after one Hide
        makes mobile WebKit lose its viewport anchor. */
-    const anchors=[];
-    if(list){
+    let anchor=null;
+    if(group){
+      const siblings=[...group.querySelectorAll(".ingredient-library-row")];
+      const index=siblings.indexOf(row);
+      const neighbor=siblings[index+1]||siblings[index-1]||null;
+      if(neighbor)anchor={kind:"row",key:String(neighbor.dataset.ingredientId),top:neighbor.getBoundingClientRect().top};
+    }
+    if(!anchor&&list){
+      const anchors=[];
       list.querySelectorAll(".ingredient-library-row").forEach(candidate=>{
         if(candidate===row||!candidate.getClientRects().length)return;
         anchors.push({kind:"row",key:String(candidate.dataset.ingredientId),top:candidate.getBoundingClientRect().top});
@@ -7328,9 +7335,9 @@ renderLibrary=function(){
         if(candidate.parentElement===group||!candidate.getClientRects().length)return;
         anchors.push({kind:"summary",key:String(candidate.parentElement.dataset.categoryId),top:candidate.getBoundingClientRect().top});
       });
+      anchors.sort((a,b)=>Math.abs(a.top-rowTop)-Math.abs(b.top-rowTop));
+      anchor=anchors[0]||null;
     }
-    anchors.sort((a,b)=>Math.abs(a.top-rowTop)-Math.abs(b.top-rowTop));
-    const anchor=anchors[0]||null;
     const anchorKind=anchor&&anchor.kind;
     const anchorKey=anchor&&anchor.key;
     const anchorTop=anchor?anchor.top:null;
