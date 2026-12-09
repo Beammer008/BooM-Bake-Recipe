@@ -4872,7 +4872,7 @@ function applySmartImportReview() {
             hide.addEventListener("click",function(event){
               event.preventDefault();
               event.stopPropagation();
-              if(typeof window.rbHideIngredient==="function")window.rbHideIngredient(event,hide);
+              hideIngredient(event,hide);
             });
             actions.append(edit,hide);
             if(item.hidden)row.classList.add("ingredient-is-hidden");
@@ -7283,7 +7283,7 @@ renderLibrary=function(){
   /* Publish the single shared renderer used by every menu. */
   window.renderLibrary=sharedRenderLibrary;
   renderLibrary=sharedRenderLibrary;
-  window.rbHideIngredient=function(event,button){
+  function hideIngredient(event,button){
     button=button||event.target.closest(".ingredient-hide-button");
     if(!button)return;
     event.preventDefault();
@@ -7426,7 +7426,7 @@ renderLibrary=function(){
     restorePosition();
     requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
     setTimeout(restorePosition,100);
-  };
+  }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
   /* Smart Import and Recipe selection must ask the same resolver. */
