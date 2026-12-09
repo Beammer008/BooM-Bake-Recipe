@@ -7,8 +7,8 @@ const end = app.indexOf("  function shownName(item){", start);
 assert.ok(start >= 0 && end > start, "Final recipe ingredient matcher must exist");
 const matcherSource = app.slice(start, end);
 const norm = value => String(value || "").normalize("NFKC").toLowerCase()
-  .replace(/[‐‑‒–—]/g, "-").replace(/[^\\p{L}\\p{N}%]+/gu, " ")
-  .trim().replace(/\\s+/g, " ");
+  .replace(/[‐‑‒–—]/g, "-").replace(/[^\p{L}\p{N}%]+/gu, " ")
+  .trim().replace(/\s+/g, " ");
 const db = { ingredients: [
   {name:"Unsalted Butter",nameTh:"เนยจืด",nameEn:"Unsalted Butter",aliases:["butter","เนยสด"]},
   {name:"Water",nameTh:"น้ำเปล่า",nameEn:"Water",aliases:["น้ำ"]},
