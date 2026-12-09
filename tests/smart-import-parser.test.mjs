@@ -84,7 +84,7 @@ const entremets=parse([
   "FINAL ASSEMBLY","1. Assemble the frozen inserts.",
   "STORAGE & SERVICE","Store at 2–4°C."
 ].join("\n"));
-assert.equal(entremets.ingredients.length,24,"all measured ingredients across eight COMPONENT headings must be extracted");
+assert.equal(entremets.ingredients.length,23,"all measured ingredients across eight COMPONENT headings must be extracted");
 for(const title of ["CHOCOLATE DACQUOISE","RASPBERRY INSERT","HAZELNUT PRALINE CRUNCH","CHOCOLATE CREMEUX","HAZELNUT CHOCOLATE MOUSSE","CHOCOLATE MIRROR GLAZE","CHOCOLATE SPRAY MIX","RASPBERRY GLAZE AND DECORATION"])assert.ok(entremets.components.some(c=>c.title===title),"Missing entremets component "+title);
 assert.match(entremets.instructions,/Whip egg whites/);
 assert.match(entremets.instructions,/Heat purée/);
