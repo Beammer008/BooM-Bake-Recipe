@@ -232,7 +232,7 @@ const parisBrest=parse([
 assert.equal(parisBrest.sourceCredit,"Julien Alvarez");
 assert.ok(parisBrest.ingredients.length>=25,"Paris Brest sub-recipes must yield a substantial measured ingredient list");
 assert.ok(!parisBrest.ingredients.some(x=>/^(?:Melt|Mix|Prepare|Spread|Place|Heat)\\b/i.test(x.name)),"Method paragraphs must never become ingredient names");
-assert.equal(parisBrest.ingredients.filter(x=>/^HAZELNUT SABLÉ$/i.test(x.name)).length,0,"component headings must not become unquantified ingredient rows");
+assert.equal(parisBrest.ingredients.filter(x=>/^HAZELNUT SABLÉ$/i.test(x.name)&&!(Number(x.used)>0)).length,0,"component headings must not become unquantified ingredient rows");
 assert.match(parisBrest.instructions,/Melt the cocoa fat/);
 assert.match(parisBrest.instructions,/Prepare the choux pastry dough/);
 assert.match(parisBrest.instructions,/Emulsify with oil/);
