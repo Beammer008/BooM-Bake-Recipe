@@ -4597,6 +4597,7 @@ function applySmartImportReview() {
     ["blueberry","บลูเบอร์รี","Blueberry","fruits"],
     ["strawberry","สตรอว์เบอร์รี","Strawberry","fruits"],
     ["raspberry","ราสป์เบอร์รี","Raspberry","fruits"],
+    ["freeze_dried_raspberry_pieces","ราสป์เบอร์รีฟรีซดรายแบบชิ้น","Freeze-Dried Raspberry Pieces","fruits",["freeze dried raspberry pieces","freeze-dried raspberries","freeze dried raspberries"]],
     ["lemon","เลมอน","Lemon","fruits",["lemon juice","น้ำเลมอน"]],
     ["orange","ส้ม","Orange","fruits"],
     ["raisins","ลูกเกด","Raisins","fruits",["raisin"]],
