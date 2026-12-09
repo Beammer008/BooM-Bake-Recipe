@@ -7410,9 +7410,12 @@ renderLibrary=function(){
     const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
     const savedTop=currentScroller.scrollTop;
 
-    /* iOS can move the document when the focused Hide button is detached.
-       Blur first, collapse the row, then compensate using the real scrolling
-       element and the next row's measured position (not window.scrollY). */
+    /* Suppress the legacy iOS focusout handler that deliberately scrolls the
+       Ingredient page to the top after a control loses focus. Hide is a list
+       mutation, not an editor/keyboard dismissal. Keep the guard active across
+       the old 80/280/620 ms viewport-fit timers and Safari's scroll pass. */
+    window.rbIngredientHideInProgress=true;
+    setTimeout(()=>{window.rbIngredientHideInProgress=false;},750);
     if(document.activeElement===button)button.blur();
     item.hidden=!item.hidden;
     row.remove();
