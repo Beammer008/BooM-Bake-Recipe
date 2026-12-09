@@ -7317,24 +7317,15 @@ renderLibrary=function(){
     const categoryHandle=handle.classList.contains("rb-category-sort-handle");
     const node=categoryHandle?handle.closest(".ingredient-category-group"):handle.closest(".ingredient-library-row");
     if(!node)return;
-    ingredientSortDrag={kind:categoryHandle?"category":"item",node,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false};
-    ingredientSortTimer=setTimeout(function(){
-      if(!ingredientSortDrag)return;
-      ingredientSortDrag.active=true;
-      console.log("RB_SORT_ACTIVE",ingredientSortDrag.kind);
-      ingredientSortDrag.node.classList.add("rb-sort-dragging");
-      document.body.classList.add("rb-sort-active");
-    },180);
+    ingredientSortDrag={kind:categoryHandle?"category":"item",node,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:true};
+    node.classList.add("rb-sort-dragging");
+    document.body.classList.add("rb-sort-active");
+    console.log("RB_SORT_ACTIVE",ingredientSortDrag.kind);
   });
   window.addEventListener("pointermove",function(event){
     const drag=ingredientSortDrag;if(!drag)return;
     drag.x=event.clientX;drag.y=event.clientY;
-    if(!drag.active){
-      if(Math.abs(event.clientX-drag.startX)>9||Math.abs(event.clientY-drag.startY)>9){
-        clearTimeout(ingredientSortTimer);ingredientSortTimer=null;ingredientSortDrag=null;
-      }
-      return;
-    }
+    if(!drag.active)return;
     event.preventDefault();
     const hit=document.elementFromPoint(event.clientX,event.clientY);
     if(!hit)return;
@@ -7355,7 +7346,6 @@ renderLibrary=function(){
   },{passive:false});
   function finishIngredientSort(){
     const drag=ingredientSortDrag;if(!drag)return;
-    clearTimeout(ingredientSortTimer);ingredientSortTimer=null;
     if(drag.active){
       console.log("RB_SORT_END",drag.kind,drag.node.parentElement?.className);
       drag.node.classList.remove("rb-sort-dragging");
