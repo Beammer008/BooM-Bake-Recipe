@@ -6918,8 +6918,10 @@ function parseSmartRecipeContent(raw){
   const numberedHeading=label.match(/^\d+\s*[.)]\s*(.+)$/);if(numberedHeading){const candidate=heading(numberedHeading[1]);const isAssemblyHeading=/^(?:assembly|assembling|garnish|decoration)$/i.test(candidate);const nextStartsIngredients=/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(nextLabel);if(candidate&&isComponentHeading(candidate)&&(isAssemblyHeading||(hasFollowingMeasure&&(mode!=="instructions"||nextStartsIngredients)))&&candidate.length<70&&!/[.!?]$/.test(candidate)){setComponent(candidate);mode="ingredients";continue;}}
   if(/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(label)){mode="ingredients";subgroup="";continue;}
   if(/^(?:method|directions?|instructions?|วิธีทำ)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i.test(label)){mode="instructions";subgroup="";if(component==="Ingredients")setComponent("Method");continue;}
-  if(/^(?:storage|storing|shelf life|เก็บรักษา|การเก็บรักษา)\s*[:：]?$/i.test(label)){mode="notes";out.notes+=(out.notes?"\n":"")+rawLine;continue;}
-  if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){mode="notes";continue;}
+  const nestedSection=label.match(/^(.+?)\s+(ingredients|method)$/i);
+  if(nestedSection){setComponent(nestedSection[1].trim());mode=nestedSection[2].toLowerCase()==="method"?"instructions":"ingredients";subgroup="";continue;}
+  if(/^(?:storage|storage\s*&\s*service|storing|shelf life|เก็บรักษา|การเก็บรักษา)\s*[:：]?$/i.test(label)){mode="notes";out.notes+=(out.notes?"\n":"")+rawLine;continue;}
+  if(/^(?:notes?|important notes|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){mode="notes";continue;}
   if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode="references";continue;}
   if(mode==="notes"){out.notes+=(out.notes?"\n":"")+rawLine;continue;}if(mode==="references")continue;
   if(mode==="instructions"){
