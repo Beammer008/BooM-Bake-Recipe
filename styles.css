@@ -2096,3 +2096,31 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 
 /* Recipe list actions */
 .recipe-list-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}.recipe-delete-action{border:1px solid #e6b7b7;background:#fff;color:#a32626;padding:9px 10px;font-size:9px;font-weight:900;letter-spacing:.7px;cursor:pointer}.recipe-delete-action:active{background:#ffe8e8}@media(max-width:520px){.recipe-list-actions{gap:4px}.recipe-delete-action,.recipe-open-action{padding:8px 7px;font-size:8px}}
+
+
+/* Keep WebKit from selecting a disappearing ingredient row as its native scroll anchor. */
+#ingredientLibrary{overflow-anchor:none}
+
+
+/* REBEL BAKER · touch-first manual sorting in Ingredient Library */
+.rb-sort-handle{
+  flex:0 0 30px;width:30px;height:34px;min-width:30px;min-height:34px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:7px;background:transparent;color:#777;
+  font:700 22px/1 sans-serif;cursor:grab;touch-action:none;
+  user-select:none;-webkit-user-select:none;
+}
+.rb-sort-handle:active{background:#eceee6;color:#222;cursor:grabbing}
+.rb-category-sort-handle{margin-left:auto}
+.ingredient-category-group>summary .rb-category-sort-handle{order:4}
+.ingredient-category-group>summary .ingredient-category-title{order:1}
+.ingredient-category-group>summary .ingredient-category-count{order:2}
+.ingredient-category-group>summary .ingredient-incomplete-count{order:3}
+.ingredient-library-row .rb-item-sort-handle{order:-1;margin-right:2px}
+.ingredient-category-items{min-height:8px}
+.rb-sort-dragging{opacity:.48;outline:2px dashed #9ba77a;outline-offset:-2px}
+.rb-sort-active,.rb-sort-active *{cursor:grabbing!important}
+.rb-sort-active{user-select:none;-webkit-user-select:none}
+@media(max-width:520px){
+  .rb-sort-handle{width:34px;min-width:34px;height:38px;min-height:38px;font-size:24px}
+}

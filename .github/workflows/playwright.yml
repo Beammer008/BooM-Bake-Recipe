@@ -21,11 +21,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright and Chromium
+      - name: Install Playwright and Chromium + WebKit
         run: |
           npm init -y
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Start local PWA server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/rebel-baker-server.log 2>&1 &
@@ -36,3 +36,5 @@ jobs:
           curl -fsS http://127.0.0.1:4173/ >/dev/null
       - name: Run mobile browser smoke test
         run: node tests/pwa-smoke.test.mjs
+      - name: Run iOS WebKit scroll regression test
+        run: node tests/ingredient-hide-scroll-webkit.test.mjs
