@@ -26,6 +26,8 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium webkit
+      - name: Run Smart Import parser regression tests
+        run: node tests/smart-import-parser.test.mjs
       - name: Start local PWA server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/rebel-baker-server.log 2>&1 &
