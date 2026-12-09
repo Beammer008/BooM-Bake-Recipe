@@ -130,16 +130,14 @@ try {
   // Hiding the only item in a category removes that entire category. The
   // viewport must stay anchored to the nearest visible item in another folder.
   await page.evaluate(() => {
-    const add = (id, name, categoryId) => db.ingredients.push({
-      id, name, nameEn: name, nameTh: "", type: categoryId, categoryId,
-      source: "system", systemDefault: true, hidden: false, aliases: [],
-      packQty: 1000, packUnit: "g", packPrice: 100
+    const firstGroup=document.querySelector("#ingredientLibrary > .ingredient-category-group");
+    const categoryId=firstGroup?.dataset.categoryId||"flour_grains";
+    db.ingredients=db.ingredients.filter(item=>(item.categoryId||item.type||"others")!==categoryId);
+    db.ingredients.push({
+      id:"webkit-singleton-target",name:"WebKit Singleton Target",nameEn:"WebKit Singleton Target",nameTh:"",
+      type:categoryId,categoryId,source:"system",systemDefault:true,hidden:false,aliases:[],
+      packQty:1000,packUnit:"g",packPrice:100
     });
-    for (let i = 0; i < 24; i++) {
-      add("webkit-before-" + String(i).padStart(2, "0"), "Before Folder " + String(i).padStart(2, "0"), "a-webkit-before");
-      add("webkit-after-" + String(i).padStart(2, "0"), "After Folder " + String(i).padStart(2, "0"), "z-webkit-after");
-    }
-    add("webkit-singleton-target", "WebKit Singleton Target", "m-webkit-single");
     persist();
     renderLibrary();
     document.querySelectorAll("#ingredientLibrary .ingredient-category-group").forEach(group => { group.open = true; });
@@ -166,7 +164,7 @@ try {
     const below=candidates.filter(item=>item.top>=targetBottom).sort((a,b)=>a.top-b.top)[0];
     const above=candidates.filter(item=>item.top<targetTop).sort((a,b)=>b.top-a.top)[0];
     const anchor=below?{...below,direction:"below"}:above?{...above,direction:"above"}:null;
-    return {anchor, scrollY:window.scrollY, targetTop, groupHeight:group.getBoundingClientRect().height};
+    return {anchor, scrollY:window.scrollY, targetTop, groupId:group.dataset.categoryId, groupHeight:group.getBoundingClientRect().height};
   });
   assert.ok(singletonBefore.scrollY > 100, "Singleton regression fixture must be scrolled");
   await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="webkit-singleton-target"] .ingredient-hide-button').click());
@@ -176,8 +174,10 @@ try {
     const node = anchor.kind === "row"
       ? document.querySelector('.ingredient-library-row[data-ingredient-id="' + anchor.key + '"]')
       : document.querySelector('.ingredient-category-group[data-category-id="' + anchor.key + '"] > summary');
-    return {top:node?.getBoundingClientRect().top ?? null, scrollY:window.scrollY};
+    const group=document.querySelector('.ingredient-category-group[data-category-id="'+anchor.groupId+'"]');
+    return {top:node?.getBoundingClientRect().top ?? null, scrollY:window.scrollY, groupExists:!!group};
   }, singletonBefore.anchor);
+  assert.equal(singletonAfter.groupExists, false, "Hiding the only ingredient must remove its now-empty category folder");
   assert.notEqual(singletonAfter.top, null, "A visible anchor outside the removed category must remain");
   assert.ok(
     Math.abs(singletonAfter.scrollY - singletonBefore.scrollY) < 4,
