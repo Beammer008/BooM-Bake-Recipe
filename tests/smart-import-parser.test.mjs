@@ -153,13 +153,14 @@ const specialNames=parse([
 ].join("\\n"));
 assert.equal(specialNames.ingredients.length,5);
 const wrapperAt=app.lastIndexOf("/* REBEL BAKER 10.4.17");
-const coreAt=app.indexOf("function parseName(value)",wrapperAt);
-assert.ok(coreAt>0,"Shared ingredient name parser must exist");
-const parseNameStart=coreAt;
-const parseNameEnd=app.indexOf("\\n  function terms(item)",parseNameStart);
-assert.ok(parseNameEnd>parseNameStart,"Ingredient name parser function must be extractable");
-const parseNameSource=app.slice(parseNameStart,parseNameEnd);
-const parseName=new Function("isThai",parseNameSource+";return parseName;")(s=>/[\\u0E00-\\u0E7F]/.test(String(s||"")));
+const prepAt=app.indexOf("const prepWords=",wrapperAt);
+const termsAt=app.indexOf("\\n  function terms(item)",prepAt);
+assert.ok(prepAt>0&&termsAt>prepAt,"Ingredient name parser dependencies must be extractable");
+const parseNameSource=app.slice(prepAt,termsAt);
+const parseName=new Function("norm","isThai",parseNameSource+";return parseName;")(
+  value=>String(value||"").normalize("NFKC").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," "),
+  value=>/[\\u0E00-\\u0E7F]/.test(String(value||""))
+);
 assert.equal(parseName("Sugar N1").base,"Sugar");
 assert.equal(parseName("Sugar N2").base,"Sugar");
 assert.ok(parseName("Sugar N1").note.includes("N1"));
@@ -169,4 +170,9 @@ assert.equal(parseName("Milk Chocolate 45%").base,"Milk Chocolate");
 assert.ok(parseName("Milk Chocolate 45%").note.includes("Cocoa 45%"));
 assert.equal(parseName("Orange Zest").base,"Orange");
 assert.ok(parseName("Orange Zest").note.includes("Zest"));
+assert.match(app,/\\["]flour_t55["]/,"Default Library must include French T55 flour");
+assert.match(app,/\\["]lime_puree["]/,"Default Library must include Lime Purée");
+assert.match(app,/\\["]cream["].*?dairy/,"Generic Cream must be categorized as Dairy");
+assert.match(app,/\\["]orange["].*?orange zest/,"Orange Zest must resolve to Orange");
+assert.match(app,/\\["]milk_chocolate["].*?45%/,"Milk Chocolate 45% must resolve to Milk Chocolate with cocoa specification");
 console.log("PASS: metadata separation, Composition exclusion, Sugar N1/N2, Bloom, chocolate cocoa %, Orange Zest, and prior parser regressions.");
