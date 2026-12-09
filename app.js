@@ -7308,12 +7308,11 @@ renderLibrary=function(){
     renderOptions();
   }
   /* Touch-friendly drag sorting for folders and ingredients. Order is stored locally. */
-  let ingredientSortDrag=null,ingredientSortTimer=null;
+  let ingredientSortDrag=null;
   const sortList=$("ingredientLibrary");
   if(sortList)sortList.addEventListener("click",function(event){const handle=event.target.closest(".rb-sort-handle");if(handle){event.preventDefault();event.stopPropagation();}});
   if(sortList)sortList.addEventListener("pointerdown",function(event){
     const handle=event.target.closest(".rb-sort-handle");if(!handle)return;
-    console.log("RB_SORT_DOWN",handle.className,event.clientX,event.clientY);
     event.preventDefault();event.stopPropagation();
     const categoryHandle=handle.classList.contains("rb-category-sort-handle");
     const node=categoryHandle?handle.closest(".ingredient-category-group"):handle.closest(".ingredient-library-row");
@@ -7321,7 +7320,6 @@ renderLibrary=function(){
     ingredientSortDrag={kind:categoryHandle?"category":"item",node,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:true};
     node.classList.add("rb-sort-dragging");
     document.body.classList.add("rb-sort-active");
-    console.log("RB_SORT_ACTIVE",ingredientSortDrag.kind);
   });
   window.addEventListener("pointermove",function(event){
     const drag=ingredientSortDrag;if(!drag)return;
@@ -7330,7 +7328,6 @@ renderLibrary=function(){
     event.preventDefault();
     const hit=document.elementFromPoint(event.clientX,event.clientY);
     if(!hit)return;
-    console.log("RB_SORT_MOVE",drag.kind,hit.className||hit.tagName,event.clientY);
     if(drag.kind==="category"){
       const target=hit.closest(".ingredient-category-group");
       if(!target||target===drag.node||target.parentElement!==drag.node.parentElement)return;
@@ -7348,7 +7345,6 @@ renderLibrary=function(){
   function finishIngredientSort(){
     const drag=ingredientSortDrag;if(!drag)return;
     if(drag.active){
-      console.log("RB_SORT_END",drag.kind,drag.node.parentElement?.className);
       drag.node.classList.remove("rb-sort-dragging");
       document.body.classList.remove("rb-sort-active");
       if(drag.kind==="category"){
