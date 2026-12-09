@@ -7313,53 +7313,82 @@ renderLibrary=function(){
     const group=row.closest(".ingredient-category-group");
     const groupId=group&&group.dataset.categoryId;
     const wasOpen=!!(group&&group.open);
+    const rowTop=row.getBoundingClientRect().top;
 
-    /* Anchor to a neighbour in the same open folder, not to the page's raw
-       scroll offset. Removing a row changes document height and Safari may
-       otherwise apply its own scroll anchoring after our handler runs. */
-    const siblings=group?[...group.querySelectorAll(".ingredient-library-row")]:[];
-    const index=siblings.indexOf(row);
-    const anchor=siblings[index+1]||siblings[index-1]||null;
-    const anchorId=anchor&&String(anchor.dataset.ingredientId);
-    const anchorTop=anchor?anchor.getBoundingClientRect().top:null;
-    const beforeY=window.scrollY;
+    /* Choose the closest visible element outside the row's own folder too.
+       This matters when Hide removes the last item and the whole category. */
+    const anchors=[];
+    if(list){
+      list.querySelectorAll(".ingredient-library-row").forEach(candidate=>{
+        if(candidate===row||!candidate.getClientRects().length)return;
+        anchors.push({kind:"row",key:String(candidate.dataset.ingredientId),node:candidate,top:candidate.getBoundingClientRect().top});
+      });
+      list.querySelectorAll(".ingredient-category-group > summary").forEach(candidate=>{
+        if(candidate.parentElement===group||!candidate.getClientRects().length)return;
+        anchors.push({kind:"summary",key:String(candidate.parentElement.dataset.categoryId),node:candidate,top:candidate.getBoundingClientRect().top});
+      });
+    }
+    anchors.sort((a,b)=>Math.abs(a.top-rowTop)-Math.abs(b.top-rowTop));
+    const anchor=anchors[0]||null;
+    const anchorKind=anchor&&anchor.kind;
+    const anchorKey=anchor&&anchor.key;
+    const anchorTop=anchor?anchor.top:null;
+    const scroller=document.scrollingElement||document.documentElement;
+    const beforeY=scroller.scrollTop;
+    const oldRootAnchor=scroller.style.overflowAnchor;
+    const oldListAnchor=list?list.style.overflowAnchor:"";
 
-    /* Disable native scroll anchoring BEFORE changing the DOM. */
-    document.documentElement.style.overflowAnchor="none";
-    document.body.style.overflowAnchor="none";
+    /* Opt out only during this mutation, then restore the previous styles. */
+    scroller.style.overflowAnchor="none";
     if(list)list.style.overflowAnchor="none";
 
     item.hidden=!item.hidden;
     persist();
     sharedRenderLibrary();
 
+    let userStartedScrolling=false;
+    const cancelOnGesture=()=>{userStartedScrolling=true;};
+    document.addEventListener("touchstart",cancelOnGesture,{once:true,passive:true});
+    document.addEventListener("wheel",cancelOnGesture,{once:true,passive:true});
+
     const restorePosition=()=>{
+      if(userStartedScrolling)return;
       const currentList=$("ingredientLibrary");
       const currentGroup=groupId&&currentList?.querySelector(
         '.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'
       );
       if(currentGroup)currentGroup.open=wasOpen;
 
-      const next=anchorId&&currentList?.querySelector(
-        '.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorId)+'"]'
-      );
-      if(next&&anchorTop!==null){
-        const delta=next.getBoundingClientRect().top-anchorTop;
-        if(Math.abs(delta)>.5){
-          const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-          window.scrollTo({top:Math.max(0,Math.min(max,window.scrollY+delta)),behavior:"instant"});
-        }
-      }else{
-        const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-        window.scrollTo({top:Math.max(0,Math.min(max,beforeY)),behavior:"instant"});
+      let next=null;
+      if(anchorKind==="row"){
+        next=currentList?.querySelector(
+          '.ingredient-library-row[data-ingredient-id="'+CSS.escape(anchorKey)+'"]'
+        );
+      }else if(anchorKind==="summary"){
+        const anchorGroup=currentList?.querySelector(
+          '.ingredient-category-group[data-category-id="'+CSS.escape(anchorKey)+'"]'
+        );
+        next=anchorGroup&&anchorGroup.querySelector(":scope > summary");
       }
+
+      const currentScroller=document.scrollingElement||document.documentElement;
+      const max=Math.max(0,currentScroller.scrollHeight-currentScroller.clientHeight);
+      const target=next&&anchorTop!==null
+        ? currentScroller.scrollTop+(next.getBoundingClientRect().top-anchorTop)
+        : beforeY;
+      currentScroller.scrollTop=Math.max(0,Math.min(max,target));
     };
 
-    /* Re-apply after layout and Safari's delayed anchoring pass. */
     restorePosition();
     requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
-    setTimeout(restorePosition,80);
-    setTimeout(restorePosition,180);
+    setTimeout(restorePosition,100);
+    setTimeout(restorePosition,260);
+    setTimeout(()=>{
+      document.removeEventListener("touchstart",cancelOnGesture);
+      document.removeEventListener("wheel",cancelOnGesture);
+      scroller.style.overflowAnchor=oldRootAnchor;
+      if(list)list.style.overflowAnchor=oldListAnchor;
+    },320);
   }
   document.addEventListener("click",hideIngredient,true);
   window.rbIngredientFind=function(value){return resolve(value);};
