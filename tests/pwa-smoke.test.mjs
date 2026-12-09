@@ -384,7 +384,7 @@ Storage
     const rows = [...row.closest(".ingredient-category-group").querySelectorAll(".ingredient-library-row")];
     const index = rows.indexOf(row);
     const anchor = rows[index + 1] || rows[index - 1];
-    return anchor ? { id: anchor.dataset.ingredientId, top: anchor.getBoundingClientRect().top } : null;
+    return anchor ? { id: anchor.dataset.ingredientId, top: anchor.getBoundingClientRect().top, rowHeight: row.getBoundingClientRect().height, scrollY: window.scrollY } : null;
   });
   await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="sys_butter"] .ingredient-hide-button').click());
   await visibleButter.waitFor({ state: "detached" });
@@ -399,8 +399,11 @@ Storage
   await page.locator("#ingredientListToolbar").waitFor({ state: "visible" });
   if (hideAnchor) {
     const afterHideTop = await page.locator('.ingredient-library-row[data-ingredient-id="' + hideAnchor.id + '"]').evaluate(node => node.getBoundingClientRect().top);
-    assert.ok(Math.abs(afterHideTop - hideAnchor.top) < 4,
-      "Hiding an ingredient must preserve the nearby list position (before " + hideAnchor.top + "px, after " + afterHideTop + "px)");
+    const afterHideScrollY = await page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(afterHideScrollY - hideAnchor.scrollY) < 4,
+      "Hiding an ingredient must not change the user's document scroll offset");
+    assert.ok(Math.abs(afterHideTop - (hideAnchor.top - hideAnchor.rowHeight)) < 4,
+      "The next ingredient row must move up into the removed row's place (before " + hideAnchor.top + "px, row height " + hideAnchor.rowHeight + "px, after " + afterHideTop + "px)");
   }
   const hiddenSaltSource = page.locator('.ingredient-library-row[data-ingredient-id="sys_table_salt"]');
   await hiddenSaltSource.waitFor({ state: "attached" });
