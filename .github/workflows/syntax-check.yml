@@ -22,4 +22,5 @@ jobs:
         run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8')); console.log('Manifest JSON valid')"
       - name: Check mobile recipe layout requirements
         run: node tests/recipe-layout.test.mjs
-          node tests/smart-import-parser.test.mjs
+      - name: Run Smart Import parser regression tests
+        run: node tests/smart-import-parser.test.mjs
