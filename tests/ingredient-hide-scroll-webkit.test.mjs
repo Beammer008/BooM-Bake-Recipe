@@ -9,6 +9,24 @@ const page = await browser.newPage({
   hasTouch: true
 });
 const pageErrors = [];
+async function dragWithTouchPointer(handleSelector,targetSelector,targetYRatio=0.8){
+  const points=await page.evaluate(({handleSelector,targetSelector,targetYRatio})=>{
+    const handle=document.querySelector(handleSelector),target=document.querySelector(targetSelector);
+    if(!handle||!target)throw new Error("Drag handle or target is missing");
+    const h=handle.getBoundingClientRect(),t=target.getBoundingClientRect();
+    return {x:h.left+h.width/2,y:h.top+h.height/2,tx:t.left+t.width/2,ty:t.top+t.height*targetYRatio};
+  },{handleSelector,targetSelector,targetYRatio});
+  await page.evaluate(({x,y})=>{
+    const options={bubbles:true,cancelable:true,pointerId:1,pointerType:"touch",isPrimary:true,clientX:x,clientY:y,buttons:1};
+    document.elementFromPoint(x,y).dispatchEvent(new PointerEvent("pointerdown",options));
+  },points);
+  await page.waitForTimeout(220);
+  await page.evaluate(({tx,ty})=>{
+    window.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,cancelable:true,pointerId:1,pointerType:"touch",isPrimary:true,clientX:tx,clientY:ty,buttons:1}));
+    window.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:1,pointerType:"touch",isPrimary:true,clientX:tx,clientY:ty,buttons:0}));
+  },points);
+}
+
 page.on("pageerror", error => pageErrors.push(error.stack || error.message));
 page.on("console", message => { if(message.text().startsWith("RB_SORT")) console.log(message.text()); });
 
@@ -182,14 +200,11 @@ try {
   const secondFolder=page.locator("#ingredientLibrary > .ingredient-category-group").nth(1);
   const firstFolderId=await firstFolder.getAttribute("data-category-id");
   const secondFolderId=await secondFolder.getAttribute("data-category-id");
-  const firstFolderGrip=firstFolder.locator(".rb-category-sort-handle");
-  const gripBox=await firstFolderGrip.boundingBox();
-  const secondFolderBox=await secondFolder.boundingBox();
-  await page.mouse.move(gripBox.x+gripBox.width/2,gripBox.y+gripBox.height/2);
-  await page.mouse.down();
-  await page.waitForTimeout(220);
-  await page.mouse.move(secondFolderBox.x+secondFolderBox.width/2,secondFolderBox.y+secondFolderBox.height-2,{steps:6});
-  await page.mouse.up();
+  await dragWithTouchPointer(
+    '#ingredientLibrary > .ingredient-category-group[data-category-id="'+firstFolderId+'"] .rb-category-sort-handle',
+    '#ingredientLibrary > .ingredient-category-group[data-category-id="'+secondFolderId+'"]',
+    0.9
+  );
   const folderOrderAfter=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
   assert.equal(folderOrderAfter[0],secondFolderId,"Dragging a folder down must move it below the next folder");
   assert.equal(folderOrderAfter[1],firstFolderId,"The dragged folder must occupy the next position");
@@ -204,14 +219,11 @@ try {
   await firstIngredient.scrollIntoViewIfNeeded();
   const firstIngredientId=await firstIngredient.getAttribute("data-ingredient-id");
   const secondIngredientId=await secondIngredient.getAttribute("data-ingredient-id");
-  const ingredientGrip=firstIngredient.locator(".rb-item-sort-handle");
-  const ingredientGripBox=await ingredientGrip.boundingBox();
-  const secondIngredientBox=await secondIngredient.boundingBox();
-  await page.mouse.move(ingredientGripBox.x+ingredientGripBox.width/2,ingredientGripBox.y+ingredientGripBox.height/2);
-  await page.mouse.down();
-  await page.waitForTimeout(220);
-  await page.mouse.move(secondIngredientBox.x+secondIngredientBox.width/2,secondIngredientBox.y+secondIngredientBox.height-3,{steps:6});
-  await page.mouse.up();
+  await dragWithTouchPointer(
+    '#ingredientLibrary > .ingredient-category-group[data-category-id="rb-sort-a"] .ingredient-library-row[data-ingredient-id="'+firstIngredientId+'"] .rb-item-sort-handle',
+    '#ingredientLibrary > .ingredient-category-group[data-category-id="rb-sort-a"] .ingredient-library-row[data-ingredient-id="'+secondIngredientId+'"]',
+    0.9
+  );
   const ingredientOrderAfter=await sortableGroup.locator(".ingredient-library-row").evaluateAll(nodes=>nodes.map(node=>node.dataset.ingredientId));
   assert.equal(ingredientOrderAfter[0],secondIngredientId,"Dragging an ingredient down must move it below the next ingredient");
   assert.equal(ingredientOrderAfter[1],firstIngredientId,"The dragged ingredient must occupy the next position");
