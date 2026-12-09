@@ -200,6 +200,7 @@ try {
   await sortableGroup.evaluate(node=>{node.open=true;});
   const firstIngredient=sortableGroup.locator(".ingredient-library-row").first();
   const secondIngredient=sortableGroup.locator(".ingredient-library-row").nth(1);
+  await firstIngredient.scrollIntoViewIfNeeded();
   const firstIngredientId=await firstIngredient.getAttribute("data-ingredient-id");
   const secondIngredientId=await secondIngredient.getAttribute("data-ingredient-id");
   const ingredientGrip=firstIngredient.locator(".rb-item-sort-handle");
