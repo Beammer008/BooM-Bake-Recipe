@@ -268,3 +268,27 @@ assert.match(parisBrest.instructions,/Prepare the choux pastry dough/);
 assert.match(parisBrest.instructions,/Emulsify with oil/);
 assert.match(parisBrest.notes,/2 days at 4°C/);
 console.log("PASS: metadata separation, Composition exclusion, Sugar N1/N2, Bloom, chocolate cocoa %, Orange Zest, and prior parser regressions.");
+
+
+const aliasStart=app.indexOf("/* Thai recipe aliases:");
+const aliasEnd=app.indexOf("const REBEL_INGREDIENT_BRANDS =",aliasStart);
+assert.ok(aliasStart>=0&&aliasEnd>aliasStart,"Thai ingredient alias map must exist");
+const aliasDictionary=[
+  {name:"Cake Flour",terms:["cake flour"]},
+  {name:"Granulated Sugar",terms:["granulated sugar"]},
+  {name:"Butter",terms:["butter"]},
+  {name:"Vegetable Oil",terms:["vegetable oil"]},
+  {name:"Water",terms:["water"]}
+];
+const aliasNormalize=value=>String(value||"").toLowerCase().replace(/[.,()]/g," ").replace(/\\s+/g," ").trim();
+new Function("REBEL_INGREDIENT_DICTIONARY","rebelNormalize",app.slice(aliasStart,aliasEnd))(
+  aliasDictionary,aliasNormalize
+);
+for(const [canonical,alias] of [
+  ["Cake Flour","แป้งเค้ก"],["Granulated Sugar","น้ำตาลทราย"],
+  ["Butter","เนยละลาย"],["Vegetable Oil","น้ำมันพืช"],["Water","น้ำเปล่า"]
+]){
+  const entry=aliasDictionary.find(x=>x.name===canonical);
+  assert.ok(entry.terms.some(term=>aliasNormalize(term)===aliasNormalize(alias)),
+    "Thai alias "+alias+" must map to "+canonical);
+}
