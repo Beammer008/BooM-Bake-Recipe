@@ -122,9 +122,9 @@ const wrappedParse=new Function("window","sectionNames","priorParser","rebelNorm
 )({parseSmartRecipeContent:null},/^(?:almond joconde sponge|joconde sponge|coffee syrup|coffee buttercream|chocolate ganache|chocolate glaze|assembly|storage)$/i,
   raw=>{receivedByBase=raw;return {ingredients:[],components:[],rawSource:"",yieldValue:""};},
   value=>String(value||"").toLowerCase());
-const dividerInput=["Hard Recipe","Ingredients","100 g flour","———","* * *","___","50 g sugar"].join("\\n");
+const dividerInput=["Hard Recipe","Ingredients","100 g flour","———","* * *","___","50 g sugar"].join("\n");
 const wrappedResult=wrappedParse(dividerInput);
-assert.ok(!receivedByBase.split("\\n").some(line=>/^[\\s\\u00A0\\uFEFF]*[\\p{Pd}_=＝*•·]+[\\s\\u00A0\\uFEFF]*$/u.test(line)),
+assert.ok(!receivedByBase.split("\n").some(line=>/^[\s\u00A0\uFEFF]*[\p{Pd}_=＝*•·]+[\s\u00A0\uFEFF]*$/u.test(line)),
   "The final active parser must strip em-dash, asterisk, and underscore divider lines before ingredient parsing");
 assert.equal(wrappedResult.rawSource,dividerInput,"Original pasted source must remain preserved");
 
