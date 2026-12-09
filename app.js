@@ -6978,7 +6978,7 @@ function parseSmartRecipeContent(raw){
   if(credit){sourceCreditPending=!credit[1].trim();if(credit[1].trim())out.sourceCredit=credit[1].trim();continue;}
   if(sourceCreditPending){if(!measured(line)&&!/^for\s+\d+\s+servings?/i.test(label)){out.sourceCredit=label;sourceCreditPending=false;continue;}sourceCreditPending=false;}
   if(/^composition\s*[:：]?$/i.test(label)){compositionMode=true;continue;}
-  if(compositionMode){if(/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(label)){compositionMode=false;}else{out.composition+=(out.composition?"\\n":"")+rawLine;continue;}}
+  if(compositionMode){if(/^(?:ingredients?|ingredient list|ส่วนผสม|วัตถุดิบ)\s*[:：]?$/i.test(label)){compositionMode=false;}else{out.composition+=(out.composition?"\n":"")+rawLine;continue;}}
   const servings=line.match(/^for\s+(\d+)\s+servings?/i);if(servings){out.yieldValue=servings[1];continue;}
   if(/^(?:main recipe|specific material|specific equipment)\b/i.test(label))continue;
   const y=line.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);if(y){out.yieldValue=y[1];continue;}
