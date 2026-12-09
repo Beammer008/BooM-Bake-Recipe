@@ -4446,7 +4446,8 @@ function applySmartImportReview() {
   const shown=db.ingredients.filter(x=>[x.name,x.nameTh,x.nameEn].concat(x.aliases||[]).some(v=>!term||norm(v).includes(term)));list.replaceChildren();
   if(!shown.length){const empty=document.createElement("div");empty.className="ingredient-list-empty";empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";list.appendChild(empty)}
   else types.forEach(type=>{const items=shown.filter(x=>(x.type||"Others")===type).sort((a,b)=>localized(a).localeCompare(localized(b),undefined,{sensitivity:"base",numeric:true})),missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length,details=document.createElement("details");details.className="ingredient-category-group";details.dataset.categoryId=type;details.open=!!term;const summary=document.createElement("summary");summary.innerHTML='<span class="ingredient-category-title">'+esc(type)+'</span><span class="ingredient-category-count">'+items.length+' รายการ</span><span class="ingredient-incomplete-count">ข้อมูลซื้อไม่ครบ '+missing+'</span>';details.appendChild(summary);const rows=document.createElement("div");rows.className="ingredient-category-items";
-   items.forEach(item=>{const row=document.createElement("div");row.className="ingredient-library-row";if(item.imageData){const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=item.name||"Ingredient";img.addEventListener("click",()=>openIngredientImageById(item.id));row.appendChild(img)}else{const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph)}const info=document.createElement("div");info.className="rb-bilingual-list-name";const title=document.createElement("b");title.textContent=localized(item)||item.name||"";info.appendChild(title);if(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit){const meta=document.createElement("small");meta.className="ingredient-library-meta ingredient-incomplete-info";const missing=[];if(!(Number(item.packPrice)>0))missing.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missing.push("ขนาดบรรจุ/หน่วย");meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missing.join(" และ ");info.appendChild(meta)}if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark)}const actions=document.createElement("div");actions.className="library-actions";const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.append(edit,del);row.append(info,actions);rows.appendChild(row)});details.appendChild(rows);list.appendChild(details)});
+   items.forEach(item=>{const row=document.createElement("div");row.className="ingredient-library-row";if(item.imageData){const img=document.createElement("img");img.className="rb-ingredient-thumb";img.src=item.imageData;img.alt=item.name||"Ingredient";img.addEventListener("click",()=>openIngredientImageById(item.id));row.appendChild(img)}else{const ph=document.createElement("div");ph.className="rb-ingredient-no-photo";ph.textContent="✳";row.appendChild(ph)}const info=document.createElement("div");info.className="rb-bilingual-list-name";const title=document.createElement("b");title.textContent=localized(item)||item.name||"";info.appendChild(title);if(!(Number(item.packQty)>0)||!(Number(item.packPrice)>0)||!item.packUnit){const meta=document.createElement("small");meta.className="ingredient-library-meta ingredient-incomplete-info";const missing=[];if(!(Number(item.packPrice)>0))missing.push("ราคาซื้อ");if(!(Number(item.packQty)>0)||!item.packUnit)missing.push("ขนาดบรรจุ/หน่วย");meta.textContent="ข้อมูลซื้อไม่ครบ: ต้องกรอก"+missing.join(" และ ");info.appendChild(meta)}if(item.remark){const remark=document.createElement("small");remark.className="ingredient-user-remark";remark.textContent="Remark: "+item.remark;info.appendChild(remark)}const actions=document.createElement("div");actions.className="library-actions";
+          const itemHandle=document.createElement("button");itemHandle.type="button";itemHandle.className="rb-sort-handle rb-item-sort-handle";itemHandle.setAttribute("aria-label","ลากเพื่อจัดเรียงวัตถุดิบ");itemHandle.title="ลากขึ้นลงเพื่อจัดเรียงวัตถุดิบ";itemHandle.textContent="⠿";actions.appendChild(itemHandle);const edit=document.createElement("button");edit.type="button";edit.className="edit-ingredient";edit.textContent="EDIT";edit.addEventListener("click",()=>editLibraryIngredient(item.id));const del=document.createElement("button");del.type="button";del.className="remove";del.textContent="×";del.setAttribute("aria-label","ลบวัตถุดิบ");del.addEventListener("click",()=>deleteLibraryIngredient(item.id));actions.append(edit,del);row.append(info,actions);rows.appendChild(row)});details.appendChild(rows);list.appendChild(details)});
   if(typeof renderIngredientOptions==="function")renderIngredientOptions();
  };
  const thai=$("libNameTh");if(thai&&thai.parentElement){thai.parentElement.querySelector(".rb-name-suggestions")?.remove();thai.removeAttribute("aria-autocomplete")}
@@ -7219,6 +7220,31 @@ renderLibrary=function(){
   };
   function categoryId(item){return item.categoryId||item.type||"others";}
   function categoryLabel(id){const v=categoryNames[id];return window.rbIngredientCategoryLabel?window.rbIngredientCategoryLabel(id):(v?v[lang()==="en"?1:0]:id);}
+  function mergeVisibleOrder(fullOrder,visibleOrder){
+    const visible=new Set(visibleOrder),queue=visibleOrder.slice(),out=[];
+    fullOrder.forEach(id=>out.push(visible.has(id)?queue.shift():id));
+    queue.forEach(id=>out.push(id));
+    return out;
+  }
+  function orderedCategoryIds(){
+    const ids=[...new Set((db.ingredients||[]).map(categoryId))];
+    const saved=Array.isArray(db.ingredientCategoryOrder)?db.ingredientCategoryOrder:[];
+    return ids.sort((a,b)=>{
+      const ai=saved.indexOf(a),bi=saved.indexOf(b);
+      if(ai>=0&&bi>=0)return ai-bi;
+      if(ai>=0)return -1;if(bi>=0)return 1;
+      return categoryLabel(a).localeCompare(categoryLabel(b));
+    });
+  }
+  function orderedItemsForCategory(id,items){
+    const saved=db.ingredientItemOrder&&Array.isArray(db.ingredientItemOrder[id])?db.ingredientItemOrder[id]:[];
+    return items.sort((a,b)=>{
+      const ai=saved.indexOf(String(a.id)),bi=saved.indexOf(String(b.id));
+      if(ai>=0&&bi>=0)return ai-bi;
+      if(ai>=0)return -1;if(bi>=0)return 1;
+      return shownName(a).localeCompare(shownName(b),undefined,{sensitivity:"base",numeric:true});
+    });
+  }
   let previousPage=document.querySelector(".page.active")?.id||"dashboard";
   let collapseNext=false;
   function sharedRenderLibrary(){
@@ -7235,14 +7261,15 @@ renderLibrary=function(){
       const empty=document.createElement("div");empty.className="ingredient-list-empty";
       empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";list.appendChild(empty);
     }else{
-      const groups=[...new Set(shown.map(categoryId))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b)));
+      const groups=orderedCategoryIds().filter(id=>shown.some(item=>categoryId(item)===id));
       groups.forEach(id=>{
-        const items=shown.filter(x=>categoryId(x)===id).sort((a,b)=>shownName(a).localeCompare(shownName(b),undefined,{sensitivity:"base",numeric:true}));
+        const items=orderedItemsForCategory(id,shown.filter(x=>categoryId(x)===id));
         const missing=items.filter(x=>!(Number(x.packQty)>0)||!(Number(x.packPrice)>0)||!x.packUnit).length;
         const details=document.createElement("details");details.className="ingredient-category-group";details.dataset.categoryId=id;
         details.open=!collapseNext&&openIds.has(id);
         const summary=document.createElement("summary");
         summary.innerHTML='<span class="ingredient-category-title">'+esc(categoryLabel(id))+'</span><span class="ingredient-category-count">'+items.length+' รายการ</span><span class="ingredient-incomplete-count">ข้อมูลซื้อไม่ครบ '+missing+'</span>';
+        const categoryHandle=document.createElement("button");categoryHandle.type="button";categoryHandle.className="rb-sort-handle rb-category-sort-handle";categoryHandle.setAttribute("aria-label","ลากเพื่อจัดเรียงหมวดหมู่");categoryHandle.title="ลากขึ้นลงเพื่อจัดเรียงหมวดหมู่";categoryHandle.textContent="⠿";summary.appendChild(categoryHandle);
         details.appendChild(summary);
         const rows=document.createElement("div");rows.className="ingredient-category-items";
         items.forEach(item=>{
@@ -7279,6 +7306,77 @@ renderLibrary=function(){
     collapseNext=false;
     renderOptions();
   }
+  /* Touch-friendly drag sorting for folders and ingredients. Order is stored locally. */
+  let ingredientSortDrag=null,ingredientSortTimer=null;
+  list.addEventListener("pointerdown",function(event){
+    const handle=event.target.closest(".rb-sort-handle");if(!handle)return;
+    event.preventDefault();event.stopPropagation();
+    const categoryHandle=handle.classList.contains("rb-category-sort-handle");
+    const node=categoryHandle?handle.closest(".ingredient-category-group"):handle.closest(".ingredient-library-row");
+    if(!node)return;
+    ingredientSortDrag={kind:categoryHandle?"category":"item",node,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,active:false};
+    ingredientSortTimer=setTimeout(function(){
+      if(!ingredientSortDrag)return;
+      ingredientSortDrag.active=true;
+      ingredientSortDrag.node.classList.add("rb-sort-dragging");
+      document.body.classList.add("rb-sort-active");
+    },180);
+  });
+  window.addEventListener("pointermove",function(event){
+    const drag=ingredientSortDrag;if(!drag)return;
+    drag.x=event.clientX;drag.y=event.clientY;
+    if(!drag.active){
+      if(Math.abs(event.clientX-drag.startX)>9||Math.abs(event.clientY-drag.startY)>9){
+        clearTimeout(ingredientSortTimer);ingredientSortTimer=null;ingredientSortDrag=null;
+      }
+      return;
+    }
+    event.preventDefault();
+    const hit=document.elementFromPoint(event.clientX,event.clientY);
+    if(!hit)return;
+    if(drag.kind==="category"){
+      const target=hit.closest(".ingredient-category-group");
+      if(!target||target===drag.node||target.parentElement!==drag.node.parentElement)return;
+      const rect=target.getBoundingClientRect();
+      drag.node.parentElement.insertBefore(drag.node,event.clientY<rect.top+rect.height/2?target:target.nextSibling);
+    }else{
+      const target=hit.closest(".ingredient-library-row");
+      if(!target||target===drag.node)return;
+      const sourceGroup=drag.node.closest(".ingredient-category-group");
+      if(!sourceGroup||target.closest(".ingredient-category-group")!==sourceGroup)return;
+      const parent=drag.node.parentElement,rect=target.getBoundingClientRect();
+      parent.insertBefore(drag.node,event.clientY<rect.top+rect.height/2?target:target.nextSibling);
+    }
+  },{passive:false});
+  function finishIngredientSort(){
+    const drag=ingredientSortDrag;if(!drag)return;
+    clearTimeout(ingredientSortTimer);ingredientSortTimer=null;
+    if(drag.active){
+      drag.node.classList.remove("rb-sort-dragging");
+      document.body.classList.remove("rb-sort-active");
+      if(drag.kind==="category"){
+        const visible=[...list.querySelectorAll(":scope > .ingredient-category-group")].map(node=>node.dataset.categoryId);
+        const full=orderedCategoryIds();
+        db.ingredientCategoryOrder=mergeVisibleOrder(full,visible);
+      }else{
+        const group=drag.node.closest(".ingredient-category-group"),id=group&&group.dataset.categoryId;
+        if(id){
+          db.ingredientItemOrder=db.ingredientItemOrder&&typeof db.ingredientItemOrder==="object"?db.ingredientItemOrder:{};
+          const visible=[...group.querySelectorAll(".ingredient-library-row")].map(node=>String(node.dataset.ingredientId));
+          const full=(db.ingredients||[]).filter(item=>categoryId(item)===id)
+            .sort((a,b)=>shownName(a).localeCompare(shownName(b),undefined,{sensitivity:"base",numeric:true}))
+            .map(item=>String(item.id));
+          const saved=Array.isArray(db.ingredientItemOrder[id])?db.ingredientItemOrder[id]:[];
+          const base=saved.length?saved.filter(key=>full.includes(key)).concat(full.filter(key=>!saved.includes(key))):full;
+          db.ingredientItemOrder[id]=mergeVisibleOrder(base,visible);
+        }
+      }
+      persist();
+    }
+    ingredientSortDrag=null;
+  }
+  window.addEventListener("pointerup",finishIngredientSort);
+  window.addEventListener("pointercancel",finishIngredientSort);
   const originalShow=showPage;
   showPage=function(id){
     const entering=id==="ingredients"&&previousPage!=="ingredients";
