@@ -7403,10 +7403,17 @@ renderLibrary=function(){
     const group=row.closest(".ingredient-category-group");
     const category=group&&group.dataset.categoryId;
     const term=norm($("ingredientSearch")?.value||"");
-    /* Keep the viewport fixed. Removing the row lets the following row move
-       naturally into its place; restore the same scroll offset after Safari's
-       layout/scroll-anchor passes so the page itself does not jump upward. */
-    const savedScrollY=window.scrollY;
+    const currentScroller=document.scrollingElement||document.documentElement;
+    const anchorRows=group?[...group.querySelectorAll(".ingredient-library-row")]:[];
+    const rowIndex=anchorRows.indexOf(row);
+    const anchor=anchorRows[rowIndex+1]||anchorRows[rowIndex-1]||null;
+    const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
+    const savedTop=currentScroller.scrollTop;
+
+    /* iOS can move the document when the focused Hide button is detached.
+       Blur first, collapse the row, then compensate using the real scrolling
+       element and the next row's measured position (not window.scrollY). */
+    if(document.activeElement===button)button.blur();
     item.hidden=!item.hidden;
     row.remove();
 
@@ -7425,17 +7432,20 @@ renderLibrary=function(){
       if(incomplete)incomplete.textContent="ข้อมูลซื้อไม่ครบ "+missing;
       if(!visibleItems.length)group.remove();
     }
-
     try{localStorage.setItem(KEY,JSON.stringify(db));}
     catch(error){console.error("Ingredient visibility save failed",error);}
     renderOptions();
 
-    const restoreViewport=()=>{
-      const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-      window.scrollTo({top:Math.min(savedScrollY,maxScroll),behavior:"auto"});
+    const restoreListPosition=()=>{
+      if(anchor&&anchor.isConnected){
+        currentScroller.scrollTop=savedTop+(anchor.getBoundingClientRect().top-anchorTop);
+      }else{
+        currentScroller.scrollTop=Math.min(savedTop,currentScroller.scrollHeight-currentScroller.clientHeight);
+      }
     };
-    requestAnimationFrame(()=>requestAnimationFrame(restoreViewport));
-    [0,40,100].forEach(delay=>setTimeout(restoreViewport,delay));
+    restoreListPosition();
+    requestAnimationFrame(()=>requestAnimationFrame(restoreListPosition));
+    [40,100].forEach(delay=>setTimeout(restoreListPosition,delay));
   }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
