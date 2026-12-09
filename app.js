@@ -7303,7 +7303,6 @@ renderLibrary=function(){
     if(!button)return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    /* A removed focused button can make mobile browsers reset the viewport. */
     button.blur();
 
     const row=button.closest(".ingredient-library-row");
@@ -7317,17 +7316,17 @@ renderLibrary=function(){
     const wasOpen=!!(group&&group.open);
     const rowTop=row.getBoundingClientRect().top;
 
-    /* Choose the closest visible element outside the row's own folder too.
-       This matters when Hide removes the last item and the whole category. */
+    /* Keep the list DOM intact. Replacing every category after one Hide
+       makes mobile WebKit lose its viewport anchor. */
     const anchors=[];
     if(list){
       list.querySelectorAll(".ingredient-library-row").forEach(candidate=>{
         if(candidate===row||!candidate.getClientRects().length)return;
-        anchors.push({kind:"row",key:String(candidate.dataset.ingredientId),node:candidate,top:candidate.getBoundingClientRect().top});
+        anchors.push({kind:"row",key:String(candidate.dataset.ingredientId),top:candidate.getBoundingClientRect().top});
       });
       list.querySelectorAll(".ingredient-category-group > summary").forEach(candidate=>{
         if(candidate.parentElement===group||!candidate.getClientRects().length)return;
-        anchors.push({kind:"summary",key:String(candidate.parentElement.dataset.categoryId),node:candidate,top:candidate.getBoundingClientRect().top});
+        anchors.push({kind:"summary",key:String(candidate.parentElement.dataset.categoryId),top:candidate.getBoundingClientRect().top});
       });
     }
     anchors.sort((a,b)=>Math.abs(a.top-rowTop)-Math.abs(b.top-rowTop));
@@ -7340,27 +7339,44 @@ renderLibrary=function(){
     const oldRootAnchor=scroller.style.overflowAnchor;
     const oldListAnchor=list?list.style.overflowAnchor:"";
 
-    /* Opt out only during this mutation, then restore the previous styles. */
     scroller.style.overflowAnchor="none";
     if(list)list.style.overflowAnchor="none";
 
     item.hidden=!item.hidden;
+    row.remove();
     persist();
-    sharedRenderLibrary();
 
-    let userStartedScrolling=false;
-    const cancelOnGesture=()=>{userStartedScrolling=true;};
-    document.addEventListener("touchstart",cancelOnGesture,{once:true,passive:true});
-    document.addEventListener("wheel",cancelOnGesture,{once:true,passive:true});
+    const term=norm($("ingredientSearch")?.value||"");
+    const visibleItems=(db.ingredients||[]).filter(candidate=>
+      !!candidate.hidden===!!window.rbShowHiddenIngredients &&
+      categoryId(candidate)===groupId &&
+      (!term||[candidate.name,candidate.nameTh,candidate.nameEn].concat(candidate.aliases||[]).some(value=>norm(value).includes(term)))
+    );
+    if(!visibleItems.length){
+      if(group)group.remove();
+    }else if(group){
+      const count=group.querySelector(".ingredient-category-count");
+      const incomplete=group.querySelector(".ingredient-incomplete-count");
+      const missing=visibleItems.filter(candidate=>
+        !(Number(candidate.packQty)>0)||!(Number(candidate.packPrice)>0)||!candidate.packUnit
+      ).length;
+      if(count)count.textContent=visibleItems.length+" รายการ";
+      if(incomplete)incomplete.textContent="ข้อมูลซื้อไม่ครบ "+missing;
+    }
+    if(list&&!list.querySelector(".ingredient-category-group")){
+      const empty=document.createElement("div");
+      empty.className="ingredient-list-empty";
+      empty.textContent=term?"ไม่พบวัตถุดิบที่ค้นหา":"ยังไม่มีวัตถุดิบในคลัง";
+      list.replaceChildren(empty);
+    }
+    renderOptions();
 
     const restorePosition=()=>{
-      if(userStartedScrolling)return;
       const currentList=$("ingredientLibrary");
       const currentGroup=groupId&&currentList?.querySelector(
         '.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'
       );
       if(currentGroup)currentGroup.open=wasOpen;
-
       let next=null;
       if(anchorKind==="row"){
         next=currentList?.querySelector(
@@ -7372,25 +7388,22 @@ renderLibrary=function(){
         );
         next=anchorGroup&&anchorGroup.querySelector(":scope > summary");
       }
-
       const currentScroller=document.scrollingElement||document.documentElement;
       const max=Math.max(0,currentScroller.scrollHeight-currentScroller.clientHeight);
       const target=next&&anchorTop!==null
-        ? currentScroller.scrollTop+(next.getBoundingClientRect().top-anchorTop)
-        : beforeY;
+        ?currentScroller.scrollTop+(next.getBoundingClientRect().top-anchorTop)
+        :beforeY;
       currentScroller.scrollTop=Math.max(0,Math.min(max,target));
     };
 
     restorePosition();
     requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
     setTimeout(restorePosition,100);
-    setTimeout(restorePosition,260);
+    setTimeout(restorePosition,220);
     setTimeout(()=>{
-      document.removeEventListener("touchstart",cancelOnGesture);
-      document.removeEventListener("wheel",cancelOnGesture);
       scroller.style.overflowAnchor=oldRootAnchor;
       if(list)list.style.overflowAnchor=oldListAnchor;
-    },320);
+    },260);
   }
   document.addEventListener("click",hideIngredient,true);
   window.rbIngredientFind=function(value){return resolve(value);};
