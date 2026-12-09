@@ -7448,6 +7448,9 @@ renderLibrary=function(){
     setTimeout(()=>{
       scroller.style.overflowAnchor=oldRootAnchor;
       if(list)list.style.overflowAnchor=oldListAnchor;
+      /* WebKit can apply a final anchor adjustment when overflow-anchor is
+         re-enabled. Correct once more after that style recalculation. */
+      requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
     },260);
   }
   document.addEventListener("click",hideIngredient,true);
