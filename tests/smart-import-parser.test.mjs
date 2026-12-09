@@ -110,4 +110,22 @@ assert.match(entremets.notes,/Store at 2–4°C/,"storage and service notes must
 const separator=parse(["Separator Test","Ingredients","100 g flour","———","50 g sugar","Method","Mix and bake."].join("\n"));
 assert.deepEqual(separator.ingredients.map(x=>x.name),["flour","sugar"],"em-dash separators must never become ingredient rows");
 assert.ok(!separator.ingredients.some(x=>/^[-—–_]+$/.test(x.name)),"separator-only text must be excluded");
+
+const wrapperStart=app.indexOf("/* REBEL BAKER 10.4.17");
+const assignmentStart=app.indexOf("window.parseSmartRecipeContent=function(raw){",wrapperStart);
+const assignmentEnd=app.indexOf("\n  };",assignmentStart);
+assert.ok(wrapperStart>=0&&assignmentStart>wrapperStart&&assignmentEnd>assignmentStart,"Final parser wrapper must exist");
+const wrapperSource=app.slice(assignmentStart,assignmentEnd+5);
+let receivedByBase="";
+const wrappedParse=new Function("window","sectionNames","priorParser","rebelNormalize",
+  wrapperSource+";return window.parseSmartRecipeContent;"
+)({parseSmartRecipeContent:null},/^(?:almond joconde sponge|joconde sponge|coffee syrup|coffee buttercream|chocolate ganache|chocolate glaze|assembly|storage)$/i,
+  raw=>{receivedByBase=raw;return {ingredients:[],components:[],rawSource:"",yieldValue:""};},
+  value=>String(value||"").toLowerCase());
+const dividerInput=["Hard Recipe","Ingredients","100 g flour","———","* * *","___","50 g sugar"].join("\\n");
+const wrappedResult=wrappedParse(dividerInput);
+assert.ok(!receivedByBase.split("\\n").some(line=>/^[\\s\\u00A0\\uFEFF]*[\\p{Pd}_=＝*•·]+[\\s\\u00A0\\uFEFF]*$/u.test(line)),
+  "The final active parser must strip em-dash, asterisk, and underscore divider lines before ingredient parsing");
+assert.equal(wrappedResult.rawSource,dividerInput,"Original pasted source must remain preserved");
+
 console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, prepared sub-recipes, storage notes, multi-part coffee cake, and separator exclusion.");
