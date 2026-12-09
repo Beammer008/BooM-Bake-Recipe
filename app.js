@@ -2821,7 +2821,8 @@ function renderSmartImportReview() {
 
       } else {
         options =
-          '<option value="new" selected>เพิ่ม "' +
+          '<option value="" selected>กรุณาตรวจสอบและเลือกก่อนนำเข้า</option>' +
+          '<option value="new">เพิ่ม "' +
           esc(item.name) + '" เป็นวัตถุดิบใหม่</option>';
 
         db.ingredients.forEach(function(candidate) {
@@ -2874,9 +2875,9 @@ function applySmartImportReview() {
 
     if (!item || choice === "skip") continue;
 
-    if (item.choice === "ambiguous" && !choice) {
-      alert('กรุณาเลือกวัตถุดิบให้ตรงกับ "' +
-        item.name + '" หรือเลือกเพิ่มเป็นรายการใหม่');
+    if (!choice && item.choice !== "matched") {
+      alert('กรุณาตรวจสอบวัตถุดิบ "' +
+        item.name + '" แล้วเลือก Library หรือเพิ่มเป็นรายการใหม่');
       control.focus();
       return;
     }
@@ -4572,6 +4573,7 @@ function applySmartImportReview() {
     ["ammonium_bicarbonate","แอมโมเนียไบคาร์บอเนต","Ammonium Bicarbonate","leaveners",["baker's ammonia"]],
     ["cream_of_tartar","ครีมออฟทาร์ทาร์","Cream of Tartar","leaveners"],
     ["cocoa_powder","ผงโกโก้","Cocoa Powder","chocolate_cocoa",["unsweetened cocoa powder","natural cocoa powder","ผงโกโก้ไม่หวาน"]],
+    ["cocoa_butter","เนยโกโก้","Cocoa Butter","chocolate_cocoa"],
     ["dutch_cocoa","ผงโกโก้ดัตช์","Dutch-Process Cocoa","chocolate_cocoa",["dutch processed cocoa"]],
     ["dark_chocolate","ดาร์กช็อกโกแลต","Dark Chocolate","chocolate_cocoa"],
     ["milk_chocolate","มิลค์ช็อกโกแลต","Milk Chocolate","chocolate_cocoa"],
@@ -4595,14 +4597,14 @@ function applySmartImportReview() {
     ["blueberry","บลูเบอร์รี","Blueberry","fruits"],
     ["strawberry","สตรอว์เบอร์รี","Strawberry","fruits"],
     ["raspberry","ราสป์เบอร์รี","Raspberry","fruits"],
-    ["lemon","เลมอน","Lemon","fruits"],
+    ["lemon","เลมอน","Lemon","fruits",["lemon juice","น้ำเลมอน"]],
     ["orange","ส้ม","Orange","fruits"],
     ["raisins","ลูกเกด","Raisins","fruits",["raisin"]],
     ["dried_cranberries","แครนเบอร์รีอบแห้ง","Dried Cranberries","fruits"],
     ["dates","อินทผลัม","Dates","fruits"],
     ["dried_apricot","แอปริคอตอบแห้ง","Dried Apricot","fruits"],
     ["table_salt","เกลือป่น","Table Salt","salt",["salt","fine salt","เกลือ"]],
-    ["sea_salt","เกลือทะเล","Sea Salt","salt"],
+    ["sea_salt","เกลือทะเล","Sea Salt","salt",["fine sea salt","fine-grain sea salt","เกลือทะเลละเอียด"]],
     ["kosher_salt","โคเชอร์ซอลต์","Kosher Salt","salt"],
     ["flaky_sea_salt","เกลือทะเลเกล็ด","Flaky Sea Salt","salt",["maldon salt","maldon flaky sea salt"]],
     ["cinnamon","อบเชย","Cinnamon","spices_seasonings"],
