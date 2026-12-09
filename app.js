@@ -7098,7 +7098,9 @@ renderLibrary=function(){
       if(/\b(?:dark|milk|white)\s+chocolate\b/i.test(source))return v;
       note.push(v.replace(/\s+/g,""));return " ";
     });
-    source=source.replace(/\b(approximately|approx\.?|about|around|roughly|a little|to taste)\b/gi," ")
+    source=source.replace(/\b(a little)\b/gi,function(v){note.push("A little");return " ";})
+      .replace(/\b(approximately|approx\.?|about|around|roughly|to taste)\b/gi," ")
+      .replace(/\b(less than|under|below)\s+(\d+\s*\/\s*\d+|\d+(?:\.\d+)?)\b/gi,function(_,phrase,qty){note.push(phrase+" "+qty.replace(/\s+/g,""));return " ";})
       .replace(/ประมาณ/g," ");
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
@@ -7129,6 +7131,23 @@ renderLibrary=function(){
   function terms(item){
     return [item.name,item.nameTh,item.nameEn].concat(Array.isArray(item.aliases)?item.aliases:[])
       .map(norm).filter(Boolean);
+  }
+  // Recipe-only alias coverage for common author wording. These entries extend
+  // matching without creating or mutating Ingredient Library records.
+  if(typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"){
+    const recipeAliasEntries=[
+      {name:"Yogurt",type:"Dairy",terms:["yogurt","plain yogurt","plain unsweetened yogurt","unsweetened yogurt","โยเกิร์ต"]},
+      {name:"Vegetable Oil",type:"Fats & Oils",terms:["vegetable oil","neutral vegetable oil","neutral oil","น้ำมันพืช"]}
+    ];
+    recipeAliasEntries.forEach(entry=>{
+      if(!REBEL_INGREDIENT_DICTIONARY.some(x=>norm(x.name)===norm(entry.name))){
+        REBEL_INGREDIENT_DICTIONARY.push(entry);
+      }else{
+        const existing=REBEL_INGREDIENT_DICTIONARY.find(x=>norm(x.name)===norm(entry.name));
+        existing.terms=Array.isArray(existing.terms)?existing.terms:[];
+        entry.terms.forEach(term=>{if(!existing.terms.some(v=>norm(v)===norm(term)))existing.terms.push(term);});
+      }
+    });
   }
   function restoreIfHidden(item){
     if(!item||!item.hidden)return item;
@@ -7166,9 +7185,14 @@ renderLibrary=function(){
       if(hits.length>1)return null;
     }
     const dict=typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY:[];
-    const entry=dict.find(x=>(x.terms||[]).some(t=>norm(t)===target)||norm(x.name)===target);
-    if(entry){
-      const key=norm(entry.name),hits=all.filter(x=>terms(x).includes(key));
+    const entries=dict.filter(x=>(x.terms||[]).some(t=>norm(t)===target)||norm(x.name)===target);
+    if(entries.length){
+      const canonicalTerms=new Set();
+      entries.forEach(entry=>{
+        canonicalTerms.add(norm(entry.name));
+        (entry.terms||[]).forEach(term=>canonicalTerms.add(norm(term)));
+      });
+      const hits=all.filter(item=>terms(item).some(term=>canonicalTerms.has(term)));
       if(hits.length===1)return restoreIfHidden(hits[0]);
       if(hits.length>1)return null;
     }
