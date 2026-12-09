@@ -39,5 +39,7 @@ console.log("PASS: mobile recipe ingredient row structure and compact library ac
 
 assert.match(app, /joconde\|sponge\|genoise\|dacquoise\|feuilletine\|praline/, "Layered pastry components must be recognized as separate sections");
 assert.match(app, /item\.systemId === systemId \|\| item\.id === "sys_" \+ systemId/, "Smart matching must fall back to canonical system ingredient IDs");
-assert.match(app, /scroller\.scrollTop\+=delta/, "Ingredient hide must restore the scroll anchor using the document scroller");
+assert.match(app, /hide\.addEventListener\("click"[\s\S]*window\.rbHideIngredient/, "Ingredient Hide button must call the shared scroll-safe handler directly");
+assert.match(app, /window\.rbHideIngredient=function[\s\S]*row\.remove\(\)[\s\S]*currentScroller\.scrollTop=finalTop/, "Ingredient Hide must remove only the selected row and restore the document scroll position");
+assert.match(app, /rb-hide-scroll-spacer/, "Ingredient Hide must preserve scroll range when WebKit clamps at the page bottom");
 assert.match(app, /replace\(\/\(\?:\\\\s\*ประมาณ/, "Attached Thai approximate qualifiers must be cleaned before matching");
