@@ -7054,7 +7054,7 @@ renderLibrary=function(){
 
 
 
-/* 10.4.31 · Verified: Hide keeps scroll offset and lets following rows collapse upward; regression coverage includes WebKit folder removal using the actual rendered folder rows. */
+/* 10.4.31 · Verified: Hide keeps scroll offset and lets following rows collapse upward; regression coverage includes WebKit folder removal using actual rendered rows and collapsed height. */
 /* REBEL BAKER 10.4.19 · shared Ingredient Core
    One resolver, one picker source, one visibility handler, one library renderer. */
 (function(){
