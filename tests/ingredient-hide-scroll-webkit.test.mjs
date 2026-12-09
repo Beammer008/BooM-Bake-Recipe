@@ -10,6 +10,7 @@ const page = await browser.newPage({
 });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+page.on("console", message => { if (message.text().startsWith("RB_HIDE")) console.log(message.text()); });
 
 try {
   const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
@@ -86,7 +87,11 @@ try {
       htmlTop: document.documentElement.scrollTop,
       bodyTop: document.body.scrollTop,
       groupOpen: group?.open ?? false,
-      pageActive: document.querySelector("#ingredients").classList.contains("active")
+      pageActive: document.querySelector("#ingredients").classList.contains("active"),
+      spacerHeight: document.querySelector("#ingredientLibrary .rb-hide-scroll-spacer")?.style.height || "",
+      listScrollHeight: document.querySelector("#ingredientLibrary")?.scrollHeight || 0,
+      rootScrollHeight: document.scrollingElement?.scrollHeight || 0,
+      rootMax: (document.scrollingElement?.scrollHeight || 0) - (document.scrollingElement?.clientHeight || 0)
     };
   }, before.anchorId);
 
