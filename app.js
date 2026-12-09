@@ -7023,6 +7023,8 @@ renderLibrary=function(){
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const normalized=original.split(/\r?\n/).map(function(line){
+      const componentMatch=line.match(/^\s*component\s+(\d+)\s*[:.)-]\s*(.+?)\s*$/i);
+      if(componentMatch)return "Part "+componentMatch[1]+": "+componentMatch[2].trim();
       const match=line.match(/^\s*(\d+)\s*[.)]\s*(.+?)\s*$/);
       if(match&&sectionNames.test(match[2].replace(/[:：]$/,"").trim())){
         const title=match[2].replace(/[:：]$/,"").trim();
