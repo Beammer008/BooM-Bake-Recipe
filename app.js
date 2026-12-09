@@ -7047,7 +7047,10 @@ renderLibrary=function(){
   const sectionNames=/^(?:almond joconde sponge|joconde sponge|coffee syrup|coffee buttercream|chocolate ganache|chocolate glaze|assembly|storage)$/i;
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
-    const normalized=original.split(/\r?\n/).map(function(line){
+    const normalized=original.split(/\r?\n/).filter(function(line){
+      const compact=String(line||"").replace(/[\\s\\u00A0\\uFEFF]/g,"");
+      return !(compact && /^[\\p{Pd}_=＝*•·]+$/u.test(compact));
+    }).map(function(line){
       const componentMatch=line.match(/^\s*component\s+(\d+)\s*[:.)-]\s*(.+?)\s*$/i);
       if(componentMatch)return "Part "+componentMatch[1]+": "+componentMatch[2].trim();
       const match=line.match(/^\s*(\d+)\s*[.)]\s*(.+?)\s*$/);
