@@ -1902,6 +1902,50 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Dried Cranberry",type:"Others",terms:["dried cranberry","dried cranberries","แครนเบอร์รี่อบแห้ง"]}
 ];
 
+/* Thai recipe aliases: common local ingredient names and abbreviations.
+   These map to existing canonical ingredients; they never create Library rows. */
+(function(){
+  const additions={
+    "Cake Flour":["แป้งเค้ก","แป้งเค้กตราพัดโบก"],
+    "Bread Flour":["แป้งขนมปัง","แป้งขนมปังโปรตีนสูง"],
+    "All-Purpose Flour":["แป้งอเนกประสงค์","แป้งสาลีอเนกประสงค์","แป้งสาลี"],
+    "Granulated Sugar":["น้ำตาลทราย","น้ำตาลทรายขาว","น้ำตาลขาว"],
+    "Caster Sugar":["น้ำตาลทรายละเอียด","น้ำตาลป่นละเอียด","น้ำตาลเบเกอรี่"],
+    "Powdered Sugar":["น้ำตาลไอซิ่ง","ไอซิ่ง"],
+    "Unsalted Butter":["เนยจืด","เนยสดจืด","เนยจืดละลาย","เนยละลาย"],
+    "Salted Butter":["เนยเค็ม","เนยสดเค็ม"],
+    "Milk":["นมสด","นมจืด","นมวัว"],
+    "Milk Powder":["นมผง","นมผงขาดมันเนย"],
+    "Cream":["วิปปิ้งครีม","วิปครีม","ครีมสด"],
+    "Egg":["ไข่ไก่","ไข่ทั้งฟอง","ไข่ไก่ทั้งฟอง","ไข่แดง","ไข่ขาว"],
+    "Cocoa Powder":["ผงโกโก้","โกโก้ผง"],
+    "Baking Soda":["เบกกิ้งโซดา","เบคกิ้งโซดา","โซเดียมไบคาร์บอเนต"],
+    "Baking Powder":["ผงฟู","เบกกิ้งพาวเดอร์"],
+    "Vanilla":["กลิ่นวานิลลา","กลิ่นวนิลา","วานิลลา"],
+    "Sea Salt":["เกลือทะเล","เกลือสมุทร"],
+    "Salt":["เกลือป่น","เกลือ"],
+    "Yogurt":["โยเกิร์ต","โยเกิร์ตรสธรรมชาติ","โยเกิร์ตรสจืด"],
+    "Vegetable Oil":["น้ำมันพืช","น้ำมันรำข้าว","น้ำมันคาโนลา"],
+    "Water":["น้ำเปล่า","น้ำสะอาด","น้ำ"],
+    "Honey":["น้ำผึ้ง"],
+    "Lemon":["เลมอน","มะนาวเหลือง","น้ำเลมอน","น้ำมะนาว"],
+    "Orange":["ส้ม","ผิวส้ม","น้ำส้ม"],
+    "Cornstarch":["แป้งข้าวโพด","แป้งคอร์นสตาร์ช"],
+    "Tapioca Starch":["แป้งมัน","แป้งมันสำปะหลัง"],
+    "Gelatin":["เจลาติน","เจลาตินผง","ผงเจลาติน"],
+    "Instant Yeast":["ยีสต์","ยีสต์อินสแตนท์","ยีสต์สำเร็จรูป"],
+    "Brown Sugar":["น้ำตาลทรายแดง","น้ำตาลแดง"]
+  };
+  Object.keys(additions).forEach(function(name){
+    let entry=REBEL_INGREDIENT_DICTIONARY.find(function(x){return x.name===name;});
+    if(!entry){entry={name:name,type:"Others",terms:[name.toLowerCase()]};REBEL_INGREDIENT_DICTIONARY.push(entry);}
+    entry.terms=Array.isArray(entry.terms)?entry.terms:[];
+    additions[name].forEach(function(alias){
+      if(!entry.terms.some(function(term){return rebelNormalize(term)===rebelNormalize(alias);}))entry.terms.push(alias);
+    });
+  });
+})();
+ 
 const REBEL_INGREDIENT_BRANDS = [
   "Anchor","Elle & Vire","President","Mealmate","Arla",
   "Magnolia","Dutch Mill","Foremost","Carnation","Nestle",
@@ -6946,12 +6990,12 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
 (function(){
 "use strict";
 const trim=v=>String(v==null?"":v).trim();
-const units=[["fl oz","fl oz"],["tablespoons","tbsp"],["tablespoon","tbsp"],["tbsp","tbsp"],["teaspoons","tsp"],["teaspoon","tsp"],["tsp","tsp"],["kilograms","kg"],["kilogram","kg"],["kg","kg"],["grams","g"],["gram","g"],["g","g"],["milliliters","ml"],["milliliter","ml"],["ml","ml"],["liters","L"],["liter","L"],["l","L"],["cups","cup"],["cup","cup"],["ounces","oz"],["ounce","oz"],["oz","oz"],["pounds","lb"],["pound","lb"],["lbs","lb"],["lb","lb"],["packages","pcs"],["package","pcs"],["pkgs","pcs"],["pkg","pcs"],["pieces","pcs"],["piece","pcs"],["pcs","pcs"],["pc","pcs"],["batches","batch"],["batch","batch"],["มล.","ml"],["มิลลิลิตร","ml"],["ลิตร","L"],["ฟอง","pcs"],["ชิ้น","pcs"],["เม็ด","pcs"],["ลูก","pcs"],["แผ่น","pcs"],["แท่ง","pcs"],["ถ้วย","cup"],["กรัม","g"],["กิโลกรัม","kg"],["มิลลิลิตร","ml"],["ช้อนชา","tsp"],["ช้อนโต๊ะ","tbsp"]];
-const unitPattern=units.map(x=>x[0]).join("|");
+const units=[["fl oz","fl oz"],["tablespoons","tbsp"],["tablespoon","tbsp"],["tbsp","tbsp"],["teaspoons","tsp"],["teaspoon","tsp"],["tsp","tsp"],["kilograms","kg"],["kilogram","kg"],["kg","kg"],["grams","g"],["gram","g"],["g","g"],["milliliters","ml"],["milliliter","ml"],["ml","ml"],["liters","L"],["liter","L"],["l","L"],["cups","cup"],["cup","cup"],["ounces","oz"],["ounce","oz"],["oz","oz"],["pounds","lb"],["pound","lb"],["lbs","lb"],["lb","lb"],["packages","pcs"],["package","pcs"],["pkgs","pcs"],["pkg","pcs"],["pieces","pcs"],["piece","pcs"],["pcs","pcs"],["pc","pcs"],["batches","batch"],["batch","batch"],["มิลลิลิตร","ml"],["millilitres","ml"],["milliliters","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","L"],["ล.","L"],["ล","L"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ฟอง","pcs"],["ชิ้น","pcs"],["เม็ด","pcs"],["ลูก","pcs"],["แผ่น","pcs"],["แท่ง","pcs"],["ถ้วย","cup"],["กรัม","g"],["กิโลกรัม","kg"],["มิลลิลิตร","ml"],["ช้อนชา","tsp"],["ช้อนโต๊ะ","tbsp"]];
+const unitPattern=units.map(x=>x[0]).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\const unitPattern=units.map(x=>x[0]).join("|");")).join("|");
 const amountPattern="(?:(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\\s*(?:to|[-–])\\s*(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
 function amount(v){let s=trim(v).replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,n,f)=>Number(n)+({"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875}[f]));const range=s.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i);if(range)s=range[1];const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);const f=s.match(/^(\d+)\/(\d+)$/);return f?+f[1]/+f[2]:Number(s);}
 function parseSmartRecipeContent(raw){
- const lines=String(raw||"").replace(/\r/g,"").split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",sourceCredit:"",composition:"",components:[],rawSource:String(raw||"")};
+ const lines=String(raw||"").replace(/\r/g,"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",sourceCredit:"",composition:"",components:[],rawSource:String(raw||"")};
  const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|cashews?|nuts?)\b|ไข่|ฟอง|ชิ้น|เม็ด/i;
  const componentWords=/opera|joconde|layers?|layer|sponge|syrup|buttercream|butter cream|caramel|toffee|topping|frosting|icing|filling|crumble|streusel|glaze|sauce|dough|preferment|poolish|starter|levain|custard|ganache|cream|pastry|fruit|cheese|assembly|assemble|garnish|decoration|base|crust|pralin[eé]|feuilletine|crunch|mousse|cremeux|crèmeux|biscuit|dacquoise|genoise|génoise|compote|curd|insert|mirror|sablé|sable|choux pastry|ส่วนที่|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส/i;
  let mode="ingredients",component="",subgroup="",seen=false,method=[],compositionMode=false,sourceCreditPending=false;
