@@ -7406,10 +7406,6 @@ renderLibrary=function(){
     const category=group&&group.dataset.categoryId;
     const term=norm($("ingredientSearch")?.value||"");
     const currentScroller=document.scrollingElement||document.documentElement;
-    const anchorRows=group?[...group.querySelectorAll(".ingredient-library-row")]:[];
-    const rowIndex=anchorRows.indexOf(row);
-    const anchor=anchorRows[rowIndex+1]||anchorRows[rowIndex-1]||null;
-    const anchorTop=anchor?anchor.getBoundingClientRect().top:0;
     const savedTop=currentScroller.scrollTop;
 
     /* Suppress the legacy iOS focusout handler that deliberately scrolls the
@@ -7441,16 +7437,14 @@ renderLibrary=function(){
     catch(error){console.error("Ingredient visibility save failed",error);}
     renderOptions();
 
-    const restoreListPosition=()=>{
-      if(anchor&&anchor.isConnected){
-        currentScroller.scrollTop=savedTop+(anchor.getBoundingClientRect().top-anchorTop);
-      }else{
-        currentScroller.scrollTop=Math.min(savedTop,currentScroller.scrollHeight-currentScroller.clientHeight);
-      }
+    /* Keep the user's scroll offset unchanged. The next row naturally moves
+       up into the removed row's place; do not pin it in place with a spacer. */
+    const restoreListScroll=()=>{
+      currentScroller.scrollTop=Math.min(savedTop,currentScroller.scrollHeight-currentScroller.clientHeight);
     };
-    restoreListPosition();
-    requestAnimationFrame(()=>requestAnimationFrame(restoreListPosition));
-    [40,100].forEach(delay=>setTimeout(restoreListPosition,delay));
+    restoreListScroll();
+    requestAnimationFrame(()=>requestAnimationFrame(restoreListScroll));
+    [40,100].forEach(delay=>setTimeout(restoreListScroll,delay));
   }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
