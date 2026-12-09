@@ -12,7 +12,7 @@ const amount = value => { const s=String(value).trim(); const m=s.match(/^(\d+)\
 const trim = value => String(value ?? "").trim();
 const parse = new Function("trim","units","unitPattern","amountPattern","amount",parserSource+";return parseSmartRecipeContent;")(trim,units,unitPattern,amountPattern,amount);
 const simple=parse(["Chocolate Chip Cookies","Ingredients","225 g unsalted butter, softened","200 g brown sugar","100 g white sugar","2 eggs","350 g all-purpose flour","5 g baking soda","3 g salt","Method","Cream butter and sugars.","Add eggs one at a time.","Fold in dry ingredients.","Scoop and bake at 180°C for 12 minutes.","Yield: 18 cookies"].join("\n"));
-assert.equal(simple.recipeName,"Chocolate Chip Cookies"); assert.equal(simple.ingredients.length,7); assert.equal(simple.yieldValue,"18"); assert.match(simple.instructions,/Cream butter and sugars/); assert.match(simple.instructions,/bake at 180°C for 12 minutes/);
+assert.equal(simple.recipeName,"Chocolate Chip Cookies"); assert.equal(simple.ingredients.length,7); assert.equal(simple.yieldValue,"18"); assert.match(simple.instructions,/Cream butter and sugars/); assert.match(simple.instructions,/^Method\\n/); assert.match(simple.instructions,/bake at 180°C for 12 minutes/);
 const opera=parse(["Opera Cake","1. Almond Joconde Sponge","Ingredients","120 g almond flour","100 g icing sugar","3 eggs","30 g flour","2 egg whites","25 g sugar","25 g butter","2. Coffee Syrup","Ingredients","100 g coffee","80 g sugar","3. Coffee Buttercream","Ingredients","100 g sugar","30 g water","3 egg yolks","180 g butter","4. Chocolate Ganache","Ingredients","150 g dark chocolate","120 g cream","5. Chocolate Glaze","Ingredients","100 g chocolate","80 g cream","6. Assembly","Method","Layer sponge with syrup, buttercream and ganache.","Finish with chocolate glaze.","Storage","Refrigerate in an airtight container."].join("\n"));
 const titles=opera.components.map(c=>c.title); for(const title of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze","Assembly"])assert.ok(titles.includes(title),"Missing Opera component "+title);
 assert.equal(opera.ingredients.length,17); assert.match(opera.notes,/Storage/); assert.match(opera.notes,/Refrigerate in an airtight container/); assert.match(opera.instructions,/Layer sponge with syrup/); assert.match(opera.instructions,/Finish with chocolate glaze/);
@@ -20,6 +20,14 @@ const coffeeCake=parse(["Chocolate Chip Cookie Coffee Cake","Crumble","Ingredien
 for(const title of ["Crumble","Filling","Cake"])assert.ok(coffeeCake.components.some(c=>c.title===title),"Missing coffee cake component "+title);
 assert.equal(coffeeCake.ingredients.length,9); assert.match(coffeeCake.instructions,/Make the crumble/); assert.match(coffeeCake.instructions,/Bake until a tester/);
 
+const thai=parse([
+  "เค้กช็อกโกแลต","ขนาด 18 ซม.","ส่วนผสม",
+  "แป้งเค้ก 180 กรัม","น้ำตาล 150 กรัม","ไข่ไก่ 2 ฟอง","นมสด 120 มล.","ผงโกโก้ 30 กรัม",
+  "วิธีทำ","ร่อนแป้งและผงโกโก้เข้าด้วยกัน","ตีไข่กับน้ำตาลจนฟู","อบที่ 170°C ประมาณ 35 นาที"
+].join("\n"));
+assert.equal(thai.ingredients.length,5,"Thai abbreviated milliliter unit must be recognized");
+assert.equal(thai.ingredients.find(x=>x.name==="นมสด")?.usageUnit,"ml");
+assert.match(thai.instructions,/ร่อนแป้งและผงโกโก้/);
 const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
 assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
@@ -42,4 +50,4 @@ const englishSizedRecipe=parse(stripMetadata([
 assert.deepEqual(englishSizedRecipe.ingredients.map(x=>x.name),["flour"]);
 console.log("PASS: pan dimensions and serving-count metadata are excluded from Smart Import ingredients.");
 
-console.log("PASS: simple cookies, numbered Opera Cake sections, storage notes, and multi-part coffee cake.");
+console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, storage notes, and multi-part coffee cake.");
