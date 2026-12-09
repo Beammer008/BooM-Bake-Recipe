@@ -1195,7 +1195,7 @@ function parseSmartRecipeContent(raw){
     if(!seenIngredient&&!result.recipeName&&!group){
       result.recipeName=clean;previousBlank=false;continue;
     }
-    if((groupWords.test(label)&&!/\b(?:for|to)\s+(?:garnish|topping|decoration)\b/i.test(label))||(previousBlank&&nextHasMeasure&&label.length<=90&&!/[.!?]$/.test(label))){
+    if((groupWords.test(label)&&!/\b(?:for|to)\s+(?:garnish|topping|decoration)\b/i.test(label)&&label.length<=90&&!/[.!?]$/.test(label)&&! /^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean))||(previousBlank&&nextHasMeasure&&label.length<=90&&!/[.!?]$/.test(label))){
       group=label;mode='ingredients';previousBlank=false;continue;
     }
     if(group&&(/[.!?]$/.test(clean)||/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean))){
