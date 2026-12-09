@@ -62,6 +62,8 @@ console.log("PASS: pan dimensions and serving-count metadata are excluded from S
 const entremets=parse([
   "CHOCOLATE, HAZELNUT & RASPBERRY ENTREMETS",
   "Yield: 1 entremets, 18 cm diameter, 8–10 servings",
+  "Difficulty: Advanced","Preparation: 2 days","Storage: Refrigerate at 2–4°C",
+  "Assembly: 18 cm ring, 16 cm insert ring, acetate sheet",
   "COMPONENT 1: CHOCOLATE DACQUOISE","Ingredients",
   "100 g egg whites","80 g caster sugar","75 g hazelnut flour",
   "Method","Whip egg whites until foamy.",
@@ -87,6 +89,10 @@ const entremets=parse([
   "STORAGE & SERVICE","Store at 2–4°C."
 ].join("\n"));
 assert.equal(entremets.ingredients.length,25,"all measured ingredients across eight COMPONENT headings must be extracted");
+assert.ok(!entremets.ingredients.some(x=>/^(?:Difficulty|Preparation|Storage|Assembly):/i.test(x.name)),"recipe metadata must never become ingredients");
+assert.match(entremets.productionDetails,/Difficulty: Advanced/);
+assert.match(entremets.productionDetails,/Preparation: 2 days/);
+assert.match(entremets.notes,/Storage: Refrigerate at 2–4°C/);
 assert.ok(entremets.ingredients.every(x=>x.used>0),"all extracted entremets ingredients must have parsed quantities");
 const bullet=parse(["Bullet Test","COMPONENT 1: Test Layer","Ingredients","* 100 g caster sugar","* 25 g cocoa powder","Method","Mix ingredients."].join("\n"));
 assert.equal(bullet.ingredients.length,2,"asterisk-prefixed ingredient lines must be parsed");
