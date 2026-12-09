@@ -140,7 +140,7 @@ const sourceAndComposition=parse([
   "170 g T55 flour",
   "Method",
   "Mix and bake."
-].join("\\n"));
+].join("\n"));
 assert.equal(sourceAndComposition.sourceCredit,"Julien Alvarez","original recipe credit must be metadata, not an ingredient");
 assert.match(sourceAndComposition.composition,/Crunchy base 778 g/);
 assert.match(sourceAndComposition.composition,/Hazelnut cremeux 255 g/);
@@ -150,7 +150,7 @@ const specialNames=parse([
   "Specification Test","Ingredients",
   "100 g Sugar N1","50 g Sugar N2","12 g Gelatin 200 Bloom",
   "200 g Milk Chocolate 45%","8 g Orange Zest","Method","Mix."
-].join("\\n"));
+].join("\n"));
 assert.equal(specialNames.ingredients.length,5);
 const wrapperAt=app.lastIndexOf("/* REBEL BAKER 10.4.17");
 const prepAt=app.indexOf("const prepWords=",wrapperAt);
@@ -158,7 +158,7 @@ const termsAt=app.indexOf("function terms(item)",prepAt);
 assert.ok(prepAt>0&&termsAt>prepAt,"Ingredient name parser dependencies must be extractable");
 const parseNameSource=app.slice(prepAt,termsAt);
 const parseName=new Function("norm","isThai",parseNameSource+";return parseName;")(
-  value=>String(value||"").normalize("NFKC").toLowerCase().trim().replace(/\\s+/g," "),
+  value=>String(value||"").normalize("NFKC").toLowerCase().trim().replace(/\s+/g," "),
   value=>/[\u0E00-\u0E7F]/.test(String(value||""))
 );
 assert.equal(parseName("Sugar N1").base,"Sugar");
@@ -170,11 +170,11 @@ assert.equal(parseName("Milk Chocolate 45%").base,"Milk Chocolate");
 assert.ok(parseName("Milk Chocolate 45%").note.includes("Cocoa 45%"));
 assert.equal(parseName("Orange Zest").base,"Orange");
 assert.ok(parseName("Orange Zest").note.includes("Zest"));
-assert.match(app,/\\["]flour_t55["]/,"Default Library must include French T55 flour");
-assert.match(app,/\\["]lime_puree["]/,"Default Library must include Lime Purée");
-assert.match(app,/\\["]cream["].*?dairy/,"Generic Cream must be categorized as Dairy");
-assert.match(app,/\\["]orange["].*?orange zest/,"Orange Zest must resolve to Orange");
-assert.match(app,/\\["]milk_chocolate["].*?45%/,"Milk Chocolate 45% must resolve to Milk Chocolate with cocoa specification");
+assert.ok(app.includes('["flour_t55"'),"Default Library must include French T55 flour");
+assert.ok(app.includes('["lime_puree"'),"Default Library must include Lime Purée");
+assert.ok(app.includes('["cream","ครีม","Cream","dairy"'),"Generic Cream must be categorized as Dairy");
+assert.ok(app.includes('["orange"')&&app.includes('"orange zest"'),"Orange Zest must resolve to Orange");
+assert.ok(app.includes('["milk_chocolate"')&&app.includes('"milk chocolate 45%"'),"Milk Chocolate 45% must resolve to Milk Chocolate with cocoa specification");
 const parisBrest=parse([
   "Paris Brest Entremets",
   "Original recipe: Julien Alvarez",
@@ -228,7 +228,7 @@ const parisBrest=parse([
   "50 g raw hazelnut",
   "STORAGE",
   "2 days at 4°C."
-].join("\\n"));
+].join("\n"));
 assert.equal(parisBrest.sourceCredit,"Julien Alvarez");
 assert.ok(parisBrest.ingredients.length>=25,"Paris Brest sub-recipes must yield a substantial measured ingredient list");
 assert.ok(!parisBrest.ingredients.some(x=>/^(?:Melt|Mix|Prepare|Spread|Place|Heat)\\b/i.test(x.name)),"Method paragraphs must never become ingredient names");
