@@ -6961,6 +6961,7 @@ renderLibrary=function(){
     const beforeY=window.scrollY,beforeTop=summary.getBoundingClientRect().top;
     requestAnimationFrame(function(){
       requestAnimationFrame(function(){
+        if(window.rbIngredientHideInProgress)return;
         const top=summary.getBoundingClientRect().top;
         const delta=top-beforeTop;
         if(Math.abs(delta)>1)window.scrollBy(0,delta);
@@ -6978,6 +6979,7 @@ renderLibrary=function(){
     if(!summary)return;
     const y=window.scrollY;
     [0,40,100].forEach(delay=>setTimeout(function(){
+      if(window.rbIngredientHideInProgress)return;
       if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:"auto"});
     },delay));
   },true);
