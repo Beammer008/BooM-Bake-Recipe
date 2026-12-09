@@ -80,11 +80,13 @@ const entremets=parse([
   "100 g dark chocolate","100 g cocoa butter",
   "COMPONENT 8: RASPBERRY GLAZE AND DECORATION","Ingredients",
   "100 g raspberry purée","25 g caster sugar","3 g NH pectin",
-  "Method","Mix sugar and pectin.",
+  "Raspberry Glaze Ingredients","100 g raspberry purée",
+  "Decoration","80 g fresh raspberries",
+  "Raspberry Glaze Method","Mix sugar and pectin.",
   "FINAL ASSEMBLY","1. Assemble the frozen inserts.",
   "STORAGE & SERVICE","Store at 2–4°C."
 ].join("\n"));
-assert.equal(entremets.ingredients.length,23,"all measured ingredients across eight COMPONENT headings must be extracted");
+assert.equal(entremets.ingredients.length,25,"all measured ingredients across eight COMPONENT headings must be extracted");
 assert.ok(entremets.ingredients.every(x=>x.used>0),"all extracted entremets ingredients must have parsed quantities");
 const bullet=parse(["Bullet Test","COMPONENT 1: Test Layer","Ingredients","* 100 g caster sugar","* 25 g cocoa powder","Method","Mix ingredients."].join("\n"));
 assert.equal(bullet.ingredients.length,2,"asterisk-prefixed ingredient lines must be parsed");
@@ -92,5 +94,7 @@ assert.deepEqual(bullet.ingredients.map(x=>x.name),["caster sugar","cocoa powder
 for(const title of ["CHOCOLATE DACQUOISE","RASPBERRY INSERT","HAZELNUT PRALINE CRUNCH","CHOCOLATE CREMEUX","HAZELNUT CHOCOLATE MOUSSE","CHOCOLATE MIRROR GLAZE","CHOCOLATE SPRAY MIX","RASPBERRY GLAZE AND DECORATION"])assert.ok(entremets.components.some(c=>c.title===title),"Missing entremets component "+title);
 assert.match(entremets.instructions,/Whip egg whites/);
 assert.match(entremets.instructions,/Heat purée/);
+assert.match(entremets.instructions,/Mix sugar and pectin/,"nested component method must be retained");
+assert.match(entremets.notes,/Store at 2–4°C/,"storage and service notes must be retained");
 
 console.log("PASS: simple cookies, numbered Opera Cake sections, Thai abbreviated units, prepared sub-recipes, storage notes, and multi-part coffee cake.");
