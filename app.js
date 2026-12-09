@@ -90,6 +90,8 @@ function getRecipeDraftData(){
 function recipeDraftHasContent(d){
   return !!(
     String(d.name||'').trim() ||
+    String(d.sourceCredit||'').trim() ||
+    String(d.composition||'').trim() ||
     d.imageData ||
     String(d.instructions||'').trim() ||
     String(d.notes||'').trim() ||
@@ -1151,6 +1153,8 @@ function parseSmartRecipeContent(raw){
     }
     const yieldMatch=clean.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);
     if(yieldMatch){result.yieldValue=yieldMatch[1];previousBlank=false;continue;}
+    if(/^(?:main recipe|for\s+\d+\s+servings?|specific material|specific equipment)\b/i.test(clean)){previousBlank=false;continue;}
+    if(/^assembly(?: and finishing)?\s*[:：]?$/i.test(label)){mode='instructions';previousBlank=false;continue;}
     if(/^(?:method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?)\s*[:：]?$/i.test(label)){
       mode='instructions';previousBlank=false;continue;
     }
@@ -1160,6 +1164,9 @@ function parseSmartRecipeContent(raw){
     if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode='references';previousBlank=false;continue;}
     if(mode==='instructions'){
       if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){mode='notes';previousBlank=false;continue;}
+      const resumedIngredient=parseIngredientPart(clean,group);
+      if(resumedIngredient){mode='ingredients';result.ingredients.push(resumedIngredient);seenIngredient=true;previousBlank=false;continue;}
+      if(groupWords.test(label)&&nextHasMeasure){group=label;mode='ingredients';previousBlank=false;continue;}
       result.instructions+=(result.instructions?'\n':'')+line;
       previousBlank=false;continue;
     }
@@ -1187,6 +1194,9 @@ function parseSmartRecipeContent(raw){
     }
     if((groupWords.test(label)&&!/\b(?:for|to)\s+(?:garnish|topping|decoration)\b/i.test(label))||(previousBlank&&nextHasMeasure&&label.length<=90&&!/[.!?]$/.test(label))){
       group=label;mode='ingredients';previousBlank=false;continue;
+    }
+    if(group&&(/[.!?]$/.test(clean)||/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean))){
+      mode='instructions';result.instructions+=(result.instructions?'\n':'')+line;previousBlank=false;continue;
     }
     if(group){addUnquantifiedIngredient(clean);previousBlank=false;continue;}
     if(!seenIngredient&&label.length<=70)result.recipeName=result.recipeName||label;
