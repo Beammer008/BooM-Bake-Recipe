@@ -7316,17 +7316,17 @@ renderLibrary=function(){
       const siblings=[...group.querySelectorAll(".ingredient-library-row")];
       const index=siblings.indexOf(row);
       const neighbor=siblings[index+1]||siblings[index-1]||null;
-      if(neighbor)anchor={kind:"row",key:String(neighbor.dataset.ingredientId),top:neighbor.getBoundingClientRect().top};
+      if(neighbor)anchor={kind:"row",key:String(neighbor.dataset.ingredientId),node:neighbor,top:neighbor.getBoundingClientRect().top};
     }
     if(!anchor&&list){
       const anchors=[];
       list.querySelectorAll(".ingredient-library-row").forEach(candidate=>{
         if(candidate===row||!candidate.getClientRects().length)return;
-        anchors.push({kind:"row",key:String(candidate.dataset.ingredientId),top:candidate.getBoundingClientRect().top});
+        anchors.push({kind:"row",key:String(candidate.dataset.ingredientId),node:candidate,top:candidate.getBoundingClientRect().top});
       });
       list.querySelectorAll(".ingredient-category-group > summary").forEach(candidate=>{
         if(candidate.parentElement===group||!candidate.getClientRects().length)return;
-        anchors.push({kind:"summary",key:String(candidate.parentElement.dataset.categoryId),top:candidate.getBoundingClientRect().top});
+        anchors.push({kind:"summary",key:String(candidate.parentElement.dataset.categoryId),node:candidate,top:candidate.getBoundingClientRect().top});
       });
       anchors.sort((a,b)=>Math.abs(a.top-rowTop)-Math.abs(b.top-rowTop));
       anchor=anchors[0]||null;
@@ -7334,6 +7334,7 @@ renderLibrary=function(){
     const anchorKind=anchor&&anchor.kind;
     const anchorKey=anchor&&anchor.key;
     const anchorTop=anchor?anchor.top:null;
+    const anchorNode=anchor&&anchor.node;
     const scroller=document.scrollingElement||document.documentElement;
     const beforeY=scroller.scrollTop;
     const hideToken=(window.rbIngredientHideToken||0)+1;
@@ -7342,7 +7343,13 @@ renderLibrary=function(){
     setTimeout(function(){
       if(window.rbIngredientHideToken===hideToken)window.rbIngredientHideInProgress=false;
     },1000);
-    button.blur();
+    if(anchorNode&&typeof anchorNode.focus==="function"){
+      const addedTabIndex=!anchorNode.hasAttribute("tabindex");
+      if(addedTabIndex)anchorNode.setAttribute("tabindex","-1");
+      anchorNode.style.outline="none";
+      anchorNode.focus({preventScroll:true});
+      if(addedTabIndex)setTimeout(()=>{if(anchorNode.isConnected)anchorNode.removeAttribute("tabindex");},1200);
+    }
 
     item.hidden=!item.hidden;
     row.remove();
