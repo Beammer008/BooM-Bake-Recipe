@@ -232,6 +232,17 @@ try {
   const ingredientOrderPersisted=await page.locator('#ingredientLibrary > .ingredient-category-group[data-category-id="sweeteners"] .ingredient-library-row').evaluateAll(nodes=>nodes.map(node=>node.dataset.ingredientId));
   assert.deepEqual(ingredientOrderPersisted,ingredientOrderAfter,"Ingredient order must persist after re-render");
 
+  // Verify both sort orders survive a full app restart, not just a DOM redraw.
+  await page.reload({waitUntil:"networkidle"});
+  await page.locator("#rbStartupGate").waitFor({state:"hidden",timeout:15000});
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  const folderOrderAfterReload=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
+  assert.deepEqual(folderOrderAfterReload,folderOrderPersisted,"Folder order must survive app reload");
+  const reloadedSweeteners=page.locator('#ingredientLibrary > .ingredient-category-group[data-category-id="sweeteners"]');
+  await reloadedSweeteners.evaluate(node=>{node.open=true;});
+  const ingredientOrderAfterReload=await reloadedSweeteners.locator(".ingredient-library-row").evaluateAll(nodes=>nodes.map(node=>node.dataset.ingredientId));
+  assert.deepEqual(ingredientOrderAfterReload,ingredientOrderPersisted,"Ingredient order must survive app reload");
+
   assert.deepEqual(pageErrors, [], "WebKit Hide and drag sorting must not throw browser errors");
   console.log("PASS: WebKit Hide scroll and drag sorting.");
 } finally {
