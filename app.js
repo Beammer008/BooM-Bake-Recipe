@@ -5002,9 +5002,24 @@ function applySmartImportReview() {
   };
 
   // Canonicalize source wording without discarding preparation or quantity notes.
+  function stripRecipeMetadataLines(raw){
+    return String(raw||"").split(/\r?\n/).filter(function(line){
+      const value=String(line||"").trim()
+        .replace(/^[-*•]\s*/,"")
+        .replace(/^\*{1,2}(.*?)\*{1,2}$/,"$1")
+        .trim();
+      // Pan / mold / recipe-size metadata is never an ingredient.
+      if(/^(?:size|pan size|mold size|tin size|ขนาด(?:พิมพ์|ถาด)?|เส้นผ่านศูนย์กลาง)\s*(?::|：)?\s*.*\d/i.test(value))return false;
+      // Standalone dimensions such as 18 cm, 18 ซม., or 9 x 13 inches.
+      if(/^\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)\s*(?:[x×]\s*\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)?)?(?:\s*(?:diameter|round|square|พิมพ์กลม|พิมพ์เหลี่ยม))?$/i.test(value))return false;
+      // Compact recipe header metadata: 18 cm · 8–10 pieces / 18 ซม. | 8–10 ชิ้น.
+      if(/^\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)\s*[|·•,].*(?:pieces?|servings?|ชิ้น|ที่)\s*$/i.test(value))return false;
+      return true;
+    }).join("\n");
+  }
   const baseParser=parseSmartRecipeContent;
   parseSmartRecipeContent=function(raw){
-    const result=baseParser(raw);
+    const result=baseParser(stripRecipeMetadataLines(raw));
     result.ingredients=(result.ingredients||[]).map(function(item){
       let name=String(item.name||"").trim(),extra=[];name=name.replace(/\s*(?:ประมาณ|approximately|approx\.?|about|around|roughly|a little|to taste)\s*$/i,"").trim();
       const approx=name.match(/\s+(approximately|approx\.?|about|around|roughly)$/i)||name.match(/(ประมาณ)$/i);
