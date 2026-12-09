@@ -91,6 +91,62 @@ try {
       before.anchorTop + "px, after " + after.anchorTop + "px)"
   );
   assert.ok(after.scrollY > 100, "WebKit Hide must not jump the page back to the top");
+
+  // Hiding the only item in a category removes that entire category. The
+  // viewport must stay anchored to the nearest visible item in another folder.
+  await page.evaluate(() => {
+    const add = (id, name, categoryId) => db.ingredients.push({
+      id, name, nameEn: name, nameTh: "", type: categoryId, categoryId,
+      source: "system", systemDefault: true, hidden: false, aliases: [],
+      packQty: 1000, packUnit: "g", packPrice: 100
+    });
+    for (let i = 0; i < 24; i++) {
+      add("webkit-before-" + String(i).padStart(2, "0"), "Before Folder " + String(i).padStart(2, "0"), "a-webkit-before");
+      add("webkit-after-" + String(i).padStart(2, "0"), "After Folder " + String(i).padStart(2, "0"), "z-webkit-after");
+    }
+    add("webkit-singleton-target", "WebKit Singleton Target", "m-webkit-single");
+    persist();
+    renderLibrary();
+    document.querySelectorAll("#ingredientLibrary .ingredient-category-group").forEach(group => { group.open = true; });
+  });
+
+  const singleton = page.locator('.ingredient-library-row[data-ingredient-id="webkit-singleton-target"]');
+  await singleton.waitFor({ state: "visible" });
+  await singleton.evaluate(node => {
+    const top = node.getBoundingClientRect().top;
+    window.scrollTo(0, window.scrollY + top - 280);
+  });
+  const singletonBefore = await page.evaluate(() => {
+    const row = document.querySelector('.ingredient-library-row[data-ingredient-id="webkit-singleton-target"]');
+    const group = row.closest(".ingredient-category-group");
+    const candidates = [
+      ...[...document.querySelectorAll("#ingredientLibrary .ingredient-library-row")]
+        .filter(node => node !== row && node.getClientRects().length)
+        .map(node => ({kind:"row", key:node.dataset.ingredientId, top:node.getBoundingClientRect().top})),
+      ...[...document.querySelectorAll("#ingredientLibrary .ingredient-category-group > summary")]
+        .filter(node => node.parentElement !== group && node.getClientRects().length)
+        .map(node => ({kind:"summary", key:node.parentElement.dataset.categoryId, top:node.getBoundingClientRect().top}))
+    ].sort((a,b) => Math.abs(a.top-row.getBoundingClientRect().top)-Math.abs(b.top-row.getBoundingClientRect().top));
+    return {anchor:candidates[0], scrollY:window.scrollY, targetTop:row.getBoundingClientRect().top};
+  });
+  assert.ok(singletonBefore.scrollY > 100, "Singleton regression fixture must be scrolled");
+  await singleton.locator(".ingredient-hide-button").click();
+  await singleton.waitFor({ state: "detached" });
+  await page.waitForTimeout(380);
+  const singletonAfter = await page.evaluate(anchor => {
+    const node = anchor.kind === "row"
+      ? document.querySelector('.ingredient-library-row[data-ingredient-id="' + anchor.key + '"]')
+      : document.querySelector('.ingredient-category-group[data-category-id="' + anchor.key + '"] > summary');
+    return {top:node?.getBoundingClientRect().top ?? null, scrollY:window.scrollY};
+  }, singletonBefore.anchor);
+  assert.notEqual(singletonAfter.top, null, "A visible anchor outside the removed category must remain");
+  assert.ok(
+    Math.abs(singletonAfter.top - singletonBefore.anchor.top) < 4,
+    "WebKit must preserve position when Hide removes the entire category (before " +
+      singletonBefore.anchor.top + "px, after " + singletonAfter.top + "px)"
+  );
+  assert.ok(singletonAfter.scrollY > 100, "Removing a one-item category must not jump to page top");
+
   assert.deepEqual(pageErrors, [], "WebKit Hide must not throw browser errors");
   console.log("PASS: WebKit preserves Ingredient Library position after Hide.");
 } finally {
