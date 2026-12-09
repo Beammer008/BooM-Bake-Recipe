@@ -91,5 +91,5 @@ const defaults=app.slice(defaultsStart,defaultsEnd);
 assert.match(defaults,/\["lemon","เลมอน","Lemon","fruits",\["lemon juice","น้ำเลมอน"\]\]/,"Lemon Juice must be an alias of the default Lemon item");
 assert.match(defaults,/\["sea_salt","เกลือทะเล","Sea Salt","salt",\["fine sea salt"/,"Fine Sea Salt must be an alias of default Sea Salt");
 assert.match(defaults,/\["cocoa_butter","เนยโกโก้","Cocoa Butter","chocolate_cocoa"\]/,"Cocoa Butter must exist as its own default ingredient");
-assert.doesNotMatch(defaults,/freeze.?dried.*raspberry/i,"freeze-dried raspberry remains a distinct review item, not a fresh-fruit alias");
+assert.match(defaults,/\["freeze_dried_raspberry_pieces","ราสป์เบอร์รีฟรีซดรายแบบชิ้น","Freeze-Dried Raspberry Pieces","fruits"/,"freeze-dried raspberry must exist as its own distinct default ingredient");
 console.log("PASS: active Smart Import resolver and seeded Default Library mappings, including no false fresh-raspberry fallback.");
