@@ -7448,11 +7448,28 @@ renderLibrary=function(){
     };
 
     restorePosition();
-    requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
-    setTimeout(restorePosition,100);
-    /* WebKit can apply its native scroll-anchor correction after the first
-       layout settles, so make one final correction after that delayed pass. */
-    setTimeout(restorePosition,260);
+    let userInteracted=false;
+    const cancelScrollCorrection=()=>{
+      userInteracted=true;
+      window.removeEventListener("touchstart",cancelScrollCorrection);
+      window.removeEventListener("pointerdown",cancelScrollCorrection);
+      window.removeEventListener("wheel",cancelScrollCorrection);
+      window.removeEventListener("keydown",cancelScrollCorrection);
+    };
+    window.addEventListener("touchstart",cancelScrollCorrection,{once:true,passive:true});
+    window.addEventListener("pointerdown",cancelScrollCorrection,{once:true,passive:true});
+    window.addEventListener("wheel",cancelScrollCorrection,{once:true,passive:true});
+    window.addEventListener("keydown",cancelScrollCorrection,{once:true});
+    const correctionStarted=Date.now();
+    const maintainAnchor=()=>{
+      if(userInteracted||Date.now()-correctionStarted>700){
+        cancelScrollCorrection();
+        return;
+      }
+      restorePosition();
+      requestAnimationFrame(maintainAnchor);
+    };
+    requestAnimationFrame(maintainAnchor);
   }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
