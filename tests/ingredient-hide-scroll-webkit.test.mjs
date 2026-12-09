@@ -159,7 +159,61 @@ try {
   );
   assert.ok(singletonAfter.scrollY > 100, "Removing a one-item category must not jump to page top");
 
-  assert.deepEqual(pageErrors, [], "WebKit Hide must not throw browser errors");
+  // Folder and ingredient ordering must work with a touch-style long press and drag.
+  await page.evaluate(() => {
+    const add=(id,name,categoryId)=>db.ingredients.push({
+      id,name,nameEn:name,nameTh:"",type:categoryId,categoryId,
+      source:"user",systemDefault:false,hidden:false,aliases:[],
+      packQty:1000,packUnit:"g",packPrice:100
+    });
+    add("rb-sort-a-1","Sort A One","rb-sort-a");
+    add("rb-sort-a-2","Sort A Two","rb-sort-a");
+    add("rb-sort-b-1","Sort B One","rb-sort-b");
+    add("rb-sort-b-2","Sort B Two","rb-sort-b");
+    persist();renderLibrary();
+  });
+  const folderOrderBefore=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
+  const firstFolder=page.locator("#ingredientLibrary > .ingredient-category-group").first();
+  const secondFolder=page.locator("#ingredientLibrary > .ingredient-category-group").nth(1);
+  const firstFolderId=await firstFolder.getAttribute("data-category-id");
+  const secondFolderId=await secondFolder.getAttribute("data-category-id");
+  const firstFolderGrip=firstFolder.locator(".rb-category-sort-handle");
+  const gripBox=await firstFolderGrip.boundingBox();
+  const secondFolderBox=await secondFolder.boundingBox();
+  await page.mouse.move(gripBox.x+gripBox.width/2,gripBox.y+gripBox.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(220);
+  await page.mouse.move(secondFolderBox.x+secondFolderBox.width/2,secondFolderBox.y+secondFolderBox.height-4,{steps:6});
+  await page.mouse.up();
+  const folderOrderAfter=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
+  assert.equal(folderOrderAfter[0],secondFolderId,"Dragging a folder down must move it below the next folder");
+  assert.equal(folderOrderAfter[1],firstFolderId,"The dragged folder must occupy the next position");
+  await page.evaluate(()=>renderLibrary());
+  const folderOrderPersisted=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
+  assert.deepEqual(folderOrderPersisted,folderOrderAfter,"Folder order must persist after re-render");
+
+  const sortableGroup=page.locator('#ingredientLibrary > .ingredient-category-group[data-category-id="rb-sort-a"]');
+  await sortableGroup.evaluate(node=>{node.open=true;});
+  const firstIngredient=sortableGroup.locator(".ingredient-library-row").first();
+  const secondIngredient=sortableGroup.locator(".ingredient-library-row").nth(1);
+  const firstIngredientId=await firstIngredient.getAttribute("data-ingredient-id");
+  const secondIngredientId=await secondIngredient.getAttribute("data-ingredient-id");
+  const ingredientGrip=firstIngredient.locator(".rb-item-sort-handle");
+  const ingredientGripBox=await ingredientGrip.boundingBox();
+  const secondIngredientBox=await secondIngredient.boundingBox();
+  await page.mouse.move(ingredientGripBox.x+ingredientGripBox.width/2,ingredientGripBox.y+ingredientGripBox.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(220);
+  await page.mouse.move(secondIngredientBox.x+secondIngredientBox.width/2,secondIngredientBox.y+secondIngredientBox.height-3,{steps:6});
+  await page.mouse.up();
+  const ingredientOrderAfter=await sortableGroup.locator(".ingredient-library-row").evaluateAll(nodes=>nodes.map(node=>node.dataset.ingredientId));
+  assert.equal(ingredientOrderAfter[0],secondIngredientId,"Dragging an ingredient down must move it below the next ingredient");
+  assert.equal(ingredientOrderAfter[1],firstIngredientId,"The dragged ingredient must occupy the next position");
+  await page.evaluate(()=>renderLibrary());
+  const ingredientOrderPersisted=await page.locator('#ingredientLibrary > .ingredient-category-group[data-category-id="rb-sort-a"] .ingredient-library-row').evaluateAll(nodes=>nodes.map(node=>node.dataset.ingredientId));
+  assert.deepEqual(ingredientOrderPersisted,ingredientOrderAfter,"Ingredient order must persist after re-render");
+
+  assert.deepEqual(pageErrors, [], "WebKit Hide and drag sorting must not throw browser errors");
   console.log("PASS: WebKit preserves Ingredient Library position after Hide.");
 } finally {
   await browser.close();
