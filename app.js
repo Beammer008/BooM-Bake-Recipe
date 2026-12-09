@@ -1110,6 +1110,7 @@ function parseSmartRecipeContent(raw){
   for(let index=0;index<lines.length;index++){
     const rawLine=lines[index],line=String(rawLine||'').trim();
     if(!line){previousBlank=true;continue;}
+    if(/^[\s\-—–_=*•·]+$/.test(line)){previousBlank=false;continue;}
     const clean=line.replace(/^#{1,6}\s*/,'').replace(/^\d+[.)]\s*/,'').replace(/^[-*•]+\s*/,'').trim();
     const label=clean.replace(/[:：]\s*$/,'').trim();
     const nextLine=lines.slice(index+1).find(x=>String(x||'').trim())||'';
@@ -1246,7 +1247,9 @@ function applySmartImportReview(){
     if(!item || choice==='skip') return;
 
     if(choice==='matched'){
-      chosen.push({...item,ingredientId:item.matchId});
+      const lib=db.ingredients.find(x=>x.id===item.matchId);
+      chosen.push({...item,name:lib?lib.name:item.name,ingredientId:item.matchId,
+        preparationNote:[item.preparationNote||"",rebelNormalize(item.name)==="lemon juice"?"Juice":""].filter(Boolean).join("; ")});
       return;
     }
 
@@ -1817,11 +1820,14 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Honey",type:"Sweeteners",terms:["honey","น้ำผึ้ง"]},
   {name:"Chocolate",type:"Chocolate & Cocoa",terms:["chocolate","dark chocolate","milk chocolate","ช็อกโกแลต","ดาร์กช็อกโกแลต"]},
   {name:"Cocoa Powder",type:"Chocolate & Cocoa",terms:["cocoa powder","โกโก้ผง","ผงโกโก้"]},
+  {name:"Cocoa Butter",type:"Chocolate & Cocoa",terms:["cocoa butter","เนยโกโก้"]},
+  {name:"Freeze-Dried Raspberry Pieces",type:"Fruits",terms:["freeze-dried raspberry pieces","freeze dried raspberry pieces","freeze-dried raspberries","freeze dried raspberries"]},
   {name:"Baking Soda",type:"Leavening Agents",terms:["baking soda","bicarbonate of soda","โซเดียมไบคาร์บอเนต","เบกกิ้งโซดา"]},
   {name:"Baking Powder",type:"Leavening Agents",terms:["baking powder","ผงฟู"]},
   {name:"Instant Yeast",type:"Leavening Agents",terms:["instant yeast","rapid rise yeast","ยีสต์อินสแตนท์","ยีสต์สำเร็จรูป"]},
   {name:"Active Dry Yeast",type:"Leavening Agents",terms:["active dry yeast","ยีสต์แห้ง"]},
   {name:"Vanilla",type:"Flavorings",terms:["vanilla","vanilla extract","vanilla essence","วานิลลา","กลิ่นวานิลลา"]},
+  {name:"Sea Salt",type:"Seasonings",terms:["sea salt","fine sea salt","fine-grain sea salt","เกลือทะเล"]},
   {name:"Salt",type:"Seasonings",terms:["salt","เกลือ"]},
   {name:"Walnut",type:"Nuts & Seeds",terms:["walnut","walnuts","วอลนัท","วอลนัต"]},
   {name:"Almond",type:"Nuts & Seeds",terms:["almond","almonds","อัลมอนด์"]},
@@ -1838,6 +1844,7 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"White Pepper",type:"Seasonings",terms:["white pepper","พริกไทยขาว"]},
   {name:"Mixed Spice",type:"Seasonings",terms:["mixed spice","allspice","เครื่องเทศผสม"]},
   {name:"Pumpkin Spice",type:"Seasonings",terms:["pumpkin spice","พัมป์กินสไปซ์"]},
+  {name:"Lemon",type:"Fruits",terms:["lemon","lemons","lemon juice","น้ำเลมอน","เลมอน","มะนาวเหลือง"]},
   {name:"Lemon Zest",type:"Flavorings",terms:["lemon zest","ผิวเลมอน"]},
   {name:"Orange Zest",type:"Flavorings",terms:["orange zest","ผิวส้ม"]},
   {name:"Almond Extract",type:"Flavorings",terms:["almond extract","กลิ่นอัลมอนด์"]},
@@ -2422,9 +2429,18 @@ function rebelIngredientMatchVariants(name) {
   // These words describe a form or preparation of the same base ingredient.
   const removable = [
     /^\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\s+/,
-    /\s+(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\s*$/,
-    /\s+(?:purée|puree|juice|powder)\s*$/
+    /\s+(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\s*$/
   ];
+  // Explicit aliases only: never strip identity-defining forms generically.
+  const explicitAliases = {
+    "lemon juice":"lemon",
+    "fine sea salt":"sea salt",
+    "gelatin powder":"gelatin",
+    "powdered gelatin":"gelatin",
+    "raspberry puree":"raspberry",
+    "raspberry purée":"raspberry"
+  };
+  if (explicitAliases[original]) variants.add(explicitAliases[original]);
 
   let changed = true;
   while (changed) {
@@ -7092,6 +7108,7 @@ renderLibrary=function(){
     .replace(/[‐‑‒–—]/g,"-").replace(/[^\p{L}\p{N}%]+/gu," ").trim().replace(/\s+/g," ");
   const prepWords=[
     [/\b(room temperature|at room temperature|room-temp)\b/gi,"Room temperature"],
+    [/\b(fine)\b/gi,"Fine"],
     [/\b(melted)\b/gi,"Melted"],[/\b(softened)\b/gi,"Softened"],
     [/\b(chopped|roughly chopped|finely chopped)\b/gi,"Chopped"],
     [/\b(fresh)\b/gi,"Fresh"],[/\b(cold)\b/gi,"Cold"],
@@ -7131,6 +7148,7 @@ renderLibrary=function(){
       .replace(/ประมาณ/g," ");
     prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
+    if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
     if(/\bunsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Unsalted");base="Unsalted Butter";}
     else if(/\bsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Salted");base="Salted Butter";}
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
