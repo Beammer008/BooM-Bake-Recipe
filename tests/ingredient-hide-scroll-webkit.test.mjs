@@ -172,6 +172,10 @@ try {
     add("rb-sort-b-2","Sort B Two","rb-sort-b");
     persist();renderLibrary();
   });
+  await page.evaluate(() => {
+    document.querySelectorAll("#ingredientLibrary .ingredient-category-group").forEach(group=>{group.open=false;});
+    window.scrollTo(0,0);
+  });
   const folderOrderBefore=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
   const firstFolder=page.locator("#ingredientLibrary > .ingredient-category-group").first();
   const secondFolder=page.locator("#ingredientLibrary > .ingredient-category-group").nth(1);
@@ -183,7 +187,7 @@ try {
   await page.mouse.move(gripBox.x+gripBox.width/2,gripBox.y+gripBox.height/2);
   await page.mouse.down();
   await page.waitForTimeout(220);
-  await page.mouse.move(secondFolderBox.x+secondFolderBox.width/2,secondFolderBox.y+secondFolderBox.height-4,{steps:6});
+  await page.mouse.move(secondFolderBox.x+secondFolderBox.width/2,secondFolderBox.y+secondFolderBox.height-2,{steps:6});
   await page.mouse.up();
   const folderOrderAfter=await page.locator("#ingredientLibrary > .ingredient-category-group").evaluateAll(nodes=>nodes.map(node=>node.dataset.categoryId));
   assert.equal(folderOrderAfter[0],secondFolderId,"Dragging a folder down must move it below the next folder");
