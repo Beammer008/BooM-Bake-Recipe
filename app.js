@@ -7308,6 +7308,7 @@ renderLibrary=function(){
   }
   /* Touch-friendly drag sorting for folders and ingredients. Order is stored locally. */
   let ingredientSortDrag=null,ingredientSortTimer=null;
+  list.addEventListener("click",function(event){const handle=event.target.closest(".rb-sort-handle");if(handle){event.preventDefault();event.stopPropagation();}});
   list.addEventListener("pointerdown",function(event){
     const handle=event.target.closest(".rb-sort-handle");if(!handle)return;
     event.preventDefault();event.stopPropagation();
@@ -7542,7 +7543,6 @@ renderLibrary=function(){
       const finalTop=Math.max(0,Math.min(max,target));
       window.scrollTo(0,finalTop);
       currentScroller.scrollTop=finalTop;
-      console.log("RB_HIDE_RESTORE",JSON.stringify({scrollY:window.scrollY,rootTop:currentScroller.scrollTop,target,max,scrollHeight:currentScroller.scrollHeight,clientHeight:currentScroller.clientHeight,listHeight:currentList?.scrollHeight,spacer:currentList?.querySelector(".rb-hide-scroll-spacer")?.style.height||""}));
     };
 
     restorePosition();
