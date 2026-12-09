@@ -7343,9 +7343,12 @@ renderLibrary=function(){
     const anchorTop=anchor?anchor.top:null;
     const scroller=document.scrollingElement||document.documentElement;
     const beforeY=scroller.scrollTop;
-    const oldRootAnchor=scroller.style.overflowAnchor;
-    const oldListAnchor=list?list.style.overflowAnchor:"";
-
+    if(!window.rbHideScrollAnchorOriginals){
+      window.rbHideScrollAnchorOriginals={
+        root:scroller.style.overflowAnchor,
+        list:list?list.style.overflowAnchor:""
+      };
+    }
     scroller.style.overflowAnchor="none";
     if(list)list.style.overflowAnchor="none";
 
@@ -7379,6 +7382,7 @@ renderLibrary=function(){
     renderOptions();
 
     const restorePosition=()=>{
+      if(!$("ingredients")?.classList.contains("active"))return;
       const currentList=$("ingredientLibrary");
       const currentGroup=groupId&&currentList?.querySelector(
         '.ingredient-category-group[data-category-id="'+CSS.escape(groupId)+'"]'
@@ -7444,16 +7448,25 @@ renderLibrary=function(){
     restorePosition();
     requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
     setTimeout(restorePosition,100);
-    setTimeout(restorePosition,220);
-    setTimeout(()=>{
-      scroller.style.overflowAnchor=oldRootAnchor;
-      if(list)list.style.overflowAnchor=oldListAnchor;
-      /* WebKit can apply a final anchor adjustment when overflow-anchor is
-         re-enabled. Correct once more after that style recalculation. */
-      requestAnimationFrame(()=>requestAnimationFrame(restorePosition));
-    },260);
   }
   document.addEventListener("click",hideIngredient,true);
+
+  /* Restore native scroll anchoring when leaving the Ingredient Library. */
+  if(!window.rbHideScrollPageWrapped){
+    const originalShowPage=showPage;
+    showPage=function(id){
+      if(id!=="ingredients"&&window.rbHideScrollAnchorOriginals){
+        const root=document.scrollingElement||document.documentElement;
+        const activeList=$("ingredientLibrary");
+        root.style.overflowAnchor=window.rbHideScrollAnchorOriginals.root;
+        if(activeList)activeList.style.overflowAnchor=window.rbHideScrollAnchorOriginals.list;
+        activeList?.querySelector(".rb-hide-scroll-spacer")?.remove();
+        window.rbHideScrollAnchorOriginals=null;
+      }
+      return originalShowPage(id);
+    };
+    window.rbHideScrollPageWrapped=true;
+  }
   window.rbIngredientFind=function(value){return resolve(value);};
   window.rbResolveRecipeIngredient=function(value){return resolve(value);};
   /* Smart Import and Recipe selection must ask the same resolver. */
