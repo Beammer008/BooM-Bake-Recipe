@@ -7396,10 +7396,48 @@ renderLibrary=function(){
         next=anchorGroup&&anchorGroup.querySelector(":scope > summary");
       }
       const currentScroller=document.scrollingElement||document.documentElement;
-      const max=Math.max(0,currentScroller.scrollHeight-currentScroller.clientHeight);
+      let max=Math.max(0,currentScroller.scrollHeight-currentScroller.clientHeight);
       const target=next&&anchorTop!==null
         ?currentScroller.scrollTop+(next.getBoundingClientRect().top-anchorTop)
         :beforeY;
+
+      /* At the very bottom, removing content can clamp scrollTop before the
+         anchor is restored. Add invisible scroll range temporarily, then
+         release it once the user scrolls above the unpadded bottom. */
+      if(target>max+1&&currentList&&currentList.querySelector(".ingredient-category-group")){
+        let spacer=currentList.querySelector(".rb-hide-scroll-spacer");
+        if(!spacer){
+          spacer=document.createElement("div");
+          spacer.className="rb-hide-scroll-spacer";
+          spacer.setAttribute("aria-hidden","true");
+          spacer.style.cssText="height:0px;visibility:hidden;pointer-events:none";
+          currentList.appendChild(spacer);
+        }
+        const extra=target-max;
+        spacer.style.height=(Math.max(0,parseFloat(spacer.style.height)||0)+extra)+"px";
+        max=Math.max(0,currentScroller.scrollHeight-currentScroller.clientHeight);
+
+        if(!window.rbHideScrollSpacerRelease){
+          window.rbHideScrollSpacerRelease=function(){
+            const activeList=$("ingredientLibrary");
+            const activeSpacer=activeList&&activeList.querySelector(".rb-hide-scroll-spacer");
+            if(!activeSpacer){
+              window.removeEventListener("scroll",window.rbHideScrollSpacerRelease);
+              window.rbHideScrollSpacerRelease=null;
+              return;
+            }
+            const root=document.scrollingElement||document.documentElement;
+            const height=Math.max(0,parseFloat(activeSpacer.style.height)||0);
+            const unpaddedMax=Math.max(0,root.scrollHeight-root.clientHeight-height);
+            if(root.scrollTop<=unpaddedMax+1){
+              activeSpacer.remove();
+              window.removeEventListener("scroll",window.rbHideScrollSpacerRelease);
+              window.rbHideScrollSpacerRelease=null;
+            }
+          };
+          window.addEventListener("scroll",window.rbHideScrollSpacerRelease,{passive:true});
+        }
+      }
       currentScroller.scrollTop=Math.max(0,Math.min(max,target));
     };
 
