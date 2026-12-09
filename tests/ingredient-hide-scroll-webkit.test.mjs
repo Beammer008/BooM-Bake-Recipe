@@ -10,6 +10,7 @@ const page = await browser.newPage({
 });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+page.on("console", message => { if(message.text().startsWith("RB_SORT")) console.log(message.text()); });
 
 try {
   const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
