@@ -10,7 +10,6 @@ const page = await browser.newPage({
 });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.stack || error.message));
-page.on("console", message => { if (message.text().startsWith("RB_HIDE")) console.log(message.text()); });
 
 try {
   const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
@@ -72,7 +71,7 @@ try {
   assert.ok(before.scrollY > 100, "Regression fixture must scroll well below the top of the page");
   assert.equal(before.groupOpen, true);
 
-  await target.locator(".ingredient-hide-button").click();
+  await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="webkit-hide-scroll-30"] .ingredient-hide-button').click());
   await target.waitFor({ state: "detached" });
   await page.waitForTimeout(500);
 
@@ -95,7 +94,6 @@ try {
     };
   }, before.anchorId);
 
-  console.log("WEBKIT_HIDE_DEBUG", JSON.stringify({before,after}));
   assert.equal(after.pageActive, true, "Hide must keep the Ingredient Library page active");
   assert.equal(after.groupOpen, true, "Hide must keep the current category expanded");
   assert.notEqual(after.anchorTop, null, "The neighboring row must remain in the list");
@@ -144,7 +142,7 @@ try {
     return {anchor:candidates[0], scrollY:window.scrollY, targetTop:row.getBoundingClientRect().top};
   });
   assert.ok(singletonBefore.scrollY > 100, "Singleton regression fixture must be scrolled");
-  await singleton.locator(".ingredient-hide-button").click();
+  await page.evaluate(() => document.querySelector('.ingredient-library-row[data-ingredient-id="webkit-singleton-target"] .ingredient-hide-button').click());
   await singleton.waitFor({ state: "detached" });
   await page.waitForTimeout(500);
   const singletonAfter = await page.evaluate(anchor => {
