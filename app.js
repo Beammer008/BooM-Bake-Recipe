@@ -1059,7 +1059,7 @@ function parseSmartRecipeContent(raw){
     'ml':'ml','มล.':'ml','มล':'ml','milliliter':'ml','milliliters':'ml','มิลลิลิตร':'ml','l':'L','liter':'L','liters':'L','ลิตร':'L',
     'tsp':'tsp','teaspoon':'tsp','teaspoons':'tsp','ช้อนชา':'tsp','tbsp':'tbsp','tablespoon':'tbsp','tablespoons':'tbsp','ช้อนโต๊ะ':'tbsp',
     'cup':'cup','cups':'cup','ถ้วย':'cup','oz':'oz','ounce':'oz','ounces':'oz','lb':'lb','lbs':'lb','pound':'lb','pounds':'lb',
-    'pcs':'pcs','pc':'pcs','piece':'pcs','pieces':'pcs','dozen':'dozen','fl oz':'fl oz',
+    'pcs':'pcs','pc':'pcs','piece':'pcs','pieces':'pcs','dozen':'dozen','%':'%','percent':'%','percentage':'%','fl oz':'fl oz',
     'ฟอง':'pcs','ชิ้น':'pcs','เม็ด':'pcs','ลูก':'pcs','แผ่น':'pcs','แท่ง':'pcs'
   };
   const unitNames=Object.keys(unitMap).sort((a,b)=>b.length-a.length);
@@ -7133,6 +7133,10 @@ function parseSmartRecipeContent(raw){
   if(parts.length>1&&parts.every(part=>measured(part))){
    let ok=true;parts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
   }
+  const connectorParts=original.split(/\s*(?:\+|และ|\band\b)\s*/i).map(trim).filter(Boolean);
+  if(connectorParts.length>1&&connectorParts.every(part=>measured(part))){
+   let ok=true;connectorParts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
+  }
   const plusParts=original.split(/\s*\+\s*/).map(trim).filter(Boolean);
   if(plusParts.length>1&&plusParts.every(part=>measured(part))){
    let ok=true;plusParts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
@@ -7144,7 +7148,7 @@ function parseSmartRecipeContent(raw){
  for(let i=0;i<lines.length;i++){
   const rawLine=trim(lines[i]);if(!rawLine)continue;if(/^[\s\-—–_=*•·]+$/.test(rawLine))continue;const line=rawLine.replace(/^#{1,6}\s*/,""),label=trim(line.replace(/^[-*•]\s*/,"").replace(/^\[([^\]]+)\]$/,"$1").replace(/^【([^】]+)】$/,"$1").replace(/^\(([^)]+)\)$/,"$1").replace(/[:：]$/,"")),next=lines.slice(i+1).find(x=>trim(x)),nextLine=trim(next),nextLabel=trim(nextLine.replace(/[:：]$/,""));const hasFollowingMeasure=lines.slice(i+1,i+5).some(x=>measured(trim(x)));
   const url=line.match(/https?:\/\/[^\s)]+/i);if(url){if(/youtube\.com|youtu\.be/i.test(url[0]))out.youtube=out.youtube||url[0];else out.website=out.website||url[0];}
-  const credit=label.match(/^(?:original\s+recipe|original\s+creation\s+by|recipe\s+by|created\s+by|author)\s*[:：]?\s*(.*)$/i);
+  const credit=label.match(/^(?:original\s+recipe|original\s+creation\s+by|recipe\s+by|created\s+by|author|สูตร\s*โดย|ผู้เขียน|เจ้าของสูตร)\s*[:：]?\s*(.*)$/i);
   if(credit){sourceCreditPending=!credit[1].trim();if(credit[1].trim())out.sourceCredit=credit[1].trim();continue;}
   if(sourceCreditPending){if(!measured(line)&&!/^for\s+\d+\s+servings?/i.test(label)){out.sourceCredit=label;sourceCreditPending=false;continue;}sourceCreditPending=false;}
   if(/^composition\s*[:：]?$/i.test(label)){compositionMode=true;continue;}
@@ -7160,8 +7164,8 @@ function parseSmartRecipeContent(raw){
   if(dashComponent&&!measured(rawLine)&&lines.slice(i+1,i+5).some(x=>measured(trim(x)))){
    const sectionName=heading(dashComponent[1]);if(sectionName&&!/[.!?]$/.test(sectionName)){setComponent(sectionName);mode="ingredients";continue;}
   }
-const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
-  if(numberedMethod&&/^(?:เตรียม|ทำ|ผสม|อุ่น|นำ|ยก|ตี|ค่อย|ทยอย|ตัก|เท|ใช้|อบ|วาง|ทา|พัก|ร่อน|ใส่|คน|เปิด|เสิร์ฟ|จัด|หั่น|บด|กรอง|ละลาย|ตั้งไฟ|พักให้|นำเข้า|นำออก|เติม|คลุก|ตะล่อม|ปาด|โรย|พับ|กลับ|พักไว้|ล้าง|เช็ด|ทิ้งไว้|พักจน|pour|mix|prepare|make|heat|bring|remove|whisk|beat|fold|add|bake|place|brush|chill|refrigerate|serve|stir|melt|cool|sift|preheat|pipe|spread|whip|combine|transfer)\\b?/i.test(numberedMethod[1].trim())){
+const numberedMethod=rawLine.match(/^\s*\d+[.)]\s*(.+)$/);
+  if(numberedMethod&&/^(?:เตรียม|ทำ|ผสม|อุ่น|นำ|ยก|ตี|ค่อย|ทยอย|ตัก|เท|ใช้|อบ|วาง|ทา|พัก|ร่อน|ใส่|คน|เปิด|เสิร์ฟ|จัด|หั่น|บด|กรอง|ละลาย|ตั้งไฟ|พักให้|นำเข้า|นำออก|เติม|คลุก|ตะล่อม|ปาด|โรย|พับ|กลับ|พักไว้|ล้าง|เช็ด|ทิ้งไว้|พักจน|pour|mix|prepare|make|heat|bring|remove|whisk|beat|fold|add|bake|place|brush|chill|refrigerate|serve|stir|melt|cool|sift|preheat|pipe|spread|whip|combine|transfer|cream|line|grease|divide|roll|shape|knead|proof|slice|drizzle|decorate|assemble|layer|freeze)\b/i.test(numberedMethod[1].trim())){
    mode="instructions";addMethod(rawLine);continue;
   }
   if(/^component\s+\d+\s*[:.)-]/i.test(label)){setComponent(label.replace(/^component\s+/i,"Part "));mode="ingredients";continue;}
@@ -7377,7 +7381,7 @@ renderLibrary=function(){
     .replace(/[‐‑‒–—]/g,"-").replace(/[^\p{L}\p{N}%]+/gu," ").trim().replace(/\s+/g," ");
   const prepWords=[
     [/\b(room temperature|at room temperature|room-temp)\b/gi,"Room temperature"],
-    [/\b(fine)\b/gi,"Fine"],
+    [/\b(fine)\b/gi,"Fine"],[/\b(flak(?:e|es|y))\b/gi,"Flaky"],[/เกล็ด/g,"Flaky"],[/คุณภาพสูง/g,"High quality"],[/\b(high[- ]quality|premium)\b/gi,"High quality"],
     [/\b(melted)\b/gi,"Melted"],[/\b(softened)\b/gi,"Softened"],
     [/\b(chopped|roughly chopped|finely chopped)\b/gi,"Chopped"],
     [/\b(fresh)\b/gi,"Fresh"],[/\b(ice[- ]cold)\b/gi,"Ice-cold"],[/\b(cold)\b/gi,"Cold"],
@@ -7390,7 +7394,7 @@ renderLibrary=function(){
     [/\b(crushed)\b/gi,"Crushed"]
   ];
   const forced={
-    "butter":"unsalted butter","เนย":"unsalted butter","เนยสด":"unsalted butter","เนยจืด":"unsalted butter","กะทิ":"coconut milk",
+    "butter":"unsalted butter","เนย":"unsalted butter","เนยสด":"unsalted butter","เนยจืด":"unsalted butter","กะทิ":"coconut milk","mascarpone cheese":"mascarpone","lime zest":"lime","zest of lime":"lime","grated lime zest":"lime","coconut cream":"coconut cream",
     "espresso":"coffee","espresso coffee":"coffee","espresso powder":"coffee",
     "เอสเพรสโซ":"coffee","เอสเปรสโซ":"coffee",
     "thai tea":"thai tea","thai tea powder":"thai tea","thai tea mix":"thai tea","ชาไทย":"thai tea","ผงชาไทย":"thai tea",
@@ -7473,6 +7477,9 @@ renderLibrary=function(){
       {name:"Unsalted Butter",type:"Fats & Oils",terms:["unsalted butter","butter","melted butter","cold butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยจืดละลาย"]},
       {name:"Water",type:"Water & Other Liquids",terms:["water","cold water","น้ำ","น้ำเปล่า","น้ำเย็น"]},
       {name:"Coconut Milk",type:"Dairy Alternatives",terms:["coconut milk","กะทิ"]},
+      {name:"Coconut Cream",type:"Dairy Alternatives",terms:["coconut cream","thick coconut cream","หัวกะทิเข้มข้น","กะทิหัวเข้มข้น"]},
+      {name:"Mascarpone",type:"Dairy",terms:["mascarpone","mascarpone cheese","มาสคาร์โปเน"]},
+      {name:"Lime",type:"Fruits",terms:["lime","lime zest","zest of lime","grated lime zest","ผิวไลม์","ผิวมะนาวเขียว","ผิวไลม์ขูด"]},
       {name:"Coconut Sugar",type:"Sweeteners",terms:["coconut sugar","น้ำตาลมะพร้าว"]},
       {name:"Pandan Juice",type:"Flavorings",terms:["pandan juice","น้ำใบเตย"]},
       {name:"Food Coloring",type:"Colorings",terms:["food coloring","food colour","สีผสมอาหาร"]},
