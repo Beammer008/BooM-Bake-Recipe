@@ -74,7 +74,7 @@ assert.match(thaiSouffle.ingredients[7].quantityNote,/15-20/);
 assert.deepEqual(thaiSouffle.components.map(x=>x.title),["เตรียมพิมพ์","ฐานคัสตาร์ด","เมอแรงก์","Method"]);
 assert.equal(thaiSouffle.components.map(x=>x.ingredients.length).join(","),"2,6,3,0");
 assert.equal(thaiSouffle.ingredients[10].usageUnit,"pinch","Pinch unit must be preserved");
-assert.equal(thaiSouffle.instructions.split("\n").filter(Boolean).length,20,"All numbered method headings and substeps must remain method text");
+assert.equal(thaiSouffle.components[3].instructions.length,22,"All numbered method headings and substeps must remain method text");
 assert.match(thaiSouffle.instructions,/วอร์มเตาอบที่ 190°C/);
 assert.match(thaiSouffle.instructions,/เสิร์ฟทันทีก่อนยุบตัว/);
 assert.ok(thaiSouffle.ingredients.every(x=>x.groupName),"Ingredients must stay inside their component groups");
