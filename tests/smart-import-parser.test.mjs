@@ -71,10 +71,10 @@ assert.equal(thaiSouffle.recipeName,"ซูเฟล่คลาสสิก (Cl
 assert.equal(thaiSouffle.ingredients.length,11,"Souffle ingredient count");
 assert.equal(thaiSouffle.ingredients[7].used,15,"Range quantity should use its lower bound for numeric storage");
 assert.match(thaiSouffle.ingredients[7].quantityNote,/15-20/);
-assert.deepEqual(thaiSouffle.components.map(x=>x.title),["เตรียมพิมพ์","ฐานคัสตาร์ด","เมอแรงก์","Method"]);
-assert.equal(thaiSouffle.components.map(x=>x.ingredients.length).join(","),"2,6,3,0");
+assert.deepEqual(thaiSouffle.components.map(x=>x.title),["เตรียมพิมพ์","ฐานคัสตาร์ด","เมอแรงก์"]);
+assert.equal(thaiSouffle.components.map(x=>x.ingredients.length).join(","),"2,6,3");
 assert.equal(thaiSouffle.ingredients[10].usageUnit,"pinch","Pinch unit must be preserved");
-assert.equal(thaiSouffle.components[3].instructions.length,22,"All numbered method headings and substeps must remain method text");
+assert.equal(thaiSouffle.instructions.split("\n").filter(line=>/^\s*(?:\d+[.)]|[-*•])\s+/.test(line)).length,22,"All numbered method headings and substeps must remain in the Method text");
 assert.match(thaiSouffle.instructions,/วอร์มเตาอบที่ 190°C/);
 assert.match(thaiSouffle.instructions,/เสิร์ฟทันทีก่อนยุบตัว/);
 assert.ok(thaiSouffle.ingredients.every(x=>x.groupName),"Ingredients must stay inside their component groups");
@@ -82,7 +82,8 @@ assert.ok(thaiSouffle.ingredients.every(x=>x.groupName),"Ingredients must stay i
 
 const dashBullet=parse(["Dash Bullet Test","[Ingredients]","- Base","* 100 g flour","* 20 g sugar","[Method]","1. Mix the ingredients."].join("\n"));
 assert.equal(dashBullet.ingredients.length,2,"asterisk-prefixed measured rows must not be mistaken for dashed component headings");
-assert.deepEqual(dashBullet.components.map(x=>x.title),["Base","Method"]);
+assert.deepEqual(dashBullet.components.map(x=>x.title),["Base"]);
+assert.match(dashBullet.instructions,/1\. Mix the ingredients/);
 
 const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
