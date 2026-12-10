@@ -84,6 +84,33 @@ try {
   assert.equal(canonicalIngredients.cornstarchCategory, "starches");
   assert.equal(canonicalIngredients.waterCategory, "water_liquids");
   assert.equal(canonicalIngredients.oliveOilCategory, "fats_oils");
+  const thaiPreparationNames = await page.evaluate(() => {
+    const parse = window.rbIngredientCore.parseName;
+    return {
+      softenedButter: parse("เนยจืดนิ่ม"),
+      rollInButter: parse("เนยจืดสำหรับรีด"),
+      iceColdChoice: parse("นมหรือน้ำเย็นจัด"),
+      thickCoconutMilk: parse("หัวกะทิ"),
+      thinCoconutMilk: parse("หางกะทิ"),
+      alternativeSugarMatch: window.rbResolveRecipeIngredient("น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว")?.id || null
+    };
+  });
+  assert.equal(thaiPreparationNames.softenedButter.base.toLowerCase(), "unsalted butter");
+  assert.ok(thaiPreparationNames.softenedButter.note.includes("Softened"),
+    "เนยจืดนิ่ม must keep Softened as a preparation note.");
+  assert.equal(thaiPreparationNames.rollInButter.base.toLowerCase(), "unsalted butter");
+  assert.ok(thaiPreparationNames.rollInButter.note.includes("For lamination"),
+    "เนยจืดสำหรับรีด must keep its lamination role as a preparation note.");
+  assert.equal(thaiPreparationNames.iceColdChoice.base, "นมหรือน้ำ");
+  assert.ok(thaiPreparationNames.iceColdChoice.note.includes("Ice-cold"),
+    "เย็นจัด must be preserved as Ice-cold, not leave จัด attached to the ingredient name.");
+  assert.equal(thaiPreparationNames.thickCoconutMilk.base.toLowerCase(), "coconut milk");
+  assert.ok(thaiPreparationNames.thickCoconutMilk.note.some(x => /Thick coconut milk/.test(x)));
+  assert.equal(thaiPreparationNames.thinCoconutMilk.base.toLowerCase(), "coconut milk");
+  assert.ok(thaiPreparationNames.thinCoconutMilk.note.some(x => /Thin coconut milk/.test(x)));
+  assert.equal(thaiPreparationNames.alternativeSugarMatch, null,
+    "A phrase containing หรือ must never be auto-matched to only one alternative.");
+
 
   const recipeAliasMatches = await page.evaluate(() => ({
     meltedUnsaltedButter: window.rbResolveRecipeIngredient("melted unsalted butter")?.id,
