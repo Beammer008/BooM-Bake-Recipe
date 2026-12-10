@@ -5,7 +5,7 @@ const start = app.lastIndexOf("function parseSmartRecipeContent(raw)");
 const end = app.indexOf("\nwindow.parseSmartRecipeContent=parseSmartRecipeContent;", start);
 assert.ok(start >= 0 && end > start, "Final parser must exist");
 const parserSource = app.slice(start, end);
-const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["tablespoon","tbsp"],["tablespoons","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มิลลิลิตร","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","l"],["ล.","l"],["ล","l"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ถ้วยตวง","cup"],["ออนซ์","oz"],["ปอนด์","lb"],["หัว","pcs"],["กลีบ","pcs"],["ใบ","pcs"],["ผล","pcs"],["ซอง","pcs"],["กระป๋อง","pcs"],["ขวด","pcs"],["ห่อ","pcs"],["ก้าน","pcs"],["ต้น","pcs"],["หยิบมือ","pinch"],["หยิบ","pinch"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
+const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["tablespoon","tbsp"],["tablespoons","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มิลลิลิตร","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","l"],["ล.","l"],["ล","l"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ถ้วยตวง","cup"],["ออนซ์","oz"],["ปอนด์","lb"],["หัว","pcs"],["กลีบ","pcs"],["ใบ","pcs"],["ผล","pcs"],["ซอง","pcs"],["กระป๋อง","pcs"],["ขวด","pcs"],["ห่อ","pcs"],["ก้าน","pcs"],["ต้น","pcs"],["หยิบมือ","pinch"],["หยิบ","pinch"],["หยด","drops"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
 const unitPattern = "(?:milliliters?|ml|มิลลิลิตร|มล\\.?|ซีซี|cc|kilograms?|kg|กิโลกรัม|กก\\.?|grams?|g|กรัม|กร\\.?|ก\\.?|liters?|l|ลิตร|ล\\.?|teaspoons?|tsp|ช้อนชา|ชช\\.?|ถ้วยตวง|ออนซ์|ปอนด์|หัว|กลีบ|ใบ|ผล|ซอง|กระป๋อง|ขวด|ห่อ|ก้าน|ต้น|tablespoons?|tbsp|ช้อนโต๊ะ|ชต\\.?|cups?|cup|pieces?|pcs|หยิบมือ|หยิบ|ฟอง|batches|batch)";
 const amountPattern = "(?:(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\\s*(?:to|[-–])\\s*(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
 const amount = value => { let s=String(value).trim(); const range=s.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i); if(range)s=range[1]; const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(m)return +m[1]+(+m[2]/+m[3]); const f=s.match(/^(\d+)\/(\d+)$/); return f?+f[1]/+f[2]:Number(s); };
@@ -298,6 +298,38 @@ assert.match(parisBrest.instructions,/Prepare the choux pastry dough/);
 assert.match(parisBrest.instructions,/Emulsify with oil/);
 assert.match(parisBrest.notes,/2 days at 4°C/);
 console.log("PASS: metadata separation, Composition exclusion, Sugar N1/N2, Bloom, chocolate cocoa %, Orange Zest, and prior parser regressions.");
+const thaiMixedIngredients=parse([
+  "Thai Bakery Test",
+  "Ingredients",
+  "ทาหน้า",
+  "ไข่ไก่ 1 ฟอง ผสม น้ำหรือ นม 1 ช้อนโต๊ะ",
+  "สีผสมอาหาร 1 หยด"
+].join("\\n"));
+assert.deepEqual(thaiMixedIngredients.ingredients.map(x=>[x.name,x.used,x.usageUnit]),[
+  ["ไข่ไก่",1,"pcs"],
+  ["น้ำหรือ นม",1,"tbsp"],
+  ["สีผสมอาหาร",1,"drops"]
+],"A mixed egg wash line must split into two ingredient rows, and drop units must be recognized.");
+assert.ok(thaiMixedIngredients.components.some(x=>x.title==="ทาหน้า"),"ทาหน้า must be a component heading, not an ingredient.");
+assert.equal(thaiMixedIngredients.ingredients[0].groupName,"ทาหน้า");
+assert.equal(thaiMixedIngredients.ingredients[1].groupName,"ทาหน้า");
+assert.equal(thaiMixedIngredients.ingredients[2].groupName,"ทาหน้า");
+const thaiAlternatives=parse([
+  "Thai Choice Test",
+  "Ingredients",
+  "น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว 100 กรัม",
+  "หัวกะทิ 200 กรัม",
+  "หางกะทิ 100 กรัม",
+  "น้ำใบเตย 20 กรัม",
+  "นมหรือน้ำเย็นจัด 50 กรัม",
+  "เนยจืดนิ่ม 100 กรัม",
+  "เนยจืดสำหรับรีด 200 กรัม"
+].join("\\n"));
+assert.equal(thaiAlternatives.ingredients.length,7,"Thai alternatives and preparation descriptors must remain complete ingredient entries.");
+assert.ok(thaiAlternatives.ingredients.some(x=>x.name==="น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว"),"Sugar alternatives must remain intact, not be truncated.");
+assert.ok(thaiAlternatives.ingredients.some(x=>x.name==="นมหรือน้ำเย็นจัด"),"Cold milk/water alternative wording must remain intact in the parser source.");
+console.log("PASS: Thai egg-wash splitting, drop units, Thai component labels, and alternative ingredient phrases.");
+
 
 
 const aliasStart=app.indexOf("/* Thai recipe aliases:");
