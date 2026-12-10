@@ -1109,7 +1109,7 @@ function parseSmartRecipeContent(raw){
       }
       const sourceText=String(part||'').trim();
       let preparationNote='';
-      const prepMatch=name.match(/\\s+(สำหรับ(?:ทาพิมพ์|ทาแม่พิมพ์|ทาถาด|ทาถาดอบ|รีด|อบ|ตกแต่ง|โรยหน้า|ผสม|ตี|ละลาย|นวด|ขึ้นรูป|ทาหน้า|ทาขนม))$/);
+      const prepMatch=name.match(/\s+(สำหรับ.+)$/);
       if(prepMatch){preparationNote=prepMatch[1];name=name.slice(0,prepMatch.index).trim();}
       const alternatives=name.split(/\\s+หรือ\\s+/).map(x=>x.trim()).filter(Boolean);
       const isOneOf=alternatives.length>1;
