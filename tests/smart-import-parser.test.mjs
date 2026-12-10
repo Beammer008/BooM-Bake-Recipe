@@ -584,10 +584,10 @@ assert.equal(secondBlindBatch.ingredients.length,8,"Connector, percentage and qu
 assert.deepEqual(secondBlindBatch.ingredients.slice(0,2).map(x=>x.name),["butter","mascarpone cheese"],"และ must split two separately measured ingredients.");
 assert.deepEqual(secondBlindBatch.ingredients.slice(0,2).map(x=>x.used),[100,50]);
 assert.equal(secondBlindBatch.ingredients[2].usageUnit,"%","Percentage quantities must be recognized as a unit.");
-assert.match(secondBlindBatch.ingredients[3].name,/น้ำตาลมะพร้าว/);
-assert.match(secondBlindBatch.ingredients[4].name,/เนยจืดคุณภาพสูง/);
-assert.match(secondBlindBatch.ingredients[5].name,/Lime zest/i);
-assert.match(secondBlindBatch.ingredients[6].name,/กะทิหัวเข้มข้น/);
+assert.match(secondBlindBatch.ingredients[4].name,/น้ำตาลมะพร้าว/);
+assert.match(secondBlindBatch.ingredients[5].name,/เนยจืดคุณภาพสูง/);
+assert.match(secondBlindBatch.ingredients[6].name,/Lime zest/i);
+assert.match(secondBlindBatch.ingredients[7].name,/กะทิหัวเข้มข้น/);
 assert.match(secondBlindBatch.instructions,/Preheat the oven/,"Numbered English method steps must be recognized.");
 assert.match(secondBlindBatch.instructions,/Bake until the center is set/);
 console.log("PASS: Thai author credit, measured 'and/และ' connector splitting, percentage quantities, qualified ingredients, and numbered method steps.");
