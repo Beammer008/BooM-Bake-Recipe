@@ -347,10 +347,10 @@ assert.deepEqual(thaiAdjacentMeasure.ingredients.map(x=>[x.name,x.used,x.usageUn
 assert.deepEqual(thaiAdjacentMeasure.ingredients[1].alternatives,["น้ำ","นม"],
   "A mixed wash alternative must be retained as one-of, not treated as one ingredient name.");
 assert.equal(thaiAdjacentMeasure.ingredients[1].choiceType,"one-of");
-assert.match(app,/choiceType==="one-of"\\?null/,"One-of choices must bypass automatic Library matching.");
-assert.match(app,/เก็บไว้ในสูตร ไม่จับคู่หรือเพิ่ม Library อัตโนมัติ/,
+assert.ok(app.includes('choiceType==="one-of" ? null'),"One-of choices must bypass automatic Library matching.");
+assert.ok(app.includes("เก็บไว้ในสูตร ไม่จับคู่หรือเพิ่ม Library อัตโนมัติ"),
   "Unmatched and alternative ingredients must default to recipe-only, not auto-create Library records.");
-assert.match(app,/alternativeDetails=JSON\\.parse\\(tr\\.dataset\\.alternativeDetails/,
+assert.ok(app.includes("alternativeDetails:JSON.parse(tr.dataset.alternativeDetails||'[]')"),
   "Alternative metadata must survive recipe save and reload.");
 console.log("PASS: Thai attached quantities, compound egg-wash lines, one-of choices, and safe Library defaults.");
 
