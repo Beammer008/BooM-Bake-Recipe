@@ -1312,7 +1312,7 @@ function applySmartImportReview(){
     if(choice.startsWith('lib:')){
       const id=choice.slice(4);
       const lib=db.ingredients.find(x=>x.id===id);
-      if(lib) chosen.push({...item,name:lib.name,ingredientId:lib.id});
+      if(lib) chosen.push({...item,name:lib.name,ingredientId:lib.id,choiceType:"",alternatives:[],alternativeDetails:[]});
       return;
     }
 
@@ -5042,7 +5042,7 @@ function applySmartImportReview() {
   addIngredientRow=function(v){
     v=v||{};
     const value=String(v.name||"");
-    const linked= v.choiceType==="one-of" ? null : (v.ingredientId ? db.ingredients.find(function(x){return x.id===v.ingredientId;}) : recipeNameMatch(value));
+    const linked= v.ingredientId ? db.ingredients.find(function(x){return x.id===v.ingredientId;}) : (v.choiceType==="one-of" ? null : recipeNameMatch(value));
     const next=Object.assign({},v,{name:linked?displayName(linked):value,ingredientId:linked?linked.id:""});
     next.alternatives=Array.isArray(v.alternatives)?v.alternatives:[];
     next.alternativeDetails=Array.isArray(v.alternativeDetails)?v.alternativeDetails:[];
