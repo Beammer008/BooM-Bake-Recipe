@@ -79,6 +79,11 @@ assert.match(thaiSouffle.instructions,/วอร์มเตาอบที่ 1
 assert.match(thaiSouffle.instructions,/เสิร์ฟทันทีก่อนยุบตัว/);
 assert.ok(thaiSouffle.ingredients.every(x=>x.groupName),"Ingredients must stay inside their component groups");
 
+
+const dashBullet=parse(["Dash Bullet Test","[Ingredients]","- Base","* 100 g flour","* 20 g sugar","[Method]","1. Mix the ingredients."].join("\n"));
+assert.equal(dashBullet.ingredients.length,2,"asterisk-prefixed measured rows must not be mistaken for dashed component headings");
+assert.deepEqual(dashBullet.components.map(x=>x.title),["Base","Method"]);
+
 const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
 assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
