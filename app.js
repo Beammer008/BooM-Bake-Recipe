@@ -5217,10 +5217,12 @@ function applySmartImportReview() {
         const labels=[];
         item.alternativeDetails.forEach(function(detail,optionIndex){
           const lib=detail.ingredientId&&db.ingredients.find(function(x){return String(x.id)===String(detail.ingredientId)&&!x.hidden;});
-          const label=detail.name||detail.source||("ตัวเลือก "+(optionIndex+1));
+          const label=detail.source||detail.name||("ตัวเลือก "+(optionIndex+1));
+          const note=detail.preparationNote?" ("+detail.preparationNote+")":"";
+          const canonical=lib?" → "+displayName(lib):"";
           const status=lib?"พบใน Library":"ยังไม่มีใน Library";
-          labels.push(label+" · "+status);
-          options+='<option value="alternative:'+optionIndex+'">เลือก '+esc(label)+(lib?" · ใช้จาก Library":" · ใช้เฉพาะสูตรนี้")+'</option>';
+          labels.push(label+note+canonical+" · "+status);
+          options+='<option value="alternative:'+optionIndex+'">เลือก '+esc(label+note)+esc(canonical)+(lib?" · ใช้จาก Library":" · ใช้เฉพาะสูตรนี้")+'</option>';
           (detail.candidateIds||[]).forEach(function(id){
             const candidate=db.ingredients.find(function(x){return String(x.id)===String(id)&&!x.hidden;});
             if(candidate)options+='<option value="alternative-lib:'+optionIndex+':'+esc(candidate.id)+'">เลือก '+esc(label)+' → '+esc(displayName(candidate))+'</option>';
