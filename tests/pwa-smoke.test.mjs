@@ -101,9 +101,9 @@ try {
   assert.equal(thaiPreparationNames.rollInButter.match, canonicalIngredients.unsaltedButter);
   assert.ok(thaiPreparationNames.rollInButter.parsed.note.includes("For lamination"),
     "เนยจืดสำหรับรีด must keep its lamination role as a preparation note.");
-  assert.equal(thaiPreparationNames.iceColdChoice.base, "นมหรือน้ำ");
-  assert.ok(thaiPreparationNames.iceColdChoice.note.includes("Ice-cold"),
-    "เย็นจัด must be preserved as Ice-cold, not leave จัด attached to the ingredient name.");
+  assert.equal(thaiPreparationNames.iceColdChoice.base, "นมหรือน้ำเย็นจัด");
+  assert.deepEqual(thaiPreparationNames.iceColdChoice.note, [],
+    "Alternative ingredient wording must remain complete, including preparation words on each option.");
   assert.equal(thaiPreparationNames.thickCoconutMilk.base, "Coconut Milk");
   assert.ok(thaiPreparationNames.thickCoconutMilk.note.some(x => /Thick coconut milk/.test(x)));
   assert.equal(thaiPreparationNames.thinCoconutMilk.base, "Coconut Milk");
