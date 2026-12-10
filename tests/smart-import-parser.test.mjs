@@ -534,9 +534,9 @@ const thaiAlternativesNoSpace=parse(["Thai choice","Ingredients","100 g น้�
 assert.equal(thaiAlternativesNoSpace.ingredients.length,1);
 assert.equal(thaiAlternativesNoSpace.ingredients[0].choiceType,"one-of","Thai alternatives must split even without spaces around หรือ.");
 assert.deepEqual(thaiAlternativesNoSpace.ingredients[0].alternatives,["น้ำใบเตย","สีผสมอาหาร"]);
-const stepByStepMethod=parse(["Instruction heading","Ingredients","100 g flour","Step by step instruction","Mix the batter.","Bake until golden."].join("\n"));
-assert.equal(stepByStepMethod.ingredients.length,1,"Step by step instruction must never become an ingredient.");
-assert.match(stepByStepMethod.instructions,/Mix the batter/);
+const stepByStep=parse(["Instruction heading","Ingredients","100 g flour","Step by step instruction","Mix the batter.","Bake until golden."].join("\n"));
+assert.equal(stepByStep.ingredients.length,1,"Step by step instruction must never become an ingredient.");
+assert.match(stepByStep.instructions,/Mix the batter/);
 assert.match(stepByStep.instructions,/Bake until golden/);
 const compoundFillingName=parse(["Compound filling","Ingredients","150 g ไส้ฝอยทองกรอบ ผสมแป้ง"].join("\n"));
 assert.equal(compoundFillingName.ingredients.length,1);
