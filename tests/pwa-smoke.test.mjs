@@ -87,26 +87,26 @@ try {
   const thaiPreparationNames = await page.evaluate(() => {
     const parse = window.rbIngredientCore.parseName;
     return {
-      softenedButter: parse("เนยจืดนิ่ม"),
-      rollInButter: parse("เนยจืดสำหรับรีด"),
+      softenedButter: { parsed: parse("เนยจืดนิ่ม"), match: window.rbResolveRecipeIngredient("เนยจืดนิ่ม")?.id },
+      rollInButter: { parsed: parse("เนยจืดสำหรับรีด"), match: window.rbResolveRecipeIngredient("เนยจืดสำหรับรีด")?.id },
       iceColdChoice: parse("นมหรือน้ำเย็นจัด"),
       thickCoconutMilk: parse("หัวกะทิ"),
       thinCoconutMilk: parse("หางกะทิ"),
       alternativeSugarMatch: window.rbResolveRecipeIngredient("น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว")?.id || null
     };
   });
-  assert.equal(thaiPreparationNames.softenedButter.base.toLowerCase(), "unsalted butter");
-  assert.ok(thaiPreparationNames.softenedButter.note.includes("Softened"),
+  assert.equal(thaiPreparationNames.softenedButter.match, canonicalIngredients.unsaltedButter);
+  assert.ok(thaiPreparationNames.softenedButter.parsed.note.includes("Softened"),
     "เนยจืดนิ่ม must keep Softened as a preparation note.");
-  assert.equal(thaiPreparationNames.rollInButter.base.toLowerCase(), "unsalted butter");
-  assert.ok(thaiPreparationNames.rollInButter.note.includes("For lamination"),
+  assert.equal(thaiPreparationNames.rollInButter.match, canonicalIngredients.unsaltedButter);
+  assert.ok(thaiPreparationNames.rollInButter.parsed.note.includes("For lamination"),
     "เนยจืดสำหรับรีด must keep its lamination role as a preparation note.");
   assert.equal(thaiPreparationNames.iceColdChoice.base, "นมหรือน้ำ");
   assert.ok(thaiPreparationNames.iceColdChoice.note.includes("Ice-cold"),
     "เย็นจัด must be preserved as Ice-cold, not leave จัด attached to the ingredient name.");
-  assert.equal(thaiPreparationNames.thickCoconutMilk.base.toLowerCase(), "coconut milk");
+  assert.equal(thaiPreparationNames.thickCoconutMilk.base, "Coconut Milk");
   assert.ok(thaiPreparationNames.thickCoconutMilk.note.some(x => /Thick coconut milk/.test(x)));
-  assert.equal(thaiPreparationNames.thinCoconutMilk.base.toLowerCase(), "coconut milk");
+  assert.equal(thaiPreparationNames.thinCoconutMilk.base, "Coconut Milk");
   assert.ok(thaiPreparationNames.thinCoconutMilk.note.some(x => /Thin coconut milk/.test(x)));
   assert.equal(thaiPreparationNames.alternativeSugarMatch, null,
     "A phrase containing หรือ must never be auto-matched to only one alternative.");
