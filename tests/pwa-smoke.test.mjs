@@ -979,7 +979,7 @@ Storage
   assert.equal(honeyParsed.recipeName, "HONEY TOFFEE CAKE");
   assert.equal(honeyParsed.yieldValue, "8");
   assert.deepEqual(honeyParsed.components.map(x => x.title), ["Cake Batter", "Toffee Topping"]);
-  assert.equal(honeyParsed.ingredients.length, 17, "All 17 cake and toffee ingredients must be retained");
+  assert.equal(honeyParsed.ingredients.length, 17, `All 17 cake and toffee ingredients must be retained; received ${honeyParsed.ingredients.map(x => `${x.name} [${x.groupName}]`).join(" | ")}`);
   assert.equal(honeyParsed.ingredients.filter(x => x.groupName === "Cake Batter").length, 11);
   assert.equal(honeyParsed.ingredients.filter(x => x.groupName === "Toffee Topping").length, 6);
   assert.match(honeyParsed.instructions, /Cake Batter[\s\S]*8\. Bake until cooked/);
