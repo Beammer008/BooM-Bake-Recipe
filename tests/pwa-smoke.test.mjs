@@ -336,6 +336,7 @@ Storage
     assert.ok(thaiOpera.method.includes(section), "Thai Opera method heading missing: "+section);
   }
   assert.ok(thaiOpera.method.includes("Assembly"), "Assembly heading must remain in Method");
+  assert.ok(!thaiOpera.groups.includes("เรียงชั้นตามลำดับ"), "Thai assembly instructions must not become ingredient components.");
   assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
   assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term");
   assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term");
