@@ -390,7 +390,7 @@ const thaiFlourChoice=parse([
   "Thai Flour Choice",
   "Ingredients",
   "แป้งข้าวโพด หรือ แป้งสาลี 100 กรัม"
-].join("\\n"));
+].join("\n"));
 assert.equal(thaiFlourChoice.ingredients.length,1,"A Thai flour alternative must remain one recipe choice row.");
 assert.deepEqual(thaiFlourChoice.ingredients[0].alternatives,["แป้งข้าวโพด","แป้งสาลี"]);
 assert.equal(thaiFlourChoice.ingredients[0].choiceType,"one-of");
@@ -399,7 +399,7 @@ const thaiFlavorChoice=parse([
   "Thai Flavor Choice",
   "Ingredients",
   "กลิ่นวนิลา หรือ เหล้ากรองต์มานิเย 1 ช้อนชา"
-].join("\\n"));
+].join("\n"));
 assert.equal(thaiFlavorChoice.ingredients.length,1,"A flavoring alternative must remain one choice row.");
 assert.deepEqual(thaiFlavorChoice.ingredients[0].alternatives,["กลิ่นวนิลา","เหล้ากรองต์มานิเย"]);
 assert.equal(thaiFlavorChoice.ingredients[0].choiceType,"one-of");
@@ -408,7 +408,7 @@ const thaiPanButter=parse([
   "Thai Pan Butter",
   "Ingredients",
   "เนยจืด สำหรับทาพิมพ์ 20 กรัม"
-].join("\\n"));
+].join("\n"));
 assert.equal(thaiPanButter.ingredients.length,1);
 assert.equal(thaiPanButter.ingredients[0].name,"เนยจืด สำหรับทาพิมพ์","The raw parser preserves the full source phrase before the shared ingredient resolver cleans it.");
 console.log("PASS: Thai flour/flavor one-of alternatives and raw pan-butter source preservation.");
