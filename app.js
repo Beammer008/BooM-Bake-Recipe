@@ -7053,6 +7053,12 @@ const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
   if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode="references";continue;}
   if(mode==="notes"){out.notes+=(out.notes?"\n":"")+rawLine;continue;}if(mode==="references")continue;
   if(mode==="instructions"){
+   const numberedSection=rawLine.match(/^\s*\d+\s*[.)]\s*(.+)$/);
+   const numberedTitle=numberedSection?heading(numberedSection[1]):"";
+   const nextIsIngredients=/^(?:ingredients?|ingredient list|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i.test(nextLabel);
+   if(numberedSection&&numberedTitle&&isComponentHeading(numberedTitle)&&hasFollowingMeasure&&nextIsIngredients&&numberedTitle.length<70&&!/[.!?]$/.test(numberedTitle)){
+    addMethod(rawLine);setComponent(numberedTitle);mode="ingredients";subgroup="";continue;
+   }
    const h=heading(label);if(!/^\d+[.)]\s*/.test(rawLine)&&isComponentHeading(h)&&h.length<70&&!/[.!?]$/.test(h)){setComponent(h);continue;}
    if(measured(line)){mode="ingredients";const chunks=line.replace(/^[-*•]\s*/,"").split(/[,;](?![^(]*\))/).map(x=>trim(x)).filter(Boolean);let ok=false;chunks.forEach(x=>{if(parseIngredient(x))ok=true;});if(!ok)parseIngredient(line);continue;}
    addMethod(rawLine);continue;
