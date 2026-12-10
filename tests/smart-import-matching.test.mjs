@@ -22,21 +22,18 @@ const db = { ingredients: [
   {name:"Hazelnut",nameTh:"เฮเซลนัต",nameEn:"Hazelnut",aliases:[]},
   {name:"Raspberry",nameTh:"ราสป์เบอร์รี",nameEn:"Raspberry",aliases:[]},
   {name:"Lemon",nameTh:"เลมอน",nameEn:"Lemon",aliases:[]},
-  {name:"Sea Salt",nameTh:"เกลือทะเล",nameEn:"Sea Salt",aliases:[]},
+  {name:"Sea Salt",nameTh:"เกลือทะเล",nameEn:"Sea Salt",aliases:["fine sea salt"]},
+  {name:"Brown Sugar",nameTh:"น้ำตาลทรายแดง",nameEn:"Brown Sugar",aliases:["light brown sugar"]},
+  {name:"Sesame Seeds",nameTh:"งา",nameEn:"Sesame Seeds",aliases:["sesame"]},
   {name:"Cocoa Butter",nameTh:"เนยโกโก้",nameEn:"Cocoa Butter",aliases:[]},
   {name:"Freeze-Dried Raspberry Pieces",nameTh:"ราสป์เบอร์รีฟรีซดรายแบบชิ้น",nameEn:"Freeze-Dried Raspberry Pieces",aliases:[]}
 ] };
-const dictionary = [
-  {name:"Unsalted Butter",terms:["unsalted butter","butter","melted butter","cold butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยจืดละลาย"]},
-  {name:"Water",terms:["water","cold water","น้ำ","น้ำเปล่า","น้ำเย็น"]},
-  {name:"Gelatin",terms:["gelatin","gelatine","gelatin powder","powdered gelatin","เจลาติน","เจลาตินผง","ผงเจลาติน"]},
-  {name:"Hazelnut",terms:["hazelnut","hazelnuts","roasted hazelnut","chopped hazelnut","roasted chopped hazelnut","เฮเซลนัต","เฮเซลนัตคั่ว","เฮเซลนัตสับ","เฮเซลนัตคั่วสับ"]},
-  {name:"Raspberry",terms:["raspberry","raspberries","fresh raspberry","fresh raspberries","ราสป์เบอร์รี","ราสป์เบอร์รีสด"]},
-  {name:"Lemon",terms:["lemon","lemons","lemon juice","น้ำเลมอน","เลมอน","มะนาวเหลือง"]},
-  {name:"Sea Salt",terms:["sea salt","fine sea salt","fine-grain sea salt","เกลือทะเล"]},
-  {name:"Cocoa Butter",terms:["cocoa butter","เนยโกโก้"]},
-  {name:"Freeze-Dried Raspberry Pieces",terms:["freeze-dried raspberry pieces","freeze dried raspberry pieces","freeze-dried raspberries","freeze dried raspberries"]}
-];
+const dictionaryStart=app.indexOf("const REBEL_INGREDIENT_DICTIONARY = [");
+const dictionaryEnd=app.indexOf("const REBEL_INGREDIENT_BRANDS",dictionaryStart);
+assert.ok(dictionaryStart>=0&&dictionaryEnd>dictionaryStart,"Actual ingredient dictionary with runtime aliases must exist");
+const dictionary = new Function("rebelNormalize",
+  app.slice(dictionaryStart,dictionaryEnd)+"; return REBEL_INGREDIENT_DICTIONARY;"
+)(value=>norm(value));
 const {parseName,resolve} = new Function("norm","db","REBEL_INGREDIENT_DICTIONARY","restoreIfHidden", matcherSource + "; return {parseName,resolve};")(norm,db,dictionary,item=>item);
 const cases = [
   ["เนยจืดละลาย","Unsalted Butter","Melted"],
@@ -125,26 +122,27 @@ assert.match(defaults,/\["cocoa_butter","เนยโกโก้","Cocoa Butter
 assert.match(defaults,/\["freeze_dried_raspberry_pieces","ราสป์เบอร์รีฟรีซดรายแบบชิ้น","Freeze-Dried Raspberry Pieces","fruits"/,"freeze-dried raspberry must exist as its own distinct default ingredient");
 console.log("PASS: active Smart Import resolver and seeded Default Library mappings, including no false fresh-raspberry fallback.");
 
-activeDb.ingredients.push(
-  {name:"Brown Sugar",nameTh:"น้ำตาลทรายแดง",nameEn:"Brown Sugar",aliases:["น้ำตาลทรายแดง","น้ำตาลแดง"]},
-  {name:"Sesame",nameTh:"งา",nameEn:"Sesame",aliases:["งา","เมล็ดงา"]}
-);
-dictionary.push(
-  {name:"Brown Sugar",terms:["brown sugar","น้ำตาลทรายแดง","น้ำตาลแดง","น้ำตาลทรายแดงไม่ขัดสี","น้ำตาลทรายแดงแบบไม่ขัดสี","unrefined brown sugar","unrefined brown cane sugar"]},
-  {name:"Sea Salt",terms:["sea salt","fine sea salt","fine-grain sea salt","เกลือทะเล","เกลือทะเลป่น","เกลือทะเลบด","เกลือทะเลบดละเอียด","fine ground sea salt","finely ground sea salt"]},
-  {name:"Sesame",terms:["sesame","sesame seed","sesame seeds","black sesame seed","black sesame seeds","งา","เมล็ดงา","เมล็ดงาดำ","งาดำ"]}
-);
 for(const [source,expected] of [
   ["น้ำตาลทรายแดงไม่ขัดสี","Brown Sugar"],
+  ["unrefined brown sugar","Brown Sugar"],
   ["เกลือทะเลป่น","Sea Salt"],
   ["เกลือทะเลบดละเอียด","Sea Salt"],
-  ["Black sesame seed","Sesame"],
-  ["Black sesame seeds","Sesame"]
+  ["fine ground sea salt","Sea Salt"],
+  ["Black sesame seed","Sesame Seeds"],
+  ["Black sesame seeds","Sesame Seeds"]
 ]){
   const hits=activeMatch(source);
   assert.equal(hits.length,1,source+" must resolve to exactly one canonical Library record");
   assert.equal(hits[0].name,expected,source+" must map to "+expected);
 }
+for(const [source,expected] of [
+  ["น้ำใบเตย","Pandan Juice"],
+  ["สีผสมอาหาร","Food Coloring"]
+]){
+  const hits=activeMatch(source);
+  assert.equal(hits.length,1,source+" must resolve against the Default Library");
+  assert.equal(hits[0].name,expected,source+" must resolve to "+expected);
+}
 assert.deepEqual(activeMatch("ไส้ฝอยทองกรอบ ผสมแป้ง"),[],
   "A prepared crispy foi-thong filling must not be guessed as flour, sugar, or sesame.");
-console.log("PASS: unrefined brown sugar, fine sea salt, black sesame, and compound filling safety.");
+console.log("PASS: actual runtime dictionary + Default Library matches for unrefined brown sugar, fine sea salt, black sesame, Thai alternatives, and compound filling safety.");
