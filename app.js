@@ -1250,7 +1250,11 @@ function importSmartIngredients(){
       :(candidates.length===1&&!rebelIsGenericButter(item.name)?candidates[0]:null);
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)):rebelSmartCandidates(detail.name||detail.source)[0];
-      return Object.assign({},detail,{ingredientId:found?found.id:"",matchedName:found?found.name:""});
+      const raw=String(detail.source||detail.name||"");
+      const flourCandidates=!found&&/แป้งสาลี|wheat flour/i.test(raw)
+        ?db.ingredients.filter(x=>!x.hidden&&["flour_grains","flour & starch","flour and starch"].includes(String(x.categoryId||x.type||"").toLowerCase())).map(x=>x.id)
+        :[];
+      return Object.assign({},detail,{ingredientId:found?found.id:"",matchedName:found?found.name:"",candidateIds:flourCandidates});
     }):(item.alternativeDetails||[]);
     const recognition=isChoice?null:recognizeRebelIngredient(item.name);
     return {
@@ -5212,6 +5216,10 @@ function applySmartImportReview() {
           const status=lib?"พบใน Library":"ยังไม่มีใน Library";
           labels.push(label+" · "+status);
           options+='<option value="alternative:'+optionIndex+'">เลือก '+esc(label)+(lib?" · ใช้จาก Library":" · ใช้เฉพาะสูตรนี้")+'</option>';
+          (detail.candidateIds||[]).forEach(function(id){
+            const candidate=db.ingredients.find(function(x){return String(x.id)===String(id)&&!x.hidden;});
+            if(candidate)options+='<option value="alternative-lib:'+optionIndex+':'+esc(candidate.id)+'">เลือก '+esc(label)+' → '+esc(displayName(candidate))+'</option>';
+          });
           if(!lib)options+='<option value="alternative-new:'+optionIndex+'">เลือก '+esc(label)+' และเพิ่มเข้า My Ingredients</option>';
         });
         choiceStatus='ตัวเลือกแยกตรวจแล้ว: '+labels.join(' / ');
@@ -5255,11 +5263,14 @@ function applySmartImportReview() {
         chosen.push(Object.assign({},item,{ingredientId:""}));
         return;
       }
-      if(choice.indexOf("alternative:")===0||choice.indexOf("alternative-new:")===0){
+      if(choice.indexOf("alternative:")===0||choice.indexOf("alternative-new:")===0||choice.indexOf("alternative-lib:")===0){
         const create=choice.indexOf("alternative-new:")===0;
-        const optionIndex=Number(choice.split(":")[1]),detail=(item.alternativeDetails||[])[optionIndex];
+        const mapped=choice.indexOf("alternative-lib:")===0;
+        const parts=choice.split(":");
+        const optionIndex=Number(parts[1]),detail=(item.alternativeDetails||[])[optionIndex];
         if(!detail)return;
         let lib=detail.ingredientId?db.ingredients.find(function(x){return String(x.id)===String(detail.ingredientId)&&!x.hidden;})||null:null;
+        if(mapped)lib=db.ingredients.find(function(x){return String(x.id)===String(parts[2])&&!x.hidden;})||null;
         if(create)lib=createLibraryItem(detail.name||detail.source,item);
         const sourceName=detail.source||detail.name||"";
         if(lib&&sourceName&&norm(sourceName)!==norm(lib.name)){
