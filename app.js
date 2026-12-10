@@ -1245,10 +1245,17 @@ function importSmartIngredients(){
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
     const candidates=isChoice?[]:rebelSmartCandidates(item.name);
-    const match=(candidates.length===1 && !rebelIsGenericButter(item.name))?candidates[0]:null;
+    const match=item.ingredientId
+      ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId))
+      :(candidates.length===1&&!rebelIsGenericButter(item.name)?candidates[0]:null);
+    const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
+      const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)):rebelSmartCandidates(detail.name||detail.source)[0];
+      return Object.assign({},detail,{ingredientId:found?found.id:"",matchedName:found?found.name:""});
+    }):(item.alternativeDetails||[]);
     const recognition=isChoice?null:recognizeRebelIngredient(item.name);
     return {
       ...item,
+      alternativeDetails,
       matchId:match?match.id:'',
       candidateIds:candidates.map(x=>x.id),
       choice:match?'matched':'recipe',
@@ -5189,21 +5196,35 @@ function applySmartImportReview() {
     return result;
   };
 
-  // Review never creates an unknown ingredient automatically.
+  // Review resolves each alternative independently and never creates unknowns without an explicit choice.
   renderSmartImportReview=function(){
     const list=$("smartImportReviewList");if(!list)return;
     list.innerHTML=(pendingSmartIngredients||[]).map(function(item,index){
       const candidates=(item.candidateIds||[]).map(function(id){return db.ingredients.find(function(x){return x.id===id&&!x.hidden;});}).filter(Boolean);
       const matched=item.matchId&&db.ingredients.find(function(x){return x.id===item.matchId&&!x.hidden;});
-      let options="";
-      if(matched)options='<option value="matched" selected>ใช้ '+esc(displayName(matched))+' จากคลัง</option>';
-      else{
-        options='<option value="recipe" selected>ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
-        candidates.forEach(function(candidate){options+='<option value="lib:'+esc(candidate.id)+'">ใช้ '+esc(displayName(candidate))+' แทน</option>';});
+      let options="",choiceStatus="";
+      if(item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length>1){
+        options='<option value="recipe" selected>เก็บตัวเลือกทั้งหมดไว้ในสูตร</option>';
+        const labels=[];
+        item.alternativeDetails.forEach(function(detail,optionIndex){
+          const lib=detail.ingredientId&&db.ingredients.find(function(x){return String(x.id)===String(detail.ingredientId)&&!x.hidden;});
+          const label=detail.name||detail.source||("ตัวเลือก "+(optionIndex+1));
+          const status=lib?"พบใน Library":"ยังไม่มีใน Library";
+          labels.push(label+" · "+status);
+          options+='<option value="alternative:'+optionIndex+'">เลือก '+esc(label)+(lib?" · ใช้จาก Library":" · ใช้เฉพาะสูตรนี้")+'</option>';
+          if(!lib)options+='<option value="alternative-new:'+optionIndex+'">เลือก '+esc(label)+' และเพิ่มเข้า My Ingredients</option>';
+        });
+        choiceStatus='ตัวเลือกแยกตรวจแล้ว: '+labels.join(' / ');
+      }else{
+        if(matched)options='<option value="matched" selected>ใช้ '+esc(displayName(matched))+' จากคลัง</option>';
+        else{
+          options='<option value="recipe" selected>ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
+          candidates.forEach(function(candidate){options+='<option value="lib:'+esc(candidate.id)+'">ใช้ '+esc(displayName(candidate))+' แทน</option>';});
+        }
       }
       options+='<option value="skip">ไม่ใส่รายการนี้</option>';
-      const status=matched?"พบชื่อหลักใน Library":(candidates.length?"พบรายการที่อาจตรงกัน":"ยังไม่พบชื่อหลักใน Library");
-      return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b><small>'+(Number(item.used)>0?item.used+" "+esc(item.usageUnit):"ยังไม่ระบุปริมาณ")+' · '+status+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+      const status=item.choiceType==="one-of"?choiceStatus:(matched?"พบชื่อหลักใน Library":(candidates.length?"พบรายการที่อาจตรงกัน":"ยังไม่พบชื่อหลักใน Library"));
+      return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b><small>'+(Number(item.used)>0?item.used+" "+esc(item.usageUnit):"ยังไม่ระบุปริมาณ")+' · '+esc(status)+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
     }).join("");
     const preview=$("smartImportContentPreview");
     if(preview){
@@ -5217,22 +5238,48 @@ function applySmartImportReview() {
   };
   applySmartImportReview=function(){
     const selects=[...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")],chosen=[];
+    function createLibraryItem(name,item){
+      const cleanName=String(name||"").trim();
+      let lib=recipeNameMatch(cleanName);
+      if(lib)return lib;
+      const isThai=/[\u0E00-\u0E7F]/.test(cleanName),cat=window.rbIngredientClassify(cleanName);
+      lib={id:uid(),name:cleanName,nameTh:isThai?cleanName:"",nameEn:isThai?"":cleanName,
+        type:cat,categoryId:cat,source:"user",systemDefault:false,brand:"",
+        aliases:[],packQty:0,packUnit:(item.usageUnit==="ml"||item.usageUnit==="L")?"ml":(item.usageUnit==="pcs"?"pcs":"g"),packPrice:0,
+        density:0,tspGrams:0,densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
+      db.ingredients.push(lib);return lib;
+    }
     selects.forEach(function(select){
       const item=pendingSmartIngredients[Number(select.dataset.smartIndex)],choice=select.value;if(!item||choice==="skip")return;
-      let lib=null,create=choice==="create";
+      if(choice==="recipe"){
+        chosen.push(Object.assign({},item,{ingredientId:""}));
+        return;
+      }
+      if(choice.indexOf("alternative:")===0||choice.indexOf("alternative-new:")===0){
+        const create=choice.indexOf("alternative-new:")===0;
+        const optionIndex=Number(choice.split(":")[1]),detail=(item.alternativeDetails||[])[optionIndex];
+        if(!detail)return;
+        let lib=detail.ingredientId?db.ingredients.find(function(x){return String(x.id)===String(detail.ingredientId)&&!x.hidden;})||null:null;
+        if(create)lib=createLibraryItem(detail.name||detail.source,item);
+        const sourceName=detail.source||detail.name||"";
+        if(lib&&sourceName&&norm(sourceName)!==norm(lib.name)){
+          lib.aliases=Array.isArray(lib.aliases)?lib.aliases:[];
+          if(!lib.aliases.some(function(v){return norm(v)===norm(sourceName);}))lib.aliases.push(sourceName);
+        }
+        chosen.push(Object.assign({},item,{
+          name:lib?displayName(lib):(detail.name||detail.source||item.name),
+          ingredientId:lib?lib.id:"",
+          preparationNote:detail.preparationNote||"",
+          sourceText:sourceName||item.sourceText,
+          originalName:sourceName,
+          choiceType:"",alternatives:[],alternativeDetails:[]
+        }));
+        return;
+      }
+      let lib=null;
       if(choice==="matched")lib=db.ingredients.find(function(x){return x.id===item.matchId&&!x.hidden;})||null;
       else if(choice.indexOf("lib:")===0)lib=db.ingredients.find(function(x){return x.id===choice.slice(4)&&!x.hidden;})||null;
-      else if(create){
-        lib=recipeNameMatch(item.name);
-        if(!lib){
-          const isThai=/[\u0E00-\u0E7F]/.test(item.name),cat=window.rbIngredientClassify(item.name);
-          lib={id:uid(),name:item.name,nameTh:isThai?item.name:"",nameEn:isThai?"":item.name,
-            type:cat,categoryId:cat,source:"user",systemDefault:false,brand:"",
-            aliases:[],packQty:0,packUnit:(item.usageUnit==="ml"||item.usageUnit==="L")?"ml":"g",packPrice:0,
-            density:0,tspGrams:0,densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
-          db.ingredients.push(lib);
-        }
-      }
+      else if(choice==="create")lib=createLibraryItem(item.name,item);
       const rowItem=Object.assign({},item,{name:lib?displayName(lib):item.name,ingredientId:lib?lib.id:""});
       if(lib&&item.originalName&&norm(item.originalName)!==norm(lib.name)){
         lib.aliases=Array.isArray(lib.aliases)?lib.aliases:[];
@@ -7300,6 +7347,7 @@ renderLibrary=function(){
     [/\b(melted)\b/gi,"Melted"],[/\b(softened)\b/gi,"Softened"],
     [/\b(chopped|roughly chopped|finely chopped)\b/gi,"Chopped"],
     [/\b(fresh)\b/gi,"Fresh"],[/\b(ice[- ]cold)\b/gi,"Ice-cold"],[/\b(cold)\b/gi,"Cold"],
+    [/สำหรับทาพิมพ์/g,"For greasing pan"],[/สำหรับทาถาด/g,"For greasing pan"],
     [/\b(grated)\b/gi,"Grated"],[/\b(sifted)\b/gi,"Sifted"],
     [/\b(toasted)\b/gi,"Toasted"],[/\b(roasted)\b/gi,"Roasted"],
     [/คั่ว/g,"Roasted"],[/สับ/g,"Chopped"],[/สด/g,"Fresh"],[/นิ่ม/g,"Softened"],[/สำหรับรีด/g,"For lamination"],[/เย็นจัด/g,"Ice-cold"],[/เย็น/g,"Cold"],[/ละลาย/g,"Melted"],
@@ -7386,6 +7434,7 @@ renderLibrary=function(){
   if(typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"){
     const recipeAliasEntries=[
       {name:"Yogurt",type:"Dairy",terms:["yogurt","plain yogurt","plain unsweetened yogurt","unsweetened yogurt","โยเกิร์ต"]},
+      {name:"Vanilla Extract",type:"Flavorings",terms:["vanilla","vanilla flavor","vanilla flavour","กลิ่นวนิลา","กลิ่นวานิลลา","กลิ่นวานิลลาสกัด","วานิลลา","วนิลา"]},
       {name:"Vegetable Oil",type:"Fats & Oils",terms:["vegetable oil","neutral vegetable oil","neutral oil","น้ำมันพืช"]},
       {name:"Unsalted Butter",type:"Fats & Oils",terms:["unsalted butter","butter","melted butter","cold butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยจืดละลาย"]},
       {name:"Water",type:"Water & Other Liquids",terms:["water","cold water","น้ำ","น้ำเปล่า","น้ำเย็น"]},
