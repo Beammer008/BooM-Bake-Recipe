@@ -7081,8 +7081,10 @@ const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
   if(/^part\s*\d+\s*[:.)-]/i.test(label)){
    const partTitle=label.replace(/^part\s*\d+\s*[:.)-]\s*/i,"").trim();
    const isAssembly=/^(?:final\s+)?assembly$/i.test(partTitle);
-   setComponent(partTitle||label);
-   mode=isAssembly?"instructions":"ingredients";
+   if(isAssembly){setComponent(partTitle);setComponent("Method");addMethod(partTitle);setComponent(partTitle);mode="instructions";continue;}
+   if(partTitle&&isComponentHeading(partTitle)){if(!component)setComponent(partTitle);const activeComponent=component;setComponent("Method");addMethod(partTitle);setComponent(activeComponent);setComponent(partTitle);}
+   else setComponent(label);
+   mode="ingredients";
    continue;
   }
   const numberedHeading=label.match(/^\d+\s*[.)]\s*(.+)$/);
@@ -7091,7 +7093,8 @@ const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
    const isAssemblyHeading=/^(?:assembly|assembling|garnish|decoration)$/i.test(candidate);
    const nextStartsIngredients=/^(?:ingredients?|ingredient list|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i.test(nextLabel);
    if(candidate&&isComponentHeading(candidate)&&(isAssemblyHeading||(hasFollowingMeasure&&(mode!=="instructions"||nextStartsIngredients)))&&candidate.length<70&&!/[.!?]$/.test(candidate)){
-    setComponent(candidate);
+    if(isAssemblyHeading){setComponent(candidate);setComponent("Method");addMethod(candidate);setComponent(candidate);}
+    else{if(!component)setComponent(candidate);const activeComponent=component;setComponent("Method");addMethod(line);setComponent(activeComponent);setComponent(candidate);}
     mode=isAssemblyHeading?"instructions":"ingredients";
     continue;
    }
@@ -7137,6 +7140,7 @@ const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
    if(name&&name.length<90){const item={name,used:"",usageUnit:"g",groupName:component||"",quantityNote:"",sourceText:original,preparationNote:subgroup||""};out.ingredients.push(item);active().ingredients.push(item);seen=true;}
   } }
  out.instructions=out.components.map(c=>c.instructions.length?c.title+"\n"+c.instructions.join("\n"):"").filter(Boolean).join("\n\n")||method.join("\n");
+ out.components=out.components.filter(c=>c.title!=="Method"||c.ingredients.length>0);
  return out;
 }
 window.parseSmartRecipeContent=parseSmartRecipeContent;
