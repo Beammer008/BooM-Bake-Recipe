@@ -1111,7 +1111,7 @@ function parseSmartRecipeContent(raw){
       let preparationNote='';
       const prepMatch=name.match(/\s+(สำหรับ.+)$/);
       if(prepMatch){preparationNote=prepMatch[1];name=name.slice(0,prepMatch.index).trim();}
-      const alternatives=name.split(/\\s+หรือ\\s+/).map(x=>x.trim()).filter(Boolean);
+      const alternatives=name.split(/\s*หรือ\s*/).map(x=>x.trim()).filter(Boolean);
       const isOneOf=alternatives.length>1;
       return {name,used:Number(amount.toFixed(6)),usageUnit:unit,groupName:groupName||'',quantityNote:qualifier,preparationNote,sourceText,choiceType:isOneOf?'one-of':'',alternatives:isOneOf?alternatives:[],alternativeDetails:isOneOf?alternatives.map(x=>({name:x,preparationNote:''})):[]};
     }
@@ -1123,7 +1123,7 @@ function parseSmartRecipeContent(raw){
       new RegExp('.+\\s+('+amountPattern+')\\s*('+unitPattern+')$','i').test(normalized);
   }
   function isSectionHeading(value){
-    return /^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|storage(?:\s*&\s*service)?|references?|sources?)$/i.test(value);
+    return /^(?:ingredients?|ส่วนผสม|วัตถุดิบ|method|directions?|instructions?|step by step instructions?|step-by-step instructions?|วิธีทำ(?:อย่างละเอียด)?|notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|storage(?:\s*&\s*service)?|references?|sources?)$/i.test(value);
   }
   function addUnquantifiedIngredient(value){
     const source=String(value||'').replace(/^[-*•]+\s*/,'').trim();
@@ -1137,7 +1137,7 @@ function parseSmartRecipeContent(raw){
       .replace(/\s+(?:สำหรับโรยหน้า|สำหรับโรย|for topping|for garnish|to garnish)$/i,'')
       .replace(/[,:;]+$/,'')
       .trim();
-    if(!name||/^(?:ingredients?|yield|method|directions?|instructions?|notes?|tips?|references?)\b/i.test(name))return;
+    if(!name||/^(?:ingredients?|yield|method|directions?|instructions?|step by step instructions?|step-by-step instructions?|notes?|tips?|references?)\b/i.test(name))return;
     if(/[.!?]$/.test(name))return;
     result.ingredients.push({name,used:'',usageUnit:'g',groupName:group||'',quantityNote:'',sourceText:source});
     seenIngredient=true;
@@ -1173,7 +1173,7 @@ function parseSmartRecipeContent(raw){
     if(yieldMatch){result.yieldValue=yieldMatch[1];previousBlank=false;continue;}
     if(/^(?:main recipe|for\s+\d+\s+servings?|specific material|specific equipment)\b/i.test(clean)){previousBlank=false;continue;}
     if(/^assembly(?: and finishing)?\s*[:：]?$/i.test(label)){mode='instructions';previousBlank=false;continue;}
-    if(/^(?:method|directions?|instructions?|วิธีทำ(?:อย่างละเอียด)?)\s*[:：]?$/i.test(label)){
+    if(/^(?:method|directions?|instructions?|step by step instructions?|step-by-step instructions?|วิธีทำ(?:อย่างละเอียด)?)\s*[:：]?$/i.test(label)){
       mode='instructions';previousBlank=false;continue;
     }
     if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|storage(?:\s*&\s*service)?)\s*[:：]?$/i.test(label)){
@@ -1970,7 +1970,9 @@ const REBEL_INGREDIENT_DICTIONARY = [
     "Tapioca Starch":["แป้งมัน","แป้งมันสำปะหลัง"],
     "Gelatin":["เจลาติน","เจลาตินผง","ผงเจลาติน"],
     "Instant Yeast":["ยีสต์","ยีสต์อินสแตนท์","ยีสต์สำเร็จรูป"],
-    "Brown Sugar":["น้ำตาลทรายแดง","น้ำตาลแดง"]
+    "Brown Sugar":["น้ำตาลทรายแดง","น้ำตาลแดง","น้ำตาลทรายแดงไม่ขัดสี","น้ำตาลทรายแดงแบบไม่ขัดสี","unrefined brown sugar","unrefined brown cane sugar"],
+    "Sea Salt":["เกลือทะเล","เกลือสมุทร","เกลือทะเลป่น","เกลือทะเลบด","เกลือทะเลบดละเอียด","fine ground sea salt","finely ground sea salt"],
+    "Sesame":["งา","เมล็ดงา","sesame seeds","black sesame seed","black sesame seeds","เมล็ดงาดำ","งาดำ"]
   };
   Object.keys(additions).forEach(function(name){
     let entry=REBEL_INGREDIENT_DICTIONARY.find(function(x){return x.name===name;});
@@ -7291,7 +7293,7 @@ renderLibrary=function(){
 (function(){
   "use strict";
   const priorParser=window.parseSmartRecipeContent;
-  const sectionNames=/^(?:almond joconde sponge|joconde sponge|coffee syrup|coffee buttercream|chocolate ganache|chocolate glaze|assembly|storage)$/i;
+  const sectionNames=/^(?:almond joconde sponge|joconde sponge|coffee syrup|coffee buttercream|chocolate ganache|chocolate glaze|assembly|storage|step by step instructions?)$/i;
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const normalized=original.split(/\r?\n/).filter(function(line){
