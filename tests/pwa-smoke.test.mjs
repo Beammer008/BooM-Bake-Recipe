@@ -48,6 +48,7 @@ try {
 
   const canonicalIngredients = await page.evaluate(() => ({
     unsaltedButter: window.rbIngredientFind("unsalted butter")?.systemId,
+    unsaltedButterId: window.rbIngredientFind("unsalted butter")?.id,
     genericButter: window.rbIngredientFind("Butter")?.systemId,
     saltedButter: window.rbIngredientFind("Salted Butter")?.systemId,
     coffeeCategory: window.rbIngredientClassify("Espresso"),
@@ -95,10 +96,10 @@ try {
       alternativeSugarMatch: window.rbResolveRecipeIngredient("น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว")?.id || null
     };
   });
-  assert.equal(thaiPreparationNames.softenedButter.match, canonicalIngredients.unsaltedButter);
+  assert.equal(thaiPreparationNames.softenedButter.match, canonicalIngredients.unsaltedButterId);
   assert.ok(thaiPreparationNames.softenedButter.parsed.note.includes("Softened"),
     "เนยจืดนิ่ม must keep Softened as a preparation note.");
-  assert.equal(thaiPreparationNames.rollInButter.match, canonicalIngredients.unsaltedButter);
+  assert.equal(thaiPreparationNames.rollInButter.match, canonicalIngredients.unsaltedButterId);
   assert.ok(thaiPreparationNames.rollInButter.parsed.note.includes("For lamination"),
     "เนยจืดสำหรับรีด must keep its lamination role as a preparation note.");
   assert.equal(thaiPreparationNames.iceColdChoice.base, "นมหรือน้ำเย็นจัด");
