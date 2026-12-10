@@ -1235,7 +1235,13 @@ function importSmartIngredients(){
     alert('กรุณาวางสูตรที่ต้องการนำเข้าก่อน');
     return;
   }
-  const content=parseSmartRecipeContent(raw);
+  // The live multi-component parser is registered by the final Smart Import module.
+  // Always use that exact parser for the actual Import button, not the legacy parser
+  // declared earlier in this file (which remains only as a compatibility fallback).
+  const activeParser=typeof window!=="undefined"&&typeof window.parseSmartRecipeContent==="function"
+    ?window.parseSmartRecipeContent
+    :parseSmartRecipeContent;
+  const content=activeParser(raw);
   const parsed=content.ingredients;
   pendingSmartRecipeContent=content;
   if(!parsed.length){
