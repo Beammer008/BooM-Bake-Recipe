@@ -7078,8 +7078,24 @@ const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
    mode="instructions";addMethod(rawLine);continue;
   }
   if(/^component\s+\d+\s*[:.)-]/i.test(label)){setComponent(label.replace(/^component\s+/i,"Part "));mode="ingredients";continue;}
-  if(/^part\s*\d+\s*[:.)-]/i.test(label)){const partTitle=label.replace(/^part\s*\d+\s*[:.)-]\s*/i,"").trim();const isAssembly=/^(?:final\s+)?assembly$/i.test(partTitle);if(isAssembly){setComponent(partTitle);setComponent("Method");addMethod(partTitle);setComponent(partTitle);mode="instructions";continue;}if(partTitle&&isComponentHeading(partTitle)){if(!component)setComponent(partTitle);const activeComponent=component;setComponent("Method");addMethod(partTitle);setComponent(activeComponent);setComponent(partTitle);}else setComponent(label);mode="ingredients";continue;}
-  const numberedHeading=label.match(/^\d+\s*[.)]\s*(.+)$/);if(numberedHeading){const candidate=heading(numberedHeading[1]);const isAssemblyHeading=/^(?:assembly|assembling|garnish|decoration)$/i.test(candidate);const nextStartsIngredients=/^(?:ingredients?|ingredient list|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i.test(nextLabel);if(candidate&&isComponentHeading(candidate)&&(isAssemblyHeading||(hasFollowingMeasure&&(mode!=="instructions"||nextStartsIngredients)))&&candidate.length<70&&!/[.!?]$/.test(candidate)){if(isAssemblyHeading){setComponent(candidate);setComponent("Method");addMethod(candidate);setComponent(candidate);}else{if(!component)setComponent(candidate);const activeComponent=component;setComponent("Method");addMethod(line);setComponent(activeComponent);setComponent(candidate);}mode=isAssemblyHeading?"instructions":"ingredients";continue;}}
+  if(/^part\s*\d+\s*[:.)-]/i.test(label)){
+   const partTitle=label.replace(/^part\s*\d+\s*[:.)-]\s*/i,"").trim();
+   const isAssembly=/^(?:final\s+)?assembly$/i.test(partTitle);
+   setComponent(partTitle||label);
+   mode=isAssembly?"instructions":"ingredients";
+   continue;
+  }
+  const numberedHeading=label.match(/^\d+\s*[.)]\s*(.+)$/);
+  if(numberedHeading){
+   const candidate=heading(numberedHeading[1]);
+   const isAssemblyHeading=/^(?:assembly|assembling|garnish|decoration)$/i.test(candidate);
+   const nextStartsIngredients=/^(?:ingredients?|ingredient list|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i.test(nextLabel);
+   if(candidate&&isComponentHeading(candidate)&&(isAssemblyHeading||(hasFollowingMeasure&&(mode!=="instructions"||nextStartsIngredients)))&&candidate.length<70&&!/[.!?]$/.test(candidate)){
+    setComponent(candidate);
+    mode=isAssemblyHeading?"instructions":"ingredients";
+    continue;
+   }
+  }
   if(/^(?:ingredients?|ingredient list|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i.test(label)){mode="ingredients";subgroup="";continue;}
   if(/^(?:method|directions?|instructions?|วิธีทำ(?:แบบละเอียด)?|วิธีการทำ|ขั้นตอนการทำ|ขั้นตอน|วิธีประกอบ|ขั้นตอนการประกอบ)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i.test(label)){
    mode="instructions";subgroup="";
