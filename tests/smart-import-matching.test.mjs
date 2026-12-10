@@ -124,3 +124,27 @@ assert.match(defaults,/\["sea_salt","เกลือทะเล","Sea Salt","sa
 assert.match(defaults,/\["cocoa_butter","เนยโกโก้","Cocoa Butter","chocolate_cocoa"\]/,"Cocoa Butter must exist as its own default ingredient");
 assert.match(defaults,/\["freeze_dried_raspberry_pieces","ราสป์เบอร์รีฟรีซดรายแบบชิ้น","Freeze-Dried Raspberry Pieces","fruits"/,"freeze-dried raspberry must exist as its own distinct default ingredient");
 console.log("PASS: active Smart Import resolver and seeded Default Library mappings, including no false fresh-raspberry fallback.");
+
+activeDb.ingredients.push(
+  {name:"Brown Sugar",nameTh:"น้ำตาลทรายแดง",nameEn:"Brown Sugar",aliases:["น้ำตาลทรายแดง","น้ำตาลแดง"]},
+  {name:"Sesame",nameTh:"งา",nameEn:"Sesame",aliases:["งา","เมล็ดงา"]}
+);
+dictionary.push(
+  {name:"Brown Sugar",terms:["brown sugar","น้ำตาลทรายแดง","น้ำตาลแดง","น้ำตาลทรายแดงไม่ขัดสี","น้ำตาลทรายแดงแบบไม่ขัดสี","unrefined brown sugar","unrefined brown cane sugar"]},
+  {name:"Sea Salt",terms:["sea salt","fine sea salt","fine-grain sea salt","เกลือทะเล","เกลือทะเลป่น","เกลือทะเลบด","เกลือทะเลบดละเอียด","fine ground sea salt","finely ground sea salt"]},
+  {name:"Sesame",terms:["sesame","sesame seed","sesame seeds","black sesame seed","black sesame seeds","งา","เมล็ดงา","เมล็ดงาดำ","งาดำ"]}
+);
+for(const [source,expected] of [
+  ["น้ำตาลทรายแดงไม่ขัดสี","Brown Sugar"],
+  ["เกลือทะเลป่น","Sea Salt"],
+  ["เกลือทะเลบดละเอียด","Sea Salt"],
+  ["Black sesame seed","Sesame"],
+  ["Black sesame seeds","Sesame"]
+]){
+  const hits=activeMatch(source);
+  assert.equal(hits.length,1,source+" must resolve to exactly one canonical Library record");
+  assert.equal(hits[0].name,expected,source+" must map to "+expected);
+}
+assert.deepEqual(activeMatch("ไส้ฝอยทองกรอบ ผสมแป้ง"),[],
+  "A prepared crispy foi-thong filling must not be guessed as flour, sugar, or sesame.");
+console.log("PASS: unrefined brown sugar, fine sea salt, black sesame, and compound filling safety.");
