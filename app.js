@@ -7383,7 +7383,7 @@ renderLibrary=function(){
     .replace(/[‐‑‒–—]/g,"-").replace(/[^\p{L}\p{N}%]+/gu," ").trim().replace(/\s+/g," ");
   const prepWords=[
     [/\b(room temperature|at room temperature|room-temp)\b/gi,"Room temperature"],
-    [/\b(fine)\b/gi,"Fine"],[/\b(flak(?:e|es|y))\b/gi,"Flaky"],[/เกล็ด/g,"Flaky"],[/คุณภาพสูง/g,"High quality"],[/\b(high[- ]quality|premium)\b/gi,"High quality"],
+    [/\b(fine)\b/gi,"Fine"],[/คุณภาพสูง/g,"High quality"],[/\b(high[- ]quality|premium)\b/gi,"High quality"],
     [/\b(melted)\b/gi,"Melted"],[/\b(softened)\b/gi,"Softened"],
     [/\b(chopped|roughly chopped|finely chopped)\b/gi,"Chopped"],
     [/\b(fresh)\b/gi,"Fresh"],[/\b(ice[- ]cold)\b/gi,"Ice-cold"],[/\b(cold)\b/gi,"Cold"],
