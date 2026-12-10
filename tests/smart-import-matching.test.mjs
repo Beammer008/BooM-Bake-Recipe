@@ -62,6 +62,31 @@ assert.equal(resolve("Lemon Juice")?.name,"Lemon","lemon juice follows the user'
 assert.equal(resolve("Cocoa Butter")?.name,"Cocoa Butter");
 console.log("PASS: preparation variants, Lemon Juice→Lemon, Fine Sea Salt→Sea Salt, Cocoa Butter, and freeze-dried raspberry identity.");
 
+const thaiCases=[
+  ["น้ำตาลทรายขาว","Granulated Sugar"],
+  ["น้ำตาลมะพร้าว","Coconut Sugar"],
+  ["หัวกะทิ","Coconut Milk"],
+  ["หางกะทิ","Coconut Milk"],
+  ["น้ำใบเตย","Pandan Juice"],
+  ["สีผสมอาหาร","Food Coloring"],
+  ["นมเย็นจัด","Milk"],
+  ["น้ำเย็นจัด","Water"],
+  ["เนยจืดนิ่ม","Unsalted Butter"],
+  ["เนยจืดสำหรับรีด","Unsalted Butter"]
+];
+for(const [source,expected] of thaiCases){
+  const matched=resolve(source);
+  assert.equal(matched?.name,expected,source+" should map to "+expected);
+}
+assert.ok(parseName("เนยจืดนิ่ม").note.includes("Softened"),"soft butter wording must remain as a preparation note");
+assert.ok(parseName("เนยจืดสำหรับรีด").note.includes("For lamination"),"lamination butter wording must remain as a preparation note");
+assert.ok(parseName("นมเย็นจัด").note.includes("Ice-cold"),"ice-cold milk wording must remain as a preparation note");
+assert.ok(parseName("น้ำเย็นจัด").note.includes("Ice-cold"),"ice-cold water wording must remain as a preparation note");
+assert.ok(parseName("หัวกะทิ").note.some(x=>/Thick coconut milk/i.test(x)),"หัวกะทิ must be identified as thick coconut milk");
+assert.ok(parseName("หางกะทิ").note.some(x=>/Thin coconut milk/i.test(x)),"หางกะทิ must be identified as thin coconut milk");
+console.log("PASS: Thai ingredient aliases for sugar, coconut milk, pandan, coloring, milk/water and butter preparation.");
+
+
 
 // Exercise the actual Smart Import candidate resolver, not only the legacy resolver.
 const activeDb={ingredients:db.ingredients.slice()};
