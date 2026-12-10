@@ -321,12 +321,15 @@ const thaiAlternatives=parse([
   "หัวกะทิ 200 กรัม",
   "หางกะทิ 100 กรัม",
   "น้ำใบเตย 20 กรัม",
+  "น้ำใบเตย หรือสีผสมอาหาร 1 ช้อนชา",
   "นมหรือน้ำเย็นจัด 50 กรัม",
   "เนยจืดนิ่ม 100 กรัม",
   "เนยจืดสำหรับรีด 200 กรัม"
 ].join("\n"));
-assert.equal(thaiAlternatives.ingredients.length,7,"Thai alternatives and preparation descriptors must remain complete ingredient entries.");
+assert.equal(thaiAlternatives.ingredients.length,8,"Thai alternatives and preparation descriptors must remain complete ingredient entries.");
 assert.ok(thaiAlternatives.ingredients.some(x=>x.name==="น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว"),"Sugar alternatives must remain intact, not be truncated.");
+assert.deepEqual(thaiAlternatives.ingredients.find(x=>x.name==="น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว").alternatives,["น้ำตาลทรายขาว","น้ำตาลมะพร้าว"],"Alternative ingredients must be represented as one-of choices.");
+assert.deepEqual(thaiAlternatives.ingredients.find(x=>x.name==="น้ำใบเตย หรือสีผสมอาหาร").alternatives,["น้ำใบเตย","สีผสมอาหาร"],"Different ingredient types in an or-choice must remain separate alternatives.");
 assert.ok(thaiAlternatives.ingredients.some(x=>x.name==="นมหรือน้ำเย็นจัด"),"Cold milk/water alternative wording must remain intact in the parser source.");
 console.log("PASS: Thai egg-wash splitting, drop units, Thai component labels, and alternative ingredient phrases.");
 
