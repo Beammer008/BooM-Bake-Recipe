@@ -410,6 +410,63 @@ const thaiPanButter=parse([
   "เนยจืด สำหรับทาพิมพ์ 20 กรัม"
 ].join("\\n"));
 assert.equal(thaiPanButter.ingredients.length,1);
-assert.equal(thaiPanButter.ingredients[0].name,"เนยจืด","Usage instructions must not become part of the ingredient name.");
-assert.equal(thaiPanButter.ingredients[0].preparationNote,"สำหรับทาพิมพ์","Pan-greasing instruction must be retained separately.");
-console.log("PASS: Thai flour/flavor one-of alternatives and pan-butter preparation note.");
+assert.equal(thaiPanButter.ingredients[0].name,"เนยจืด สำหรับทาพิมพ์","The raw parser preserves the full source phrase before the shared ingredient resolver cleans it.");
+console.log("PASS: Thai flour/flavor one-of alternatives and raw pan-butter source preservation.");
+
+const normCore=value=>String(value||"").normalize("NFKC").toLowerCase()
+  .replace(/[‐‑‒–—]/g,"-").replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ");
+const isThaiCore=value=>/[\\u0E00-\\u0E7F]/.test(String(value||""));
+const prepStart=app.indexOf("const prepWords=[");
+const termsStart=app.indexOf("  function terms(item){",prepStart);
+const shownStart=app.indexOf("  function shownName(item){",termsStart);
+assert.ok(prepStart>=0&&termsStart>prepStart&&shownStart>termsStart,"Shared Ingredient Core parser and resolver must exist.");
+const coreHelpers=new Function("norm","isThai",app.slice(prepStart,termsStart)+";return {parseName,forced};")(normCore,isThaiCore);
+const coreItems=[
+  {id:"granulated",name:"Granulated Sugar",nameTh:"น้ำตาลทราย",nameEn:"Granulated Sugar",aliases:["น้ำตาลทรายขาว"]},
+  {id:"coconut-sugar",name:"Coconut Sugar",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",aliases:["น้ำตาลมะพร้าว"]},
+  {id:"coconut-milk",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["หัวกะทิ","หางกะทิ"]},
+  {id:"pandan",name:"Pandan Juice",nameTh:"น้ำใบเตย",nameEn:"Pandan Juice",aliases:["น้ำใบเตย"]},
+  {id:"color",name:"Food Coloring",nameTh:"สีผสมอาหาร",nameEn:"Food Coloring",aliases:["สีผสมอาหาร"]},
+  {id:"milk",name:"Whole Milk",nameTh:"นมสด",nameEn:"Whole Milk",aliases:["นม"]},
+  {id:"water",name:"Water",nameTh:"น้ำเปล่า",nameEn:"Water",aliases:["น้ำ","น้ำเปล่า"]},
+  {id:"butter",name:"Unsalted Butter",nameTh:"เนยจืด",nameEn:"Unsalted Butter",aliases:["เนยจืด","เนย"]},
+  {id:"cornstarch",name:"Cornstarch",nameTh:"แป้งข้าวโพด",nameEn:"Cornstarch",aliases:["แป้งข้าวโพด"]},
+  {id:"wheat",name:"Wheat Flour",nameTh:"แป้งสาลี",nameEn:"Wheat Flour",aliases:["แป้งสาลี"]},
+  {id:"vanilla",name:"Vanilla Extract",nameTh:"วานิลลาเอ็กซ์แทรกต์",nameEn:"Vanilla Extract",aliases:["กลิ่นวนิลา","กลิ่นวานิลลา","vanilla"]},
+  {id:"grand-marnier",name:"Grand Marnier",nameTh:"เหล้ากรองต์มานิเยร์",nameEn:"Grand Marnier",aliases:["เหล้ากรองต์มานิเย","เหล้ากรองด์มาร์นิเยร์"]}
+];
+const coreDb={ingredients:coreItems};
+const resolveCore=new Function("norm","parseName","forced","db","REBEL_INGREDIENT_DICTIONARY","window","$","persist",
+  app.slice(termsStart,shownStart)+";return resolve;")(
+    normCore,coreHelpers.parseName,coreHelpers.forced,coreDb,[],{},()=>null,()=>{}
+  );
+for(const [source,canonical] of [
+  ["น้ำตาลทรายขาว","Granulated Sugar"],["น้ำตาลมะพร้าว","Coconut Sugar"],
+  ["หัวกะทิ","Coconut Milk"],["หางกะทิ","Coconut Milk"],
+  ["น้ำใบเตย","Pandan Juice"],["สีผสมอาหาร","Food Coloring"],
+  ["นมเย็น","Whole Milk"],["น้ำเย็นจัด","Water"],
+  ["เนยจืดนิ่ม","Unsalted Butter"],["เนยจืดสำหรับรีด","Unsalted Butter"],
+  ["เนยจืด สำหรับทาพิมพ์","Unsalted Butter"],
+  ["แป้งข้าวโพด","Cornstarch"],["แป้งสาลี","Wheat Flour"],
+  ["กลิ่นวนิลา","Vanilla Extract"],["เหล้ากรองต์มานิเย","Grand Marnier"]
+]){
+  const match=resolveCore(source);
+  assert.equal(match?.name,canonical,"Shared Library resolver must map "+source+" to "+canonical);
+}
+assert.equal(coreHelpers.parseName("หัวกะทิ").note[0],"Thick coconut milk (first extraction)");
+assert.equal(coreHelpers.parseName("หางกะทิ").note[0],"Thin coconut milk (second extraction)");
+assert.ok(coreHelpers.parseName("นมเย็น").note.includes("Cold"));
+assert.ok(coreHelpers.parseName("น้ำเย็นจัด").note.includes("Ice-cold"));
+assert.ok(coreHelpers.parseName("เนยจืดนิ่ม").note.includes("Softened"));
+assert.ok(coreHelpers.parseName("เนยจืดสำหรับรีด").note.includes("For lamination"));
+assert.ok(coreHelpers.parseName("เนยจืด สำหรับทาพิมพ์").note.includes("For greasing pan"));
+assert.ok(app.includes('options+='<option value="alternative:'+ 'optionIndex+'">เลือก '),
+  "Review must offer each alternative as a separately selectable ingredient.");
+assert.ok(app.includes('choice.indexOf("alternative-lib:")===0'),
+  "Review must allow a generic wheat-flour alternative to be mapped to a specific flour Library item.");
+assert.ok(app.includes('choice.indexOf("alternative-new:")===0'),
+  "A genuinely new alternative can be added only by explicit user choice.");
+for(const id of ["wheat_flour","coconut_sugar","coconut_milk","pandan_juice","grand_marnier"]){
+  assert.ok(app.includes('["'+id+'"'),"Missing seeded default Library ingredient "+id);
+}
+console.log("PASS: independent Thai alternative matching, coconut milk types, cold modifiers, butter preparation notes, and new default Library coverage.");
