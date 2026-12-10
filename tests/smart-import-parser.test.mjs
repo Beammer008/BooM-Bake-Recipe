@@ -538,7 +538,7 @@ const stepByStep=parse(["Instruction heading","Ingredients","100 g flour","Step 
 assert.equal(stepByStep.ingredients.length,1,"Step by step instruction must never become an ingredient.");
 assert.match(stepByStep.instructions,/Mix the batter/);
 assert.match(stepByStep.instructions,/Bake until golden/);
-const compoundFillingName=parse(["Compound filling","Ingredients","150 g ไส้ฝอยทองกรอบ ผสมแป้ง"].join("\n"));
-assert.equal(compoundFillingName.ingredients.length,1);
+const compoundFilling=parse(["Compound filling","Ingredients","150 g ไส้ฝอยทองกรอบ ผสมแป้ง"].join("\n"));
+assert.equal(compoundFilling.ingredients.length,1);
 assert.match(compoundFilling.ingredients[0].name,/ไส้ฝอยทองกรอบ ผสมแป้ง/,"Prepared compound fillings must retain their full identity.");
 console.log("PASS: Thai alternative syntax, step-by-step method heading, and compound filling preservation.");
