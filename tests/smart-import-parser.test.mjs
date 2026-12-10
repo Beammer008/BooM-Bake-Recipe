@@ -304,7 +304,7 @@ const thaiMixedIngredients=parse([
   "ทาหน้า",
   "ไข่ไก่ 1 ฟอง ผสม น้ำหรือ นม 1 ช้อนโต๊ะ",
   "สีผสมอาหาร 1 หยด"
-].join("\\n"));
+].join("\n"));
 assert.deepEqual(thaiMixedIngredients.ingredients.map(x=>[x.name,x.used,x.usageUnit]),[
   ["ไข่ไก่",1,"pcs"],
   ["น้ำหรือ นม",1,"tbsp"],
@@ -324,7 +324,7 @@ const thaiAlternatives=parse([
   "นมหรือน้ำเย็นจัด 50 กรัม",
   "เนยจืดนิ่ม 100 กรัม",
   "เนยจืดสำหรับรีด 200 กรัม"
-].join("\\n"));
+].join("\n"));
 assert.equal(thaiAlternatives.ingredients.length,7,"Thai alternatives and preparation descriptors must remain complete ingredient entries.");
 assert.ok(thaiAlternatives.ingredients.some(x=>x.name==="น้ำตาลทรายขาว หรือน้ำตาลมะพร้าว"),"Sugar alternatives must remain intact, not be truncated.");
 assert.ok(thaiAlternatives.ingredients.some(x=>x.name==="นมหรือน้ำเย็นจัด"),"Cold milk/water alternative wording must remain intact in the parser source.");
