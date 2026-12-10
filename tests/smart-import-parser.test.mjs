@@ -6,7 +6,7 @@ const end = app.indexOf("\nwindow.parseSmartRecipeContent=parseSmartRecipeConten
 assert.ok(start >= 0 && end > start, "Final parser must exist");
 const parserSource = app.slice(start, end);
 const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["tablespoon","tbsp"],["tablespoons","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มิลลิลิตร","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","l"],["ล.","l"],["ล","l"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ถ้วยตวง","cup"],["ออนซ์","oz"],["ปอนด์","lb"],["หัว","pcs"],["กลีบ","pcs"],["ใบ","pcs"],["ผล","pcs"],["ซอง","pcs"],["กระป๋อง","pcs"],["ขวด","pcs"],["ห่อ","pcs"],["ก้าน","pcs"],["ต้น","pcs"],["หยิบมือ","pinch"],["หยิบ","pinch"],["หยด","drops"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
-const unitPattern = "(?:milliliters?|ml|มิลลิลิตร|มล\\.?|ซีซี|cc|kilograms?|kg|กิโลกรัม|กก\\.?|grams?|g|กรัม|กร\\.?|ก\\.?|liters?|l|ลิตร|ล\\.?|teaspoons?|tsp|ช้อนชา|ชช\\.?|ถ้วยตวง|ออนซ์|ปอนด์|หัว|กลีบ|ใบ|ผล|ซอง|กระป๋อง|ขวด|ห่อ|ก้าน|ต้น|tablespoons?|tbsp|ช้อนโต๊ะ|ชต\\.?|cups?|cup|pieces?|pcs|หยิบมือ|หยิบ|หยด|ฟอง|batches|batch)";
+const unitPattern = "(?:%|percent|percentage|milliliters?|ml|มิลลิลิตร|มล\\.?|ซีซี|cc|kilograms?|kg|กิโลกรัม|กก\\.?|grams?|g|กรัม|กร\\.?|ก\\.?|liters?|l|ลิตร|ล\\.?|teaspoons?|tsp|ช้อนชา|ชช\\.?|ถ้วยตวง|ออนซ์|ปอนด์|หัว|กลีบ|ใบ|ผล|ซอง|กระป๋อง|ขวด|ห่อ|ก้าน|ต้น|tablespoons?|tbsp|ช้อนโต๊ะ|ชต\\.?|cups?|cup|pieces?|pcs|หยิบมือ|หยิบ|หยด|ฟอง|batches|batch)";
 const amountPattern = "(?:(?:\\d+\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\s*(?:to|[-–])\s*(?:\\d+\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
 const amount = value => { let s=String(value).trim(); const range=s.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i); if(range)s=range[1]; const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(m)return +m[1]+(+m[2]/+m[3]); const f=s.match(/^(\d+)\/(\d+)$/); return f?+f[1]/+f[2]:Number(s); };
 const trim = value => String(value ?? "").trim();
@@ -559,3 +559,35 @@ assert.equal(mixedName.ingredients[1].usageUnit,"g");
 assert.equal(mixedName.ingredients[2].usageUnit,"g");
 assert.equal(mixedName.ingredients[4].name,"Black sesame seed");
 console.log("PASS: bilingual parenthetical names and mixed-language / plus-separated ingredient rows.");
+
+
+const secondBlindBatch=parse([
+  "Another recipe from a different author",
+  "สูตรโดย: Chef Test",
+  "Ingredients",
+  "100 g butter และ 50 g mascarpone cheese",
+  "2% cocoa powder",
+  "1% fine sea salt flakes",
+  "80 g น้ำตาลมะพร้าว ตรามิตรผล",
+  "120 g เนยจืดคุณภาพสูง",
+  "2 g Lime zest",
+  "150 g กะทิหัวเข้มข้น",
+  "Method",
+  "1. Preheat the oven to 170°C.",
+  "2. Cream the butter and sugar until pale.",
+  "3. Add mascarpone cheese and mix until smooth.",
+  "4. Fold in the dry ingredients.",
+  "5. Bake until the center is set."
+].join("\n"));
+assert.equal(secondBlindBatch.sourceCredit,"Chef Test","Thai สูตรโดย metadata must be stored as recipe credit, not an ingredient.");
+assert.equal(secondBlindBatch.ingredients.length,8,"Connector, percentage and qualified ingredient rows must all be parsed.");
+assert.deepEqual(secondBlindBatch.ingredients.slice(0,2).map(x=>x.name),["butter","mascarpone cheese"],"และ must split two separately measured ingredients.");
+assert.deepEqual(secondBlindBatch.ingredients.slice(0,2).map(x=>x.used),[100,50]);
+assert.equal(secondBlindBatch.ingredients[2].usageUnit,"%","Percentage quantities must be recognized as a unit.");
+assert.match(secondBlindBatch.ingredients[3].name,/น้ำตาลมะพร้าว/);
+assert.match(secondBlindBatch.ingredients[4].name,/เนยจืดคุณภาพสูง/);
+assert.match(secondBlindBatch.ingredients[5].name,/Lime zest/i);
+assert.match(secondBlindBatch.ingredients[6].name,/กะทิหัวเข้มข้น/);
+assert.match(secondBlindBatch.instructions,/Preheat the oven/,"Numbered English method steps must be recognized.");
+assert.match(secondBlindBatch.instructions,/Bake until the center is set/);
+console.log("PASS: Thai author credit, measured 'and/และ' connector splitting, percentage quantities, qualified ingredients, and numbered method steps.");
