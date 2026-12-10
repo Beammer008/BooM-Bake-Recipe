@@ -7174,7 +7174,7 @@ const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
    }
   }
   if(/^(?:ingredients?|ingredient list|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i.test(label)){mode="ingredients";subgroup="";continue;}
-  if(/^(?:method|directions?|instructions?|วิธีทำ(?:แบบละเอียด)?|วิธีการทำ|ขั้นตอนการทำ|ขั้นตอน|วิธีประกอบ|ขั้นตอนการประกอบ)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i.test(label)){
+  if(/^(?:method|directions?|instructions?|step by step instructions?|step-by-step instructions?|วิธีทำ(?:แบบละเอียด)?|วิธีการทำ|ขั้นตอนการทำ|ขั้นตอน|วิธีประกอบ|ขั้นตอนการประกอบ)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i.test(label)){
    mode="instructions";subgroup="";
    const numberedMethodHeader=/^(?:method|directions?|instructions?)\s*\d/i.test(label);
    if(!numberedMethodHeader){component="";setComponent("Method");}
