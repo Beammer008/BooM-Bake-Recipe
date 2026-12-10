@@ -7,7 +7,7 @@ assert.ok(start >= 0 && end > start, "Final parser must exist");
 const parserSource = app.slice(start, end);
 const units = [["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["tablespoon","tbsp"],["tablespoons","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มิลลิลิตร","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","l"],["ล.","l"],["ล","l"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ถ้วยตวง","cup"],["ออนซ์","oz"],["ปอนด์","lb"],["หัว","pcs"],["กลีบ","pcs"],["ใบ","pcs"],["ผล","pcs"],["ซอง","pcs"],["กระป๋อง","pcs"],["ขวด","pcs"],["ห่อ","pcs"],["ก้าน","pcs"],["ต้น","pcs"],["หยิบมือ","pinch"],["หยิบ","pinch"],["หยด","drops"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
 const unitPattern = "(?:milliliters?|ml|มิลลิลิตร|มล\\.?|ซีซี|cc|kilograms?|kg|กิโลกรัม|กก\\.?|grams?|g|กรัม|กร\\.?|ก\\.?|liters?|l|ลิตร|ล\\.?|teaspoons?|tsp|ช้อนชา|ชช\\.?|ถ้วยตวง|ออนซ์|ปอนด์|หัว|กลีบ|ใบ|ผล|ซอง|กระป๋อง|ขวด|ห่อ|ก้าน|ต้น|tablespoons?|tbsp|ช้อนโต๊ะ|ชต\\.?|cups?|cup|pieces?|pcs|หยิบมือ|หยิบ|หยด|ฟอง|batches|batch)";
-const amountPattern = "(?:(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\\s*(?:to|[-–])\\s*(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
+const amountPattern = "(?:(?:\\d+\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\s*(?:to|[-–])\s*(?:\\d+\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
 const amount = value => { let s=String(value).trim(); const range=s.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i); if(range)s=range[1]; const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(m)return +m[1]+(+m[2]/+m[3]); const f=s.match(/^(\d+)\/(\d+)$/); return f?+f[1]/+f[2]:Number(s); };
 const trim = value => String(value ?? "").trim();
 const parse = new Function("trim","units","unitPattern","amountPattern","amount",parserSource+";return parseSmartRecipeContent;")(trim,units,unitPattern,amountPattern,amount);
@@ -372,7 +372,7 @@ const aliasDictionary=[
   {name:"Vegetable Oil",terms:["vegetable oil"]},
   {name:"Water",terms:["water"]}
 ];
-const aliasNormalize=value=>String(value||"").toLowerCase().replace(/[.,()]/g," ").replace(/\\s+/g," ").trim();
+const aliasNormalize=value=>String(value||"").toLowerCase().replace(/[.,()]/g," ").replace(/\s+/g," ").trim();
 new Function("REBEL_INGREDIENT_DICTIONARY","rebelNormalize",app.slice(aliasStart,aliasEnd))(
   aliasDictionary,aliasNormalize
 );
@@ -414,8 +414,8 @@ assert.equal(thaiPanButter.ingredients[0].name,"เนยจืด สำหร�
 console.log("PASS: Thai flour/flavor one-of alternatives and raw pan-butter source preservation.");
 
 const normCore=value=>String(value||"").normalize("NFKC").toLowerCase()
-  .replace(/[‐‑‒–—]/g,"-").replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ");
-const isThaiCore=value=>/[\\u0E00-\\u0E7F]/.test(String(value||""));
+  .replace(/[‐‑‒–—]/g,"-").replace(/[^\p{L}\p{N}%]+/gu," ").trim().replace(/\s+/g," ");
+const isThaiCore=value=>/[\u0E00-\u0E7F]/.test(String(value||""));
 const prepStart=app.indexOf("const prepWords=[");
 const termsStart=app.indexOf("  function terms(item){",prepStart);
 const shownStart=app.indexOf("  function shownName(item){",termsStart);
@@ -460,7 +460,7 @@ assert.ok(coreHelpers.parseName("น้ำเย็นจัด").note.includes(
 assert.ok(coreHelpers.parseName("เนยจืดนิ่ม").note.includes("Softened"));
 assert.ok(coreHelpers.parseName("เนยจืดสำหรับรีด").note.includes("For lamination"));
 assert.ok(coreHelpers.parseName("เนยจืด สำหรับทาพิมพ์").note.includes("For greasing pan"));
-assert.ok(app.includes('options+='<option value="alternative:'+ 'optionIndex+'">เลือก '),
+assert.ok(app.includes(`value="alternative:'+optionIndex+'">เลือก `),
   "Review must offer each alternative as a separately selectable ingredient.");
 assert.ok(app.includes('choice.indexOf("alternative-lib:")===0'),
   "Review must allow a generic wheat-flour alternative to be mapped to a specific flour Library item.");
