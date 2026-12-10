@@ -484,7 +484,7 @@ const reviewPending=[{
 }];
 const reviewDb={ingredients:[{id:"coconut",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk"}]};
 const escapeHtml=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-const reviewDisplayName=item=>item.nameEn||item.name;
+const reviewDisplayName=item=>item.nameTh||item.name;
 const reviewRenderer=new Function("$","pendingSmartIngredients","db","esc","displayName","pendingSmartRecipeContent",
   "let renderSmartImportReview;"+app.slice(reviewStart,reviewEnd)+";return renderSmartImportReview;")(
     id=>id==="smartImportReviewList"?reviewList:reviewPreview,
