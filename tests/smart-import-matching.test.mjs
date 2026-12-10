@@ -146,3 +146,24 @@ for(const [source,expected] of [
 assert.deepEqual(activeMatch("ไส้ฝอยทองกรอบ ผสมแป้ง"),[],
   "A prepared crispy foi-thong filling must not be guessed as flour, sugar, or sesame.");
 console.log("PASS: actual runtime dictionary + Default Library matches for unrefined brown sugar, fine sea salt, black sesame, Thai alternatives, and compound filling safety.");
+
+
+for(const [source,expected] of [
+  ["Flaky Sea Salt","Flaky Sea Salt"],
+  ["Sea Salt Flakes","Flaky Sea Salt"],
+  ["Mascarpone Cheese","Mascarpone"],
+  ["Lime Zest","Lime"],
+  ["Zest of Lime","Lime"],
+  ["Coconut Cream","Coconut Cream"],
+  ["Premium Unsalted Butter","Unsalted Butter"],
+  ["Mitr Phol Coconut Sugar","Coconut Sugar"]
+]){
+  const hits=activeMatch(source);
+  assert.equal(hits.length,1,source+" should resolve to one matching Library item");
+  assert.equal(hits[0].name,expected,source+" should resolve to "+expected);
+}
+assert.ok(parseName("Premium Unsalted Butter").note.some(x=>/High quality/i.test(x)),
+  "Premium / high-quality wording should be preserved as a preparation/specification note.");
+assert.ok(parseName("Lime Zest").note.some(x=>/Zest/i.test(x)),
+  "Lime zest should retain its zest preparation note.");
+console.log("PASS: Flaky Sea Salt, Mascarpone Cheese, Lime Zest, Coconut Cream, premium butter and branded coconut sugar matching.");
