@@ -1989,7 +1989,7 @@ const REBEL_INGREDIENT_BRANDS = [
   "Anchor","Elle & Vire","President","Mealmate","Arla",
   "Magnolia","Dutch Mill","Foremost","Carnation","Nestle",
   "McCormick","Van Houten","Hershey's","Callebaut",
-  "Lindt","Valrhona","Ghirardelli","Tropolite","Rich's",
+  "Lindt","Valrhona","Ghirardelli","Tropolite","Rich's","มิตรผล","ตรามิตรผล",
   "Imperial","Best Foods","Mitr Phol","Lin","Saf-Instant",
   "Fermipan","Lesaffre"
 ];
@@ -2030,9 +2030,9 @@ function recognizeRebelIngredient(originalName) {
       remaining = remaining.slice(b.length).trim();
       break;
     }
-    if (remaining.endsWith(" " + b)) {
+    if (remaining.endsWith(" " + b) || remaining.endsWith(b)) {
       brand = candidate;
-      remaining = remaining.slice(0, -b.length).trim();
+      remaining = remaining.slice(0, -b.length).replace(/\s*ตรา\s*$/,"").trim();
       break;
     }
   }
@@ -4739,7 +4739,7 @@ function applySmartImportReview() {
     ["table_salt","เกลือป่น","Table Salt","salt",["salt","fine salt","เกลือ"]],
     ["sea_salt","เกลือทะเล","Sea Salt","salt",["fine sea salt","fine-grain sea salt","เกลือทะเลละเอียด"]],
     ["kosher_salt","โคเชอร์ซอลต์","Kosher Salt","salt"],
-    ["flaky_sea_salt","เกลือทะเลเกล็ด","Flaky Sea Salt","salt",["maldon salt","maldon flaky sea salt"]],
+    ["flaky_sea_salt","เกลือทะเลเกล็ด","Flaky Sea Salt","salt",["maldon salt","maldon flaky sea salt","flaky salt","sea salt flakes","flake sea salt","เกลือทะเลflake","เกลือทะเล flakes"]],
     ["cinnamon","อบเชย","Cinnamon","spices_seasonings"],
     ["nutmeg","ลูกจันทน์เทศ","Nutmeg","spices_seasonings"],
     ["ginger","ขิง","Ginger","spices_seasonings"],
@@ -7479,7 +7479,7 @@ renderLibrary=function(){
       {name:"Unsalted Butter",type:"Fats & Oils",terms:["unsalted butter","butter","melted butter","cold butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยจืดละลาย"]},
       {name:"Water",type:"Water & Other Liquids",terms:["water","cold water","น้ำ","น้ำเปล่า","น้ำเย็น"]},
       {name:"Coconut Milk",type:"Dairy Alternatives",terms:["coconut milk","กะทิ"]},
-      {name:"Coconut Cream",type:"Dairy Alternatives",terms:["coconut cream","thick coconut cream","หัวกะทิเข้มข้น","กะทิหัวเข้มข้น"]},
+      {name:"Coconut Cream",type:"Dairy Alternatives",terms:["coconut cream","thick coconut cream","หัวกะทิเข้มข้น","กะทิหัวเข้มข้น"]},\n      {name:"Flaky Sea Salt",type:"Seasonings",terms:["flaky sea salt","flaky salt","sea salt flakes","flake sea salt","เกลือทะเลflake","เกลือทะเล flakes","เกลือทะเลเกล็ด"]},
       {name:"Mascarpone",type:"Dairy",terms:["mascarpone","mascarpone cheese","มาสคาร์โปเน"]},
       {name:"Lime",type:"Fruits",terms:["lime","lime zest","zest of lime","grated lime zest","ผิวไลม์","ผิวมะนาวเขียว","ผิวไลม์ขูด"]},
       {name:"Coconut Sugar",type:"Sweeteners",terms:["coconut sugar","น้ำตาลมะพร้าว"]},
