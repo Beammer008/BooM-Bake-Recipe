@@ -7108,7 +7108,7 @@ function parseSmartRecipeContent(raw){
  function parseIngredient(v){
   const original=trim(v).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s+/,"");if(!original||/^(?:total dough weight|target dough weight|divide\s+\d+|น้ำหนักรวม|น้ำหนักโดว์)/i.test(original))return false;
   const normalized=normalizeMeasureSpacing(original);
-  const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(normalized);let s=normalized.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").trim().replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste|prepared).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
+  const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(normalized);let s=normalized.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").trim().replace(/\s*\((?=[^)]*(?:\d|room temperature|softened|melted|divided|optional|to taste))[^)]*\)\s*$/i,"").replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste|prepared).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
   if(m){q=amount(m[1]);u=(units.find(x=>x[0].toLowerCase()===trim(m[2]).toLowerCase())||[])[1]||"";name=m[3].trim().replace(/^\([^)]*\)\s*/,"").replace(/^of\s+/i,"");}
   else{m=s.match(new RegExp("^(.+?)\\s+("+amountPattern+")\\s*("+unitPattern+")$","i"));if(m){name=m[1].trim();q=amount(m[2]);u=(units.find(x=>x[0].toLowerCase()===trim(m[3]).toLowerCase())||[])[1]||"";}}
   if(!(q>0)||!name)return false;if(!u){if(!countable.test(name))return false;u="pcs";}
