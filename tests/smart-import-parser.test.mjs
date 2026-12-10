@@ -529,3 +529,16 @@ assert.ok(Array.isArray(keptChoice.alternativeDetails)&&keptChoice.alternativeDe
   "Keeping the original choice must preserve its alternative metadata.");
 console.log("PASS: alternative review rendering, explicit option selection, distinct coconut-milk notes, and recipe-only choice preservation.");
 
+
+const thaiAlternatives=parse(["Thai choice","Ingredients","100 g น้ำใบเตยหรือสีผสมอาหาร"].join("\\n"));
+assert.equal(thaiAlternatives.ingredients.length,1);
+assert.equal(thaiAlternatives.ingredients[0].choiceType,"one-of","Thai alternatives must split even without spaces around หรือ.");
+assert.deepEqual(thaiAlternatives.ingredients[0].alternatives,["น้ำใบเตย","สีผสมอาหาร"]);
+const stepByStep=parse(["Instruction heading","Ingredients","100 g flour","Step by step instruction","Mix the batter.","Bake until golden."].join("\\n"));
+assert.equal(stepByStep.ingredients.length,1,"Step by step instruction must never become an ingredient.");
+assert.match(stepByStep.instructions,/Mix the batter/);
+assert.match(stepByStep.instructions,/Bake until golden/);
+const compoundFilling=parse(["Compound filling","Ingredients","150 g ไส้ฝอยทองกรอบ ผสมแป้ง"].join("\\n"));
+assert.equal(compoundFilling.ingredients.length,1);
+assert.match(compoundFilling.ingredients[0].name,/ไส้ฝอยทองกรอบ ผสมแป้ง/,"Prepared compound fillings must retain their full identity.");
+console.log("PASS: Thai alternative syntax, step-by-step method heading, and compound filling preservation.");
