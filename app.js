@@ -7034,7 +7034,7 @@ function parseSmartRecipeContent(raw){
   if(/^(?:prep(?:aration)? time|cook(?:ing)? time|total time|hands[- ]on|bake time)\b/i.test(label))continue;
   if(!out.recipeName&&!seen&&!component&&!/^(?:ingredients?|method|directions?|instructions?|notes?|part\s*\d+)/i.test(label)&&!measured(line)&&label.length<100){out.recipeName=label;continue;}
     const dashComponent=rawLine.match(/^\s*[-*•]\s+(.+)$/);
-  if(dashComponent&&lines.slice(i+1,i+5).some(x=>measured(trim(x)))){
+  if(dashComponent&&!measured(rawLine)&&lines.slice(i+1,i+5).some(x=>measured(trim(x)))){
    const sectionName=heading(dashComponent[1]);if(sectionName&&!/[.!?]$/.test(sectionName)){setComponent(sectionName);mode="ingredients";continue;}
   }
 const numberedMethod=rawLine.match(/^\\s*\\d+[.)]\\s*(.+)$/);
