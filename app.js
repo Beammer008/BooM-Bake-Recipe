@@ -7323,6 +7323,7 @@ renderLibrary=function(){
       {name:"Unsalted Butter",type:"Fats & Oils",terms:["unsalted butter","butter","melted butter","cold butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยจืดละลาย"]},
       {name:"Water",type:"Water & Other Liquids",terms:["water","cold water","น้ำ","น้ำเปล่า","น้ำเย็น"]},
       {name:"Coconut Milk",type:"Dairy Alternatives",terms:["coconut milk","กะทิ"]},
+      {name:"Coconut Sugar",type:"Sweeteners",terms:["coconut sugar","น้ำตาลมะพร้าว"]},
       {name:"Pandan Juice",type:"Flavorings",terms:["pandan juice","น้ำใบเตย"]},
       {name:"Food Coloring",type:"Colorings",terms:["food coloring","food colour","สีผสมอาหาร"]},
       {name:"Gelatin",type:"Starches & Thickeners",terms:["gelatin","gelatine","gelatin powder","powdered gelatin","เจลาติน","เจลาตินผง","ผงเจลาติน"]},
