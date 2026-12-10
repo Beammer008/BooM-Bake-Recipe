@@ -1272,7 +1272,10 @@ function renderSmartImportReview(){
     db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
       options+='<option value="lib:'+esc(lib.id)+'">ใช้ '+esc(lib.name)+' แทน</option>';
     });
-    const optionText=item.choiceType==="one-of"&&Array.isArray(item.alternatives)?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternatives.map(esc).join(' / ')+'</small>':'';
+    const optionLabels=Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length
+      ?item.alternativeDetails.map(x=>x.name+(x.preparationNote?' ('+x.preparationNote+')':''))
+      :(item.alternatives||[]);
+    const optionText=item.choiceType==="one-of"&&optionLabels.length?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+optionLabels.map(esc).join(' / ')+'</small>':'';
     return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+optionText+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
   }).join('');
   const preview=$('smartImportContentPreview');
@@ -7757,7 +7760,14 @@ renderLibrary=function(){
       if(item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1){
         item.alternativeDetails=item.alternatives.map(option=>{
           const parsedOption=parseName(option);
-          return {source:option,name:parsedOption.base||option,preparationNote:parsedOption.note.join("; ")};
+          const optionMatch=resolve(parsedOption.base||option);
+          const optionIsThai=isThai(option);
+          return {
+            source:option,
+            name:optionMatch?(optionIsThai?(optionMatch.nameTh||optionMatch.name):(optionMatch.nameEn||optionMatch.name)):(parsedOption.base||option),
+            ingredientId:optionMatch?optionMatch.id:"",
+            preparationNote:parsedOption.note.join("; ")
+          };
         });
         item.name=item.alternatives.join(" หรือ ");
         item.ingredientId="";
