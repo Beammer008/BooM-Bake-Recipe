@@ -7013,7 +7013,7 @@ function parseSmartRecipeContent(raw){
   const amountToken=original.match(new RegExp("("+amountPattern+")\\s*(?:"+unitPattern+")?","i"));
   const rangeNote=amountToken&&/(?:to|[-–])/.test(amountToken[1])?"Range: "+amountToken[1]:"";
   const alternatives=name.split(/\s*(?:หรือ|\bor\b)\s*/i).map(trim).filter(Boolean);
-  const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+(rangeNote?((approximate?"; ":"")+rangeNote):""),sourceText:original,preparationNote:subgroup||"",alternatives:alternatives.length>1?alternatives:[]};
+  const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+(rangeNote?((approximate?"; ":"")+rangeNote):""),sourceText:original,preparationNote:subgroup||"",alternatives:alternatives.length>1?alternatives:[],choiceType:alternatives.length>1?"one-of":""};
   out.ingredients.push(item);active().ingredients.push(item);seen=true;return true;
  }
  function measured(v){const s=trim(v).replace(/^[-*•]\s*/,"").replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"");return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(s)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(s);}
