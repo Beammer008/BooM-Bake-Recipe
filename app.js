@@ -7003,21 +7003,32 @@ function parseSmartRecipeContent(raw){
  function setComponent(v){let name=trim(v).replace(/^\d+\s*[.)]\s*/,"").replace(/^part\s*\d+\s*[:.)-]?\s*/i,"").replace(/^for\s+the\s+/i,"").replace(/[:：]$/,"").trim();if(!name)return;component=name;subgroup="";if(!out.components.some(x=>x.title.toLowerCase()===name.toLowerCase()))out.components.push({title:name,ingredients:[],instructions:[]});}
  function active(){if(!component)setComponent(mode==="instructions"?"Method":"Ingredients");return out.components.find(x=>x.title===component)||out.components[0];}
  function addMethod(v){active().instructions.push(v);method.push(v);}
+ function normalizeMeasureSpacing(value){
+  return trim(value).replace(/([\u0E00-\u0E7F])(?=\d)/g,"$1 ").replace(/(\d)(?=[\u0E00-\u0E7F])/g,"$1 ");
+ }
  function parseIngredient(v){
   const original=trim(v).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s+/,"");if(!original||/^(?:total dough weight|target dough weight|divide\s+\d+|น้ำหนักรวม|น้ำหนักโดว์)/i.test(original))return false;
-  const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(original);let s=original.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").replace(/\s*\([^)]*\)\s*$/,"").trim().replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste|prepared).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
+  const normalized=normalizeMeasureSpacing(original);
+  const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(normalized);let s=normalized.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").replace(/\s*\([^)]*\)\s*$/,"").trim().replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste|prepared).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
   if(m){q=amount(m[1]);u=(units.find(x=>x[0].toLowerCase()===trim(m[2]).toLowerCase())||[])[1]||"";name=m[3].trim().replace(/^\([^)]*\)\s*/,"").replace(/^of\s+/i,"");}
   else{m=s.match(new RegExp("^(.+?)\\s+("+amountPattern+")\\s*("+unitPattern+")$","i"));if(m){name=m[1].trim();q=amount(m[2]);u=(units.find(x=>x[0].toLowerCase()===trim(m[3]).toLowerCase())||[])[1]||"";}}
   if(!(q>0)||!name)return false;if(!u){if(!countable.test(name))return false;u="pcs";}
   name=name.replace(/^(?:large|medium|small|extra[- ]large)\s+/i,"").replace(/(?:\s+(?:approximately|approx\.?|about|around|roughly)|ประมาณ)$/i,"").trim();if(!name)return false;
-  const amountToken=original.match(new RegExp("("+amountPattern+")\\s*(?:"+unitPattern+")?","i"));
+  const amountToken=normalized.match(new RegExp("("+amountPattern+")\\s*(?:"+unitPattern+")?","i"));
   const rangeNote=amountToken&&/(?:to|[-–])/.test(amountToken[1])?"Range: "+amountToken[1]:"";
   const alternatives=name.split(/\s*(?:หรือ|\bor\b)\s*/i).map(trim).filter(Boolean);
   const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+(rangeNote?((approximate?"; ":"")+rangeNote):""),sourceText:original,preparationNote:subgroup||"",alternatives:alternatives.length>1?alternatives:[],choiceType:alternatives.length>1?"one-of":""};
   out.ingredients.push(item);active().ingredients.push(item);seen=true;return true;
  }
- function measured(v){const s=trim(v).replace(/^[-*•]\s*/,"").replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"");return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(s)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(s);}
- function parseIngredientLine(v){const parts=trim(v).split(/\s*ผสม(?:กับ)?\s*/).map(trim).filter(Boolean);if(parts.length>1&&parts.every(measured)){let ok=true;parts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;}return parseIngredient(v);}
+ function measured(v){const s=normalizeMeasureSpacing(trim(v).replace(/^[-*•]\s*/,"").replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,""));return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(s)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(s);}
+ function parseIngredientLine(v){
+  const original=trim(v).replace(/^[-*•]\s*/,"");
+  const parts=original.split(/\s*ผสม(?:กับ)?\s*/).map(trim).filter(Boolean);
+  if(parts.length>1&&parts.every(part=>measured(part))){
+   let ok=true;parts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
+  }
+  return parseIngredient(original);
+ }
  function heading(v){return trim(v).replace(/^#{1,6}\s*/,"").replace(/^\d+\s*[.)]\s*/,"").replace(/^part\s*\d+\s*[:.)-]?\s*/i,"").replace(/^for\s+the\s+/i,"").replace(/[:：]$/,"").trim();}
  function isComponentHeading(v){const h=heading(v);return /^(?:cake batter|cake layers?|cake|sponge|dough|butter block|preferment|poolish|starter|levain|salted caramel|caramel|cheese filling|fruit filling|filling|topping|toffee topping|crumble|streusel|frosting|icing|glaze|sauce|ganache|custard|pastry cream|egg wash|base|crust|assembly|garnish|decoration|ส่วนที่\s*\d+|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง)$/i.test(h)||(componentWords.test(h)&&! /^(?:เรียง|จัดเรียง)/.test(h)&&(!/\d/.test(h)||/^layers?\s*\d+(?:\s*[-:]\s*.+)?$/i.test(h))&&h.split(/\s+/).length<=6&&!/[.!?]$/.test(h));}
  for(let i=0;i<lines.length;i++){
@@ -7722,9 +7733,19 @@ renderLibrary=function(){
     const result=baseParser(raw);
     (result.ingredients||[]).forEach(item=>{
       const sourceWasThai=isThai(item.name);
+      item.originalName=item.originalName||item.name;
+      if(item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1){
+        item.alternativeDetails=item.alternatives.map(option=>{
+          const parsedOption=parseName(option);
+          return {source:option,name:parsedOption.base||option,preparationNote:parsedOption.note.join("; ")};
+        });
+        item.name=item.alternatives.join(" หรือ ");
+        item.ingredientId="";
+        item.preparationNote=[item.preparationNote,...item.alternativeDetails.map(x=>x.preparationNote).filter(Boolean)].filter(Boolean).join("; ");
+        return;
+      }
       const parsed=parseName(item.name);
       const match=resolve(item.name);
-      item.originalName=item.originalName||item.name;
       if(match){item.name=sourceWasThai?(match.nameTh||match.name):(match.nameEn||match.name);item.ingredientId=match.id;}
       else item.name=parsed.base||item.name;
       item.preparationNote=[item.preparationNote,...parsed.note].filter(Boolean).join("; ");
