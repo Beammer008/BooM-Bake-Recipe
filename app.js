@@ -7270,7 +7270,8 @@ renderLibrary=function(){
       .replace(/\b(approximately|approx\.?|about|around|roughly|to taste)\b/gi," ")
       .replace(/\b(less than|under|below)\s+(\d+\s*\/\s*\d+|\d+(?:\.\d+)?)\b/gi,function(_,phrase,qty){note.push(phrase+" "+qty.replace(/\s+/g,""));return " ";})
       .replace(/ประมาณ/g," ");
-    prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
+    const hasAlternative=/หรือ|\\bor\\b/i.test(source);
+    if(!hasAlternative)prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
     if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
     const sugarPart=base.match(/^(sugar)\s+n\s*([12])$/i);
