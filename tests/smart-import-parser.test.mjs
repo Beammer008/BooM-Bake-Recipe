@@ -476,7 +476,7 @@ const reviewEnd=app.indexOf("\n  applySmartImportReview=function(){",reviewStart
 assert.ok(reviewStart>=0&&reviewEnd>reviewStart,"Alternative review renderer must exist.");
 const reviewList={innerHTML:""},reviewPreview={innerHTML:"",hidden:false};
 const reviewPending=[{
-  name:"หัวกะทิ หรือ หางกะทิ",choiceType:"one-of",used:200,usageUnit:"g",
+  name:"หัวกะทิ หรือ หางกะทิ",choiceType:"one-of",alternatives:["หัวกะทิ","หางกะทิ"],used:200,usageUnit:"g",
   alternativeDetails:[
     {source:"หัวกะทิ",name:"กะทิ",ingredientId:"coconut",preparationNote:"Thick coconut milk (first extraction)"},
     {source:"หางกะทิ",name:"กะทิ",ingredientId:"coconut",preparationNote:"Thin coconut milk (second extraction)"}
@@ -524,7 +524,7 @@ assert.equal(selectedTail.preparationNote,"Thin coconut milk (second extraction)
 assert.equal(selectedTail.choiceType,"");
 const keptChoice=runAlternativeApply("recipe");
 assert.equal(keptChoice.choiceType,"one-of");
-assert.deepEqual(keptChoice.alternatives,[]);
+assert.deepEqual(keptChoice.alternatives,["หัวกะทิ","หางกะทิ"]);
 assert.ok(Array.isArray(keptChoice.alternativeDetails)&&keptChoice.alternativeDetails.length===2,
   "Keeping the original choice must preserve its alternative metadata.");
 console.log("PASS: alternative review rendering, explicit option selection, distinct coconut-milk notes, and recipe-only choice preservation.");
