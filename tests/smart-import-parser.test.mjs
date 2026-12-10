@@ -384,3 +384,32 @@ for(const [canonical,alias] of [
   assert.ok(entry.terms.some(term=>aliasNormalize(term)===aliasNormalize(alias)),
     "Thai alias "+alias+" must map to "+canonical);
 }
+
+
+const thaiFlourChoice=parse([
+  "Thai Flour Choice",
+  "Ingredients",
+  "แป้งข้าวโพด หรือ แป้งสาลี 100 กรัม"
+].join("\\n"));
+assert.equal(thaiFlourChoice.ingredients.length,1,"A Thai flour alternative must remain one recipe choice row.");
+assert.deepEqual(thaiFlourChoice.ingredients[0].alternatives,["แป้งข้าวโพด","แป้งสาลี"]);
+assert.equal(thaiFlourChoice.ingredients[0].choiceType,"one-of");
+
+const thaiFlavorChoice=parse([
+  "Thai Flavor Choice",
+  "Ingredients",
+  "กลิ่นวนิลา หรือ เหล้ากรองต์มานิเย 1 ช้อนชา"
+].join("\\n"));
+assert.equal(thaiFlavorChoice.ingredients.length,1,"A flavoring alternative must remain one choice row.");
+assert.deepEqual(thaiFlavorChoice.ingredients[0].alternatives,["กลิ่นวนิลา","เหล้ากรองต์มานิเย"]);
+assert.equal(thaiFlavorChoice.ingredients[0].choiceType,"one-of");
+
+const thaiPanButter=parse([
+  "Thai Pan Butter",
+  "Ingredients",
+  "เนยจืด สำหรับทาพิมพ์ 20 กรัม"
+].join("\\n"));
+assert.equal(thaiPanButter.ingredients.length,1);
+assert.equal(thaiPanButter.ingredients[0].name,"เนยจืด","Usage instructions must not become part of the ingredient name.");
+assert.equal(thaiPanButter.ingredients[0].preparationNote,"สำหรับทาพิมพ์","Pan-greasing instruction must be retained separately.");
+console.log("PASS: Thai flour/flavor one-of alternatives and pan-butter preparation note.");
