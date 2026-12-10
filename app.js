@@ -7260,8 +7260,8 @@ renderLibrary=function(){
     let source=String(value||"").trim(),note=[];
     if(!source)return {source,base:"",note:[]};
     source=source.replace(/\s*\(([^)]*(?:%|unsweetened|plain|room temperature|melted|softened)[^)]*)\)\s*/gi,function(_,v){note.push(v.trim());return " ";});
-    if(/^หัวกะทิ$/.test(source)){note.push("Thick coconut milk (first extraction)");source="กะทิ";}
-    else if(/^หางกะทิ$/.test(source)){note.push("Thin coconut milk (second extraction)");source="กะทิ";}
+    if(/^หัวกะทิ$/.test(source)){note.push("Thick coconut milk (first extraction)");source="Coconut Milk";}
+    else if(/^หางกะทิ$/.test(source)){note.push("Thin coconut milk (second extraction)");source="Coconut Milk";}
     source=source.replace(/\b(\d{1,3}\s*%)/g,function(v){
       if(/\b(?:dark|milk|white)\s+chocolate\b/i.test(source))return v;
       note.push(v.replace(/\s+/g,""));return " ";
