@@ -1173,7 +1173,7 @@ function parseSmartRecipeContent(raw){
     if(yieldMatch){result.yieldValue=yieldMatch[1];previousBlank=false;continue;}
     if(/^(?:main recipe|for\s+\d+\s+servings?|specific material|specific equipment)\b/i.test(clean)){previousBlank=false;continue;}
     if(/^assembly(?: and finishing)?\s*[:：]?$/i.test(label)){mode='instructions';previousBlank=false;continue;}
-    if(/^step by step instruction(?:s)?\\s*[:：]?$/i.test(label)){mode="instructions";previousBlank=false;continue;}
+    if(/^step by step instruction(?:s)?\s*[:：]?$/i.test(label)){mode="instructions";previousBlank=false;continue;}
     if(/^(?:method|directions?|instructions?|step by step instructions?|step-by-step instructions?|วิธีทำ(?:อย่างละเอียด)?)\s*[:：]?$/i.test(label)){
       mode='instructions';previousBlank=false;continue;
     }
