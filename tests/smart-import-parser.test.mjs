@@ -334,6 +334,27 @@ assert.deepEqual(thaiAlternatives.ingredients.find(x=>x.name==="น้ำใบ�
 assert.ok(thaiAlternatives.ingredients.some(x=>x.name==="นมหรือน้ำเย็นจัด"),"Cold milk/water alternative wording must remain intact in the parser source.");
 console.log("PASS: Thai egg-wash splitting, drop units, Thai component labels, and alternative ingredient phrases.");
 
+const thaiAdjacentMeasure=parse([
+  "Thai Adjacent Measure Test",
+  "Ingredients",
+  "ทาหน้า",
+  "ไข่ไก่1 ฟอง ผสม น้ำหรือ นม 1 ช้อนโต๊ะ"
+].join("\n"));
+assert.deepEqual(thaiAdjacentMeasure.ingredients.map(x=>[x.name,x.used,x.usageUnit]),[
+  ["ไข่ไก่",1,"pcs"],
+  ["น้ำหรือ นม",1,"tbsp"]
+],"Thai names joined directly to quantities must still parse and split after ผสม.");
+assert.deepEqual(thaiAdjacentMeasure.ingredients[1].alternatives,["น้ำ","นม"],
+  "A mixed wash alternative must be retained as one-of, not treated as one ingredient name.");
+assert.equal(thaiAdjacentMeasure.ingredients[1].choiceType,"one-of");
+assert.match(app,/choiceType==="one-of"\\?null/,"One-of choices must bypass automatic Library matching.");
+assert.match(app,/เก็บไว้ในสูตร ไม่จับคู่หรือเพิ่ม Library อัตโนมัติ/,
+  "Unmatched and alternative ingredients must default to recipe-only, not auto-create Library records.");
+assert.match(app,/alternativeDetails=JSON\\.parse\\(tr\\.dataset\\.alternativeDetails/,
+  "Alternative metadata must survive recipe save and reload.");
+console.log("PASS: Thai attached quantities, compound egg-wash lines, one-of choices, and safe Library defaults.");
+
+
 
 
 const aliasStart=app.indexOf("/* Thai recipe aliases:");
