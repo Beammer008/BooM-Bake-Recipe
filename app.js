@@ -1107,7 +1107,13 @@ function parseSmartRecipeContent(raw){
         if(countable.test(name))unit='pcs';
         else return null;
       }
-      return {name,used:Number(amount.toFixed(6)),usageUnit:unit,groupName:groupName||'',quantityNote:qualifier,sourceText:String(part||'').trim()};
+      const sourceText=String(part||'').trim();
+      let preparationNote='';
+      const prepMatch=name.match(/\\s+(สำหรับ(?:ทาพิมพ์|ทาแม่พิมพ์|ทาถาด|ทาถาดอบ|รีด|อบ|ตกแต่ง|โรยหน้า|ผสม|ตี|ละลาย|นวด|ขึ้นรูป|ทาหน้า|ทาขนม))$/);
+      if(prepMatch){preparationNote=prepMatch[1];name=name.slice(0,prepMatch.index).trim();}
+      const alternatives=name.split(/\\s+หรือ\\s+/).map(x=>x.trim()).filter(Boolean);
+      const isOneOf=alternatives.length>1;
+      return {name,used:Number(amount.toFixed(6)),usageUnit:unit,groupName:groupName||'',quantityNote:qualifier,preparationNote,sourceText,choiceType:isOneOf?'one-of':'',alternatives:isOneOf?alternatives:[],alternativeDetails:isOneOf?alternatives.map(x=>({name:x,preparationNote:''})):[]};
     }
     return null;
   }
