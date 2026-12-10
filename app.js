@@ -7106,7 +7106,7 @@ function parseSmartRecipeContent(raw){
  function parseIngredient(v){
   const original=trim(v).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s+/,"");if(!original||/^(?:total dough weight|target dough weight|divide\s+\d+|น้ำหนักรวม|น้ำหนักโดว์)/i.test(original))return false;
   const normalized=normalizeMeasureSpacing(original);
-  const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(normalized);let s=normalized.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").replace(/\s*\([^)]*\)\s*$/,"").trim().replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste|prepared).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
+  const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(normalized);let s=normalized.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").trim().replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste|prepared).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
   if(m){q=amount(m[1]);u=(units.find(x=>x[0].toLowerCase()===trim(m[2]).toLowerCase())||[])[1]||"";name=m[3].trim().replace(/^\([^)]*\)\s*/,"").replace(/^of\s+/i,"");}
   else{m=s.match(new RegExp("^(.+?)\\s+("+amountPattern+")\\s*("+unitPattern+")$","i"));if(m){name=m[1].trim();q=amount(m[2]);u=(units.find(x=>x[0].toLowerCase()===trim(m[3]).toLowerCase())||[])[1]||"";}}
   if(!(q>0)||!name)return false;if(!u){if(!countable.test(name))return false;u="pcs";}
@@ -7120,9 +7120,22 @@ function parseSmartRecipeContent(raw){
  function measured(v){const s=normalizeMeasureSpacing(trim(v).replace(/^[-*•]\s*/,"").replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,""));return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(s)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(s);}
  function parseIngredientLine(v){
   const original=trim(v).replace(/^[-*•]\s*/,"");
+  // Split explicit parallel quantities only when both names, amounts and units are present.
+  const parallel=original.match(new RegExp("^(.+?)\\s*\\+\\s*(.+?)\\s+(\\d+(?:\\.\\d+)?|\\d+\\/\\d+)\\s*("+unitPattern+")\\s*\\+\\s*(\\d+(?:\\.\\d+)?|\\d+\\/\\d+)\\s*("+unitPattern+")?$","i"));
+  if(parallel){
+   const unitA=(units.find(x=>x[0].toLowerCase()===trim(parallel[4]).toLowerCase())||[])[1]||parallel[4];
+   const unitB=parallel[6]?(units.find(x=>x[0].toLowerCase()===trim(parallel[6]).toLowerCase())||[])[1]||parallel[6]:unitA;
+   const a=parseIngredient(parallel[3]+" "+unitA+" "+trim(parallel[1]));
+   const b=parseIngredient(parallel[5]+" "+unitB+" "+trim(parallel[2]));
+   return a&&b;
+  }
   const parts=original.split(/\s*ผสม(?:กับ)?\s*/).map(trim).filter(Boolean);
   if(parts.length>1&&parts.every(part=>measured(part))){
    let ok=true;parts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
+  }
+  const plusParts=original.split(/\s*\+\s*/).map(trim).filter(Boolean);
+  if(plusParts.length>1&&plusParts.every(part=>measured(part))){
+   let ok=true;plusParts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
   }
   return parseIngredient(original);
  }
@@ -7498,6 +7511,15 @@ renderLibrary=function(){
     return item;
   }
   function resolve(value){
+    const source=String(value||"").trim();
+    // Parenthetical Thai/English names resolve as one Library ingredient.
+    const bilingual=source.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+    if(bilingual){
+      const left=resolve(bilingual[1]),right=resolve(bilingual[2]);
+      if(left&&right&&String(left.id)===String(right.id))return left;
+      if(left&&!right)return left;
+      if(right&&!left)return right;
+    }
     const parsed=parseName(value),target=norm(parsed.base);
     if(!target)return null;
     const all=(db.ingredients||[]);
