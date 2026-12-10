@@ -7427,7 +7427,7 @@ renderLibrary=function(){
     const hasAlternative=/หรือ|\bor\b/i.test(source);
     if(!hasAlternative)prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
-    if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
+    if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}\n    if(/^(?:lime\s+zest|zest\s+of\s+lime|grated\s+lime\s+zest)$/i.test(base)){note.push("Zest");base="Lime";}
     const sugarPart=base.match(/^(sugar)\s+n\s*([12])$/i);
     if(sugarPart){base="Sugar";note.push("N"+sugarPart[2]);}
     const bloom=base.match(/\b(\d{2,3})\s*bloom\b/i);
