@@ -65,6 +65,17 @@ assert.equal(thaiAdvanced.ingredients[0].used,1.5,"Decimal quantities must not b
 assert.equal(thaiAdvanced.ingredients[1].used,125.5);
 assert.match(thaiAdvanced.instructions,/ผสมส่วนผสมและอบ/);
 
+
+const thaiSouffle=parse("ซูเฟล่คลาสสิก (Classic Soufflé)\n\n[ส่วนผสม]\n- เตรียมพิมพ์\n  เนยจืดสำหรับทาพิมพ์ 20 g\n  น้ำตาลทรายหรือผงโกโก้สำหรับกรุพิมพ์ 25 g\n- ฐานคัสตาร์ด\n  นมสด 200 ml\n  น้ำตาลทราย 40 g\n  ไข่แดง 3 ฟอง\n  แป้งข้าวโพดหรือแป้งสาลี 20 g\n  เนยจืด 15 g\n  กลิ่นวานิลลาหรือเหล้ากรองด์มาร์นิเยร์ 15-20 ml\n- เมอแรงก์\n  ไข่ขาว 4 ฟอง\n  น้ำตาลทราย 60 g\n  เกลือป่น 1 หยิบมือ\n\n[วิธีทำแบบละเอียด]\n1. เตรียมพิมพ์และเตาอบ\n  - วอร์มเตาอบที่ 190°C\n  - ทาเนยด้านในพิมพ์ซูเฟล่จากล่างขึ้นบนให้ทั่ว\n  - เทน้ำตาลหรือผงโกโก้กลิ้งให้ติดทั่วผิว พักพิมพ์ไว้ในตู้เย็น\n2. ทำฐานคัสตาร์ด\n  - ผสมไข่แดง น้ำตาล และแป้งให้เข้ากัน\n  - อุ่นนมสดจนร้อนจัดแล้วค่อยๆ เทลงคนให้เข้ากัน\n  - นำกลับขึ้นตั้งไฟอ่อนคนตลอดเวลาจนข้นขึ้น\n  - ยกลงจากเตา ใส่เนยและวานิลลาหรือกรองด์มาร์นิเยร์คนให้เนียน แล้วพักให้อุ่นลงเล็กน้อย\n3. ตีเมอแรงก์\n  - ตีไข่ขาวกับเกลือจนเกิดฟองละเอียด\n  - ค่อยๆ ทยอยใส่น้ำตาลทราย\n  - ตีต่อจนตั้งยอดอ่อนถึงปานกลาง เนื้อเนียนเงาและยืดหยุ่น ไม่แห้งแตก\n4. ตะล่อมส่วนผสม\n  - ตักเมอแรงก์ประมาณ 1/3 ลงผสมในฐานคัสตาร์ดคนให้เข้ากันเพื่อปรับเนื้อ\n  - เทกลับลงในชามเมอแรงก์ที่เหลือ\n  - ใช้พายยางตะล่อมจากล่างขึ้นบนและหมุนชามไปพร้อมกันอย่างเบามือจนเข้ากันเป็นเนื้อเดียว โดยยังเหลือฟองอากาศให้มากที่สุด\n5. อบและเสิร์ฟทันที\n  - ตักส่วนผสมใส่พิมพ์ให้เกือบเต็ม ปาดหน้าให้เรียบ\n  - ใช้นิ้วลูบรอบขอบด้านในเล็กน้อยเพื่อให้ซูเฟล่ขึ้นตรง\n  - วางบนถาดอบแล้วนำเข้าอบทันที 12-18 นาที (ห้ามเปิดเตาอบช่วงแรก)\n  - เมื่อขึ้นฟูและสีสวยให้นำออกจากเตาและเสิร์ฟทันทีก่อนยุบตัว");
+assert.equal(thaiSouffle.recipeName,"ซูเฟล่คลาสสิก (Classic Soufflé)");
+assert.equal(thaiSouffle.ingredients.length,11,"Souffle ingredient count");
+assert.deepEqual(thaiSouffle.components.map(x=>x.title),["เตรียมพิมพ์","ฐานคัสตาร์ด","เมอแรงก์"]);
+assert.equal(thaiSouffle.components.map(x=>x.ingredients.length).join(","),"2,6,3");
+assert.equal(thaiSouffle.instructions.split("\n").filter(Boolean).length,20,"All numbered method headings and substeps must remain method text");
+assert.match(thaiSouffle.instructions,/วอร์มเตาอบที่ 190°C/);
+assert.match(thaiSouffle.instructions,/เสิร์ฟทันทีก่อนยุบตัว/);
+assert.ok(thaiSouffle.ingredients.every(x=>x.groupName),"Ingredients must stay inside their component groups");
+
 const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
 assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
