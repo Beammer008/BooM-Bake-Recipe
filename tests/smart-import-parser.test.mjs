@@ -542,3 +542,20 @@ const compoundFilling=parse(["Compound filling","Ingredients","150 g ไส้�
 assert.equal(compoundFilling.ingredients.length,1);
 assert.match(compoundFilling.ingredients[0].name,/ไส้ฝอยทองกรอบ ผสมแป้ง/,"Prepared compound fillings must retain their full identity.");
 console.log("PASS: Thai alternative syntax, step-by-step method heading, and compound filling preservation.");
+
+const mixedName=parse([
+  "Mixed language flour test","Ingredients",
+  "180 g แป้งอเนกประสงค์ (All purpose flour)",
+  "90 g น้ำตาลทราย + 90 g น้ำตาลโตนด",
+  "น้ำตาลทรายแดงไม่ขัดสี 45 g",
+  "Black sesame seed 12 g"
+].join("\n"));
+assert.equal(mixedName.ingredients.length,5,"Mixed-language and plus-separated ingredient lines must remain parseable.");
+assert.match(mixedName.ingredients[0].name,/แป้งอเนกประสงค์/);
+assert.match(mixedName.ingredients[0].name,/All purpose flour/,"Parenthetical English alias must not be discarded.");
+assert.deepEqual(mixedName.ingredients.slice(1,3).map(x=>x.name),["น้ำตาลทราย","น้ำตาลโตนด"]);
+assert.deepEqual(mixedName.ingredients.slice(1,3).map(x=>x.used),[90,90]);
+assert.equal(mixedName.ingredients[1].usageUnit,"g");
+assert.equal(mixedName.ingredients[2].usageUnit,"g");
+assert.equal(mixedName.ingredients[4].name,"Black sesame seed");
+console.log("PASS: bilingual parenthetical names and mixed-language / plus-separated ingredient rows.");
