@@ -7771,7 +7771,7 @@ renderLibrary=function(){
         });
         item.name=item.alternatives.join(" หรือ ");
         item.ingredientId="";
-        item.preparationNote=[item.preparationNote,...item.alternativeDetails.map(x=>x.preparationNote).filter(Boolean)].filter(Boolean).join("; ");
+        item.preparationNote=[item.preparationNote,...item.alternativeDetails.filter(x=>x.preparationNote).map(x=>x.name+": "+x.preparationNote)].filter(Boolean).join("; ");
         return;
       }
       const parsed=parseName(item.name);
