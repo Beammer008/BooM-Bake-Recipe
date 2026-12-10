@@ -73,7 +73,10 @@ function getRecipeDraftData(){
       groupName:ingredientGroupForRow(tr),
       quantityNote:tr.dataset.quantityNote||'',
       preparationNote:tr.dataset.preparationNote||'',
-      sourceText:tr.dataset.sourceText||''
+      sourceText:tr.dataset.sourceText||'',
+      choiceType:tr.dataset.choiceType||'',
+      alternatives:JSON.parse(tr.dataset.alternatives||'[]'),
+      alternativeDetails:JSON.parse(tr.dataset.alternativeDetails||'[]')
     })),
     extras:[...document.querySelectorAll('.extra-row')].map(d=>{
       const x=d.querySelectorAll('input,select');
@@ -124,7 +127,10 @@ function recipeDraftHasChanges(d){
       groupName:String(x.groupName||''),
       quantityNote:String(x.quantityNote||''),
       preparationNote:String(x.preparationNote||''),
-      sourceText:String(x.sourceText||'')
+      sourceText:String(x.sourceText||''),
+      choiceType:String(x.choiceType||''),
+      alternatives:Array.isArray(x.alternatives)?x.alternatives:[],
+      alternativeDetails:Array.isArray(x.alternativeDetails)?x.alternativeDetails:[]
     }));
 
   const cleanExtras=a=>(a||[])
@@ -415,6 +421,9 @@ function addIngredientRow(v={}){
   tr.className='ingredient-data-row';
   tr.dataset.quantityNote=v.quantityNote||'';
   tr.dataset.sourceText=v.sourceText||'';
+  tr.dataset.choiceType=v.choiceType||'';
+  tr.dataset.alternatives=JSON.stringify(Array.isArray(v.alternatives)?v.alternatives:[]);
+  tr.dataset.alternativeDetails=JSON.stringify(Array.isArray(v.alternativeDetails)?v.alternativeDetails:[]);
   const oldUnit=v.usageUnit||v.unit||'g';
   const matched=db.ingredients.find(x=>
     x.name.toLowerCase()===(v.name||'').trim().toLowerCase()
@@ -717,7 +726,10 @@ async function saveRecipe(){
         groupName:ingredientGroupForRow(tr),
         quantityNote:tr.dataset.quantityNote||'',
         preparationNote:tr.dataset.preparationNote||'',
-        sourceText:tr.dataset.sourceText||''
+        sourceText:tr.dataset.sourceText||'',
+        choiceType:tr.dataset.choiceType||'',
+        alternatives:JSON.parse(tr.dataset.alternatives||'[]'),
+        alternativeDetails:JSON.parse(tr.dataset.alternativeDetails||'[]')
       };
     });
 
@@ -1225,14 +1237,15 @@ function importSmartIngredients(){
   }
 
   pendingSmartIngredients=parsed.map(item=>{
-    const candidates=rebelSmartCandidates(item.name);
+    const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
+    const candidates=isChoice?[]:rebelSmartCandidates(item.name);
     const match=(candidates.length===1 && !rebelIsGenericButter(item.name))?candidates[0]:null;
-    const recognition=recognizeRebelIngredient(item.name);
+    const recognition=isChoice?null:recognizeRebelIngredient(item.name);
     return {
       ...item,
       matchId:match?match.id:'',
       candidateIds:candidates.map(x=>x.id),
-      choice:match?'matched':(candidates.length?'ambiguous':'new'),
+      choice:match?'matched':'recipe',
       suggestedType:recognition?recognition.type:'Others',
       suggestedBrand:recognition?recognition.brand:'',
       suggestedAliases:recognition?recognition.aliases:[]
@@ -1252,13 +1265,15 @@ function renderSmartImportReview(){
     if(matched){
       options='<option value="matched" selected>ใช้ '+esc(item.name)+' จาก Library</option>';
     }else{
-      options='<option value="new" selected>เพิ่ม "'+esc(item.name)+'" เป็นวัตถุดิบใหม่ (ยังไม่มีต้นทุน)</option>';
+      options='<option value="recipe" selected>เก็บไว้ในสูตร ไม่จับคู่หรือเพิ่ม Library อัตโนมัติ</option>';
     }
+    options+='<option value="new">สร้างวัตถุดิบใหม่นี้ใน Library</option>';
     options+='<option value="skip">ไม่ใส่รายการนี้</option>';
     db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
       options+='<option value="lib:'+esc(lib.id)+'">ใช้ '+esc(lib.name)+' แทน</option>';
     });
-    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b><small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+    const optionText=item.choiceType==="one-of"&&Array.isArray(item.alternatives)?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternatives.map(esc).join(' / ')+'</small>':'';
+    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+optionText+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
   }).join('');
   const preview=$('smartImportContentPreview');
   if(preview){
@@ -5024,8 +5039,10 @@ function applySmartImportReview() {
   addIngredientRow=function(v){
     v=v||{};
     const value=String(v.name||"");
-    const linked= v.ingredientId ? db.ingredients.find(function(x){return x.id===v.ingredientId;}) : recipeNameMatch(value);
+    const linked= v.choiceType==="one-of" ? null : (v.ingredientId ? db.ingredients.find(function(x){return x.id===v.ingredientId;}) : recipeNameMatch(value));
     const next=Object.assign({},v,{name:linked?displayName(linked):value,ingredientId:linked?linked.id:""});
+    next.alternatives=Array.isArray(v.alternatives)?v.alternatives:[];
+    next.alternativeDetails=Array.isArray(v.alternativeDetails)?v.alternativeDetails:[];
     baseAddRow(next);
     const row=[...$("ingredientRows").querySelectorAll(".ingredient-data-row")].slice(-1)[0];
     if(!row)return;
@@ -5040,6 +5057,9 @@ function applySmartImportReview() {
       old.replaceWith(input);
       row.dataset.libraryId=linked?linked.id:"";
     }
+    row.dataset.choiceType=next.choiceType||"";
+    row.dataset.alternatives=JSON.stringify(next.alternatives);
+    row.dataset.alternativeDetails=JSON.stringify(next.alternativeDetails);
     const first=row.querySelector('td[data-label="วัตถุดิบ"]');
     const oldNote=first?first.querySelector(".recipe-prep-note"):null;
     if(oldNote)oldNote.remove();
