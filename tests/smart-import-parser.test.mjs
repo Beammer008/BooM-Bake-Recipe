@@ -470,3 +470,62 @@ for(const id of ["wheat_flour","coconut_sugar","coconut_milk","pandan_juice","gr
   assert.ok(app.includes('["'+id+'"'),"Missing seeded default Library ingredient "+id);
 }
 console.log("PASS: independent Thai alternative matching, coconut milk types, cold modifiers, butter preparation notes, and new default Library coverage.");
+
+const reviewStart=app.indexOf("renderSmartImportReview=function(){",230000);
+const reviewEnd=app.indexOf("\n  applySmartImportReview=function(){",reviewStart);
+assert.ok(reviewStart>=0&&reviewEnd>reviewStart,"Alternative review renderer must exist.");
+const reviewList={innerHTML:""},reviewPreview={innerHTML:"",hidden:false};
+const reviewPending=[{
+  name:"หัวกะทิ หรือ หางกะทิ",choiceType:"one-of",used:200,usageUnit:"g",
+  alternativeDetails:[
+    {source:"หัวกะทิ",name:"กะทิ",ingredientId:"coconut",preparationNote:"Thick coconut milk (first extraction)"},
+    {source:"หางกะทิ",name:"กะทิ",ingredientId:"coconut",preparationNote:"Thin coconut milk (second extraction)"}
+  ]
+}];
+const reviewDb={ingredients:[{id:"coconut",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk"}]};
+const escapeHtml=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const reviewDisplayName=item=>item.nameEn||item.name;
+const reviewRenderer=new Function("$","pendingSmartIngredients","db","esc","displayName","pendingSmartRecipeContent",
+  "let renderSmartImportReview;"+app.slice(reviewStart,reviewEnd)+";return renderSmartImportReview;")(
+    id=>id==="smartImportReviewList"?reviewList:reviewPreview,
+    reviewPending,reviewDb,escapeHtml,reviewDisplayName,{});
+reviewRenderer();
+assert.ok(reviewList.innerHTML.includes('value="alternative:0"')&&reviewList.innerHTML.includes('value="alternative:1"'),
+  "Each alternative must have its own selectable review option.");
+assert.ok(reviewList.innerHTML.includes("หัวกะทิ (Thick coconut milk")&&reviewList.innerHTML.includes("หางกะทิ (Thin coconut milk"),
+  "Alternatives that map to the same Library item must retain their distinct preparation notes.");
+
+const applyStart=app.indexOf("applySmartImportReview=function(){",reviewStart);
+const applyEnd=app.indexOf("\n  // Mark manually created Library records",applyStart);
+assert.ok(applyStart>=0&&applyEnd>applyStart,"Alternative apply handler must exist.");
+function runAlternativeApply(selection){
+  const selected={dataset:{smartIndex:"0"},value:selection},added=[];
+  const elements={
+    smartImportReviewList:{querySelectorAll:()=>[selected]},
+    ingredientRows:{rows:[],set innerHTML(value){this._html=value;}},
+    rName:{value:""},rYield:{value:"12"},rInstructions:{value:""},rNotes:{value:""},
+    rProductionDetails:{value:""},rWebsite:{value:""},rYoutube:{value:""}
+  };
+  const fakeDb={ingredients:reviewDb.ingredients.map(x=>({...x}))};
+  const fakeWindow={rbIngredientClassify:()=>"dairy"};
+  const applyFn=new Function("$","pendingSmartIngredients","db","displayName","norm","recipeNameMatch","uid","window",
+    "addIngredientRow","persist","renderLibrary","calculate","closeSmartImport","queueRecipeDraftSave","alert","confirm",
+    "let pendingSmartRecipeContent={};"+app.slice(applyStart,applyEnd)+";return applySmartImportReview;")(
+      id=>elements[id]||null,reviewPending,fakeDb,reviewDisplayName,normCore,
+      name=>fakeDb.ingredients.find(x=>normCore(x.name)===normCore(name)),()=>"test-new-id",fakeWindow,
+      item=>{if(item&&item.name)added.push(item);},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>true);
+  applyFn();
+  return added[0];
+}
+const selectedTail=runAlternativeApply("alternative:1");
+assert.equal(selectedTail.name,"กะทิ");
+assert.equal(selectedTail.ingredientId,"coconut");
+assert.equal(selectedTail.preparationNote,"Thin coconut milk (second extraction)");
+assert.equal(selectedTail.choiceType,"");
+const keptChoice=runAlternativeApply("recipe");
+assert.equal(keptChoice.choiceType,"one-of");
+assert.deepEqual(keptChoice.alternatives,[]);
+assert.ok(Array.isArray(keptChoice.alternativeDetails)&&keptChoice.alternativeDetails.length===2,
+  "Keeping the original choice must preserve its alternative metadata.");
+console.log("PASS: alternative review rendering, explicit option selection, distinct coconut-milk notes, and recipe-only choice preservation.");
+
