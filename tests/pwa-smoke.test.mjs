@@ -694,8 +694,18 @@ Storage
   ]) {
     assert.ok(pattern.test(liveReview), "Live Smart Import review must show canonical " + name + "; actual review: " + liveReview);
   }
+  const coconutResolver = await page.evaluate(() => ({
+    recognition: recognizeRebelIngredient("น้ำตาลมะพร้าว ตรามิตรผล"),
+    candidates: rebelSmartCandidates("น้ำตาลมะพร้าว ตรามิตรผล").map(item => ({
+      id: item.id, name: item.name, nameTh: item.nameTh, nameEn: item.nameEn, aliases: item.aliases
+    })),
+    libraryRows: db.ingredients.filter(item =>
+      /coconut sugar|น้ำตาลมะพร้าว/i.test([item.name, item.nameTh, item.nameEn, ...(item.aliases || [])].join(" "))
+    ).map(item => ({id:item.id,name:item.name,nameTh:item.nameTh,nameEn:item.nameEn,aliases:item.aliases}))
+  }));
   const liveMatches = await page.evaluate(() => pendingSmartIngredients.map(item => ({
-    name: item.name, matched: !!item.matchId, brand: item.suggestedBrand || ""
+    name: item.name, matched: !!item.matchId, brand: item.suggestedBrand || "",
+    candidateIds: item.candidateIds || [], aliases: item.suggestedAliases || []
   })));
   for (const [name, pattern] of [
     ["Mascarpone", /mascarpone/i],
@@ -706,7 +716,7 @@ Storage
     ["Coconut Cream", /coconut cream|หัวกะทิเข้มข้น/i]
   ]) {
     const item = liveMatches.find(row => pattern.test(row.name));
-    assert.ok(item?.matched, "Live Smart Import must match " + name + " to the Default Library; actual rows: " + JSON.stringify(liveMatches));
+    assert.ok(item?.matched, "Live Smart Import must match " + name + " to the Default Library; actual rows: " + JSON.stringify(liveMatches) + "; resolver: " + JSON.stringify(coconutResolver));
   }
   const coconutSugar = liveMatches.find(row => /coconut sugar|น้ำตาลมะพร้าว/i.test(row.name));
   assert.equal(coconutSugar?.brand, "ตรามิตรผล",
