@@ -8016,7 +8016,7 @@ renderLibrary=function(){
   const unit="(?:g|gram|grams|กรัม|kg|kilogram|kilograms|กิโลกรัม|ml|มล\\.?|milliliters?|มิลลิลิตร|l|liter|liters|ลิตร|tsp|teaspoons?|ช้อนชา|tbsp|tablespoons?|ช้อนโต๊ะ|cups?|ถ้วย|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|ชิ้น|ฟอง|เม็ด|ลูก|แผ่น|แท่ง|%|percent|percentage)";
   const lead=new RegExp("^\\s*(?:(?:about|approximately|approx\\.?|~|ประมาณ)\\s*)?"+amount+"\\s*"+unit+"\\s+.+$","i");
   const tail=new RegExp("^\\s*.+?\\s+"+amount+"\\s*"+unit+"\\s*$","i");
-  const norm=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\\s+/g," ").trim().toLowerCase();
+  const norm=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\s+/g," ").trim().toLowerCase();
   function measuredPart(value){const s=String(value||"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).trim();return lead.test(s)||tail.test(s);}
   function splitTopLevel(value){
     const parts=[];let start=0,depth=0;
@@ -8037,14 +8037,14 @@ renderLibrary=function(){
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const splitSources=[];
-    const expanded=original.replace(/\\r/g,"").split("\\n").flatMap(line=>{
-      const bullet=(line.match(/^(\\s*[-*•]\\s*)/)||[])[1]||"";
+    const expanded=original.replace(/\r/g,"").split("\n").flatMap(line=>{
+      const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[1]||"";
       const body=bullet?line.slice(bullet.length):line;
       const parts=splitTopLevel(body);
       if(parts.length<2||!parts.every(measuredPart))return [line];
       parts.forEach(part=>splitSources.push(norm(part.replace(/^[-*•]+\\s*/,""))));
       return parts.map(part=>bullet+part);
-    }).join("\\n");
+    }).join("\n");
     const result=previousParser(expanded);
     result.rawSource=original;
     (result.ingredients||[]).forEach(item=>{
