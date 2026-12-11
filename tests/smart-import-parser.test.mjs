@@ -607,9 +607,9 @@ assert.deepEqual(parentheticalMeasure.ingredients.map(x=>x.used),[46,100,50]);
 console.log("PASS: parenthetical quantity notes remain one ingredient; measured top-level connectors split safely.");
 
 
-/* 10.4.62 regression: the real Import wrapper must split measured ampersand rows,
+/* 10.4.63 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
-const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.62 · Smart Import connector");
+const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.63 · connector rows require an explicit user decision; percentages retain identity/ratio");
 assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
 const patchedParse=new Function("window","parseSmartRecipeContent",
   app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
@@ -628,6 +628,8 @@ assert.deepEqual(connectorRegression.ingredients.map(x=>x.name),
   ["butter","mascarpone cheese","Flour","Almond Flour","milk","brown sugar","coconut sugar"]);
 assert.deepEqual(connectorRegression.ingredients.map(x=>x.used),
   [100,50,50,50,46,100,100]);
+assert.ok(connectorRegression.ingredients.filter(x=>["butter","mascarpone cheese","Flour","Almond Flour","brown sugar","coconut sugar"].includes(x.name)).every(x=>x.reviewRequired),
+  "Every ingredient split from &, + or and must be flagged for explicit user review.");
 assert.deepEqual(connectorRegression.ingredients.slice(2,4).map(x=>x.usageUnit),["%","%"]);
 assert.match(connectorRegression.instructions,/Mix the ingredients/);
 assert.match(connectorRegression.instructions,/Bake until set/);
