@@ -7415,7 +7415,7 @@ renderLibrary=function(){
     [/คั่ว/g,"Roasted"],[/สับ/g,"Chopped"],[/สด/g,"Fresh"],[/นิ่ม/g,"Softened"],[/สำหรับรีด/g,"For lamination"],[/เย็นจัด/g,"Ice-cold"],[/เย็น/g,"Cold"],[/ละลาย/g,"Melted"],
     [/\b(divided)\b/gi,"Divided"],[/\b(beaten)\b/gi,"Beaten"],
     [/\b(whipped)\b/gi,"Whipped"],[/\b(diced)\b/gi,"Diced"],
-    [/\b(crushed)\b/gi,"Crushed"],[/\b(peeled|seeded|deseeded|sliced|minced|julienned|quartered|halved|drained|rinsed|washed|zested|juiced)\b/gi,function(v){return v.charAt(0).toUpperCase()+v.slice(1).toLowerCase();}],[/\b(finely|roughly)\s+(chopped|sliced|grated|minced|diced)\b/gi,function(v){return v.replace(/\b\w/g,function(c){return c.toUpperCase();});}]
+    [/\b(crushed)\b/gi,"Crushed"],[/\\b(peeled)\\b/gi,"Peeled"],[/\\b(seeded|deseeded)\\b/gi,"Seeded"],[/\\b(sliced)\\b/gi,"Sliced"],[/\\b(minced)\\b/gi,"Minced"],[/\\b(julienned)\\b/gi,"Julienned"],[/\\b(quartered)\\b/gi,"Quartered"],[/\\b(halved)\\b/gi,"Halved"],[/\\b(drained)\\b/gi,"Drained"],[/\\b(rinsed|washed)\\b/gi,"Washed"],[/\\b(zested)\\b/gi,"Zested"],[/\\b(juiced)\\b/gi,"Juiced"],[/\\b(finely chopped)\\b/gi,"Finely chopped"],[/\\b(roughly chopped)\\b/gi,"Roughly chopped"],[/\\b(finely grated)\\b/gi,"Finely grated"],[/\b(finely|roughly)\s+(chopped|sliced|grated|minced|diced)\b/gi,function(v){return v.replace(/\b\w/g,function(c){return c.toUpperCase();});}]
   ];
   const forced={
     "butter":"unsalted butter","เนย":"unsalted butter","เนยสด":"unsalted butter","เนยจืด":"unsalted butter","กะทิ":"coconut milk","mascarpone cheese":"mascarpone","lime zest":"lime","zest of lime":"lime","grated lime zest":"lime","coconut cream":"coconut cream",
@@ -8027,7 +8027,7 @@ renderLibrary=function(){
       if(depth)continue;
       let width=0;
       if(ch==="+"||ch==="&")width=1;
-      else if(value.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[\\p{L}\\p{N}]/u.test(value[i-1]))&&(i+3===value.length||!/[\\p{L}\\p{N}]/u.test(value[i+3])))width=3;
+      else if(value.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[\p{L}\p{N}]/u.test(value[i-1]))&&(i+3===value.length||!/[\p{L}\p{N}]/u.test(value[i+3])))width=3;
       else if(value.slice(i,i+3)==="และ")width=3;
       if(width){parts.push(value.slice(start,i).trim());i+=width-1;start=i+1;}
     }
@@ -8036,8 +8036,8 @@ renderLibrary=function(){
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
-    const expanded=original.replace(/\\r/g,"").split("\\n").flatMap(line=>{
-      const bullet=(line.match(/^(\\s*[-*•]\\s*)/)||[])[1]||"";
+    const expanded=original.replace(/\r/g,"").split("\n").flatMap(line=>{
+      const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[1]||"";
       const body=bullet?line.slice(bullet.length):line;
       const parts=splitTopLevel(body);
       if(parts.length<2||!parts.every(measuredPart))return [line];
