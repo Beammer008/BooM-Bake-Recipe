@@ -7552,9 +7552,18 @@ renderLibrary=function(){
       if(right&&!left)return right;
     }
     const parsed=parseName(value),target=norm(parsed.base);
-    if(!target)return null;
+    const recognition=typeof recognizeRebelIngredient==="function"
+      ?recognizeRebelIngredient(source):null;
+    const targets=new Set(target?[target]:[]);
+    if(recognition){
+      if(recognition.canonical)targets.add(norm(recognition.canonical));
+      (recognition.aliases||[]).forEach(alias=>targets.add(norm(alias)));
+    }
+    if(!targets.size)return null;
     const all=(db.ingredients||[]);
-    const direct=all.filter(x=>terms(x).includes(target));
+    // Resolve bilingual names and recognized brand variants against the same
+    // Library record before falling back to narrower legacy aliases.
+    const direct=all.filter(x=>terms(x).some(term=>targets.has(term)));
     if(direct.length===1)return restoreIfHidden(direct[0]);
     if(direct.length>1)return null;
     /* Identity-defining chocolate types never fall back to generic Chocolate. */
