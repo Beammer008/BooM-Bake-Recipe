@@ -197,3 +197,22 @@ assert.ok(parseName("Premium Unsalted Butter").note.some(x=>/High quality/i.test
 assert.ok(parseName("Lime Zest").note.some(x=>/Zest/i.test(x)),
   "Lime zest should retain its zest preparation note.");
 console.log("PASS: Flaky Sea Salt, Mascarpone Cheese, Lime Zest, Coconut Cream, premium butter and branded coconut sugar matching.");
+
+
+/* 10.4.61 regression: brand suffixes and arbitrary parenthetical labels remain
+   metadata while the base ingredient resolves to the existing Library record. */
+assert.equal(resolve("Coconut Sugar Mitr Phol")?.name,"Coconut Sugar",
+  "A trailing brand after the ingredient name must still resolve to its Library base.");
+assert.equal(resolve("Coconut Sugar (Mitr Phol)")?.name,"Coconut Sugar",
+  "A brand in parentheses must not block Library matching.");
+assert.equal(resolve("Hazelnut (Roasted)")?.name,"Hazelnut",
+  "A parenthetical preparation descriptor must not block Library matching.");
+const brandedParenthetical=parseName("Coconut Sugar (Mitr Phol)");
+assert.equal(brandedParenthetical.base,"Coconut Sugar");
+assert.ok(brandedParenthetical.note.includes("Mitr Phol"),
+  "Brand text in parentheses must be preserved as metadata.");
+const slicedPreparation=parseName("sliced hazelnut");
+assert.equal(slicedPreparation.base,"hazelnut");
+assert.ok(slicedPreparation.note.includes("Sliced"),
+  "Preparation wording must be retained separately from the canonical ingredient name.");
+console.log("PASS: brand suffix / parenthetical matching and preparation metadata preservation.");
