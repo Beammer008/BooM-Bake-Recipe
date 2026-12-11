@@ -2043,6 +2043,13 @@ function recognizeRebelIngredient(originalName) {
     }
   }
 
+  // Quality adjectives describe the selected ingredient; they are not a new base ingredient.
+  remaining = remaining
+    .replace(/\b(?:high[- ]quality|premium)\b/gi, " ")
+    .replace(/คุณภาพสูง/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
   let entry = rebelFindDictionary(remaining);
   if (!entry) entry = rebelFindDictionary(normalized);
   if (!entry) return null;
