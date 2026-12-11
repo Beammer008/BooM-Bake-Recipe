@@ -595,3 +595,13 @@ assert.match(secondBlindBatch.ingredients[7].name,/กะทิหัวเข�
 assert.match(secondBlindBatch.instructions,/Preheat the oven/,"Numbered English method steps must be recognized.");
 assert.match(secondBlindBatch.instructions,/Bake until the center is set/);
 console.log("PASS: Thai author credit, measured 'and/และ' connector splitting, percentage quantities, qualified ingredients, and numbered method steps.");
+const parentheticalMeasure=parse([
+  "Parenthetical quantity note","Ingredients",
+  "46 g milk (26 g + 20 g)",
+  "100 g butter and 50 g mascarpone cheese"
+].join("\\n"));
+assert.equal(parentheticalMeasure.ingredients.length,3,
+  "A plus sign inside parentheses is a quantity note, while measured top-level connectors split ingredients.");
+assert.deepEqual(parentheticalMeasure.ingredients.map(x=>x.name),["milk","butter","mascarpone cheese"]);
+assert.deepEqual(parentheticalMeasure.ingredients.map(x=>x.used),[46,100,50]);
+console.log("PASS: parenthetical quantity notes remain one ingredient; measured top-level connectors split safely.");
