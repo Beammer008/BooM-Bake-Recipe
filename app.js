@@ -6189,7 +6189,7 @@ editRecipe=function(id){originalEdit(id);$("rbVersionNote").value="";rbRenderRec
 window.rbRenderRecipeHistory=function(id){
 ensureVersions();const target=$("rbRecipeHistory");if(!target)return;
 const versions=db.recipeVersions.filter(x=>String(x.recipeId)===String(id)).slice().reverse();
-target.innerHTML=versions.length?versions.map(v=>'<div class="studio-line"><span><b>Version '+esc(v.versionNo)+' · '+esc(new Date(v.savedAt).toLocaleString())+'</b><small>'+esc(v.changeNote||"No change note")+'</small></span><button type="button" data-rb-version="'+esc(v.id)+'">VIEW</button></div><pre class="rb-version-snapshot" id="rbVersion-'+esc(v.id)+'" hidden>'+esc((v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\\n"))+'</pre>').join(""):'<p class="muted">No saved prior versions yet. The previous recipe is archived automatically when you save an edit.</p>';
+target.innerHTML=versions.length?versions.map(v=>'<div class="studio-line"><span><b>Version '+esc(v.versionNo)+' · '+esc(new Date(v.savedAt).toLocaleString())+'</b><small>'+esc(v.changeNote||"No change note")+'</small></span><button type="button" data-rb-version="'+esc(v.id)+'">VIEW</button></div><pre class="rb-version-snapshot" id="rbVersion-'+esc(v.id)+'" hidden>'+esc((v.snapshot.ingredients||[]).map(x=>x.name+" · "+x.used+" "+x.usageUnit).join("\n"))+'</pre>').join(""):'<p class="muted">No saved prior versions yet. The previous recipe is archived automatically when you save an edit.</p>';
 };
 document.addEventListener("click",function(e){
 const btn=e.target.closest("[data-rb-version]");if(!btn)return;
@@ -7415,7 +7415,7 @@ renderLibrary=function(){
     [/คั่ว/g,"Roasted"],[/สับ/g,"Chopped"],[/สด/g,"Fresh"],[/นิ่ม/g,"Softened"],[/สำหรับรีด/g,"For lamination"],[/เย็นจัด/g,"Ice-cold"],[/เย็น/g,"Cold"],[/ละลาย/g,"Melted"],
     [/\b(divided)\b/gi,"Divided"],[/\b(beaten)\b/gi,"Beaten"],
     [/\b(whipped)\b/gi,"Whipped"],[/\b(diced)\b/gi,"Diced"],
-    [/\b(crushed)\b/gi,"Crushed"],[/\\b(peeled)\\b/gi,"Peeled"],[/\\b(seeded|deseeded)\\b/gi,"Seeded"],[/\\b(sliced)\\b/gi,"Sliced"],[/\\b(minced)\\b/gi,"Minced"],[/\\b(julienned)\\b/gi,"Julienned"],[/\\b(quartered)\\b/gi,"Quartered"],[/\\b(halved)\\b/gi,"Halved"],[/\\b(drained)\\b/gi,"Drained"],[/\\b(rinsed|washed)\\b/gi,"Washed"],[/\\b(zested)\\b/gi,"Zested"],[/\\b(juiced)\\b/gi,"Juiced"],[/\\b(finely chopped)\\b/gi,"Finely chopped"],[/\\b(roughly chopped)\\b/gi,"Roughly chopped"],[/\\b(finely grated)\\b/gi,"Finely grated"],[/\b(finely|roughly)\s+(chopped|sliced|grated|minced|diced)\b/gi,function(v){return v.replace(/\b\w/g,function(c){return c.toUpperCase();});}]
+    [/\b(crushed)\b/gi,"Crushed"],[/\b(peeled)\b/gi,"Peeled"],[/\b(seeded|deseeded)\b/gi,"Seeded"],[/\b(sliced)\b/gi,"Sliced"],[/\b(minced)\b/gi,"Minced"],[/\b(julienned)\b/gi,"Julienned"],[/\b(quartered)\b/gi,"Quartered"],[/\b(halved)\b/gi,"Halved"],[/\b(drained)\b/gi,"Drained"],[/\b(rinsed|washed)\b/gi,"Washed"],[/\b(zested)\b/gi,"Zested"],[/\b(juiced)\b/gi,"Juiced"],[/\b(finely chopped)\b/gi,"Finely chopped"],[/\b(roughly chopped)\b/gi,"Roughly chopped"],[/\b(finely grated)\b/gi,"Finely grated"]
   ];
   const forced={
     "butter":"unsalted butter","เนย":"unsalted butter","เนยสด":"unsalted butter","เนยจืด":"unsalted butter","กะทิ":"coconut milk","mascarpone cheese":"mascarpone","lime zest":"lime","zest of lime":"lime","grated lime zest":"lime","coconut cream":"coconut cream",
