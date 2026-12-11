@@ -683,18 +683,34 @@ Storage
   assert.equal(await page.locator("#smartImportReviewList .smart-review-item").count(), 8,
     "The live Import button must split measured connectors and parse percentage units into eight ingredients.");
   const liveReview = await page.locator("#smartImportReviewList").innerText();
-  for (const name of ["butter", "mascarpone cheese", "cocoa powder", "เกลือทะเลflake", "น้ำตาลมะพร้าว ตรามิตรผล", "เนยจืดคุณภาพสูง", "Lime zest", "กะทิหัวเข้มข้น"]) {
-    assert.ok(liveReview.toLowerCase().includes(name.toLowerCase()), "Live Smart Import review must retain " + name + "; actual review: " + liveReview);
+  for (const [name, pattern] of [
+    ["Unsalted Butter", /unsalted butter|เนยจืด/i],
+    ["Mascarpone", /mascarpone/i],
+    ["Cocoa Powder", /cocoa powder/i],
+    ["Flaky Sea Salt", /flaky sea salt|เกลือทะเลเกล็ด/i],
+    ["Coconut Sugar", /coconut sugar|น้ำตาลมะพร้าว/i],
+    ["Lime", /\\blime\\b/i],
+    ["Coconut Cream", /coconut cream|หัวกะทิเข้มข้น/i]
+  ]) {
+    assert.ok(pattern.test(liveReview), "Live Smart Import review must show canonical " + name + "; actual review: " + liveReview);
   }
   const liveMatches = await page.evaluate(() => pendingSmartIngredients.map(item => ({
     name: item.name, matched: !!item.matchId, brand: item.suggestedBrand || ""
   })));
-  for (const name of ["mascarpone cheese", "เกลือทะเลflake", "น้ำตาลมะพร้าว ตรามิตรผล", "เนยจืดคุณภาพสูง", "Lime zest", "กะทิหัวเข้มข้น"]) {
-    const item = liveMatches.find(row => row.name.toLowerCase() === name.toLowerCase());
-    assert.ok(item?.matched, "Live Smart Import must match " + name + " to the Default Library.");
+  for (const [name, pattern] of [
+    ["Mascarpone", /mascarpone/i],
+    ["Flaky Sea Salt", /flaky sea salt|เกลือทะเลเกล็ด/i],
+    ["Coconut Sugar", /coconut sugar|น้ำตาลมะพร้าว/i],
+    ["Unsalted Butter", /unsalted butter|เนยจืด/i],
+    ["Lime", /^lime$/i],
+    ["Coconut Cream", /coconut cream|หัวกะทิเข้มข้น/i]
+  ]) {
+    const item = liveMatches.find(row => pattern.test(row.name));
+    assert.ok(item?.matched, "Live Smart Import must match " + name + " to the Default Library; actual rows: " + JSON.stringify(liveMatches));
   }
-  assert.equal(liveMatches.find(row => row.name.includes("น้ำตาลมะพร้าว"))?.brand, "ตรามิตรผล",
-    "Brand recognition should identify the coconut sugar brand without silently writing it into Library data.");
+  const coconutSugar = liveMatches.find(row => /coconut sugar|น้ำตาลมะพร้าว/i.test(row.name));
+  assert.equal(coconutSugar?.brand, "ตรามิตรผล",
+    "Brand recognition should identify the complete coconut sugar brand without silently writing it into Library data.");
   const livePreview = await page.locator("#smartImportContentPreview").innerText();
   assert.match(livePreview, /Chef Test/, "Thai source credit must appear in the live import preview.");
   assert.match(livePreview, /Preheat the oven/, "Numbered method steps must appear in the live import preview.");
