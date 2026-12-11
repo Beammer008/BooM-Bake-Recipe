@@ -669,7 +669,7 @@ Storage
     "Ingredients",
     "100 g butter and 50 g mascarpone cheese",
     "2% cocoa powder",
-    "1% fine sea salt flakes",
+    "1% เกลือทะเลflake",
     "80 g น้ำตาลมะพร้าว ตรามิตรผล",
     "120 g เนยจืดคุณภาพสูง",
     "2 g Lime zest",
@@ -683,9 +683,18 @@ Storage
   assert.equal(await page.locator("#smartImportReviewList .smart-review-item").count(), 8,
     "The live Import button must split measured connectors and parse percentage units into eight ingredients.");
   const liveReview = await page.locator("#smartImportReviewList").innerText();
-  for (const name of ["butter", "mascarpone cheese", "cocoa powder", "fine sea salt flakes", "น้ำตาลมะพร้าว ตรามิตรผล", "เนยจืดคุณภาพสูง", "Lime zest", "กะทิหัวเข้มข้น"]) {
+  for (const name of ["butter", "mascarpone cheese", "cocoa powder", "เกลือทะเลflake", "น้ำตาลมะพร้าว ตรามิตรผล", "เนยจืดคุณภาพสูง", "Lime zest", "กะทิหัวเข้มข้น"]) {
     assert.ok(liveReview.toLowerCase().includes(name.toLowerCase()), "Live Smart Import review must retain " + name);
   }
+  const liveMatches = await page.evaluate(() => pendingSmartIngredients.map(item => ({
+    name: item.name, matched: !!item.matchId, brand: item.suggestedBrand || ""
+  })));
+  for (const name of ["mascarpone cheese", "เกลือทะเลflake", "น้ำตาลมะพร้าว ตรามิตรผล", "เนยจืดคุณภาพสูง", "Lime zest", "กะทิหัวเข้มข้น"]) {
+    const item = liveMatches.find(row => row.name.toLowerCase() === name.toLowerCase());
+    assert.ok(item?.matched, "Live Smart Import must match " + name + " to the Default Library.");
+  }
+  assert.equal(liveMatches.find(row => row.name.includes("น้ำตาลมะพร้าว"))?.brand, "ตรามิตรผล",
+    "Brand recognition should identify the coconut sugar brand without silently writing it into Library data.");
   const livePreview = await page.locator("#smartImportContentPreview").innerText();
   assert.match(livePreview, /Chef Test/, "Thai source credit must appear in the live import preview.");
   assert.match(livePreview, /Preheat the oven/, "Numbered method steps must appear in the live import preview.");
