@@ -663,7 +663,7 @@ Storage
 
   // The actual Import button must use the live multi-component parser, not the legacy parser.
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill([
+  const liveSource = [
     "Runtime Parser UI Integration",
     "สูตรโดย: Chef Test",
     "Ingredients",
@@ -677,7 +677,10 @@ Storage
     "Method",
     "1. Preheat the oven to 170°C.",
     "2. Mix the ingredients until combined."
-  ].join("\n"));
+  ].join("\n");
+  await page.locator("#smartImportText").fill(liveSource);
+  const directCredit = await page.evaluate(source => window.parseSmartRecipeContent(source).sourceCredit, liveSource);
+  assert.equal(directCredit, "Chef Test", "The live parser must capture Thai สูตรโดย credit before the Import button is used.");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
   assert.equal(await page.locator("#smartImportReviewList .smart-review-item").count(), 8,
@@ -721,6 +724,8 @@ Storage
   const coconutSugar = liveMatches.find(row => /coconut sugar|น้ำตาลมะพร้าว/i.test(row.name));
   assert.equal(coconutSugar?.brand, "ตรามิตรผล",
     "Brand recognition should identify the complete coconut sugar brand without silently writing it into Library data.");
+  const pendingCredit = await page.evaluate(() => pendingSmartRecipeContent?.sourceCredit || "");
+  assert.equal(pendingCredit, "Chef Test", "The Import button must retain source credit from the active parser.");
   const livePreview = await page.locator("#smartImportContentPreview").innerText();
   assert.match(livePreview, /Chef Test/, "Thai source credit must appear in the live import preview.");
   assert.match(livePreview, /Preheat the oven/, "Numbered method steps must appear in the live import preview.");
