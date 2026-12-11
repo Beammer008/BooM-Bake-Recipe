@@ -684,7 +684,7 @@ Storage
     "The live Import button must split measured connectors and parse percentage units into eight ingredients.");
   const liveReview = await page.locator("#smartImportReviewList").innerText();
   for (const name of ["butter", "mascarpone cheese", "cocoa powder", "เกลือทะเลflake", "น้ำตาลมะพร้าว ตรามิตรผล", "เนยจืดคุณภาพสูง", "Lime zest", "กะทิหัวเข้มข้น"]) {
-    assert.ok(liveReview.toLowerCase().includes(name.toLowerCase()), "Live Smart Import review must retain " + name);
+    assert.ok(liveReview.toLowerCase().includes(name.toLowerCase()), "Live Smart Import review must retain " + name + "; actual review: " + liveReview);
   }
   const liveMatches = await page.evaluate(() => pendingSmartIngredients.map(item => ({
     name: item.name, matched: !!item.matchId, brand: item.suggestedBrand || ""
