@@ -2860,48 +2860,39 @@ function applySmartImportReview() {
 // ============================================================
 
 function rebelSmartCandidates(name) {
-  const target = rebelNormalize(name);
-  if (!target) return [];
+  const original = rebelNormalize(name);
+  if (!original) return [];
 
-  // Exact Library name / Alias has priority.
-  const direct = db.ingredients.filter(function(item) {
-    const names = [item.name]
-      .concat(Array.isArray(item.aliases) ? item.aliases : [])
-      .map(rebelNormalize);
-    return names.includes(target);
-  });
-
-  if (direct.length) return direct;
-
-  // Generic butter must never be guessed.
-  if (rebelIsGenericButter(name)) {
+  const genericButter = rebelIsGenericButter(name);
+  if (genericButter) {
     return db.ingredients.filter(function(item) {
-      const names = [item.name]
-        .concat(Array.isArray(item.aliases) ? item.aliases : [])
-        .map(rebelNormalize);
+      const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
       return names.some(rebelIsButterTerm);
     });
   }
 
-  const recognition = recognizeRebelIngredient(name);
-  if (!recognition) return [];
-
-  const terms = new Set([
-    rebelNormalize(recognition.canonical)
-  ]);
-
-  (recognition.aliases || []).forEach(function(term) {
-    terms.add(rebelNormalize(term));
+  const terms = new Set();
+  rebelIngredientMatchVariants(name).forEach(function(variant) {
+    terms.add(variant);
+    const recognition = recognizeRebelIngredient(variant);
+    if (recognition) {
+      terms.add(rebelNormalize(recognition.canonical));
+      (recognition.aliases || []).forEach(function(alias) {
+        terms.add(rebelNormalize(alias));
+      });
+    }
   });
 
-  return db.ingredients.filter(function(item) {
-    const names = [item.name]
-      .concat(Array.isArray(item.aliases) ? item.aliases : [])
-      .map(rebelNormalize);
+  // Exact Library name / Alias always wins over broader normalized variants.
+  const exact = db.ingredients.filter(function(item) {
+    const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
+    return names.includes(original);
+  });
+  if (exact.length) return exact;
 
-    return names.some(function(value) {
-      return terms.has(value);
-    });
+  return db.ingredients.filter(function(item) {
+    const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
+    return names.some(function(value) { return terms.has(value); });
   });
 }
 
