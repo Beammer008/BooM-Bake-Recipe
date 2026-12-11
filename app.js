@@ -1263,7 +1263,7 @@ function importSmartIngredients(){
         :[];
       return Object.assign({},detail,{ingredientId:found?found.id:"",matchedName:found?found.name:"",candidateIds:flourCandidates});
     }):(item.alternativeDetails||[]);
-    const recognition=isChoice?null:recognizeRebelIngredient(item.name);
+    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
     return {
       ...item,
       alternativeDetails,
