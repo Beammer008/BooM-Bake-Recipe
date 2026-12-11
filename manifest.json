@@ -1,5 +1,5 @@
 {
-  "name": "REBEL BAKER 10.4.58",
+  "name": "REBEL BAKER 10.4.59",
   "short_name": "REBEL BAKER",
   "start_url": "./index.html",
   "display": "standalone",
@@ -17,5 +17,5 @@
       "type": "image/png"
     }
   ],
-  "version": "10.4.58"
+  "version": "10.4.59"
 }
