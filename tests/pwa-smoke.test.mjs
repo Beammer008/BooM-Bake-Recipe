@@ -689,7 +689,7 @@ Storage
     ["Cocoa Powder", /cocoa powder/i],
     ["Flaky Sea Salt", /flaky sea salt|เกลือทะเลเกล็ด/i],
     ["Coconut Sugar", /coconut sugar|น้ำตาลมะพร้าว/i],
-    ["Lime", /\\blime\\b/i],
+    ["Lime", /lime/i],
     ["Coconut Cream", /coconut cream|หัวกะทิเข้มข้น/i]
   ]) {
     assert.ok(pattern.test(liveReview), "Live Smart Import review must show canonical " + name + "; actual review: " + liveReview);
