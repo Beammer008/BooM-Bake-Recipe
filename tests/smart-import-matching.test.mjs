@@ -46,7 +46,7 @@ recipeAliases.forEach(entry=>{
   else entry.terms.forEach(term=>{if(!existing.terms.some(value=>norm(value)===norm(term)))existing.terms.push(term);});
 });
 const recognitionStart=app.indexOf("function rebelFindDictionary(name)");
-const recognitionEnd=app.indexOf("\\nfunction autoAssignIngredientType",recognitionStart);
+const recognitionEnd=app.indexOf("\nfunction autoAssignIngredientType",recognitionStart);
 assert.ok(recognitionStart>=0&&recognitionEnd>recognitionStart,"Runtime brand-aware ingredient recognizer must exist");
 const recognizeRebelIngredient=new Function("rebelNormalize","REBEL_INGREDIENT_BRANDS","REBEL_INGREDIENT_DICTIONARY",
   app.slice(recognitionStart,recognitionEnd)+"; return recognizeRebelIngredient;"
