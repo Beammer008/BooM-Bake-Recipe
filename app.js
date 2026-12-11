@@ -5258,6 +5258,8 @@ function applySmartImportReview() {
     if(preview){
       const content=pendingSmartRecipeContent||{},sections=[];
       if(content.recipeName)sections.push("<b>"+esc(content.recipeName)+"</b>");
+      if(content.sourceCredit)sections.push("<div><strong>Original recipe / Credit</strong><p>"+esc(content.sourceCredit)+"</p></div>");
+      if(content.composition)sections.push("<div><strong>Composition overview</strong><p>"+esc(content.composition).replace(/\n/g,"<br>")+"</p></div>");
       if(content.instructions)sections.push("<div><strong>วิธีทำที่อ่านได้</strong><p>"+esc(content.instructions).replace(/\n/g,"<br>")+"</p></div>");
       if(content.notes)sections.push("<div><strong>หมายเหตุ</strong><p>"+esc(content.notes).replace(/\n/g,"<br>")+"</p></div>");
       if(content.productionDetails)sections.push("<div><strong>Production Details</strong><p>"+esc(content.productionDetails).replace(/\n/g,"<br>")+"</p></div>");
