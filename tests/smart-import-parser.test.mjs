@@ -633,4 +633,11 @@ assert.ok(connectorRegression.ingredients.filter(x=>["butter","mascarpone cheese
 assert.deepEqual(connectorRegression.ingredients.slice(2,4).map(x=>x.usageUnit),["%","%"]);
 assert.match(connectorRegression.instructions,/Mix the ingredients/);
 assert.match(connectorRegression.instructions,/Bake until set/);
+const partlyMeasured=patchedParse(["Mixed quantity connector","Ingredients","100 g flour & sugar"].join("\n"));
+assert.deepEqual(partlyMeasured.ingredients.map(x=>x.name),["flour","sugar"],
+  "A connector must surface both ingredients even when the source omits one amount.");
+assert.equal(partlyMeasured.ingredients[1].used,"",
+  "The importer must not invent a quantity for an unmeasured ingredient.");
+assert.ok(partlyMeasured.ingredients.every(x=>x.reviewRequired),
+  "Both connector-separated ingredients must require a user decision.");
 console.log("PASS: active Import wrapper splits ampersand / plus / percent ingredient pairs without splitting parenthetical quantities.");
