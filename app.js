@@ -7552,6 +7552,13 @@ renderLibrary=function(){
       if(right&&!left)return right;
     }
     const parsed=parseName(value),target=norm(parsed.base);
+    const all=(db.ingredients||[]);
+    /* Identity-defining chocolate types must resolve only by their exact identity.
+       Do this before broader dictionary aliases can map them to generic Chocolate. */
+    if(/^(dark|milk|white) chocolate$/.test(target)){
+      const identity=all.filter(x=>terms(x).includes(target));
+      return identity.length===1?restoreIfHidden(identity[0]):null;
+    }
     const recognition=typeof recognizeRebelIngredient==="function"
       ?recognizeRebelIngredient(source):null;
     const targets=new Set(target?[target]:[]);
@@ -7560,14 +7567,11 @@ renderLibrary=function(){
       (recognition.aliases||[]).forEach(alias=>targets.add(norm(alias)));
     }
     if(!targets.size)return null;
-    const all=(db.ingredients||[]);
     // Resolve bilingual names and recognized brand variants against the same
     // Library record before falling back to narrower legacy aliases.
     const direct=all.filter(x=>terms(x).some(term=>targets.has(term)));
     if(direct.length===1)return restoreIfHidden(direct[0]);
     if(direct.length>1)return null;
-    /* Identity-defining chocolate types never fall back to generic Chocolate. */
-    if(/^(dark|milk|white) chocolate$/.test(target))return null;
     const canonical=forced[target];
     if(canonical){
       const hits=all.filter(x=>terms(x).includes(canonical));
