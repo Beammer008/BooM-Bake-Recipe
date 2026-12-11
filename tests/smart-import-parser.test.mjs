@@ -605,3 +605,30 @@ assert.equal(parentheticalMeasure.ingredients.length,3,
 assert.deepEqual(parentheticalMeasure.ingredients.map(x=>x.name),["milk","butter","mascarpone cheese"]);
 assert.deepEqual(parentheticalMeasure.ingredients.map(x=>x.used),[46,100,50]);
 console.log("PASS: parenthetical quantity notes remain one ingredient; measured top-level connectors split safely.");
+
+
+/* 10.4.61 regression: the real Import wrapper must split measured ampersand rows,
+   retain percentage amounts, and ignore connectors inside parenthetical notes. */
+const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.61 · Smart Import connector");
+assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
+const patchedParse=new Function("window","parseSmartRecipeContent",
+  app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
+)({parseSmartRecipeContent:parse},parse);
+const connectorRegression=patchedParse([
+  "Connector regression","Ingredients",
+  "100 g butter & 50 g mascarpone cheese",
+  "Flour 50% & Almond Flour 50%",
+  "46 g milk (26 g + 20 g)",
+  "100 g brown sugar + 100 g coconut sugar",
+  "Method","Mix the ingredients.","Bake until set."
+].join("\n"));
+assert.equal(connectorRegression.ingredients.length,7,
+  "Ampersand, percent, plus, and parenthetical quantities must produce seven ingredients.");
+assert.deepEqual(connectorRegression.ingredients.map(x=>x.name),
+  ["butter","mascarpone cheese","Flour","Almond Flour","milk","brown sugar","coconut sugar"]);
+assert.deepEqual(connectorRegression.ingredients.map(x=>x.used),
+  [100,50,50,50,46,100,100]);
+assert.deepEqual(connectorRegression.ingredients.slice(2,4).map(x=>x.usageUnit),["%","%"]);
+assert.match(connectorRegression.instructions,/Mix the ingredients/);
+assert.match(connectorRegression.instructions,/Bake until set/);
+console.log("PASS: active Import wrapper splits ampersand / plus / percent ingredient pairs without splitting parenthetical quantities.");
