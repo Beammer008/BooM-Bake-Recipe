@@ -8037,27 +8037,25 @@ renderLibrary=function(){
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
-    const splitSources=[];
+    const splitGroups=[];
     const expanded=original.replace(/\r/g,"").split("\n").flatMap(line=>{
       const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[1]||"";
       const body=bullet?line.slice(bullet.length):line;
       const parts=splitTopLevel(body);
       if(parts.length<2||!parts.some(measuredPart))return [line];
-      parts.forEach(part=>splitSources.push(norm(part)));
+      splitGroups.push(parts);
       return parts.map(part=>bullet+part);
     }).join("\n");
     const result=previousParser(expanded);
     result.rawSource=original;
     const ingredients=result.ingredients||[];
-    expanded.split("\n").forEach(line=>{
-      const parts=splitTopLevel(line.replace(/^\s*[-*•]\s*/,""));
-      if(parts.length<2||!parts.some(measuredPart))return;
+    splitGroups.forEach(parts=>{
       const sourceParts=parts.map(norm);
       const existing=ingredients.filter(item=>sourceParts.includes(norm(item.sourceText||"")));
       const groupName=existing[0]?.groupName||"";
       parts.forEach(part=>{
         if(measuredPart(part))return;
-        const name=String(part||"").trim().replace(/^[-*•]+\s*/,"").replace(/[,:;]+$/,"").trim();
+        const name=String(part||"").trim().replace(/^[-*•]+\\s*/,"").replace(/[,:;]+$/,"").trim();
         if(!name||/[.!?]$/.test(name))return;
         if(!ingredients.some(item=>norm(item.sourceText||"")===norm(part))){
           ingredients.push({name,originalName:name,used:"",usageUnit:"g",groupName,quantityNote:"ปริมาณไม่ได้ระบุในต้นฉบับ",preparationNote:"",sourceText:part,reviewRequired:true});
