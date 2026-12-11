@@ -7576,7 +7576,7 @@ renderLibrary=function(){
     if(direct.length>1)return null;
     /* A trailing brand/variant label should not prevent matching the canonical ingredient. */
     const identityWords=target.split(" ").filter(Boolean);
-    if(identityWords.length>1&&!/[0-9%]/.test(identityWords.slice(1).join(" "))){
+    if(identityWords.length>1&&!/[0-9%]/.test(identityWords.slice(1).join(" "))&&!/(?:\b(?:or|and)\b|หรือ|&|\+)/i.test(source)){
       for(let cut=identityWords.length-1;cut>=1;cut--){
         const prefix=identityWords.slice(0,cut).join(" ");
         const prefixHits=all.filter(item=>terms(item).includes(prefix));
@@ -8005,7 +8005,7 @@ renderLibrary=function(){
 })();
 
 
-/* REBEL BAKER 10.4.61 · Smart Import connector and identity normalization */
+/* REBEL BAKER 10.4.62 · Smart Import connector and identity normalization */
 (function(){
   "use strict";
   const previousParser=window.parseSmartRecipeContent;
