@@ -1286,12 +1286,13 @@ function renderSmartImportReview(){
   list.innerHTML=pendingSmartIngredients.map((item,index)=>{
     const matched=!!item.matchId;
     let options='';
-    if(matched){
+    if(matched&&!item.reviewRequired){
       options='<option value="matched" selected>ใช้ '+esc(item.name)+' จาก Library</option>';
     }else{
-      options='<option value="recipe" selected>เก็บไว้ในสูตร ไม่จับคู่หรือเพิ่ม Library อัตโนมัติ</option>';
+      if(matched)options='<option value="matched">จับคู่กับ '+esc(item.name)+' ใน Library</option>';
+      options+='<option value="recipe" selected>ใช้เฉพาะสูตรนี้ ไม่เพิ่ม Library</option>';
     }
-    options+='<option value="new">สร้างวัตถุดิบใหม่นี้ใน Library</option>';
+    options+='<option value="new">เพิ่มเป็นวัตถุดิบใหม่ใน Library</option>';
     options+='<option value="skip">ไม่ใส่รายการนี้</option>';
     db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
       options+='<option value="lib:'+esc(lib.id)+'">ใช้ '+esc(lib.name)+' แทน</option>';
@@ -1300,7 +1301,7 @@ function renderSmartImportReview(){
       ?item.alternativeDetails.map(x=>x.name+(x.preparationNote?' ('+x.preparationNote+')':''))
       :(item.alternatives||[]);
     const optionText=item.choiceType==="one-of"&&optionLabels.length?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+optionLabels.map(esc).join(' / ')+'</small>':'';
-    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+optionText+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+optionText+(item.reviewRequired?'<small class="smart-review-choice">แยกจากเครื่องหมายเชื่อมแล้ว กรุณาเลือกการจัดการรายการนี้</small>':'')+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
   }).join('');
   const preview=$('smartImportContentPreview');
   if(preview){
@@ -7464,7 +7465,8 @@ renderLibrary=function(){
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
       const m=base.match(/\b(dark|milk|white)\s+chocolate\b/i);
       const strength=base.match(/\b\d{1,3}\s*%/);
-      base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate"+(strength?" "+strength[0].replace(/\s+/g,""):"");
+      if(strength)note.push("Cocoa "+strength[0].replace(/\s+/g,""));
+      base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate";
     } else if(/\bchocolate\b/i.test(base) && /\b(dark|bittersweet|semi[- ]?sweet)\b/i.test(base)){
       base="Dark Chocolate";
     }
@@ -8005,7 +8007,7 @@ renderLibrary=function(){
 })();
 
 
-/* REBEL BAKER 10.4.62 · Smart Import connector and identity normalization */
+/* REBEL BAKER 10.4.63 · connector rows require an explicit user decision; percentages retain identity/ratio */
 (function(){
   "use strict";
   const previousParser=window.parseSmartRecipeContent;
@@ -8014,10 +8016,8 @@ renderLibrary=function(){
   const unit="(?:g|gram|grams|กรัม|kg|kilogram|kilograms|กิโลกรัม|ml|มล\\.?|milliliters?|มิลลิลิตร|l|liter|liters|ลิตร|tsp|teaspoons?|ช้อนชา|tbsp|tablespoons?|ช้อนโต๊ะ|cups?|ถ้วย|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|ชิ้น|ฟอง|เม็ด|ลูก|แผ่น|แท่ง|%|percent|percentage)";
   const lead=new RegExp("^\\s*(?:(?:about|approximately|approx\\.?|~|ประมาณ)\\s*)?"+amount+"\\s*"+unit+"\\s+.+$","i");
   const tail=new RegExp("^\\s*.+?\\s+"+amount+"\\s*"+unit+"\\s*$","i");
-  function measuredPart(value){
-    const s=String(value||"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).trim();
-    return lead.test(s)||tail.test(s);
-  }
+  const norm=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\\s+/g," ").trim().toLowerCase();
+  function measuredPart(value){const s=String(value||"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).trim();return lead.test(s)||tail.test(s);}
   function splitTopLevel(value){
     const parts=[];let start=0,depth=0;
     for(let i=0;i<value.length;i++){
@@ -8036,15 +8036,20 @@ renderLibrary=function(){
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
-    const expanded=original.replace(/\r/g,"").split("\n").flatMap(line=>{
-      const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[1]||"";
+    const splitSources=[];
+    const expanded=original.replace(/\\r/g,"").split("\\n").flatMap(line=>{
+      const bullet=(line.match(/^(\\s*[-*•]\\s*)/)||[])[1]||"";
       const body=bullet?line.slice(bullet.length):line;
       const parts=splitTopLevel(body);
       if(parts.length<2||!parts.every(measuredPart))return [line];
+      parts.forEach(part=>splitSources.push(norm(part.replace(/^[-*•]+\\s*/,""))));
       return parts.map(part=>bullet+part);
-    }).join("\n");
+    }).join("\\n");
     const result=previousParser(expanded);
     result.rawSource=original;
+    (result.ingredients||[]).forEach(item=>{
+      if(splitSources.includes(norm(item.sourceText||"")))item.reviewRequired=true;
+    });
     return result;
   };
   parseSmartRecipeContent=window.parseSmartRecipeContent;
