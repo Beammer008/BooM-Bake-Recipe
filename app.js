@@ -8026,7 +8026,8 @@ renderLibrary=function(){
       if(ch===")"||ch==="]"||ch==="}"){depth=Math.max(0,depth-1);continue;}
       if(depth)continue;
       let width=0;
-      if(ch==="+"||ch==="&")width=1;
+      if(ch==="+")width=1;
+      else if(ch==="&"&&/\s/.test(value[i-1]||"")&&/\s/.test(value[i+1]||""))width=1;
       else if(value.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[\p{L}\p{N}]/u.test(value[i-1]))&&(i+3===value.length||!/[\p{L}\p{N}]/u.test(value[i+3])))width=3;
       else if(value.slice(i,i+3)==="และ")width=3;
       if(width){parts.push(value.slice(start,i).trim());i+=width-1;start=i+1;}
@@ -8041,14 +8042,28 @@ renderLibrary=function(){
       const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[1]||"";
       const body=bullet?line.slice(bullet.length):line;
       const parts=splitTopLevel(body);
-      if(parts.length<2||!parts.every(measuredPart))return [line];
+      if(parts.length<2||!parts.some(measuredPart))return [line];
       parts.forEach(part=>splitSources.push(norm(part)));
       return parts.map(part=>bullet+part);
     }).join("\n");
     const result=previousParser(expanded);
     result.rawSource=original;
-    (result.ingredients||[]).forEach(item=>{
-      if(splitSources.includes(norm(item.sourceText||"")))item.reviewRequired=true;
+    const ingredients=result.ingredients||[];
+    expanded.split("\n").forEach(line=>{
+      const parts=splitTopLevel(line.replace(/^\s*[-*•]\s*/,""));
+      if(parts.length<2||!parts.some(measuredPart))return;
+      const sourceParts=parts.map(norm);
+      const existing=ingredients.filter(item=>sourceParts.includes(norm(item.sourceText||"")));
+      const groupName=existing[0]?.groupName||"";
+      parts.forEach(part=>{
+        if(measuredPart(part))return;
+        const name=String(part||"").trim().replace(/^[-*•]+\s*/,"").replace(/[,:;]+$/,"").trim();
+        if(!name||/[.!?]$/.test(name))return;
+        if(!ingredients.some(item=>norm(item.sourceText||"")===norm(part))){
+          ingredients.push({name,originalName:name,used:"",usageUnit:"g",groupName,quantityNote:"ปริมาณไม่ได้ระบุในต้นฉบับ",preparationNote:"",sourceText:part,reviewRequired:true});
+        }
+      });
+      existing.forEach(item=>item.reviewRequired=true);
     });
     return result;
   };
