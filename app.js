@@ -2610,7 +2610,7 @@ function rebelSmartCandidates(name) {
   const genericButter = rebelIsGenericButter(name);
   if (genericButter) {
     return db.ingredients.filter(function(item) {
-      const names = [item.name].concat(item.aliases || []).map(rebelNormalize);
+      const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
       return names.some(rebelIsButterTerm);
     });
   }
@@ -2629,13 +2629,13 @@ function rebelSmartCandidates(name) {
 
   // Exact Library name / Alias always wins over broader normalized variants.
   const exact = db.ingredients.filter(function(item) {
-    const names = [item.name].concat(item.aliases || []).map(rebelNormalize);
+    const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
     return names.includes(original);
   });
   if (exact.length) return exact;
 
   return db.ingredients.filter(function(item) {
-    const names = [item.name].concat(item.aliases || []).map(rebelNormalize);
+    const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
     return names.some(function(value) { return terms.has(value); });
   });
 }
