@@ -661,6 +661,37 @@ Storage
   assert.equal(createdIngredient.brand, "");
   assert.equal(createdIngredient.categoryId, "others");
 
+  // The actual Import button must use the live multi-component parser, not the legacy parser.
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill([
+    "Runtime Parser UI Integration",
+    "สูตรโดย: Chef Test",
+    "Ingredients",
+    "100 g butter and 50 g mascarpone cheese",
+    "2% cocoa powder",
+    "1% fine sea salt flakes",
+    "80 g น้ำตาลมะพร้าว ตรามิตรผล",
+    "120 g เนยจืดคุณภาพสูง",
+    "2 g Lime zest",
+    "150 g กะทิหัวเข้มข้น",
+    "Method",
+    "1. Preheat the oven to 170°C.",
+    "2. Mix the ingredients until combined."
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#smartImportReviewList .smart-review-item").count(), 8,
+    "The live Import button must split measured connectors and parse percentage units into eight ingredients.");
+  const liveReview = await page.locator("#smartImportReviewList").innerText();
+  for (const name of ["butter", "mascarpone cheese", "cocoa powder", "fine sea salt flakes", "น้ำตาลมะพร้าว ตรามิตรผล", "เนยจืดคุณภาพสูง", "Lime zest", "กะทิหัวเข้มข้น"]) {
+    assert.ok(liveReview.includes(name), "Live Smart Import review must retain " + name);
+  }
+  const livePreview = await page.locator("#smartImportContentPreview").innerText();
+  assert.match(livePreview, /Chef Test/, "Thai source credit must appear in the live import preview.");
+  assert.match(livePreview, /Preheat the oven/, "Numbered method steps must appear in the live import preview.");
+  await page.locator("#smartImportModal .smart-modal-close").click();
+  await page.locator("#smartImportModal").waitFor({ state: "hidden" });
+
   // Recipe save and reload persistence.
   await page.locator("#rName").fill("Playwright Recipe Persistence");
   await page.locator("#rYield").fill("10");
