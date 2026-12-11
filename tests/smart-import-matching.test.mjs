@@ -34,7 +34,25 @@ assert.ok(dictionaryStart>=0&&dictionaryEnd>dictionaryStart,"Actual ingredient d
 const dictionary = new Function("rebelNormalize",
   app.slice(dictionaryStart,dictionaryEnd)+"; return REBEL_INGREDIENT_DICTIONARY;"
 )(value=>norm(value));
-const {parseName,resolve} = new Function("norm","db","REBEL_INGREDIENT_DICTIONARY","restoreIfHidden", matcherSource + "; return {parseName,resolve};")(norm,db,dictionary,item=>item);
+const brandsStart=app.indexOf("const REBEL_INGREDIENT_BRANDS = [");
+const brandsEnd=app.indexOf("];",brandsStart)+2;
+const brands=new Function(app.slice(brandsStart,brandsEnd)+"; return REBEL_INGREDIENT_BRANDS;")();
+const recipeAliasStart=app.indexOf("const recipeAliasEntries=[");
+const recipeAliasEnd=app.indexOf("];",recipeAliasStart)+2;
+const recipeAliases=new Function(app.slice(recipeAliasStart,recipeAliasEnd)+"; return recipeAliasEntries;")();
+recipeAliases.forEach(entry=>{
+  const existing=dictionary.find(item=>norm(item.name)===norm(entry.name));
+  if(!existing)dictionary.push(entry);
+  else entry.terms.forEach(term=>{if(!existing.terms.some(value=>norm(value)===norm(term)))existing.terms.push(term);});
+});
+const recognitionStart=app.indexOf("function rebelFindDictionary(name)");
+const recognitionEnd=app.indexOf("\\nfunction autoAssignIngredientType",recognitionStart);
+assert.ok(recognitionStart>=0&&recognitionEnd>recognitionStart,"Runtime brand-aware ingredient recognizer must exist");
+const recognizeRebelIngredient=new Function("rebelNormalize","REBEL_INGREDIENT_BRANDS","REBEL_INGREDIENT_DICTIONARY",
+  app.slice(recognitionStart,recognitionEnd)+"; return recognizeRebelIngredient;"
+)(value=>norm(value),brands,dictionary);
+const {parseName,resolve} = new Function("norm","db","REBEL_INGREDIENT_DICTIONARY","restoreIfHidden","recognizeRebelIngredient",
+  matcherSource + "; return {parseName,resolve};")(norm,db,dictionary,item=>item,recognizeRebelIngredient);
 const cases = [
   ["เนยจืดละลาย","Unsalted Butter","Melted"],
   ["น้ำเย็น","Water","Cold"],
@@ -63,6 +81,10 @@ assert.equal(resolve("Freeze-dried raspberry pieces")?.name,"Freeze-Dried Raspbe
 assert.equal(resolve("Fine Sea Salt")?.name,"Sea Salt","fine sea salt must not collapse to generic Salt");
 assert.equal(resolve("Lemon Juice")?.name,"Lemon","lemon juice follows the user's whole-lemon purchase model");
 assert.equal(resolve("Cocoa Butter")?.name,"Cocoa Butter");
+assert.equal(resolve("น้ำตาลมะพร้าว ตรามิตรผล")?.name,"Coconut Sugar",
+  "Thai brand suffixes must resolve to the bilingual Coconut Sugar Library entry.");
+assert.equal(recognizeRebelIngredient("น้ำตาลมะพร้าว ตรามิตรผล")?.brand,"ตรามิตรผล",
+  "The complete Thai brand name must be retained as the recognized brand.");
 console.log("PASS: preparation variants, Lemon Juice→Lemon, Fine Sea Salt→Sea Salt, Cocoa Butter, and freeze-dried raspberry identity.");
 
 const thaiCases=[
