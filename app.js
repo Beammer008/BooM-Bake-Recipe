@@ -8042,7 +8042,7 @@ renderLibrary=function(){
       const body=bullet?line.slice(bullet.length):line;
       const parts=splitTopLevel(body);
       if(parts.length<2||!parts.every(measuredPart))return [line];
-      parts.forEach(part=>splitSources.push(norm(part.replace(/^[-*•]+\\s*/,""))));
+      parts.forEach(part=>splitSources.push(norm(part)));
       return parts.map(part=>bullet+part);
     }).join("\n");
     const result=previousParser(expanded);
