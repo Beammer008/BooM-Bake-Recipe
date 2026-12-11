@@ -2037,12 +2037,12 @@ function recognizeRebelIngredient(originalName) {
     const b = rebelNormalize(candidate);
     if (remaining.startsWith(b + " ")) {
       brand = candidate;
-      remaining = remaining.slice(b.length).trim().replace(/^ตรา\\s*/i, "");
+      remaining = remaining.slice(b.length).trim().replace(/^ตรา\s*/i, "");
       break;
     }
     if (remaining.endsWith(" " + b) || remaining === b) {
       brand = candidate;
-      remaining = remaining.slice(0, -b.length).trim().replace(/\\s*ตรา\\s*$/i, "").trim();
+      remaining = remaining.slice(0, -b.length).trim().replace(/\s*ตรา\s*$/i, "").trim();
       break;
     }
   }
