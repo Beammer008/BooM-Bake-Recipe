@@ -2029,16 +2029,20 @@ function recognizeRebelIngredient(originalName) {
   let brand = "";
   let remaining = normalized;
 
-  for (const candidate of REBEL_INGREDIENT_BRANDS) {
+  // Prefer the longest brand token first, so "ตรามิตรผล" is not reduced to "มิตรผล".
+  const brandCandidates = REBEL_INGREDIENT_BRANDS.slice().sort(
+    (a, b) => rebelNormalize(b).length - rebelNormalize(a).length
+  );
+  for (const candidate of brandCandidates) {
     const b = rebelNormalize(candidate);
     if (remaining.startsWith(b + " ")) {
       brand = candidate;
-      remaining = remaining.slice(b.length).trim();
+      remaining = remaining.slice(b.length).trim().replace(/^ตรา\\s*/i, "");
       break;
     }
-    if (remaining.endsWith(" " + b) || remaining.endsWith(b)) {
+    if (remaining.endsWith(" " + b) || remaining === b) {
       brand = candidate;
-      remaining = remaining.slice(0, -b.length).replace(/\s*ตรา\s*$/,"").trim();
+      remaining = remaining.slice(0, -b.length).trim().replace(/\\s*ตรา\\s*$/i, "").trim();
       break;
     }
   }
