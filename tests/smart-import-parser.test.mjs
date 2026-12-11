@@ -607,9 +607,9 @@ assert.deepEqual(parentheticalMeasure.ingredients.map(x=>x.used),[46,100,50]);
 console.log("PASS: parenthetical quantity notes remain one ingredient; measured top-level connectors split safely.");
 
 
-/* 10.4.61 regression: the real Import wrapper must split measured ampersand rows,
+/* 10.4.62 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
-const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.61 · Smart Import connector");
+const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.62 · Smart Import connector");
 assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
 const patchedParse=new Function("window","parseSmartRecipeContent",
   app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
