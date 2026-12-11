@@ -7111,7 +7111,7 @@ function parseSmartRecipeContent(raw){
  function normalizeMeasureSpacing(value){
   return trim(value).replace(/([\u0E00-\u0E7F])(?=\d)/g,"$1 ").replace(/(\d)(?=[\u0E00-\u0E7F])/g,"$1 ");
  }
- function parseIngredient(v){
+ function parseIngredient(v,commit=true){
   const original=trim(v).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s+/,"");if(!original||/^(?:total dough weight|target dough weight|divide\s+\d+|น้ำหนักรวม|น้ำหนักโดว์)/i.test(original))return false;
   const normalized=normalizeMeasureSpacing(original);
   const approximate=/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i.test(normalized);let s=normalized.replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,"").trim().replace(/\s*\((?=[^)]*(?:\d|room temperature|softened|melted|divided|optional|to taste))[^)]*\)\s*$/i,"").replace(/\s*,\s*(?:at room temperature|room temperature|softened|melted|divided|optional|to taste|prepared).*$/i,"").trim(),q=null,u="",name="",m=s.match(new RegExp("^("+amountPattern+")\\s*("+unitPattern+")?\\s+(.+)$","i"));
@@ -7123,7 +7123,7 @@ function parseSmartRecipeContent(raw){
   const rangeNote=amountToken&&/(?:to|[-–])/.test(amountToken[1])?"Range: "+amountToken[1]:"";
   const alternatives=name.split(/\s*(?:หรือ|\bor\b)\s*/i).map(trim).filter(Boolean);
   const item={name,used:Number(q.toFixed(6)),usageUnit:u,groupName:component||"",quantityNote:(approximate?"Approximately":"")+(rangeNote?((approximate?"; ":"")+rangeNote):""),sourceText:original,preparationNote:subgroup||"",alternatives:alternatives.length>1?alternatives:[],choiceType:alternatives.length>1?"one-of":""};
-  out.ingredients.push(item);active().ingredients.push(item);seen=true;return true;
+  if(commit){out.ingredients.push(item);active().ingredients.push(item);seen=true;}return true;
  }
  function measured(v){const s=normalizeMeasureSpacing(trim(v).replace(/^[-*•]\s*/,"").replace(/^(?:about|approximately|approx\.?|~|ประมาณ)\s*/i,""));return new RegExp("^"+amountPattern+"\\s*(?:"+unitPattern+")?\\s+.+$","i").test(s)||new RegExp("^.+\\s+"+amountPattern+"\\s*(?:"+unitPattern+")$","i").test(s);}
  function parseIngredientLine(v){
@@ -7133,21 +7133,33 @@ function parseSmartRecipeContent(raw){
   if(parallel){
    const unitA=(units.find(x=>x[0].toLowerCase()===trim(parallel[4]).toLowerCase())||[])[1]||parallel[4];
    const unitB=parallel[6]?(units.find(x=>x[0].toLowerCase()===trim(parallel[6]).toLowerCase())||[])[1]||parallel[6]:unitA;
-   const a=parseIngredient(parallel[3]+" "+unitA+" "+trim(parallel[1]));
-   const b=parseIngredient(parallel[5]+" "+unitB+" "+trim(parallel[2]));
-   return a&&b;
+   const itemA=parallel[3]+" "+unitA+" "+trim(parallel[1]);
+   const itemB=parallel[5]+" "+unitB+" "+trim(parallel[2]);
+   if(!parseIngredient(itemA,false)||!parseIngredient(itemB,false))return false;
+   parseIngredient(itemA,true);parseIngredient(itemB,true);return true;
   }
   const parts=original.split(/\s*ผสม(?:กับ)?\s*/).map(trim).filter(Boolean);
-  if(parts.length>1&&parts.every(part=>measured(part))){
-   let ok=true;parts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
+  if(parts.length>1&&parts.every(part=>measured(part)&&parseIngredient(part,false))){
+   parts.forEach(part=>parseIngredient(part,true));return true;
   }
-  const connectorParts=original.split(/\s*(?:\+|และ|\band\b)\s*/i).map(trim).filter(Boolean);
-  if(connectorParts.length>1&&connectorParts.every(part=>measured(part))){
-   let ok=true;connectorParts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
+  // Split only top-level connectors. A plus sign inside a parenthetical
+  // quantity note, e.g. "46 g milk (26 g + 20 g)", is not an ingredient join.
+  const connectorParts=[];let start=0,depth=0;
+  for(let i=0;i<original.length;i++){
+   const ch=original[i];
+   if(ch==="("||ch==="["){depth++;continue;}
+   if(ch===")"||ch==="]"){depth=Math.max(0,depth-1);continue;}
+   if(depth!==0)continue;
+   let width=0;
+   if(ch==="+")width=1;
+   else if(original.slice(i,i+3).toLowerCase()==="and"&&(i===0||/\s/.test(original[i-1]))&&(i+3===original.length||/\s/.test(original[i+3])))width=3;
+   else if(original.slice(i,i+3)==="และ")width=3;
+   if(width){connectorParts.push(trim(original.slice(start,i)));i+=width-1;start=i+1;}
   }
-  const plusParts=original.split(/\s*\+\s*/).map(trim).filter(Boolean);
-  if(plusParts.length>1&&plusParts.every(part=>measured(part))){
-   let ok=true;plusParts.forEach(part=>{if(!parseIngredient(part))ok=false;});return ok;
+  if(connectorParts.length){
+   connectorParts.push(trim(original.slice(start)));
+   const valid=connectorParts.length>1&&connectorParts.every(part=>part&&measured(part)&&parseIngredient(part,false));
+   if(valid){connectorParts.forEach(part=>parseIngredient(part,true));return true;}
   }
   return parseIngredient(original);
  }
