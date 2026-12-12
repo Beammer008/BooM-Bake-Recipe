@@ -394,7 +394,7 @@ Storage
   await page.evaluate(() => newRecipe());
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportModal").waitFor({ state: "visible" });
-  await page.locator("#smartImportText").fill([
+  const nestedSource = [
     "Nested Entremet UI",
     "[LAYER 1: Yuzu Insert]",
     "- Citrus Gel (Gelatin 8g + Yuzu juice 45g + sugar 12g)",
@@ -404,9 +404,15 @@ Storage
     ">> Method: Mix almond cream and set.",
     "[DECORATION & ASSEMBLY]",
     "- Assemble the layers and freeze."
-  ].join("\n"));
+  ].join("\n");
+  console.log("DIRECT_NESTED_DIAGNOSTIC", JSON.stringify(await page.evaluate(source =>
+    window.parseSmartRecipeContent(source).ingredients.map(item => ({
+      name:item.name,subRecipeName:item.subRecipeName,groupName:item.groupName,sourceText:item.sourceText
+    })), nestedSource)));
+  await page.locator("#smartImportText").fill(nestedSource);
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  console.log("PENDING_NESTED_DIAGNOSTIC", JSON.stringify(await page.evaluate(() => pendingSmartIngredients.map(item => ({name:item.name,subRecipeName:item.subRecipeName,groupName:item.groupName,sourceText:item.sourceText})))));
   const nestedReview = await page.locator("#smartImportReviewList .smart-review-item").evaluateAll(nodes =>
     nodes.map(node => ({
       name: node.querySelector("b")?.textContent?.trim(),
