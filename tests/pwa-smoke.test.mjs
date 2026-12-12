@@ -391,7 +391,12 @@ Storage
     "The method must be carried into the recipe editor along with the ingredients.");
 
   // End-to-end nested subrecipe import: labels must survive review, row creation and Method grouping.
-  await page.evaluate(() => newRecipe());
+  await page.evaluate(() => {
+    if (draftSaveTimer) clearTimeout(draftSaveTimer);
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportModal").waitFor({ state: "visible" });
   const nestedSource = [
