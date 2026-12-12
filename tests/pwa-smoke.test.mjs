@@ -341,6 +341,57 @@ Storage
   assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term");
   assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term");
 
+  // End-to-end Smart Import: compact Thai connector quantities must stay separate,
+  // match both canonical Library records, and keep an omitted unit blank in the editor.
+  await page.locator("#dashboard .hero-copy button.primary").click();
+  await page.locator("#editor").waitFor({ state: "visible" });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportModal").waitFor({ state: "visible" });
+  await page.locator("#smartImportText").fill([
+    "Palm Sugar Blend",
+    "Ingredients",
+    "น้ำตาล+น้ำตาลโตนด 50+50",
+    "Method",
+    "Mix together."
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const reviewRows = await page.locator("#smartImportReviewList .smart-review-item").evaluateAll(nodes =>
+    nodes.map(node => ({
+      name: node.querySelector("b")?.textContent?.trim(),
+      choice: node.querySelector("select")?.value,
+      text: node.textContent
+    }))
+  );
+  assert.equal(reviewRows.length, 2, "Both ingredients joined by + must appear as separate review rows.");
+  assert.deepEqual(reviewRows.map(row => row.choice), ["matched", "matched"],
+    "Granulated Sugar and Palm Sugar must both be pre-matched to the default Library.");
+  await page.locator("#smartImportReview button.primary").click();
+  const importedRows = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
+    nodes.filter(node => node.querySelector(".name-input")?.value.trim()).map(node => ({
+      name: node.querySelector(".name-input")?.value,
+      quantity: node.querySelector(".used-qty")?.value,
+      unit: node.querySelector(".used-unit")?.value,
+      libraryId: node.dataset.libraryId,
+      sourceText: node.dataset.sourceText
+    }))
+  );
+  assert.equal(importedRows.length, 2, "The actual Import button flow must add both connected ingredients.");
+  assert.deepEqual(importedRows.map(row => row.quantity), ["50", "50"]);
+  assert.deepEqual(importedRows.map(row => row.unit), ["", ""],
+    "A missing source unit must remain blank rather than being silently converted to grams.");
+  assert.deepEqual(importedRows.map(row => row.libraryId), ["sys_granulated_sugar", "sys_palm_sugar"]);
+  assert.ok(importedRows.every(row => row.sourceText === "น้ำตาล+น้ำตาลโตนด 50+50"),
+    "Both imported rows must retain the exact original connector line.");
+  assert.equal(await page.locator("#rName").inputValue(), "Palm Sugar Blend");
+  assert.match(await page.locator("#rInstructions").inputValue(), /Mix together/,
+    "The method must be carried into the recipe editor along with the ingredients.");
+  await page.evaluate(() => {
+    if (draftSaveTimer) clearTimeout(draftSaveTimer);
+    showPage("dashboard");
+    clearRecipeDraft();
+  });
+
   // Ingredient Library: reopening the page must restore its previous working scroll position.
   await page.locator('.bottom-nav button[data-page="ingredients"]').click();
   await page.evaluate(() => window.scrollTo(0, Math.min(620, document.documentElement.scrollHeight)));
