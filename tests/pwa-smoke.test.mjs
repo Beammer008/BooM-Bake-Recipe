@@ -367,8 +367,7 @@ Storage
   assert.equal(reviewRows.length, 2, "Both ingredients joined by + must appear as separate review rows.");
   assert.deepEqual(reviewRows.map(row => row.choice), ["matched", "matched"],
     "Granulated Sugar and Palm Sugar must both be pre-matched to the default Library.");
-  console.log("SMART IMPORT REVIEW ROWS", JSON.stringify(reviewRows));
-  assert.ok(reviewRows.every(row => /จับคู่อัตโนมัติ/.test(row.text || "")),
+  assert.ok(reviewRows.every(row => /พบชื่อหลักใน Library/.test(row.text || "")),
     "The real review UI must visibly show both successful Library matches.");
   await page.locator("#smartImportReview button.primary").click();
   const importedRows = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
