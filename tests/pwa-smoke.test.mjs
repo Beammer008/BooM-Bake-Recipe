@@ -389,6 +389,54 @@ Storage
   assert.equal(await page.locator("#rName").inputValue(), "Palm Sugar Blend");
   assert.match(await page.locator("#rInstructions").inputValue(), /Mix together/,
     "The method must be carried into the recipe editor along with the ingredients.");
+
+  // End-to-end nested subrecipe import: labels must survive review, row creation and Method grouping.
+  await page.evaluate(() => newRecipe());
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportModal").waitFor({ state: "visible" });
+  await page.locator("#smartImportText").fill([
+    "Nested Entremet UI",
+    "[LAYER 1: Yuzu Insert]",
+    "- Citrus Gel (Gelatin 8g + Yuzu juice 45g + sugar 12g)",
+    ">> Method: Bloom gelatin and chill.",
+    "[LAYER 2: Almond Crunch]",
+    "- Almond Cream (Gelatin 8g & Almond milk 80g and sugar 8g)",
+    ">> Method: Mix almond cream and set.",
+    "[DECORATION & ASSEMBLY]",
+    "- Assemble the layers and freeze."
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const nestedReview = await page.locator("#smartImportReviewList .smart-review-item").evaluateAll(nodes =>
+    nodes.map(node => ({
+      name: node.querySelector("b")?.textContent?.trim(),
+      labels: [...node.querySelectorAll(".smart-review-group")].map(label => label.textContent.trim())
+    }))
+  );
+  assert.equal(nestedReview.length, 6, "Both nested subrecipes must expand into their six measured ingredient rows.");
+  assert.deepEqual(nestedReview.filter(row => row.name === "Gelatin").map(row => row.labels[1]),
+    ["Citrus Gel", "Almond Cream"], "Repeated ingredients must keep the correct nested subrecipe label.");
+  assert.ok(nestedReview.every(row => row.labels.length === 2),
+    "Each nested ingredient must show both its parent layer and nested subrecipe in the review UI.");
+  await page.locator("#smartImportReview button.primary").click();
+  const nestedRows = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
+    nodes.filter(node => node.querySelector(".name-input")?.value.trim()).map(node => ({
+      name: node.querySelector(".name-input")?.value,
+      quantity: node.querySelector(".used-qty")?.value,
+      subRecipeName: node.dataset.subRecipeName
+    }))
+  );
+  assert.equal(nestedRows.length, 6, "The actual Import button must add every nested ingredient.");
+  assert.deepEqual(nestedRows.filter(row => row.name === "Gelatin").map(row => row.subRecipeName),
+    ["Citrus Gel", "Almond Cream"], "Nested grouping must persist on the actual recipe rows.");
+  const nestedMethod = await page.locator("#rInstructions").inputValue();
+  for (const heading of ["Yuzu Insert", "Almond Crunch", "Decoration & Assembly"]) {
+    assert.ok(nestedMethod.includes(heading), "The imported Method must retain the heading " + heading);
+  }
+  assert.match(nestedMethod, /Bloom gelatin and chill/);
+  assert.match(nestedMethod, /Mix almond cream and set/);
+  assert.match(nestedMethod, /Assemble the layers and freeze/);
+
   await page.evaluate(() => {
     if (draftSaveTimer) clearTimeout(draftSaveTimer);
     showPage("dashboard");
