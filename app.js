@@ -8071,7 +8071,7 @@ window.parseSmartRecipeContent=function(raw){
  const componentNumber=title=>{const key=norm(title);if(componentNumbers.has(key))return componentNumbers.get(key);componentCounter++;componentNumbers.set(key,componentCounter);return componentCounter;};
  lines.forEach((sourceLine,index)=>{
   let line=sourceLine;const clean=line.trim().replace(/^[-*•]\s*/,"").replace(/[:：]$/,""),cleanPlain=clean.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  const compoundIngredient=clean.match(/^(.+?)\s+ingredients?\s*$/i);
+  const compoundIngredient=clean.match(/^(?!part\s*\d+\s*[:.)-])(.+?)\s+ingredients?\s*$/i);
   if(compoundIngredient){
    currentComponent=compoundIngredient[1].trim();inIngredients=true;
    expanded.push("Part "+componentNumber(currentComponent)+": "+currentComponent);expanded.push("Ingredients");sourceMap.push({transformed:"Ingredients",original:sourceLine});return;
