@@ -8356,7 +8356,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
-    const protectedSource=original.replace(/\\r/g,"").split("\\n").map(protect).join("\\n");
+    const protectedSource=original.replace(/\r/g,"").split("\n").map(protect).join("\n");
     const result=restore(previous(protectedSource));
     result.rawSource=original;
     return result;
