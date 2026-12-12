@@ -1042,6 +1042,7 @@ const genericNested=parse([
   "Citrus Entremet",
   "[LAYER 1: Yuzu Insert]",
   "- Citrus Gel (ผงเจลาติน 8g + น้ำส้มยูซุ 45g + น้ำตาล 12g)",
+  "- Almond Cream (ผงเจลาติน 8g + นมอัลมอนด์ 80g + น้ำตาล 8g)",
   "- 72% Dark Chocolate 90g",
   "- 72% Dark Chocolate (single origin) 90g",
   "- Callebaut Dark Chocolate 70% 85g",
@@ -1058,6 +1059,7 @@ for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้�
   assert.ok(genericNested.ingredients.some(x=>x.name===name&&Number(x.used)===amount),
     "Generic nested formula must extract "+name+" "+amount+" without recipe-specific rules.");
 }
+assert.deepEqual(genericNested.ingredients.filter(x=>x.name==="ผงเจลาติน").map(x=>x.subRecipeName),["Citrus Gel","Almond Cream"],"Duplicate ingredient names in separate subrecipes must keep their own subrecipe labels.");
 assert.ok(genericNested.ingredients.some(x=>x.groupName==="Yuzu Insert"&&x.name==="ผงเจลาติน"),
   "Nested formula ingredients must remain attached to their parent component.");
 assert.match(genericNested.instructions,/Bloom gelatin/);
