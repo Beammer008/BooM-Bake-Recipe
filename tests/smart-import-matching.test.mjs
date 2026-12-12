@@ -14,6 +14,10 @@ const db = { ingredients: [
   {name:"Water",nameTh:"น้ำเปล่า",nameEn:"Water",aliases:["น้ำ"]},
   {name:"Milk",nameTh:"นมสด",nameEn:"Milk",aliases:["นม","นมสด"]},
   {name:"Granulated Sugar",nameTh:"น้ำตาลทราย",nameEn:"Granulated Sugar",aliases:["น้ำตาลทรายขาว"]},
+  {name:"All-Purpose Flour",nameTh:"แป้งอเนกประสงค์",nameEn:"All-Purpose Flour",aliases:["all purpose flour","plain flour"]},
+  {name:"Dark Chocolate",nameTh:"ดาร์กช็อกโกแลต",nameEn:"Dark Chocolate",aliases:["dark chocolate"]},
+  {name:"Dark Chocolate 70%",nameTh:"ดาร์กช็อกโกแลต 70%",nameEn:"Dark Chocolate 70%",aliases:[]},
+  {name:"Dark Chocolate 55%",nameTh:"ดาร์กช็อกโกแลต 55%",nameEn:"Dark Chocolate 55%",aliases:[]},
   {name:"Coconut Sugar",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",aliases:[]},
   {name:"Palm Sugar",nameTh:"น้ำตาลโตนด",nameEn:"Palm Sugar",aliases:["palmyra sugar","sugar palm","palm jaggery"]},
   {name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["กะทิ"]},
@@ -92,6 +96,16 @@ assert.equal(resolve("น้ำตาลโตนด")?.name,"Palm Sugar",
   "Palm sugar must remain distinct from Coconut Sugar in the default Library.");
 assert.equal(resolve("น้ำตาลโตนด ตรามิตรผล")?.name,"Palm Sugar",
   "Brand suffixes must not prevent a palm sugar Library match.");
+assert.equal(resolve("แป้งอเนกประสงค์ (All purpose flour)")?.name,"All-Purpose Flour",
+  "A mixed Thai-English name with an English parenthetical alias must resolve to one Library item.");
+assert.equal(parseName("Dark Chocolate 70%").base,"Dark Chocolate 70%",
+  "Chocolate strength must stay in the ingredient identity.");
+assert.equal(resolve("Dark Chocolate 70%")?.name,"Dark Chocolate 70%",
+  "An exact 70% chocolate Library variant must match exactly.");
+assert.equal(resolve("Dark Chocolate 55%")?.name,"Dark Chocolate 55%",
+  "A 55% chocolate variant must not collapse into the 70% item.");
+assert.equal(resolve("Dark Chocolate 64%"),null,
+  "An unavailable chocolate strength must not fall back to generic dark chocolate.");
 console.log("PASS: preparation variants, Lemon Juice→Lemon, Fine Sea Salt→Sea Salt, Cocoa Butter, and freeze-dried raspberry identity.");
 assert.ok(app.includes('"sea salt flakes","sea salt flake","flake sea salt","เกลือทะเลflake"'),"Singular and plural Sea Salt Flake source names must resolve to Flaky Sea Salt.");
 
