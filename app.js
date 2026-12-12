@@ -8505,7 +8505,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         out.push("Part 8: DECORATION & ASSEMBLY","Method");
         continue;
       }
-      const method=value.match(/^>>\s*วิธีทำ\s*:\s*(.+)$/i);
+      const method=value.match(/^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]\\s*(.+)$/i);
       if(method){
         inAssembly=false;methodNo=0;
         methodBlocks.push({title:activeSection||"Method",text:method[1].trim()});
