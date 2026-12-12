@@ -8201,7 +8201,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(ch==="+"||ch==="&"){found.push({index:i,width:1,value:ch});continue;}
       if(value.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9]/.test(value[i-1]))&&(i+3===value.length||!/[A-Za-z0-9]/.test(value[i+3]))){found.push({index:i,width:3,value:value.slice(i,i+3)});i+=2;continue;}
       if(value.slice(i,i+3)==="และ"){found.push({index:i,width:3,value:"และ"});i+=2;continue;}
-      if(value.slice(i,i+4)==="ผสม"){found.push({index:i,width:4,value:"ผสม"});i+=3;}
+      if(value.slice(i,i+3)==="ผสม"){found.push({index:i,width:3,value:"ผสม"});i+=2;}
     }
     return found;
   }
