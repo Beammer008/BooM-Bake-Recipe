@@ -8391,7 +8391,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       const value=line.trim();
       if(!value||index===firstContent||ingredientHeader.test(value)||methodHeader.test(value))return line;
       if(metadata.test(value)||amount.test(value)||trailingAmount.test(value)||action.test(value))return line;
-      if(/^(?:part|component)\s*\d+\s*[:.)-]/i.test(value))return line;
+      if(/^(?:part|component|ส่วนที่)\s*\d+\s*[:.)-]/i.test(value))return line;
       const next=lines.slice(index+1).find(candidate=>candidate.trim())||"";
       if(!ingredientHeader.test(next.trim()))return line;
       const title=cleanTitle(value);
