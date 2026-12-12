@@ -8539,10 +8539,14 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     const componentTitles=new Set(componentList.map(c=>String(c.title||"").trim().toLocaleLowerCase()).filter(Boolean));
     const instructionLines=String(result.instructions||"").split(/\r?\n/);
-    result.instructions=instructionLines.filter(line=>{
+    result.instructions=instructionLines.filter((line,index)=>{
       const title=line.trim().toLocaleLowerCase();
       if(!title||/^method$/i.test(title))return false;
-      return methodBlocks.length>0||!componentTitles.has(title);
+      if(methodBlocks.length>0)return true;
+      if(!componentTitles.has(title))return true;
+      const next=instructionLines.slice(index+1).find(value=>value.trim())||"";
+      const nextTitle=next.trim().toLocaleLowerCase();
+      return !!nextTitle&&!componentTitles.has(nextTitle)&&!/^method$/i.test(nextTitle);
     }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
     result.components=componentList.filter(c=>{
       const title=String(c.title||"").trim();
