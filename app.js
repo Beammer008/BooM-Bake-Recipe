@@ -8075,11 +8075,12 @@ window.parseSmartRecipeContent=function(raw){
   }
   const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[1]||"";let body=bullet?line.slice(bullet.length):line;body=normalizeFrenchMeasure(body);
   if(parallel.test(body)){parallelGroups.push({line:sourceLine.trim(),groupName:currentComponent});expanded.push(bullet+body);sourceMap.push({transformed:body,original:sourceLine});return;}
-  const parts=splitTopLevel(body),splitMeasured=parts.some(measuredPart)&&!actionLine.test(body.trim()),splitUnmeasured=inIngredients&&!actionLine.test(body.trim())&&!/[.!?]$/.test(body.trim());
+  const numberedHeading=/^\s*\d+[.)]\s+[^.!?]{2,80}$/.test(body.trim());
+  const parts=splitTopLevel(body),splitMeasured=parts.some(measuredPart)&&!actionLine.test(body.trim()),splitUnmeasured=inIngredients&&!actionLine.test(body.trim())&&!numberedHeading&&!/[.!?]$/.test(body.trim());
   if(parts.length<2||(!splitMeasured&&!splitUnmeasured)){
     expanded.push(bullet+body);
     body.split(/[,;](?![^(]*\))/).map(part=>part.trim()).filter(Boolean).forEach(part=>sourceMap.push({transformed:part,original:sourceLine}));
-    if(inIngredients&&/\d/.test(body)&&!actionLine.test(body.trim())&&!/^(?:yield|makes?|servings?|total dough weight|target dough weight|divide|pan|mold|equipment|storage)\b/i.test(body.trim()))unparsedCandidates.push({original:sourceLine.trim(),transformed:body,groupName:currentComponent});
+    if(inIngredients&&!numberedHeading&&/\d/.test(body)&&!actionLine.test(body.trim())&&!/^(?:yield|makes?|servings?|total dough weight|target dough weight|divide|pan|mold|equipment|storage)\b/i.test(body.trim()))unparsedCandidates.push({original:sourceLine.trim(),transformed:body,groupName:currentComponent});
     return;
   }
   splitGroups.push({parts,line:sourceLine.trim(),connectors:connectorTokens(sourceLine),groupName:currentComponent});
@@ -8261,8 +8262,18 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     (result.ingredients||[]).forEach(item=>{
       if(/^ingredients?$/i.test(String(item.groupName||"").trim()))item.groupName="";
     });
-    result.components=(result.components||[]).filter(component=>!/^(?:ingredients?|method)$/i.test(String(component.title||"").trim()));
-    result.instructions=String(result.instructions||"").replace(/^\s*Method\s*\n/i,"").replace(/\n\s*Method\s*\n/g,"\n");
+    const allComponents=result.components||[];
+    if(allComponents.length){
+      result.instructions=allComponents.map(component=>{
+        const steps=Array.isArray(component.instructions)?component.instructions:[];
+        if(!steps.length)return "";
+        const title=/^(?:ingredients?|method)$/i.test(String(component.title||"").trim())?"":(String(component.title||"").trim()+"\n");
+        return (title+steps.join("\n")).trim();
+      }).filter(Boolean).join("\n\n");
+    }else{
+      result.instructions=String(result.instructions||"").replace(/^\s*Method\s*\n/i,"");
+    }
+    result.components=allComponents.filter(component=>!/^(?:ingredients?|method)$/i.test(String(component.title||"").trim()));
     result.rawSource=original;
     return result;
   };
