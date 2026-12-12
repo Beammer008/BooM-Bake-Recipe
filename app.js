@@ -7279,7 +7279,7 @@ const numberedMethod=rawLine.match(/^\s*\d+[.)]\s*(.+)$/);
 }
 window.parseSmartRecipeContent=parseSmartRecipeContent;
 const oldImport=importSmartIngredients;
-importSmartIngredients=function(){const rawSource=$("smartImportText").value||"";const existing=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;window.rbPendingRecipeSourceText=[existing&&existing.sourceText||"",rawSource].filter(Boolean).join("\n\n");const parsed=parseSmartRecipeContent(rawSource);if(parsed.recipeName&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();};
+importSmartIngredients=function(){const rawSource=$("smartImportText").value||"";const existing=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;window.rbPendingRecipeSourceText=[existing&&existing.sourceText||"",rawSource].filter(Boolean).join("\n\n");const parsed=parseSmartRecipeContent(rawSource);if(parsed.recipeName&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();if(typeof window.renderSmartImportReview==="function")window.renderSmartImportReview();};
 const oldRender=renderLibrary;
 renderLibrary=function(){
  const list=$("ingredientLibrary");if(!list)return oldRender.apply(this,arguments);
@@ -8641,4 +8641,5 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       else node.insertBefore(label,node.firstChild);
     });
   };
+  window.renderSmartImportReview=renderSmartImportReview;
 })();
