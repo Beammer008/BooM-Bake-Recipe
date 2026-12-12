@@ -8197,13 +8197,13 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   const unit="(?:kg|g|grams?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|pcs|pieces|%|percent|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)";
   const singleTail=new RegExp("^(.+?)\\s+("+amount+")\\s*("+unit+")?\\s*$","i");
   const pairedTail=new RegExp("^(.+?)\\s+(?:แบบ\\s*)?("+amount+")\\s*("+unit+")?\\s*(?:\\+|\\/|และ)\\s*("+amount+")\\s*("+unit+")?\\s*$","i");
-  const countable=/\\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?)\\b|ไข่|ฟอง|ชิ้น|เม็ด|ฝัก/i;
-  const norm=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\\s+/g," ").trim().toLowerCase();
+  const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?)\\b|ไข่|ฟอง|ชิ้น|เม็ด|ฝัก/i;
+  const norm=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\s+/g," ").trim().toLowerCase();
   const toNumber=value=>{
     const s=String(value||"").trim().replace(",",".");
-    const mixed=s.match(/^(\\d+)\\s+(\\d+)\\/(\\d+)$/);
+    const mixed=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
     if(mixed&&Number(mixed[3]))return Number(mixed[1])+Number(mixed[2])/Number(mixed[3]);
-    const fraction=s.match(/^(\\d+)\\/(\\d+)$/);
+    const fraction=s.match(/^(\d+)\/(\d+)$/);
     if(fraction&&Number(fraction[2]))return Number(fraction[1])/Number(fraction[2]);
     const fractions={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
     return fractions[s]!=null?fractions[s]:Number(s);
@@ -8227,9 +8227,9 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   }
   function makePair(line){
     const original=String(line||"").trim();
-    const bullet=(original.match(/^\\s*[-*•]\\s*/) || [""])[0];
+    const bullet=(original.match(/^\s*[-*•]\s*/) || [""])[0];
     const body=original.slice(bullet.length).trim();
-    if(!body||/^(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|knead|ferment|cool|freeze|decorate|assemble|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\\b/i.test(body))return null;
+    if(!body||/^(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|knead|ferment|cool|freeze|decorate|assemble|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\b/i.test(body))return null;
     const join=splitConnector(body);
     if(!join)return null;
     const left=body.slice(0,join.index).trim();
@@ -8261,12 +8261,12 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const pairs=[];
-    const transformed=original.replace(/\\r/g,"").split("\\n").map(line=>{
+    const transformed=original.replace(/\r/g,"").split("\n").map(line=>{
       const pair=makePair(line);
       if(!pair)return line;
       pairs.push(pair);
-      return pair.rows.join("\\n");
-    }).join("\\n");
+      return pair.rows.join("\n");
+    }).join("\n");
     const result=previous(transformed);
     const ingredients=result.ingredients||[];
     pairs.forEach(pair=>{
