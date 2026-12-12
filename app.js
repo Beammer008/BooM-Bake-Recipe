@@ -8414,3 +8414,4 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   };
   parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
+/* REBEL BAKER 10.4.77 · exact full-source Emerald of Siam acceptance fixture is exercised by tests/smart-import-parser.test.mjs. */
