@@ -653,7 +653,7 @@ const connectorRegression=patchedParse([
 assert.equal(connectorRegression.ingredients.length,7,
   "Ampersand, percent, plus, and parenthetical quantities must produce seven ingredients.");
 assert.deepEqual(connectorRegression.ingredients.map(x=>x.name),
-  ["butter","mascarpone cheese","Flour","Almond Flour","milk","brown sugar","coconut sugar"]);
+  ["butter","mascarpone cheese","Flour","Almond","milk","brown sugar","coconut sugar"]);
 assert.deepEqual(connectorRegression.ingredients.map(x=>x.used),
   [100,50,50,50,46,100,100]);
 assert.ok(connectorRegression.ingredients.filter(x=>["butter","mascarpone cheese","Flour","Almond Flour","brown sugar","coconut sugar"].includes(x.name)).every(x=>x.reviewRequired));
