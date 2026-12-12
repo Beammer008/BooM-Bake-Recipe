@@ -8444,3 +8444,5 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   };
   parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
+
+/* Exact Emerald full-source regression fixture enabled in the parser test suite. */
