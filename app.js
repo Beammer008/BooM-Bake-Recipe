@@ -8187,8 +8187,8 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
   const amount="(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])";
   const unit="(?:kg|g|grams?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cup|cups|pcs|pieces|%|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)";
-  const pairSuffix=new RegExp("^(.+?)\\s+("+amount+")\\s*("+unit+")?\\s*(?:\\+|&|\\band\\b|และ|ผสม)\\s*("+amount+")\\s*("+unit+")?\\s*$","i");
-  const singleSuffix=new RegExp("^(.+?)\\s+("+amount+")\\s*("+unit+")?\\s*$","i");
+  const pairSuffix=new RegExp("^(.+?)\\s*("+amount+")\\s*("+unit+")?\\s*(?:\\+|&|\\band\\b|และ|ผสม)\\s*("+amount+")\\s*("+unit+")?\\s*$","i");
+  const singleSuffix=new RegExp("^(.+?)\\s*("+amount+")\\s*("+unit+")?\\s*$","i");
   const actionLine=/^(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|knead|ferment|cool|freeze|decorate|assemble|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด|พักแป้ง)\b/i;
   const norm=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\s+/g," ").trim().toLowerCase();
   function connectors(value){
