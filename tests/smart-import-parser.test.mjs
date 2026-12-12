@@ -1051,7 +1051,6 @@ const genericNested=parse([
   "- Assemble the insert inside the mousse ring.",
   "- Glaze at 32°C and decorate."
 ].join("\n"));
-console.log("GENERIC_NESTED_DIAGNOSTIC",JSON.stringify(genericNested.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,subRecipeName:x.subRecipeName,source:x.sourceText}))));
 for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้มยูซุ",45],["น้ำตาล",12],["72% Dark Chocolate",90],["Almond praline paste",55],["feuilletine",30]]){
   assert.ok(genericNested.ingredients.some(x=>x.name===name&&Number(x.used)===amount),
     "Generic nested formula must extract "+name+" "+amount+" without recipe-specific rules.");
@@ -1064,3 +1063,8 @@ assert.match(genericNested.instructions,/^Yuzu Insert$/m,"The source component h
 assert.ok(!genericNested.ingredients.some(x=>/Assemble the insert|Glaze at 32/.test(x.name)),
   "Assembly directions must not leak into the ingredient list.");
 console.log("PASS: generic nested formula and unrelated stress recipe.");
+
+assert.ok(app.includes("tr.dataset.subRecipeName=v.subRecipeName||''"),"Nested subrecipe labels must survive row creation and draft restore.");
+assert.ok(app.includes("subRecipeName:tr.dataset.subRecipeName||''"),"Nested subrecipe labels must be saved with recipe ingredients.");
+assert.ok(app.includes("item.subRecipeName?'<small class=\"smart-review-group\">"),"Nested subrecipe labels must be visible during import review.");
+assert.ok(app.includes("x.subRecipeName?'<small class=\"recipe-prep-note\">"),"Nested subrecipe labels must remain visible in the saved recipe.");
