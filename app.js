@@ -8372,10 +8372,10 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
   const ingredientHeader=/^(?:ingredients?|ingredient list|ingrédients?|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i;
   const methodHeader=/^(?:method|directions?|instructions?|préparation|preparation|วิธีทำ|วิธีการทำ|วิธีการ|ขั้นตอนการทำ)\s*[:：]?$/i;
-  const metadata=/^(?:สูตรโดย|original recipe|recipe by|created by|author|source|yield|makes?|servings?|difficulty|preparation time|prep time|cook time|total time|storage|วัน|เวลา|ขนาด|pan size|equipment|assembly ring|decoration|decorations|optional ingredients?)\s*[:：]/i;
+  const metadata=/^(?:สูตรโดย|original recipe|recipe by|created by|author|source|yield|makes?|servings?|difficulty|preparation time|prep time|cook time|total time|storage|วัน|เวลา|ขนาด|pan size|equipment|assembly ring|decoration|decorations)\s*[:：]/i;
   const amount=/^(?:about\s+|approximately\s+|ประมาณ\s*)?(?:\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|grams?|kg|ml|l|tsp|tbsp|cups?|oz|lb|pcs?|pieces?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\b/i;
   const trailingAmount=/(?:^|\s)\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|grams?|kg|ml|l|tsp|tbsp|cups?|oz|lb|pcs?|pieces?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\s*$/i;
-  const action=/^(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|cool|freeze|assemble|decorate|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\b/i;
+  const action=/^(?:\d+[.)]\s*)?(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|cool|freeze|assemble|decorate|blend|whip|pipe|brush|spread|pour|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\b/i;
   function cleanTitle(value){
     return String(value||"").trim()
       .replace(/^[-*•]\s*/,"")
@@ -8386,12 +8386,20 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const original=String(raw||"");
     const lines=original.replace(/\r/g,"").split("\n");
     const firstContent=lines.findIndex(line=>line.trim());
-    let componentNo=0;
+    let componentNo=0,inMethod=false;
     const transformed=lines.map((line,index)=>{
       const value=line.trim();
-      if(!value||index===firstContent||ingredientHeader.test(value)||methodHeader.test(value))return line;
+      if(methodHeader.test(value)){inMethod=true;return line;}
+      if(ingredientHeader.test(value)){inMethod=false;return line;}
+      if(!value||index===firstContent)return line;
+      if(inMethod&&action.test(value)&&/\b(?:glaze|filling|topping|mousse|cremeux|caramel|joconde|feuilletine|compote)\b/i.test(value))
+        return "RB_METHOD_STEP: "+line;
       if(metadata.test(value)||amount.test(value)||trailingAmount.test(value)||action.test(value))return line;
       if(/^(?:part|component|ส่วนที่)\s*\d+\s*[:.)-]/i.test(value))return line;
+      if(/^optional ingredients?$/i.test(value)){
+        componentNo++;
+        return "Part "+componentNo+": Optional Ingredients\nIngredients";
+      }
       const next=lines.slice(index+1).find(candidate=>candidate.trim())||"";
       if(!ingredientHeader.test(next.trim()))return line;
       const title=cleanTitle(value);
@@ -8400,6 +8408,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       return "Part "+componentNo+": "+title+"\nIngredients";
     }).join("\n");
     const result=previous(transformed);
+    result.instructions=String(result.instructions||"").replace(/^RB_METHOD_STEP:\s*/gm,"");
     result.rawSource=original;
     return result;
   };
