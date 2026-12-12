@@ -8109,7 +8109,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 /* REBEL BAKER 10.4.69 · connector matches stay selected; French pastry vocabulary */
 (function(){
   "use strict";
-  const dictionary=window.REBEL_INGREDIENT_DICTIONARY||REBEL_INGREDIENT_DICTIONARY||[];
+  const dictionary=window.REBEL_INGREDIENT_DICTIONARY||(typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY:[]);
   const additions={
     "Milk":["lait","lait entier","lait frais"],
     "Cream":["crème","creme","crème liquide","creme liquide","crème entière","creme entiere","crème fleurette"],
