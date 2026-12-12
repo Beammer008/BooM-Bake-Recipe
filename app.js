@@ -8616,3 +8616,29 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 /* Exact-source acceptance test aligned with 10.4.77 parser. */
 
 /* Trigger exact Emerald acceptance run after test marker alignment. */
+
+
+/* REBEL BAKER 10.4.79 · keep nested subrecipe labels visible in the final live review renderer. */
+(function(){
+  if(typeof renderSmartImportReview!=="function")return;
+  const previousReview=renderSmartImportReview;
+  renderSmartImportReview=function(){
+    previousReview.apply(this,arguments);
+    const list=$("smartImportReviewList");
+    if(!list)return;
+    [...list.querySelectorAll(".smart-review-item")].forEach(function(node,index){
+      const item=pendingSmartIngredients[index];
+      if(!item||!item.subRecipeName)return;
+      const alreadyVisible=[...node.querySelectorAll(".smart-review-group")].some(function(label){
+        return label.textContent.trim()===String(item.subRecipeName).trim();
+      });
+      if(alreadyVisible)return;
+      const label=document.createElement("small");
+      label.className="smart-review-group";
+      label.textContent=item.subRecipeName;
+      const name=node.querySelector("b");
+      if(name)node.insertBefore(label,name);
+      else node.insertBefore(label,node.firstChild);
+    });
+  };
+})();
