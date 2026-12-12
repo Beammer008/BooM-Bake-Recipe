@@ -2993,7 +2993,9 @@ function renderSmartImportReview() {
         ? "พบหลายรายการ ต้องยืนยันก่อน"
         : "ยังไม่มีใน Library");
 
-    return '<div class="smart-review-item">' +
+    const groupLabels = [item.groupName,item.subRecipeName].filter(Boolean)
+      .map(function(value){return '<small class="smart-review-group">'+esc(value)+'</small>';}).join("");
+    return '<div class="smart-review-item">' + groupLabels +
       '<b>' + esc(item.name) + '</b>' +
       '<small>' + item.used + ' ' +
       esc(item.usageUnit) + ' · ' + status + '</small>' +
