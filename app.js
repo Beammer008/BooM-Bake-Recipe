@@ -8063,7 +8063,7 @@ window.parseSmartRecipeContent=function(raw){
   if(methodHeader.test(clean)||/^(?:preparation|procede de fabrication)$/i.test(cleanPlain)){inIngredients=false;expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;}
   if(/^day\s+\d+$/i.test(clean)){inIngredients=false;currentComponent="";expanded.push(sourceLine);sourceMap.push({transformed:sourceLine,original:sourceLine});return;}
   if(/^lamination$/i.test(cleanPlain)){inIngredients=false;expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;}
-  const nextHasIngredients=lines.slice(index+1,index+6).some(x=>ingredientHeader.test(String(x||"").trim().replace(/[:：]$/,""))||measuredPart(x));
+  const nextHasIngredients=lines.slice(index+1,index+6).some(x=>ingredientHeader.test(String(x||"").trim().replace(/[:：]$/,""))||measuredPart(x)||(/\d/.test(String(x||""))&&!actionLine.test(String(x||"").trim())));
   if(/^part\s*\d+\s*[:.)-]/i.test(clean)){currentComponent=clean.replace(/^part\s*\d+\s*[:.)-]\s*/i,"").trim();inIngredients=!/^(?:final\s+)?assembly$/i.test(currentComponent);expanded.push(sourceLine);sourceMap.push({transformed:sourceLine,original:sourceLine});return;}
   if(componentHeading.test(cleanPlain)&&(nextHasIngredients||/^(?:assembly)$/i.test(cleanPlain))){
     const title=clean.replace(/^ส่วนที่\s*\d+\s*[:：-]\s*/i,"").trim();currentComponent=title;
