@@ -8486,7 +8486,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const original=String(raw||"");
     const sourceLines=original.replace(/\r/g,"").split("\n");
     const out=[];
-    let inAssembly=false, methodNo=0;
+    const methodBlocks=[];\n    let activeSection=\"\", inAssembly=false, methodNo=0;
     for(let i=0;i<sourceLines.length;i++){
       const line=sourceLines[i];
       const value=line.trim();
@@ -8521,6 +8521,15 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const transformed=out.join("\n");
     const result=previous(transformed);
     const componentList=result.components||[];
+    if(methodBlocks.length){
+      const sections=[];
+      methodBlocks.forEach(block=>{
+        let section=sections.find(x=>x.title===block.title);
+        if(!section){section={title:block.title,lines:[]};sections.push(section);}
+        section.lines.push((section.lines.length+1)+". "+block.text);
+      });
+      result.instructions=sections.map(section=>section.title+"\\n"+section.lines.join("\\n")).join("\\n\\n");
+    }
     const componentTitles=new Set(componentList.map(c=>String(c.title||"").trim().toLocaleLowerCase()).filter(Boolean));
     const instructionLines=String(result.instructions||"").split(/\r?\n/);
     result.instructions=instructionLines.filter(line=>{
