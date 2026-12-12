@@ -8209,7 +8209,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(ch==="+"||ch==="&"){found.push({index:i,width:1,value:ch});continue;}
       if(value.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9]/.test(value[i-1]))&&(i+3===value.length||!/[A-Za-z0-9]/.test(value[i+3]))){found.push({index:i,width:3,value:value.slice(i,i+3)});i+=2;continue;}
       if(value.slice(i,i+3)==="และ"){found.push({index:i,width:3,value:"และ"});i+=2;continue;}
-      if(value.slice(i,i+3)==="ผสม"&&(i===0||/\s/.test(value[i-1]))&&(i+3===value.length||/\s/.test(value[i+3]))){found.push({index:i,width:3,value:"ผสม"});i+=2;}
+      if(value.slice(i,i+3)==="ผสม"){found.push({index:i,width:3,value:"ผสม"});i+=2;}
     }
     return found;
   }
@@ -8256,9 +8256,10 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       }
     }
     const trailing=body.match(singleSuffix);
-    if(trailing&&joins.length){
+    const protectedJoins=joins.filter(join=>join.value!=="ผสม");
+    if(trailing&&protectedJoins.length){
       let protectedName=trailing[1].trim();
-      joins.slice().reverse().forEach(join=>{
+      protectedJoins.slice().reverse().forEach(join=>{
         protectedName=protectedName.slice(0,join.index)+"\uE000"+protectedName.slice(join.index+join.width);
       });
       return {kind:"protected",original:clean,rewritten:bullet+protectedName+" "+trailing[2]+" "+(trailing[3]||"g"),originalName:trailing[1].trim(),unitless:!trailing[3]&&!countableName.test(trailing[1])};
