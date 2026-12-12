@@ -144,6 +144,9 @@ for (const [source, expected] of [
   assert.equal(hits.length,1,source+" must resolve to exactly one Library record");
   assert.equal(hits[0].name,expected,source+" must resolve to "+expected);
 }
+const flakySaltMatch=activeMatch("Sea Salt Flake");
+assert.equal(flakySaltMatch.length,1,"Sea Salt Flake must resolve to exactly one Library record.");
+assert.equal(flakySaltMatch[0].name,"Flaky Sea Salt","Sea Salt Flake must remain distinct from fine Sea Salt.");
 const noFreshFallback=activeMatch("Freeze-dried raspberry pieces");
 assert.notEqual(noFreshFallback[0].name,"Raspberry","freeze-dried fruit must not collapse to fresh fruit");
 activeDb.ingredients=activeDb.ingredients.filter(x=>x.name!=="Freeze-Dried Raspberry Pieces");
