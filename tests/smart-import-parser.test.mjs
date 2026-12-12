@@ -29,6 +29,11 @@ parse=new Function("window","parseSmartRecipeContent",
   app.slice(a72,e72)+";return window.parseSmartRecipeContent;"
 )(window,parse);
 window.parseSmartRecipeContent=parse;
+const a75=app.lastIndexOf("/* REBEL BAKER 10.4.75 · protect chocolate strength percentages");
+const e75=app.indexOf("\\n})();",a75)+6;
+assert.ok(a75>=0&&e75>a75,"The active chocolate-percentage protection wrapper must exist");
+parse=new Function("window","parseSmartRecipeContent",app.slice(a75,e75)+";return window.parseSmartRecipeContent;")(window,parse);
+window.parseSmartRecipeContent=parse;
 assert.ok(app.includes("window.parseSmartRecipeContent=function(raw)"),"The live parser must be published for the actual Import button.");
 const liveImportStart=app.indexOf("function importSmartIngredients()");
 const liveImportEnd=app.indexOf("\nfunction renderSmartImportReview",liveImportStart);
@@ -805,3 +810,24 @@ assert.ok(finalReview.includes('type="hidden" data-smart-index')&&finalReview.in
 assert.ok(finalReview.includes("smart-auto-match"),"The actual review must visibly show the matched Library item.");
 console.log("PASS: actual runtime parser handles +, &, and, Thai และ, compact quantities, shared units, countable units, and safe ambiguous-line retention.");
 
+
+
+/* 10.4.75: chocolate strength is ingredient identity; baker's percentage is quantity. */
+const percentIdentity75=parse([
+  "Chocolate percentage distinction","Ingredients",
+  "Dark Chocolate 70%",
+  "Dark Chocolate 70% 100 g",
+  "70% Milk Chocolate 50 g",
+  "Flour 50%",
+  "Cocoa powder 2.5%",
+  "Method","Mix and temper."
+].join("\\n"));
+assert.deepEqual(percentIdentity75.ingredients.map(x=>x.name),
+  ["Dark Chocolate 70%","Dark Chocolate 70%","Milk Chocolate 70%","Flour","Cocoa powder"]);
+assert.equal(percentIdentity75.ingredients[0].used,"","A standalone chocolate strength must remain part of the name, not quantity.");
+assert.equal(percentIdentity75.ingredients[1].used,100);
+assert.equal(percentIdentity75.ingredients[2].used,50);
+assert.deepEqual(percentIdentity75.ingredients.slice(3).map(x=>x.used),[50,2.5]);
+assert.deepEqual(percentIdentity75.ingredients.slice(3).map(x=>x.usageUnit),["%","%"]);
+assert.equal(percentIdentity75.rawSource.includes("Dark Chocolate 70%"),true);
+console.log("PASS: chocolate strength percentages stay in ingredient identity while baker's percentages remain quantities.");
