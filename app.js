@@ -8025,7 +8025,7 @@ const norm=v=>String(v||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("�
 const ingredientHeader=/^(?:ingredients?|ingredient list|ingrédients?|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i;
 const methodHeader=/^(?:method|directions?|instructions?|préparations?|preparations?|procédé de fabrication|procede de fabrication|étapes?|etapes?|วิธีทำ|วิธีการทำ|วิธีการ|ขั้นตอนการทำ|ขั้นตอน|วิธีประกอบ|การเตรียม)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i;
 const actionLine=/^(?:\d+[.)]\s*)?(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา)\b/i;
-const componentHeading=/^(?:cremeux|biscuit|caramel|dacquoise|croustillant|detrempe|beurrage|lamination|croissant dough|egg wash|wash|dough|preferment|poolish|starter|levain|syrup|mousse|ganache|custard|streusel|crumble|glaze|filling|topping|buttercream|assembly|garnish|decoration|[a-z][a-z\s-]*\s+(?:filling|topping|glaze)|ส่วนที่\s*\d+\s*[:：-]\s*.+|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง|เค้ก)(?:\s+.+)?$/i;
+const componentHeading=/^(?:component\s*\d+\s*[:：-]\s*.+|cremeux|biscuit|caramel|dacquoise|croustillant|detrempe|beurrage|lamination|croissant dough|egg wash|wash|dough|preferment|poolish|starter|levain|syrup|mousse|ganache|custard|streusel|crumble|glaze|filling|topping|buttercream|assembly|garnish|decoration|[a-z][a-z\s-]*\s+(?:filling|topping|glaze)|ส่วนที่\s*\d+\s*[:：-]\s*.+|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง|เค้ก)(?:\s+.+)?$/i;
 function measuredPart(v){v=String(v||"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).trim();return lead.test(v)||tail.test(v);}
 function normalizeFrenchMeasure(line){
  let v=String(line||"");
@@ -8062,6 +8062,23 @@ window.parseSmartRecipeContent=function(raw){
  let inIngredients=false,currentComponent="";const expanded=[];
  lines.forEach((sourceLine,index)=>{
   let line=sourceLine;const clean=line.trim().replace(/^[-*•]\s*/,"").replace(/[:：]$/,""),cleanPlain=clean.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const compoundIngredient=clean.match(/^(.+?)\s+ingredients?\s*$/i);
+  if(compoundIngredient){
+   currentComponent=compoundIngredient[1].trim();inIngredients=true;
+   expanded.push("For the "+currentComponent+":");expanded.push("Ingredients");sourceMap.push({transformed:"Ingredients",original:sourceLine});return;
+  }
+  const compoundMethod=clean.match(/^(.+?)\s+(?:method|directions?|instructions?)\s*$/i);
+  if(compoundMethod){
+   currentComponent=compoundMethod[1].trim();inIngredients=false;
+   expanded.push("For the "+currentComponent+":");expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;
+  }
+  if(/^(?:final\s+assembly|assembly)$/i.test(clean)){
+   currentComponent=clean;inIngredients=false;
+   expanded.push("For the "+currentComponent+":");expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;
+  }
+  if(/^(?:storage(?:\s*(?:&|and)\s*service)?|service|notes?|remarks?)\s*$/i.test(clean)){
+   inIngredients=false;expanded.push("Storage");sourceMap.push({transformed:"Storage",original:sourceLine});return;
+  }
   if(ingredientHeader.test(clean)||/^ingredients?$/i.test(cleanPlain)){inIngredients=true;currentComponent=currentComponent||"Ingredients";expanded.push("Ingredients");sourceMap.push({transformed:"Ingredients",original:sourceLine});return;}
   if(methodHeader.test(clean)||/^(?:preparation|procede de fabrication)$/i.test(cleanPlain)){inIngredients=false;expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;}
   if(/^day\s+\d+$/i.test(clean)){inIngredients=false;currentComponent="";expanded.push(sourceLine);sourceMap.push({transformed:sourceLine,original:sourceLine});return;}
@@ -8069,7 +8086,7 @@ window.parseSmartRecipeContent=function(raw){
   const nextHasIngredients=lines.slice(index+1,index+6).some(x=>ingredientHeader.test(String(x||"").trim().replace(/[:：]$/,""))||measuredPart(x)||(/\d/.test(String(x||""))&&!actionLine.test(String(x||"").trim())));
   if(/^part\s*\d+\s*[:.)-]/i.test(clean)){currentComponent=clean.replace(/^part\s*\d+\s*[:.)-]\s*/i,"").trim();inIngredients=!/^(?:final\s+)?assembly$/i.test(currentComponent);expanded.push(sourceLine);sourceMap.push({transformed:sourceLine,original:sourceLine});return;}
   if(componentHeading.test(cleanPlain)&&(nextHasIngredients||/^(?:assembly)$/i.test(cleanPlain))){
-    const title=clean.replace(/^ส่วนที่\s*\d+\s*[:：-]\s*/i,"").trim();currentComponent=title;
+    const title=clean.replace(/^ส่วนที่\s*\d+\s*[:：-]\s*/i,"").replace(/^component\s*\d+\s*[:：-]\s*/i,"").trim();currentComponent=title;
     if(!inIngredients){expanded.push("Ingredients");inIngredients=true;}
     line="For the "+title+":";
   }
