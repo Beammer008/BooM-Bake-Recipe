@@ -127,8 +127,54 @@ try {
   );
   assert.ok(after.scrollY > 100, "WebKit Hide must not jump the page back to the top");
 
-  assert.deepEqual(pageErrors, [], "WebKit Hide and drag sorting must not throw browser errors");
-  console.log("PASS: WebKit Hide scroll and drag sorting.");
+  await page.evaluate(() => window.scrollTo(0,0));
+  await page.locator('.bottom-nav button[data-page="dashboard"]').click();
+  await page.locator("#dashboard .hero-copy button.primary").click();
+  await page.locator("#editor").waitFor({ state: "visible" });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportModal").waitFor({ state: "visible" });
+  await page.locator("#smartImportText").fill([
+    "Palm Sugar Blend",
+    "Ingredients",
+    "น้ำตาล+น้ำตาลโตนด 50+50",
+    "Method",
+    "Mix together."
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const webkitReview = await page.locator("#smartImportReviewList .smart-review-item").evaluateAll(nodes =>
+    nodes.map(node => ({
+      choice: node.querySelector("[data-smart-index]")?.value,
+      text: node.textContent
+    }))
+  );
+  assert.equal(webkitReview.length,2,"WebKit Smart Import must show both connected ingredients separately.");
+  assert.deepEqual(webkitReview.map(row=>row.choice),["matched","matched"]);
+  assert.ok(webkitReview.every(row=>/พบชื่อหลักใน Library/.test(row.text||"")),
+    "WebKit must visibly show both successful Library matches.");
+  await page.locator("#smartImportReview button.primary").click();
+  const webkitImported = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
+    nodes.filter(node=>node.querySelector(".name-input")?.value.trim()).map(node=>({
+      quantity:node.querySelector(".used-qty")?.value,
+      unit:node.querySelector(".used-unit")?.value,
+      libraryId:node.dataset.libraryId,
+      sourceText:node.dataset.sourceText
+    }))
+  );
+  assert.equal(webkitImported.length,2);
+  assert.deepEqual(webkitImported.map(row=>row.quantity),["50","50"]);
+  assert.deepEqual(webkitImported.map(row=>row.unit),["",""]);
+  assert.deepEqual(webkitImported.map(row=>row.libraryId),["sys_granulated_sugar","sys_palm_sugar"]);
+  assert.ok(webkitImported.every(row=>row.sourceText==="น้ำตาล+น้ำตาลโตนด 50+50"));
+  assert.match(await page.locator("#rInstructions").inputValue(),/Mix together/);
+  await page.evaluate(() => {
+    if (draftSaveTimer) clearTimeout(draftSaveTimer);
+    showPage("dashboard");
+    clearRecipeDraft();
+  });
+
+  assert.deepEqual(pageErrors, [], "WebKit Hide and Smart Import must not throw browser errors");
+  console.log("PASS: WebKit Hide scroll and actual Smart Import connector/matching flow.");
 } finally {
   await browser.close();
 }
