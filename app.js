@@ -8332,3 +8332,33 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   };
   parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
+
+
+/* REBEL BAKER 10.4.75 · protect chocolate strength percentages from quantity parsing */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const token="RB_PERCENT_TOKEN";
+  const identityPattern=/\b((?:dark|milk|white)\s+chocolate)\s+(\d{1,3})\s*%/gi;
+  const reversePattern=/\b(\d{1,3})\s*%\s*((?:dark|milk|white)\s+chocolate)\b/gi;
+  function protect(line){
+    return String(line||"")
+      .replace(identityPattern,(_,name,pct)=>name+" "+pct+token)
+      .replace(reversePattern,(_,pct,name)=>pct+token+" "+name);
+  }
+  function restore(value){
+    if(typeof value==="string")return value.replace(/(\d{1,3})RB_PERCENT_TOKEN/g,"$1%");
+    if(Array.isArray(value)){value.forEach((item,index)=>{value[index]=restore(item);});return value;}
+    if(value&&typeof value==="object"){Object.keys(value).forEach(key=>{value[key]=restore(value[key]);});}
+    return value;
+  }
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const protectedSource=original.replace(/\r/g,"").split("\n").map(protect).join("\n");
+    const result=restore(previous(protectedSource));
+    result.rawSource=original;
+    return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+})();
