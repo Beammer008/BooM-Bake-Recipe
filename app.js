@@ -8151,14 +8151,14 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   "use strict";
   const previous=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
-  const amount="(?:\\\\d+\\\\s+\\\\d+\\\\/\\\\d+|\\\\d+\\\\/\\\\d+|\\\\d+(?:[.,]\\\\d+)?)";
-  const unit="(?:kg|g|grams?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cup|cups|pcs|pieces|%|กรัม|กิโลกรัม|มล\\\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)";
-  const paired=new RegExp("^\\\\s*(?:([-*•]\\\\s*))?(.+?)\\\\s*\\\\+\\\\s*(.+?)\\\\s+("+amount+")\\\\s*\\\\+\\\\s*("+amount+")\\\\s*("+unit+")?\\\\s*$","i");
-  const normalize=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\\\\s+/g," ").trim().toLowerCase();
+  const amount="(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?)";
+  const unit="(?:kg|g|grams?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cup|cups|pcs|pieces|%|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)";
+  const paired=new RegExp("^\\s*(?:([-*•]\\s*))?(.+?)\\s*\\+\\s*(.+?)\\s+("+amount+")\\s*\\+\\s*("+amount+")\\s*("+unit+")?\\s*$","i");
+  const normalize=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\s+/g," ").trim().toLowerCase();
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const rewrites=[];
-    const transformed=original.split(/\\\\r?\\\\n/).map(line=>{
+    const transformed=original.split(/\r?\n/).map(line=>{
       const match=String(line||"").match(paired);
       if(!match)return line;
       const prefix=match[1]||"",nameA=String(match[2]||"").trim(),nameB=String(match[3]||"").trim();
@@ -8168,7 +8168,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       const rewritten=prefix+quantityA+" "+parseUnit+" "+nameA+" + "+quantityB+" "+parseUnit+" "+nameB;
       rewrites.push({rewritten,original:String(line).trim(),unitless:!sourceUnit});
       return rewritten;
-    }).join("\\n");
+    }).join("\n");
     const result=previous(transformed);
     rewrites.forEach(change=>{
       const key=normalize(change.rewritten);
