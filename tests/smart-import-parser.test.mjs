@@ -733,3 +733,15 @@ assert.equal(numberedMethod.ingredients.length,1,"Numbered Method steps must nev
 assert.match(numberedMethod.instructions,/1\. Prepare the pan/);
 assert.ok(app.includes('class="smart-review-source"'),"Smart Import review must display the original connected source line");
 console.log("PASS: French and Thai 3-day recipes, complex units, component grouping, connector provenance, percentage identity, and unknown-unit recovery.");
+
+
+/* 10.4.69: a successful Library match must remain selected even when the
+   source line was split from a connector and is flagged for review. */
+const activeReviewStart=app.indexOf("function renderSmartImportReview(){");
+const activeReviewEnd=app.indexOf("\nfunction applySmartImportReview(){",activeReviewStart);
+assert.ok(activeReviewStart>=0&&activeReviewEnd>activeReviewStart,"The live Smart Import review renderer must exist.");
+const activeReview=app.slice(activeReviewStart,activeReviewEnd);
+assert.match(activeReview,/if\\(matched\\)\\s*\\{[\\s\\S]*?value="matched" selected/,"Matched connector rows must default to their actual Library match.");
+assert.doesNotMatch(activeReview,/matched&&!item\\.reviewRequired/,"Connector review flags must not silently switch a valid Library match to recipe-only.");
+assert.match(activeReview,/พบวัตถุดิบใน Library/,"The review UI must distinguish a matched connector row from an unmatched one.");
+console.log("PASS: connector-split ingredients retain their matched Library selection in the actual review UI.");
