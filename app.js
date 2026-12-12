@@ -8244,7 +8244,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         const qA=leftQty[2],qB=rightQty[2],nameA=leftQty[1].trim(),nameB=rightQty[1].trim(),uA=leftQty[3]||"",uB=rightQty[3]||"";
         const unitA=chooseUnit(nameA,uA,uB),unitB=chooseUnit(nameB,uB,uA);
         const rowA=bullet+qA+(unitA?" "+unitA:"")+" "+nameA,rowB=qB+(unitB?" "+unitB:"")+" "+nameB;
-        return {kind:"pair",original:clean,join:join.value,rewritten:rowA+" + "+rowB,blankUnits:[!uA&&!uB&&!countableName.test(nameA),!uA&&!uB&&!countableName.test(nameB)]};
+        return {kind:"pair",original:clean,join:join.value,rewritten:rowA+" + "+rowB,names:[nameA,nameB],quantities:[qA,qB],blankUnits:[!uA&&!uB&&!countableName.test(nameA),!uA&&!uB&&!countableName.test(nameB)]};
       }
     }
     const trailing=body.match(singleSuffix);
