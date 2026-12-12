@@ -1018,3 +1018,5 @@ assert.match(emeraldExact.instructions,/ตีอัลมอนด์/);
 assert.match(emeraldExact.instructions,/32-34°C/);
 assert.match(emeraldExact.instructions,/แผ่นทองคำเปลว 24K/);
 console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
+
+// Trigger exact-source Emerald acceptance checks against current app.js.
