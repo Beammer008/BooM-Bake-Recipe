@@ -8423,7 +8423,6 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   const previous=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
   const measure=/\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น|ฝัก)\b/i;
-  const notes=[];
   function splitTopLevel(line){
     const parts=[];let depth=0,start=0;
     for(let i=0;i<line.length;i++){
@@ -8458,6 +8457,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     return String(title||"").trim().replace(/^Part\s+\d+\s*:\s*/i,"");
   }
   window.parseSmartRecipeContent=function(raw){
+    const notes=[];
     const original=String(raw||"");
     const sourceLines=original.replace(/\r/g,"").split("\n");
     const out=[];
@@ -8504,15 +8504,15 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const transformed=out.join("\n");
     const result=previous(transformed);
     const componentList=result.components||[];
-    const titleSet=new Set(componentList.map(c=>String(c.title||"").trim().toLowerCase()));
-    result.instructions=String(result.instructions||"").split(/\r?\n/)
-      .filter(line=>{
-        const v=line.trim();
-        if(!v)return false;
-        if(titleSet.has(v.toLowerCase()))return false;
-        if(/^(?:method|ingredients?)$/i.test(v))return false;
-        return true;
-      }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    const componentTitles=new Set(componentList.map(c=>String(c.title||"").trim()).filter(Boolean));
+    const instructionLines=String(result.instructions||"").split(/\r?\n/);
+    result.instructions=instructionLines.filter((line,index)=>{
+      const title=line.trim();
+      if(/^method$/i.test(title))return false;
+      if(!componentTitles.has(title))return true;
+      const next=instructionLines.slice(index+1).find(value=>value.trim())||"";
+      return !!next&&!componentTitles.has(next.trim())&&!/^method$/i.test(next.trim());
+    }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
     result.components=componentList.filter(c=>{
       const title=String(c.title||"").trim();
       return title&&!/^(?:ingredients?|method)$/i.test(title)&&
@@ -8524,9 +8524,9 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       const key=note.ingredient.toLowerCase().replace(/\s+/g," ").trim();
       const item=(result.ingredients||[]).find(x=>{
         const src=String(x.sourceText||x.sourceOriginalText||"").toLowerCase().replace(/\s+/g," ").trim();
-        return src.replace(/^[-*•]\\s*/,"")===note.ingredient.toLowerCase().replace(/\\s+/g," ").trim()||
-          src===note.line.toLowerCase().replace(/\\s+/g," ").trim()||
-          src.includes(note.ingredient.toLowerCase().replace(/\\s+/g," ").trim())||
+        return src.replace(/^[-*•]\s*/,"")===note.ingredient.toLowerCase().replace(/\s+/g," ").trim()||
+          src===note.line.toLowerCase().replace(/\s+/g," ").trim()||
+          src.includes(note.ingredient.toLowerCase().replace(/\s+/g," ").trim())||
           String(x.name||"").toLowerCase()===key;
       });
       if(item){
