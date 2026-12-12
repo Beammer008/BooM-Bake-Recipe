@@ -1042,7 +1042,7 @@ const genericNested=parse([
   "Citrus Entremet",
   "[LAYER 1: Yuzu Insert]",
   "- Citrus Gel (ผงเจลาติน 8g + น้ำส้มยูซุ 45g + น้ำตาล 12g)",
-  "- 72% Dark Chocolate (single origin) 90g",
+  "- 72% Dark Chocolate 90g",
   ">> วิธีทำ: Bloom gelatin, warm the juice and dissolve sugar.",
   "[LAYER 2: Almond Crunch]",
   "- Almond praline paste 55g + feuilletine 30g",
