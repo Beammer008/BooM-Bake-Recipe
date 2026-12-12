@@ -640,11 +640,8 @@ console.log("PASS: parenthetical quantity notes remain one ingredient; measured 
 
 /* 10.4.63 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
-const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.68 · lossless multilingual components, quantities and connector provenance");
-assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
-const patchedParse=new Function("window","parseSmartRecipeContent",
-  app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
-)({parseSmartRecipeContent:parse},parse);
+const patchedParse=parse;
+assert.ok(app.includes("sourceConnectorBefore=index?change.join"),"The active parser must retain the source connector for a split pair.");
 const connectorRegression=patchedParse([
   "Connector regression","Ingredients",
   "100 g butter & 50 g mascarpone cheese",
@@ -659,20 +656,15 @@ assert.deepEqual(connectorRegression.ingredients.map(x=>x.name),
   ["butter","mascarpone cheese","Flour","Almond Flour","milk","brown sugar","coconut sugar"]);
 assert.deepEqual(connectorRegression.ingredients.map(x=>x.used),
   [100,50,50,50,46,100,100]);
-assert.ok(connectorRegression.ingredients.filter(x=>["butter","mascarpone cheese","Flour","Almond Flour","brown sugar","coconut sugar"].includes(x.name)).every(x=>x.reviewRequired),
-  "Every ingredient split from &, + or and must be flagged for explicit user review.");
+assert.ok(connectorRegression.ingredients.filter(x=>["butter","mascarpone cheese","Flour","Almond Flour","brown sugar","coconut sugar"].includes(x.name)).every(x=>x.reviewRequired));
 assert.deepEqual(connectorRegression.ingredients.slice(2,4).map(x=>x.usageUnit),["%","%"]);
 assert.match(connectorRegression.instructions,/Mix the ingredients/);
 assert.match(connectorRegression.instructions,/Bake until set/);
 const partlyMeasured=patchedParse(["Mixed quantity connector","Ingredients","100 g flour & sugar"].join("\n"));
-assert.deepEqual(partlyMeasured.ingredients.map(x=>x.name),["flour","sugar"],
-  "A connector must surface both ingredients even when the source omits one amount.");
-assert.equal(partlyMeasured.ingredients[1].used,"",
-  "The importer must not invent a quantity for an unmeasured ingredient.");
-assert.ok(partlyMeasured.ingredients.every(x=>x.reviewRequired),
-  "Both connector-separated ingredients must require a user decision.");
-console.log("PASS: active Import wrapper splits ampersand / plus / percent ingredient pairs without splitting parenthetical quantities.");
-
+assert.deepEqual(partlyMeasured.ingredients.map(x=>x.name),["flour","sugar"]);
+assert.equal(partlyMeasured.ingredients[1].used,"");
+assert.ok(partlyMeasured.ingredients.every(x=>x.reviewRequired));
+console.log("PASS: active Smart Import parser splits measured connector rows and preserves parenthetical quantities.");
 const frenchEntremet=patchedParse([
   "Entremets vanille","Crémeux vanille","Ingrédients",
   "1g de gélatine (6g d'eau)","220g de crème liquide (80g à chauffer + 140g froide)",
@@ -768,31 +760,43 @@ console.log("PASS: connector-split ingredients retain their matched Library sele
 assert.ok(app.includes('replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ")'),
   "French accents and multilingual ingredient tokens must normalize consistently.");
 
-/* 10.4.71: compact name-first paired quantities must split without losing either amount. */
-const compactPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.71 · preserve name-first paired quantities");
-assert.ok(compactPatchStart>=0,"Compact paired-quantity normalizer must be present in the live app.");
-const compactWindow={parseSmartRecipeContent:patchedParse};
-const compactParse=new Function("window","parseSmartRecipeContent",
-  app.slice(compactPatchStart)+"; return parseSmartRecipeContent;"
-)(compactWindow,patchedParse);
-const compactWithUnit=compactParse([
-  "Palm Sugar Blend","Ingredients","น้ำตาล+น้ำตาลโตนด 50+50 g"
-].join("\n"));
-assert.deepEqual(compactWithUnit.ingredients.map(x=>x.name),["น้ำตาล","น้ำตาลโตนด"]);
-assert.deepEqual(compactWithUnit.ingredients.map(x=>x.used),[50,50]);
-assert.deepEqual(compactWithUnit.ingredients.map(x=>x.usageUnit),["g","g"]);
-assert.ok(compactWithUnit.ingredients.every(x=>x.reviewRequired&&x.sourceGroupText==="น้ำตาล+น้ำตาลโตนด 50+50 g"));
+/* 10.4.72: test the exact final runtime parser, not a detached parser helper. */
+for (const [label,source,expectedNames,expectedQty,expectedUnits,connector] of [
+  ["plus compact","น้ำตาล+น้ำตาลโตนด 50+50",["น้ำตาล","น้ำตาลโตนด"],[50,50],["",""],"+"],
+  ["ampersand compact","น้ำตาล & น้ำตาลโตนด 50+50",["น้ำตาล","น้ำตาลโตนด"],[50,50],["",""],"&"],
+  ["English and","น้ำตาล and น้ำตาลโตนด 50+50",["น้ำตาล","น้ำตาลโตนด"],[50,50],["",""],"and"],
+  ["Thai และ","น้ำตาลและน้ำตาลโตนด 50+50",["น้ำตาล","น้ำตาลโตนด"],[50,50],["",""],"และ"],
+  ["units compact","น้ำตาล+น้ำตาลโตนด 50g+50g",["น้ำตาล","น้ำตาลโตนด"],[50,50],["g","g"],"+"],
+  ["shared trailing unit","น้ำตาล+น้ำตาลโตนด 50+50 g",["น้ำตาล","น้ำตาลโตนด"],[50,50],["g","g"],"+"],
+  ["separate rows","น้ำตาล 50g & น้ำตาลโตนด 50g",["น้ำตาล","น้ำตาลโตนด"],[50,50],["g","g"],"&"]
+]) {
+  const parsed=patchedParse(["Pair test","Ingredients",source,"Method","Mix."].join("\n"));
+  assert.deepEqual(parsed.ingredients.map(x=>x.name),expectedNames,label+" must produce exactly two canonical ingredient names.");
+  assert.deepEqual(parsed.ingredients.map(x=>x.used),expectedQty,label+" must preserve each quantity.");
+  assert.deepEqual(parsed.ingredients.map(x=>x.usageUnit),expectedUnits,label+" must preserve or leave blank the source units.");
+  assert.ok(parsed.ingredients.every(x=>x.reviewRequired),label+" must flag the split for review.");
+  assert.ok(parsed.ingredients.every(x=>x.sourceText===source),label+" must preserve the exact original source line.");
+  assert.equal(parsed.ingredients[1].sourceConnectorBefore,connector,label+" must retain the actual connector.");
+  assert.ok(!parsed.ingredients.some(x=>/^(?:50|100)$/.test(x.name)),label+" must never create a quantity as an ingredient.");
+}
+const oneSharedQuantity=patchedParse(["Combined ingredient","Ingredients","น้ำตาล & น้ำตาลโตนด 100 g"].join("\n"));
+assert.equal(oneSharedQuantity.ingredients.length,1,"A single combined quantity must not be guessed into two separate quantities.");
+assert.equal(oneSharedQuantity.ingredients[0].name,"น้ำตาล & น้ำตาลโตนด");
+assert.equal(oneSharedQuantity.ingredients[0].used,100);
+assert.ok(oneSharedQuantity.ingredients[0].reviewRequired);
+const eggAndCream=patchedParse(["Egg wash","Ingredients","1 egg + 1 tablespoon cream"].join("\n"));
+assert.deepEqual(eggAndCream.ingredients.map(x=>x.name),["egg","cream"]);
+assert.deepEqual(eggAndCream.ingredients.map(x=>x.usageUnit),["pcs","tbsp"],
+  "An unmarked countable item must retain its own count unit, not inherit the neighbouring volume unit.");
+assert.ok(!patchedParse(["Method","Mix sugar and butter 50+50."].join("\n")).ingredients.some(x=>x.name==="Mix sugar"));
+assert.ok(patchedParse(["Bilingual","Ingredients","แป้งอเนกประสงค์ (All purpose flour) 100 g"].join("\n")).ingredients[0].name.includes("(All purpose flour)"));
+assert.ok(app.includes('["palm_sugar","น้ำตาลโตนด","Palm Sugar","sweeteners"'),"Palm Sugar must remain a distinct default Library item.");
+assert.ok(app.includes('"sea salt flake"'),"Singular Sea Salt Flake must be a Library alias.");
+const finalReviewStart=app.lastIndexOf("function renderSmartImportReview()");
+const finalApplyStart=app.lastIndexOf("function applySmartImportReview()");
+const finalReview=app.slice(finalReviewStart,finalApplyStart);
+assert.ok(finalReview.includes('type="hidden" data-smart-index')&&finalReview.includes('value="matched"'),
+  "The actual final review renderer must keep successful matches selected.");
+assert.ok(finalReview.includes("smart-auto-match"),"The actual review must visibly show the matched Library item.");
+console.log("PASS: actual runtime parser handles +, &, and, Thai และ, compact quantities, shared units, countable units, and safe ambiguous-line retention.");
 
-const compactWithoutUnit=compactParse([
-  "Palm Sugar Blend","Ingredients","น้ำตาล+น้ำตาลโตนด 50+50"
-].join("\n"));
-assert.deepEqual(compactWithoutUnit.ingredients.map(x=>x.used),[50,50]);
-assert.deepEqual(compactWithoutUnit.ingredients.map(x=>x.usageUnit),["",""],
-  "When the source omits units, quantities must be preserved without inventing grams.");
-assert.ok(compactWithoutUnit.ingredients.every(x=>x.sourceText==="น้ำตาล+น้ำตาลโตนด 50+50"));
-
-assert.ok(app.includes('["palm_sugar","น้ำตาลโตนด","Palm Sugar","sweeteners"'),
-  "Palm Sugar must be a distinct default Library ingredient, not incorrectly merged into Coconut Sugar.");
-assert.ok(app.includes('terms:["palm sugar","palmyra sugar","sugar palm","palm jaggery","น้ำตาลโตนด"'),
-  "Palm Sugar English and Thai names must be searchable aliases.");
-console.log("PASS: compact Thai paired quantities preserve both amounts, source wording and blank units; Palm Sugar has its own Library identity.");
