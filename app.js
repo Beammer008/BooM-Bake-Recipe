@@ -8374,6 +8374,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   const methodHeader=/^(?:method|directions?|instructions?|préparation|preparation|วิธีทำ|วิธีการทำ|วิธีการ|ขั้นตอนการทำ)\s*[:：]?$/i;
   const metadata=/^(?:สูตรโดย|original recipe|recipe by|created by|author|source|yield|makes?|servings?|difficulty|preparation time|prep time|cook time|total time|storage|วัน|เวลา|ขนาด|pan size|equipment|assembly ring|decoration|decorations|optional ingredients?)\s*[:：]/i;
   const amount=/^(?:about\s+|approximately\s+|ประมาณ\s*)?(?:\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|grams?|kg|ml|l|tsp|tbsp|cups?|oz|lb|pcs?|pieces?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\b/i;
+  const trailingAmount=/(?:^|\s)\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|grams?|kg|ml|l|tsp|tbsp|cups?|oz|lb|pcs?|pieces?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\s*$/i;
   const action=/^(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|cool|freeze|assemble|decorate|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\b/i;
   function cleanTitle(value){
     return String(value||"").trim()
@@ -8389,7 +8390,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const transformed=lines.map((line,index)=>{
       const value=line.trim();
       if(!value||index===firstContent||ingredientHeader.test(value)||methodHeader.test(value))return line;
-      if(metadata.test(value)||amount.test(value)||action.test(value))return line;
+      if(metadata.test(value)||amount.test(value)||trailingAmount.test(value)||action.test(value))return line;
       if(/^(?:part|component)\s*\d+\s*[:.)-]/i.test(value))return line;
       const next=lines.slice(index+1).find(candidate=>candidate.trim())||"";
       if(!ingredientHeader.test(next.trim()))return line;
