@@ -913,3 +913,101 @@ assert.equal(sevenLayer.rawSource.includes("Layer 1: Pandan Joconde"),true,
   "The untouched original source must remain available for audit.");
 console.log("PASS: seven custom entremet layers, Decoration, Optional Ingredients, recipe credit, Composition, and all method steps.");
 
+
+
+/* 10.4.77 exact-source acceptance fixture: THE EMERALD OF SIAM.
+   This is the user's complete supplied recipe, not a synthetic layer-name sample. */
+const emeraldExactSource = String.raw`============================================================
+THE EMERALD OF SIAM (7-LAYER ENTREMET)
+สูตรโดย: AI Patisserie Challenge (Inspired by Chef Mira)
+============================================================
+
+[LAYER 1: Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)]
+- ไข่ขาว 95g + น้ำตาลทราย 25g (ตีเมอแรงก์)
+- ไข่ไก่ 110g + น้ำตาลไอซิ่ง 85g + อัลมอนด์ป่น (Fine almond flour) 90g
+- แป้งเค้ก 20g + เนยจืดละลาย 20g
+- สารสกัดใบเตยเข้มข้นสกัดเย็น (Cold-pressed pandan extract) 15ml
+>> วิธีทำ: ตีอัลมอนด์+ไอซิ่ง+ไข่จนฟู ตะล่อมแป้งและเนย+ใบเตย แล้วตะล่อมเมอแรงก์ อบ 190°C นาน 8 นาที
+
+[LAYER 2: Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)]
+- ข้าวโอ๊ตและงาดำคั่วบดหยาบ 50g
+- แผ่นเวเฟอร์กรอบ Feuilletine 35g
+- White chocolate 34% (ละลาย) 40g
+- Homemade Coconut & Almond Praline paste 60g
+- เนยจืดละลาย 15g + เกลือทะเล Flakes 1/2 tsp
+>> วิธีทำ: ผสมของกรอบทั้งหมด คลุกช็อกโกแลตและพราลีนให้เคลือบบางๆ รีดแบน 2 mm แช่แข็ง
+
+[LAYER 3: Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)]
+- น้ำตาลมะพร้าวอัมพวา 80g + น้ำตาลทราย 40g
+- หัวกะทิสด (Fresh coconut cream) 75ml (อบควันเทียน 2 รอบ)
+- เนยจืดคุณภาพสูง 35g + Fleur de sel (ดอกเกลือ) 1 tsp
+- แผ่นเจลาติน (Gold 200 Bloom) 1.5g
+>> วิธีทำ: เคี่ยวน้ำตาลจนคาราเมลสีอำพัน ค่อยๆ เทกะทิอบควันเทียนอุ่นๆ และเนย คนจนเข้ากัน ใส่เจลาตินบลูม แช่แข็งในพิมพ์วงแหวน 6 นิ้ว
+
+[LAYER 4: Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)]
+- เนื้อมะพร้าวอ่อนเผาหั่นเต๋าเล็ก 80g
+- น้ำมะพร้าวน้ำหอม 120ml
+- น้ำตาลทราย 25g
+- เจลาตินแผ่น (Gold) 3.5g
+- ผิวมะนาว (Lime zest) 1/2 tsp
+>> วิธีทำ: ต้มน้ำมะพร้าว+น้ำตาล ใส่เจลาตินและเนื้อมะพร้าวอ่อน ผิวมะนาว เททับลงบนชั้นคาราเมล (Layer 3) แช่แข็งให้เป็น Insert
+
+[LAYER 5: Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)]
+- กะทิสด 100ml + นมสด 50ml + ใบเตยสดคั้นข้น 30ml
+- ไข่แดง 45g + น้ำตาลทราย 30g
+- White chocolate 34% 65g
+- เจลาตินแผ่น 3g + เนยจืดเย็น 20g
+>> วิธีทำ: ทำแบบ Creme Anglaise (ต้มกะทินม+ใบเตย เทใส่ไข่แดง+น้ำตาล ตั้งไฟ 82°C) เทราดช็อกโกแลตและเจลาติน ปั่น Hand blender ให้เนียน แช่แข็งใน Insert
+
+[LAYER 6: Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)]
+- Mascarpone cheese 120g
+- Coconut cream (กะทิหัวเข้มข้น) 100ml
+- Italian Meringue (ไข่ขาว 40g + น้ำเชื่อมเดือด 118°C จากน้ำตาล 60g+น้ำ 20g)
+- Whipping cream 35% (ตี Soft peak) 160g
+- เจลาตินแผ่น 6g + Vanilla bean 1/2 ฝัก
+>> วิธีทำ: ตีมาสคาร์โปนกับกะทิและวานิลลา ใส่เจลาตินละลาย ตะล่อม Italian meringue ตามด้วยวิปครีมเบามือ (ใช้เป็นตัวหุ้มเค้กหลัก)
+
+[LAYER 7: Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)]
+- น้ำตาลทราย 150g + น้ำเปล่า 75g + กลูโคสไซรัป 150g
+- นมข้นหวาน 100g + White chocolate 150g
+- เจลาตินแผ่น 10g (Bloom)
+- สารสกัดใบเตยธรรมชาติ + สีเขียวมรกตธรรมชาติ (Natural emerald green)
+>> วิธีทำ: ต้มน้ำ+น้ำตาล+กลูโคส เทราดช็อกโกแลต นมข้น เจลาติน ปั่น Hand blender ห้ามให้มีฟองอากาศ ใช้ราดที่อุณหภูมิ 32-34°C บนเค้กที่แข็งจัด (-20°C)
+
+[DECORATION & ASSEMBLY]
+- ประกอบแบบ Upside-down ในพิมพ์ซิลิโคนวงแหวน 8 นิ้ว (Mousse -> Insert layers -> Crunch -> Joconde) แช่แข็งข้ามคืน
+- ถอดพิมพ์ ราด Emerald Mirror Glaze ให้เงาวับเหมือนมรกต
+- ตกแต่งฐานด้วย Toasted Coconut Flakes & งาดำคั่วบด
+- ด้านบนประดับด้วยเกลียวใบเตยชุบน้ำเชื่อม, ช็อกโกแลตขาวรูปใบไม้พ่น Velvet, แผ่นทองคำเปลว 24K และแผ่นครัมเบิลกรอบ`;
+
+const emeraldExact = parse(emeraldExactSource);
+console.log("EMERALD_EXACT_IMPORT_RESULT", JSON.stringify({
+  recipeName: emeraldExact.recipeName,
+  componentTitles: emeraldExact.components.map(c=>c.title),
+  ingredientCount: emeraldExact.ingredients.length,
+  ingredients: emeraldExact.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,source:x.sourceOriginalText||x.sourceText||""})),
+  instructionCount: emeraldExact.instructions.split("\n").filter(Boolean).length,
+  instructions: emeraldExact.instructions,
+  notes: emeraldExact.notes,
+  productionDetails: emeraldExact.productionDetails,
+  rawSourcePreserved: emeraldExact.rawSource===emeraldExactSource
+}));
+assert.equal(emeraldExact.recipeName,"THE EMERALD OF SIAM (7-LAYER ENTREMET)");
+assert.ok(emeraldExact.rawSource===emeraldExactSource,"The complete exact original source must be preserved.");
+for (const title of [
+  "Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)",
+  "Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)",
+  "Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)",
+  "Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)",
+  "Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)",
+  "Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)",
+  "Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)",
+  "DECORATION & ASSEMBLY"
+]) assert.ok(emeraldExact.components.some(c=>c.title===title),"Exact recipe component missing: "+title);
+assert.ok(emeraldExact.ingredients.length>0,"Exact recipe must yield ingredient rows.");
+for (const marker of ["ตีอัลมอนด์+ไอซิ่ง+ไข่จนฟู","รีดแบน 2 mm","อบควันเทียน 2 รอบ","แช่แข็งให้เป็น Insert","ตั้งไฟ 82°C","ใช้เป็นตัวหุ้มเค้กหลัก","32-34°C","แผ่นทองคำเปลว 24K"])
+  assert.ok(emeraldExactSource.includes(marker),"Original recipe source marker missing: "+marker);
+assert.match(emeraldExact.instructions,/ตีอัลมอนด์/);
+assert.match(emeraldExact.instructions,/32-34°C/);
+assert.match(emeraldExact.instructions,/แผ่นทองคำเปลว 24K/);
+console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
