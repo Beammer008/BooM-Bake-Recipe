@@ -70,7 +70,7 @@ function getRecipeDraftData(){
       ingredientId:tr.dataset.libraryId||'',
       used:tr.querySelector('.used-qty').value,
       usageUnit:tr.querySelector('.used-unit').value,
-      groupName:ingredientGroupForRow(tr),
+      groupName:ingredientGroupForRow(tr),\n      subRecipeName:tr.dataset.subRecipeName||'',
       quantityNote:tr.dataset.quantityNote||'',
       preparationNote:tr.dataset.preparationNote||'',
       sourceText:tr.dataset.sourceText||'',
@@ -124,7 +124,7 @@ function recipeDraftHasChanges(d){
       ingredientId:String(x.ingredientId||''),
       used:String(x.used??''),
       usageUnit:String(x.usageUnit||x.unit||'g'),
-      groupName:String(x.groupName||''),
+      groupName:String(x.groupName||''),\n      subRecipeName:String(x.subRecipeName||''),
       quantityNote:String(x.quantityNote||''),
       preparationNote:String(x.preparationNote||''),
       sourceText:String(x.sourceText||''),
@@ -421,7 +421,7 @@ function addIngredientRow(v={}){
   tr.className='ingredient-data-row';
   tr.dataset.quantityNote=v.quantityNote||'';
   tr.dataset.preparationNote=v.preparationNote||'';
-  tr.dataset.sourceText=v.sourceText||'';
+  tr.dataset.sourceText=v.sourceText||'';\n  tr.dataset.subRecipeName=v.subRecipeName||'';
   tr.dataset.choiceType=v.choiceType||'';
   tr.dataset.alternatives=JSON.stringify(Array.isArray(v.alternatives)?v.alternatives:[]);
   tr.dataset.alternativeDetails=JSON.stringify(Array.isArray(v.alternativeDetails)?v.alternativeDetails:[]);
@@ -727,7 +727,7 @@ async function saveRecipe(){
         groupName:ingredientGroupForRow(tr),
         quantityNote:tr.dataset.quantityNote||'',
         preparationNote:tr.dataset.preparationNote||'',
-        sourceText:tr.dataset.sourceText||'',
+        sourceText:tr.dataset.sourceText||'',\n        subRecipeName:tr.dataset.subRecipeName||'',
         choiceType:tr.dataset.choiceType||'',
         alternatives:JSON.parse(tr.dataset.alternatives||'[]'),
         alternativeDetails:JSON.parse(tr.dataset.alternativeDetails||'[]')
@@ -1303,7 +1303,7 @@ function renderSmartImportReview(){
       ?item.alternativeDetails.map(x=>x.name+(x.preparationNote?' ('+x.preparationNote+')':''))
       :(item.alternatives||[]);
     const optionText=item.choiceType==="one-of"&&optionLabels.length?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+optionLabels.map(esc).join(' / ')+'</small>':'';
-    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+((item.sourceGroupText||item.sourceOriginalText||item.sourceText)?'<small class="smart-review-source">ต้นฉบับ: '+esc(item.sourceGroupText||item.sourceOriginalText||item.sourceText)+'</small>':'')+optionText+(item.reviewRequired?'<small class="smart-review-choice">'+(matched?'แยกจากรายการเชื่อมแล้ว และพบวัตถุดิบใน Library ตรวจสอบชื่อและปริมาณ':'แยกจากรายการเชื่อมแล้ว กรุณาตรวจสอบและเลือกวัตถุดิบ')+'</small>':'')+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+(item.subRecipeName?'<small class="smart-review-group">'+esc(item.subRecipeName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+((item.sourceGroupText||item.sourceOriginalText||item.sourceText)?'<small class="smart-review-source">ต้นฉบับ: '+esc(item.sourceGroupText||item.sourceOriginalText||item.sourceText)+'</small>':'')+optionText+(item.reviewRequired?'<small class="smart-review-choice">'+(matched?'แยกจากรายการเชื่อมแล้ว และพบวัตถุดิบใน Library ตรวจสอบชื่อและปริมาณ':'แยกจากรายการเชื่อมแล้ว กรุณาตรวจสอบและเลือกวัตถุดิบ')+'</small>':'')+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
   }).join('');
   const preview=$('smartImportContentPreview');
   if(preview){
@@ -4543,7 +4543,7 @@ function applySmartImportReview() {
    window.viewRecipe=function(id){
   const r=db.recipes.find(x=>String(x.id)===String(id));if(!r)return;
   const groups=[];(r.ingredients||[]).forEach(x=>{let g=groups.find(y=>y.name===(x.groupName||""));if(!g){g={name:x.groupName||"",items:[]};groups.push(g)}g.items.push(x)});
-  const rows=groups.map(g=>(g.name?'<h3 class="recipe-view-group">'+esc(g.name)+'</h3>':"")+'<div>'+g.items.map(x=>'<div class="recipe-view-ingredient"><b>'+esc(x.name)+'</b><span>'+(Number(x.used)>0?esc(x.used)+' '+esc(x.usageUnit||"g"):"ไม่ระบุ")+'</span>'+(x.preparationNote?'<small class="recipe-prep-note">'+esc(x.preparationNote)+'</small>':"")+(x.quantityNote?'<small class="recipe-prep-note">'+esc((localStorage.getItem("rb_ingredient_display_language")==="en"?"Amount note: ":"หมายเหตุปริมาณ: ")+x.quantityNote)+'</small>':"")+'</div>').join("")+'</div>').join("");
+  const rows=groups.map(g=>(g.name?'<h3 class="recipe-view-group">'+esc(g.name)+'</h3>':"")+'<div>'+g.items.map(x=>'<div class="recipe-view-ingredient"><b>'+esc(x.name)+'</b><span>'+(Number(x.used)>0?esc(x.used)+' '+esc(x.usageUnit||"g"):"ไม่ระบุ")+'</span>'+(x.subRecipeName?'<small class="recipe-prep-note">'+esc(x.subRecipeName)+'</small>':"")+(x.preparationNote?'<small class="recipe-prep-note">'+esc(x.preparationNote)+'</small>':"")+(x.quantityNote?'<small class="recipe-prep-note">'+esc((localStorage.getItem("rb_ingredient_display_language")==="en"?"Amount note: ":"หมายเหตุปริมาณ: ")+x.quantityNote)+'</small>':"")+'</div>').join("")+'</div>').join("");
   $("recipeViewContent").innerHTML='<div class="recipe-view-top"><div><span class="eyebrow">RECIPE DETAILS</span><h1>'+esc(r.name)+'</h1><p>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</p></div><button class="primary" onclick="editRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">EDIT RECIPE</button></div>'+(r.imageData?'<img class="recipe-view-photo" src="'+r.imageData+'" alt="Recipe photo">':"")+'<section><h2>Ingredients</h2>'+rows+'</section>'+(r.productionDetails?'<section><h2>Production Details</h2><div class="recipe-view-prose">'+esc(r.productionDetails)+'</div></section>':"")+(r.instructions?'<section><h2>Method</h2><div class="recipe-view-prose recipe-method-prose">'+formatRecipeMethod(r)+'</div></section>':"")+(r.notes?'<section><h2>Notes</h2><div class="recipe-view-prose">'+esc(r.notes)+'</div></section>':"")+(r.sourceText?'<details class="recipe-source-original"><summary>Original source text</summary><pre class="recipe-source-text">'+esc(r.sourceText)+'</pre></details>':"")+'<section><h2>Cost Summary</h2><p>'+(r.costStatus==="incomplete"||r.cost==null?"Cost pending":moneyText(r.cost))+'</p></section>'+(r.website?'<p><a href="'+esc(r.website)+'" target="_blank" rel="noopener">Open recipe website ↗</a></p>':"")+(r.youtube?'<p><a href="'+esc(r.youtube)+'" target="_blank" rel="noopener">Open YouTube ↗</a></p>':"");
   showPage("recipeView");document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("selected",b.dataset.page==="recipes"));window.scrollTo(0,0);
  };
@@ -6828,8 +6828,7 @@ else{$("rbTroublePhoto").addEventListener("change",attachPhoto);renderLogs();}
         : "Amount not recorded";
       const preparation = line.preparationNote
         ? '<small>' + esc(line.preparationNote) + '</small>' : "";
-      const group = line.groupName
-        ? '<small>' + esc(line.groupName) + '</small>' : "";
+      const group = [line.groupName,line.subRecipeName].filter(Boolean).map(function(value){return '<small>'+esc(value)+'</small>';}).join("");
       return '<li><b>' + esc(line.name || "Unnamed ingredient") +
         '</b><span>' + amount + '</span>' + group + preparation + '</li>';
     }).join("") + '</ul>';
