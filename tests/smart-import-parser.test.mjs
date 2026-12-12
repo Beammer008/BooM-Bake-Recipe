@@ -1,20 +1,38 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const app = await readFile("app.js", "utf8");
-const start = app.lastIndexOf("function parseSmartRecipeContent(raw)");
-const end = app.indexOf("\nwindow.parseSmartRecipeContent=parseSmartRecipeContent;", start);
-assert.ok(start >= 0 && end > start, "Final parser must exist");
-const parserSource = app.slice(start, end);
-const units = [["%","%"],["g","g"],["gram","g"],["grams","g"],["kg","kg"],["ml","ml"],["l","l"],["tsp","tsp"],["tbsp","tbsp"],["tablespoon","tbsp"],["tablespoons","tbsp"],["cup","cup"],["cups","cup"],["pcs","pcs"],["piece","pcs"],["pieces","pcs"],["มิลลิลิตร","ml"],["มล.","ml"],["มล","ml"],["ซีซี","ml"],["cc","ml"],["ลิตร","l"],["ล.","l"],["ล","l"],["กิโลกรัม","kg"],["กก.","kg"],["กก","kg"],["กรัม","g"],["กร.","g"],["กร","g"],["ก.","g"],["ก","g"],["ช้อนชา","tsp"],["ชช.","tsp"],["ชช","tsp"],["ช้อนโต๊ะ","tbsp"],["ชต.","tbsp"],["ชต","tbsp"],["ถ้วยตวง","cup"],["ออนซ์","oz"],["ปอนด์","lb"],["หัว","pcs"],["กลีบ","pcs"],["ใบ","pcs"],["ผล","pcs"],["ซอง","pcs"],["กระป๋อง","pcs"],["ขวด","pcs"],["ห่อ","pcs"],["ก้าน","pcs"],["ต้น","pcs"],["หยิบมือ","pinch"],["หยิบ","pinch"],["หยด","drops"],["ฟอง","pcs"],["batch","batch"],["batches","batch"]];
-const unitPattern = "(?:%|percent|percentage|milliliters?|ml|มิลลิลิตร|มล\\.?|ซีซี|cc|kilograms?|kg|กิโลกรัม|กก\\.?|grams?|g|กรัม|กร\\.?|ก\\.?|liters?|l|ลิตร|ล\\.?|teaspoons?|tsp|ช้อนชา|ชช\\.?|ถ้วยตวง|ออนซ์|ปอนด์|หัว|กลีบ|ใบ|ผล|ซอง|กระป๋อง|ขวด|ห่อ|ก้าน|ต้น|tablespoons?|tbsp|ช้อนโต๊ะ|ชต\\.?|cups?|cup|pieces?|pcs|หยิบมือ|หยิบ|หยด|ฟอง|batches|batch)";
-const amountPattern = "(?:(?:\\d+\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\s*(?:to|[-–])\s*(?:\\d+\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
-const amount = value => { let s=String(value).trim(); const range=s.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i); if(range)s=range[1]; const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if(m)return +m[1]+(+m[2]/+m[3]); const f=s.match(/^(\d+)\/(\d+)$/); return f?+f[1]/+f[2]:Number(s); };
-const trim = value => String(value ?? "").trim();
-const parse = new Function("trim","units","unitPattern","amountPattern","amount",parserSource+";return parseSmartRecipeContent;")(trim,units,unitPattern,amountPattern,amount);
-assert.ok(app.includes('const units=[["%","%"],["percent","%"],["percentage","%"],'),"The live runtime parser must define percent units, not only the isolated test harness.");
+const window = {};
+const a12=app.indexOf("/* REBEL BAKER 10.4.12 · multi-component recipe parser");
+const cut12=app.indexOf("const oldImport=importSmartIngredients;",a12);
+assert.ok(a12>=0&&cut12>a12,"The live multi-component parser module must exist");
+let parse=new Function("window",app.slice(a12,cut12)+"})();return window.parseSmartRecipeContent;")(window);
+window.parseSmartRecipeContent=parse;
+const a17=app.indexOf("/* REBEL BAKER 10.4.17 · numbered layered sections");
+const e17=app.indexOf("\n})();",a17)+6;
+assert.ok(a17>=0&&e17>a17,"The live numbered-section parser wrapper must exist");
+const rebelNormalize=value=>String(value||"").toLowerCase().replace(/[.,()]/g," ").replace(/\s+/g," ").trim();
+parse=new Function("window","parseSmartRecipeContent","rebelNormalize","REBEL_INGREDIENT_DICTIONARY",
+  app.slice(a17,e17)+";return window.parseSmartRecipeContent;"
+)(window,parse,rebelNormalize,[]);
+window.parseSmartRecipeContent=parse;
+const a68=app.lastIndexOf("/* REBEL BAKER 10.4.68 · lossless multilingual components");
+const e68=app.indexOf("\n})();",a68)+6;
+assert.ok(a68>=0&&e68>a68,"The live lossless multilingual parser wrapper must exist");
+parse=new Function("window","parseSmartRecipeContent",
+  app.slice(a68,e68)+";return window.parseSmartRecipeContent;"
+)(window,parse);
+window.parseSmartRecipeContent=parse;
+const a72=app.lastIndexOf("/* REBEL BAKER 10.4.72 · parse connected ingredients");
+const e72=app.indexOf("\n})();",a72)+6;
+assert.ok(a72>=0&&e72>a72,"The active connector/quantity parser wrapper must exist");
+parse=new Function("window","parseSmartRecipeContent",
+  app.slice(a72,e72)+";return window.parseSmartRecipeContent;"
+)(window,parse);
+window.parseSmartRecipeContent=parse;
+assert.ok(app.includes("window.parseSmartRecipeContent=function(raw)"),"The live parser must be published for the actual Import button.");
 const liveImportStart=app.indexOf("function importSmartIngredients()");
 const liveImportEnd=app.indexOf("\nfunction renderSmartImportReview",liveImportStart);
-assert.ok(liveImportStart>=0&&liveImportEnd>liveImportStart&&/window\.parseSmartRecipeContent/.test(app.slice(liveImportStart,liveImportEnd)),"The Import button must call the active multi-component parser, not the legacy parser.");
+assert.ok(liveImportStart>=0&&liveImportEnd>liveImportStart&&/window\.parseSmartRecipeContent/.test(app.slice(liveImportStart,liveImportEnd)),"The Import button must call the active parser, not the legacy parser.");
 const simple=parse(["Chocolate Chip Cookies","Ingredients","225 g unsalted butter, softened","200 g brown sugar","100 g white sugar","2 eggs","350 g all-purpose flour","5 g baking soda","3 g salt","Method","Cream butter and sugars.","Add eggs one at a time.","Fold in dry ingredients.","Scoop and bake at 180°C for 12 minutes.","Yield: 18 cookies"].join("\n"));
 assert.equal(simple.recipeName,"Chocolate Chip Cookies"); assert.equal(simple.ingredients.length,7); assert.equal(simple.yieldValue,"18"); assert.match(simple.instructions,/Cream butter and sugars/); assert.match(simple.instructions,/^Method\n/); assert.match(simple.instructions,/bake at 180°C for 12 minutes/);
 const opera=parse(["Opera Cake","1. Almond Joconde Sponge","Ingredients","120 g almond flour","100 g icing sugar","3 eggs","30 g flour","2 egg whites","25 g sugar","25 g butter","2. Coffee Syrup","Ingredients","100 g coffee","80 g sugar","3. Coffee Buttercream","Ingredients","100 g sugar","30 g water","3 egg yolks","180 g butter","4. Chocolate Ganache","Ingredients","150 g dark chocolate","120 g cream","5. Chocolate Glaze","Ingredients","100 g chocolate","80 g cream","6. Assembly","Method","Layer sponge with syrup, buttercream and ganache.","Finish with chocolate glaze.","Storage","Refrigerate in an airtight container."].join("\n"));
