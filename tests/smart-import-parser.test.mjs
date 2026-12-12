@@ -916,7 +916,7 @@ console.log("PASS: seven custom entremet layers, Decoration, Optional Ingredient
 
 
 
-const a77=app.lastIndexOf("/* REBEL BAKER 10.4.77 · exact layered recipe normalization");
+const a77=app.lastIndexOf("/* REBEL BAKER 10.4.77 · normalize bracketed layer headings");
 const e77=app.indexOf("\n})();",a77)+6;
 assert.ok(a77>=0&&e77>a77,"The exact-source layered recipe normalizer must exist");
 parse=new Function("window","parseSmartRecipeContent",app.slice(a77,e77)+";return window.parseSmartRecipeContent;")(window,parse);
