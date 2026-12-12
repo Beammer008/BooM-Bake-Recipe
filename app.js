@@ -8468,3 +8468,5 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 /* Exact Emerald full-source regression fixture enabled in the parser test suite. */
 
 /* Exact-source acceptance test aligned with 10.4.77 parser. */
+
+/* Trigger exact Emerald acceptance run after test marker alignment. */
