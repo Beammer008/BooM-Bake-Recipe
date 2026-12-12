@@ -8128,7 +8128,12 @@ window.parseSmartRecipeContent=function(raw){
   ingredients.push({name,originalName:name,used:"",usageUnit:"",groupName:group.groupName||"",quantityNote:measuredPart(part)?"รูปแบบปริมาณยังไม่รองรับ ต้องตรวจสอบต้นฉบับ":"ปริมาณไม่ได้ระบุในต้นฉบับ",preparationNote:"",sourceText:part,sourceOriginalText:group.line,sourceGroupText:group.line,sourceConnectorBefore:index?group.connectors[index-1]||"":"",reviewRequired:true});
  }));
  unparsedCandidates.forEach(candidate=>{
-  const exists=ingredients.some(item=>norm(item.sourceOriginalText||item.sourceText||"")===norm(candidate.original)||norm(item.sourceText||"")===norm(candidate.transformed));
+  const candidateKey=norm(candidate.original),transformedKey=norm(candidate.transformed);
+  const exists=ingredients.some(item=>{
+   const sourceKey=norm(item.sourceOriginalText||item.sourceText||""),partKey=norm(item.sourceText||"");
+   const measured=item.used!==""&&item.used!=null&&Number(item.used)>0;
+   return sourceKey===candidateKey||partKey===transformedKey||(measured&&((candidateKey&&candidateKey.includes(partKey))||(candidateKey&&candidateKey.includes(sourceKey))));
+  });
   if(!exists)ingredients.push({name:candidate.original,originalName:candidate.original,used:"",usageUnit:"",groupName:candidate.groupName||"",quantityNote:"รูปแบบปริมาณยังไม่รองรับ ต้องตรวจสอบต้นฉบับ",preparationNote:"",sourceText:candidate.transformed,sourceOriginalText:candidate.original,reviewRequired:true});
  });
  ingredients.forEach(item=>{if(item.sourceOriginalText)item.sourceText=item.sourceOriginalText;else if(item.sourceGroupText)item.sourceText=item.sourceGroupText;});
