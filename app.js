@@ -8539,7 +8539,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     result.instructions=instructionLines.filter(line=>{
       const title=line.trim().toLocaleLowerCase();
       if(!title||/^method$/i.test(title))return false;
-      return !componentTitles.has(title);
+      return methodBlocks.length>0||!componentTitles.has(title);
     }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
     result.components=componentList.filter(c=>{
       const title=String(c.title||"").trim();
