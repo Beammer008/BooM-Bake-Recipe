@@ -8077,7 +8077,8 @@ window.parseSmartRecipeContent=function(raw){
   if(parallel.test(body)){parallelGroups.push({line:sourceLine.trim(),groupName:currentComponent});expanded.push(bullet+body);sourceMap.push({transformed:body,original:sourceLine});return;}
   const parts=splitTopLevel(body),splitMeasured=parts.some(measuredPart)&&!actionLine.test(body.trim()),splitUnmeasured=inIngredients&&!actionLine.test(body.trim())&&!/[.!?]$/.test(body.trim());
   if(parts.length<2||(!splitMeasured&&!splitUnmeasured)){
-    expanded.push(bullet+body);sourceMap.push({transformed:body,original:sourceLine});
+    expanded.push(bullet+body);
+    body.split(/[,;](?![^(]*\))/).map(part=>part.trim()).filter(Boolean).forEach(part=>sourceMap.push({transformed:part,original:sourceLine}));
     if(inIngredients&&/\d/.test(body)&&!actionLine.test(body.trim())&&!/^(?:yield|makes?|servings?|total dough weight|target dough weight|divide|pan|mold|equipment|storage)\b/i.test(body.trim()))unparsedCandidates.push({original:sourceLine.trim(),transformed:body,groupName:currentComponent});
     return;
   }
@@ -8086,7 +8087,15 @@ window.parseSmartRecipeContent=function(raw){
  });
  const result=previousParser(expanded.join("\n"));result.rawSource=original;const ingredients=result.ingredients||[];
  ingredients.forEach(item=>{
-  const mapped=sourceMap.find(x=>norm(x.transformed)===norm(item.sourceText||""));if(mapped)item.sourceOriginalText=mapped.original.trim();
+  const sourcePart=String(item.sourceText||"").trim();
+  const mapped=sourceMap.find(x=>norm(x.transformed)===norm(sourcePart));
+  if(mapped){
+   item.sourceOriginalText=mapped.original.trim();
+   const tail=mapped.original.trim().slice(String(mapped.transformed||"").length).replace(/^[,;]\s*/,"").split(/[,;](?![^(]*\))/)[0].trim();
+   if(tail&&/^(?:softened|melted|at room temperature|room temperature|divided|chopped|roughly chopped|finely chopped|sifted|toasted|roasted|cold|warm|beaten|whipped|peeled|grated|diced|หั่นเต๋า|สับ|ละลาย|นิ่ม|เย็น|ตีให้เข้ากัน|แบ่งไว้)/i.test(tail)){
+    item.preparationNote=[item.preparationNote||"",tail].filter(Boolean).join("; ");
+   }
+  }
   if(item.used===""||item.used==null)item.usageUnit="";
   const paren=String(item.sourceOriginalText||item.sourceText||"").match(/\(([^()]*)\)/);
   if(paren&&!/Source note:/i.test(item.preparationNote||""))item.preparationNote=[item.preparationNote||"","Source note: "+paren[1].trim()].filter(Boolean).join("; ");
