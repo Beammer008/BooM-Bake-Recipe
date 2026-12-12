@@ -616,7 +616,7 @@ console.log("PASS: parenthetical quantity notes remain one ingredient; measured 
 
 /* 10.4.63 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
-const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.64 · lossless multilingual components, quantities and connector provenance");
+const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.65 · lossless multilingual components, quantities and connector provenance");
 assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
 const patchedParse=new Function("window","parseSmartRecipeContent",
   app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
@@ -684,6 +684,9 @@ assert.equal(thaiOddTranslation.ingredients.length,6);
 assert.equal(thaiOddTranslation.ingredients.find(x=>x.name==="Vanilla bean")?.used,0.5);
 assert.equal(thaiOddTranslation.ingredients.find(x=>x.name==="เนื้อมะพร้าวหั่นเต๋า")?.used,100);
 assert.ok(thaiOddTranslation.ingredients.filter(x=>x.sourceGroupText).length>=4,"Thai connector source phrases must remain visible");
+assert.ok(thaiOddTranslation.ingredients.find(x=>x.name==="แป้งเค้ก").sourceText.includes("และ"),"Original connector text must persist on the saved ingredient row");
+assert.ok(app.includes("tr.dataset.preparationNote=v.preparationNote||'';"),"Preparation notes must persist in recipe rows");
+assert.ok(app.includes("if(selected==='')units.unshift('')"),"Unmeasured ingredients must have a blank unit option");
 
 const threeDayCroissant=patchedParse([
   "Three-day French Croissants","Day 1","Détrempe","Ingrédients",
