@@ -1287,10 +1287,11 @@ function renderSmartImportReview(){
   list.innerHTML=pendingSmartIngredients.map((item,index)=>{
     const matched=!!item.matchId;
     let options='';
-    if(matched&&!item.reviewRequired){
+    if(matched){
+      // A connector requires checking the split, not discarding a valid Library match.
+      // Keep the actual match selected so Apply imports both ingredients as Library links.
       options='<option value="matched" selected>ใช้ '+esc(item.name)+' จาก Library</option>';
     }else{
-      if(matched)options='<option value="matched">จับคู่กับ '+esc(item.name)+' ใน Library</option>';
       options+='<option value="recipe" selected>ใช้เฉพาะสูตรนี้ ไม่เพิ่ม Library</option>';
     }
     options+='<option value="new">เพิ่มเป็นวัตถุดิบใหม่ใน Library</option>';
@@ -1302,7 +1303,7 @@ function renderSmartImportReview(){
       ?item.alternativeDetails.map(x=>x.name+(x.preparationNote?' ('+x.preparationNote+')':''))
       :(item.alternatives||[]);
     const optionText=item.choiceType==="one-of"&&optionLabels.length?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+optionLabels.map(esc).join(' / ')+'</small>':'';
-    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+((item.sourceGroupText||item.sourceOriginalText||item.sourceText)?'<small class="smart-review-source">ต้นฉบับ: '+esc(item.sourceGroupText||item.sourceOriginalText||item.sourceText)+'</small>':'')+optionText+(item.reviewRequired?'<small class="smart-review-choice">แยกจากเครื่องหมายเชื่อมแล้ว กรุณาเลือกการจัดการรายการนี้</small>':'')+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+    return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+((item.sourceGroupText||item.sourceOriginalText||item.sourceText)?'<small class="smart-review-source">ต้นฉบับ: '+esc(item.sourceGroupText||item.sourceOriginalText||item.sourceText)+'</small>':'')+optionText+(item.reviewRequired?'<small class="smart-review-choice">'+(matched?'แยกจากรายการเชื่อมแล้ว และพบวัตถุดิบใน Library ตรวจสอบชื่อและปริมาณ':'แยกจากรายการเชื่อมแล้ว กรุณาตรวจสอบและเลือกวัตถุดิบ')+'</small>':'')+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+(matched?' · พบใน Library':' · ยังไม่มีใน Library')+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
   }).join('');
   const preview=$('smartImportContentPreview');
   if(preview){
@@ -8103,4 +8104,42 @@ window.parseSmartRecipeContent=function(raw){
  return result;
 };
 parseSmartRecipeContent=window.parseSmartRecipeContent;
+})();
+
+/* REBEL BAKER 10.4.69 · connector matches stay selected; French pastry vocabulary */
+(function(){
+  "use strict";
+  const dictionary=window.REBEL_INGREDIENT_DICTIONARY||REBEL_INGREDIENT_DICTIONARY||[];
+  const additions={
+    "Milk":["lait","lait entier","lait frais"],
+    "Cream":["crème","creme","crème liquide","creme liquide","crème entière","creme entiere","crème fleurette"],
+    "Granulated Sugar":["sucre","sucre semoule","sucre en poudre"],
+    "Powdered Sugar":["sucre glace"],
+    "All-Purpose Flour":["farine","farine de blé","farine de ble","farine T45","farine T55"],
+    "Cake Flour":["farine à gâteau","farine a gateau"],
+    "Unsalted Butter":["beurre doux","beurre non salé","beurre non sale"],
+    "Salted Butter":["beurre salé","beurre sale"],
+    "White Chocolate":["chocolat blanc"],
+    "Dark Chocolate":["chocolat noir"],
+    "Almond":["poudre d'amande","poudre d'amandes","amandes en poudre"],
+    "Hazelnut":["noisette","noisettes","poudre de noisette","poudre de noisettes","noisettes torréfiées","noisettes torrefiees"],
+    "Gelatin":["gélatine","gelatine","gélatine en poudre","gelatine en poudre","poudre de gélatine","poudre de gelatine"],
+    "Vanilla":["vanille","extrait de vanille","arôme vanille","arome vanille"],
+    "Sea Salt":["fleur de sel","sel de mer"],
+    "Salt":["sel","sel fin"],
+    "Baking Powder":["levure chimique"],
+    "Instant Yeast":["levure instantanée","levure instantanee"],
+    "Lemon":["citron","jus de citron"],
+    "Raspberry":["framboise","framboises","purée de framboise","puree de framboise"],
+    "Coffee":["café","cafe","café espresso","cafe espresso"],
+    "Cocoa Powder":["cacao en poudre","poudre de cacao"],
+    "Pectin":["pectine"]
+  };
+  const norm=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ");
+  Object.entries(additions).forEach(([name,terms])=>{
+    const entry=dictionary.find(item=>norm(item.name)===norm(name));
+    if(!entry)return;
+    entry.terms=Array.isArray(entry.terms)?entry.terms:[];
+    terms.forEach(term=>{if(!entry.terms.some(existing=>norm(existing)===norm(term)))entry.terms.push(term);});
+  });
 })();
