@@ -1059,7 +1059,7 @@ assert.ok(genericNested.ingredients.some(x=>x.groupName==="Yuzu Insert"&&x.name=
   "Nested formula ingredients must remain attached to their parent component.");
 assert.match(genericNested.instructions,/Bloom gelatin/);
 assert.match(genericNested.instructions,/Assemble the insert inside the mousse ring/);
-assert.doesNotMatch(genericNested.instructions,/^Yuzu Insert$/m);
+assert.match(genericNested.instructions,/^Yuzu Insert$/m,"The source component heading must remain with its method.");
 assert.ok(!genericNested.ingredients.some(x=>/Assemble the insert|Glaze at 32/.test(x.name)),
   "Assembly directions must not leak into the ingredient list.");
 console.log("PASS: generic nested formula and unrelated stress recipe.");
