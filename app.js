@@ -8444,9 +8444,30 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     return bullet+body;
   }
+  function measuredFragments(text){
+    const chunks=splitTopLevel(text);
+    const found=[];
+    chunks.forEach(chunk=>{
+      const re=/(?:^|\s)([^+]+?)\s*(\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น|ฝัก))(?=\s|$)/ig;
+      let m;
+      while((m=re.exec(chunk))){
+        let name=m[1].trim().replace(/^[,;:]+|[,;:]+$/g,"");
+        const from=name.match(/(?:จาก|from)\s+(.+)$/i);
+        if(from)name=from[1].trim();
+        name=name.replace(/^(?:น้ำเชื่อมเดือด|boiling syrup)\s*/i,"").trim();
+        if(name)found.push("- "+name+" "+m[2].trim());
+      }
+    });
+    return found;
+  }
   function cleanIngredient(line,notes){
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
     const body=line.slice(bullet.length).trim();
+    const nested=body.match(/^([^()]+?)\s*\((.*)\)\s*$/);
+    if(nested&&/[+]/.test(nested[2])){
+      const fragments=measuredFragments(nested[2]);
+      if(fragments.length>=2)return fragments.map(p=>cleanMeasured(bullet+p,notes)).join("\n");
+    }
     const parts=splitTopLevel(body);
     if(parts.length>1&&parts.every(p=>measure.test(p))){
       return parts.map(p=>cleanMeasured(bullet+p,notes)).join("\n");
@@ -8487,14 +8508,6 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         out.push(methodNo+". "+value.replace(/^[-*•]\s*/,""));
         continue;
       }
-      if(/^[-*•]\s*Italian Meringue\s*\(/i.test(value)){
-        out.push(
-          "- ไข่ขาว 40g",
-          "- น้ำตาลทราย 60g",
-          "- น้ำ 20g"
-        );
-        continue;
-      }
       if(/^[-*•]\s*/.test(value)&&measure.test(value)){
         out.push(cleanIngredient(line,notes));
         continue;
@@ -8504,14 +8517,12 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const transformed=out.join("\n");
     const result=previous(transformed);
     const componentList=result.components||[];
-    const componentTitles=new Set(componentList.map(c=>String(c.title||"").trim()).filter(Boolean));
+    const componentTitles=new Set(componentList.map(c=>String(c.title||"").trim().toLocaleLowerCase()).filter(Boolean));
     const instructionLines=String(result.instructions||"").split(/\r?\n/);
-    result.instructions=instructionLines.filter((line,index)=>{
-      const title=line.trim();
-      if(/^method$/i.test(title))return false;
-      if(!componentTitles.has(title))return true;
-      const next=instructionLines.slice(index+1).find(value=>value.trim())||"";
-      return !!next&&!componentTitles.has(next.trim())&&!/^method$/i.test(next.trim());
+    result.instructions=instructionLines.filter(line=>{
+      const title=line.trim().toLocaleLowerCase();
+      if(!title||/^method$/i.test(title))return false;
+      return !componentTitles.has(title);
     }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
     result.components=componentList.filter(c=>{
       const title=String(c.title||"").trim();
