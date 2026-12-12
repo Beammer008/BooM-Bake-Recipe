@@ -8207,6 +8207,15 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   }
   const countableName=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|oeufs?)\b|ไข่|ฟอง|ชิ้น|เม็ด|ฝัก/i;
   function chooseUnit(name,own,other){return own||(countableName.test(name)?"":(other||"g"));}
+  function quantityValue(value){
+    let source=String(value||"").trim().replace(",",".");
+    const range=source.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i);if(range)source=range[1].trim();
+    const mixed=source.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(mixed&&Number(mixed[3]))return Number(mixed[1])+Number(mixed[2])/Number(mixed[3]);
+    const fraction=source.match(/^(\d+)\/(\d+)$/);if(fraction&&Number(fraction[2]))return Number(fraction[1])/Number(fraction[2]);
+    const fractions={"½":0.5,"⅓":1/3,"⅔":2/3,"¼":0.25,"¾":0.75,"⅛":0.125,"⅜":0.375,"⅝":0.625,"⅞":0.875};
+    if(fractions[source]!=null)return fractions[source];
+    return Number(source);
+  }
   function validQuantity(value){
     const n=Number(String(value||"").replace(",","."));
     if(Number.isFinite(n)&&n>0)return true;
@@ -8228,7 +8237,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         if(!nameA||!nameB||!validQuantity(qA)||!validQuantity(qB))continue;
         const unitA=chooseUnit(nameA,uA,uB),unitB=chooseUnit(nameB,uB,uA);
         const rowA=bullet+qA+(unitA?" "+unitA:"")+" "+nameA,rowB=qB+(unitB?" "+unitB:"")+" "+nameB;
-        return {kind:"pair",original:clean,join:join.value,rewritten:rowA+" + "+rowB,blankUnits:[!uA&&!uB&&!countableName.test(nameA),!uA&&!uB&&!countableName.test(nameB)]};
+        return {kind:"pair",original:clean,join:join.value,rewritten:rowA+" + "+rowB,names:[nameA,nameB],quantities:[qA,qB],blankUnits:[!uA&&!uB&&!countableName.test(nameA),!uA&&!uB&&!countableName.test(nameB)]};
       }
       const leftQty=left.match(singleSuffix),rightQty=right.match(singleSuffix);
       if(leftQty&&rightQty&&validQuantity(leftQty[2])&&validQuantity(rightQty[2])){
@@ -8262,6 +8271,17 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       let rows=(result.ingredients||[]).filter(item=>
         [item.sourceText,item.sourceOriginalText,item.sourceGroupText].some(value=>norm(value)===rewrittenKey)
       );
+      if(change.kind==="pair"&&rows.length!==2){
+        const pool=(result.ingredients||[]).filter(item=>item.used!==""&&item.used!=null&&Number(item.used)>0);
+        const matched=[];
+        change.names.forEach((name,index)=>{
+          const expected=quantityValue(change.quantities[index]);
+          let found=pool.findIndex(item=>norm(item.name)===norm(name)&&Math.abs(Number(item.used)-expected)<0.000001);
+          if(found<0)found=pool.findIndex(item=>norm(item.name)===norm(name));
+          if(found>=0)matched.push(pool.splice(found,1)[0]);
+        });
+        if(matched.length===2)rows=matched;
+      }
       if(change.kind==="pair"){
         const measuredRows=rows.filter(item=>item.used!==""&&item.used!=null&&Number(item.used)>0);
         if(measuredRows.length===2){
