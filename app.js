@@ -296,7 +296,7 @@ function showPage(id){
 
 
 function refresh(){$('recipeCount').textContent=db.recipes.length;$('ingredientCount').textContent=db.ingredients.length;$('productCount').textContent='0';let recent=$('recent');recent.innerHTML=db.recipes.length?db.recipes.slice(-3).reverse().map(r=>`<div class="recipe-item"><div><b>${esc(r.name)}</b><small>${esc(r.category)} · ${r.yield} pcs · ${(r.costStatus==='incomplete'||r.cost==null?'Cost Pending':moneyText(r.cost/(r.yield||1)))}/piece</small></div><button onclick="editRecipe('${r.id}')">OPEN ↗</button></div>`).join(''):'Your next signature bake starts here.';renderIngredientOptions()}
-function unitOptions(selected){return ['g','kg','oz','lb','ml','L','tsp','tbsp','cup','fl oz','pcs','dozen'].map(u=>`<option value="${u}" ${selected===u?'selected':''}>${u}</option>`).join('')}
+function unitOptions(selected){const units=['g','kg','oz','lb','ml','L','tsp','tbsp','cup','fl oz','pcs','dozen'];if(selected==='')units.unshift('');return units.map(u=>`<option value="${u}" ${selected===u?'selected':''}>${u||'--'}</option>`).join('')}
 
 function newRecipe(){
   if($('editor')?.classList.contains('active')){
@@ -420,11 +420,12 @@ function addIngredientRow(v={}){
   const trId='rb-ing-'+uid();
   tr.className='ingredient-data-row';
   tr.dataset.quantityNote=v.quantityNote||'';
+  tr.dataset.preparationNote=v.preparationNote||'';
   tr.dataset.sourceText=v.sourceText||'';
   tr.dataset.choiceType=v.choiceType||'';
   tr.dataset.alternatives=JSON.stringify(Array.isArray(v.alternatives)?v.alternatives:[]);
   tr.dataset.alternativeDetails=JSON.stringify(Array.isArray(v.alternativeDetails)?v.alternativeDetails:[]);
-  const oldUnit=v.usageUnit||v.unit||'g';
+  const oldUnit=v.usageUnit||v.unit||(v.used===''?'':'g');
   const matched=db.ingredients.find(x=>
     x.name.toLowerCase()===(v.name||'').trim().toLowerCase()
   );
@@ -8008,7 +8009,7 @@ renderLibrary=function(){
 })();
 
 
-/* REBEL BAKER 10.4.64 · lossless multilingual components, quantities and connector provenance */
+/* REBEL BAKER 10.4.65 · lossless multilingual components, quantities and connector provenance */
 (function(){
 "use strict";
 const previousParser=window.parseSmartRecipeContent;if(typeof previousParser!=="function")return;
@@ -8096,6 +8097,7 @@ window.parseSmartRecipeContent=function(raw){
   const exists=ingredients.some(item=>norm(item.sourceOriginalText||item.sourceText||"")===norm(candidate.original)||norm(item.sourceText||"")===norm(candidate.transformed));
   if(!exists)ingredients.push({name:candidate.original,originalName:candidate.original,used:"",usageUnit:"",groupName:"",quantityNote:"รูปแบบปริมาณยังไม่รองรับ ต้องตรวจสอบต้นฉบับ",preparationNote:"",sourceText:candidate.transformed,sourceOriginalText:candidate.original,reviewRequired:true});
  });
+ ingredients.forEach(item=>{if(item.sourceOriginalText)item.sourceText=item.sourceOriginalText;else if(item.sourceGroupText)item.sourceText=item.sourceGroupText;});
  return result;
 };
 parseSmartRecipeContent=window.parseSmartRecipeContent;
