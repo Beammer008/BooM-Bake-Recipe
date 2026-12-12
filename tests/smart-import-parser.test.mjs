@@ -457,13 +457,19 @@ for(const [source,canonical] of [
   ["เนยจืด สำหรับทาพิมพ์","Unsalted Butter"],
   ["แป้งข้าวโพด","Cornstarch"],["แป้งสาลี","Wheat Flour"],
   ["กลิ่นวนิลา","Vanilla Extract"],["เหล้ากรองต์มานิเย","Grand Marnier"],
-  ["เนื้อมะพร้าวหั่นเต๋า","Coconut"],["Vanilla bean","Vanilla Bean"],["Dark Chocolate 70%","Dark Chocolate"],["1% fine sea salt flakes","Flaky Sea Salt"]
+  ["เนื้อมะพร้าวหั่นเต๋า","Coconut"],["Vanilla bean","Vanilla Bean"],["Dark Chocolate","Dark Chocolate"],["1% fine sea salt flakes","Flaky Sea Salt"]
 ]){
   const match=resolveCore(source);
   assert.equal(match?.name,canonical,"Shared Library resolver must map "+source+" to "+canonical);
 }
 assert.equal(coreHelpers.parseName("หัวกะทิ").note[0],"Thick coconut milk (first extraction)");
 assert.equal(coreHelpers.parseName("หางกะทิ").note[0],"Thin coconut milk (second extraction)");
+assert.equal(coreHelpers.parseName("Dark Chocolate 70%").base,"Dark Chocolate 70%");
+assert.deepEqual(coreHelpers.parseName("Dark Chocolate 70%").note,[]);
+assert.equal(resolveCore("Dark Chocolate 70%"),null,"A 70% chocolate must not be priced as generic dark chocolate.");
+const variantDb={ingredients:[...coreItems,{id:"dark-chocolate-70",name:"Dark Chocolate 70%",nameTh:"ดาร์กช็อกโกแลต 70%",nameEn:"Dark Chocolate 70%"}]};
+const resolveVariantCore=new Function("norm","parseName","forced","db","REBEL_INGREDIENT_DICTIONARY","window","$","persist",app.slice(termsStart,shownStart)+";return resolve;")(normCore,coreHelpers.parseName,coreHelpers.forced,variantDb,[],{},()=>null,()=>{});
+assert.equal(resolveVariantCore("Dark Chocolate 70%")?.id,"dark-chocolate-70","A percentage variant may match only the same Library variant.");
 assert.ok(coreHelpers.parseName("นมเย็น").note.includes("Cold"));
 assert.ok(coreHelpers.parseName("น้ำเย็นจัด").note.includes("Ice-cold"));
 assert.ok(coreHelpers.parseName("เนยจืดนิ่ม").note.includes("Softened"));
@@ -616,7 +622,7 @@ console.log("PASS: parenthetical quantity notes remain one ingredient; measured 
 
 /* 10.4.63 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
-const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.65 · lossless multilingual components, quantities and connector provenance");
+const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.66 · lossless multilingual components, quantities and connector provenance");
 assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
 const patchedParse=new Function("window","parseSmartRecipeContent",
   app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
