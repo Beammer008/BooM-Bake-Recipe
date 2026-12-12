@@ -8538,16 +8538,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     nestedGroups.forEach(group=>{
       group.fragments.forEach(fragment=>{
         const item=(result.ingredients||[]).find(x=>{
-          const src=String(x.sourceText||x.sourceOriginalText||"").replace(/^[-*•]\\s*/,"").trim().toLowerCase();
-          return src===fragment.toLowerCase()||src.includes(fragment.toLowerCase());
-        });
-        if(item)item.subRecipeName=group.title;
-      });
-    });
-    nestedGroups.forEach(group=>{
-      group.fragments.forEach(fragment=>{
-        const item=(result.ingredients||[]).find(x=>{
-          const src=String(x.sourceText||x.sourceOriginalText||"").replace(/^[-*•]\\s*/,"").trim().toLowerCase();
+          const src=String(x.sourceText||x.sourceOriginalText||"").replace(/^[-*•]\s*/,"").trim().toLowerCase();
           return src===fragment.toLowerCase()||src.includes(fragment.toLowerCase());
         });
         if(item)item.subRecipeName=group.title;
