@@ -1034,3 +1034,31 @@ assert.ok(emeraldExact.ingredients.find(x=>/หัวกะทิสด/.test(x.
 console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
 
 // Trigger exact-source Emerald acceptance checks against current app.js.
+
+
+/* Generic nested-formula stress case: no recipe-specific ingredient names or amounts. */
+const genericNested=parse([
+  "Citrus Entremet",
+  "[LAYER 1: Yuzu Insert]",
+  "- Citrus Gel (ผงเจลาติน 8g + น้ำส้มยูซุ 45g + น้ำตาล 12g)",
+  "- 72% Dark Chocolate (single origin) 90g",
+  ">> วิธีทำ: Bloom gelatin, warm the juice and dissolve sugar.",
+  "[LAYER 2: Almond Crunch]",
+  "- Almond praline paste 55g + feuilletine 30g",
+  ">> วิธีทำ: Fold crisp feuilletine into praline.",
+  "[DECORATION & ASSEMBLY]",
+  "- Assemble the insert inside the mousse ring.",
+  "- Glaze at 32°C and decorate."
+].join("\n"));
+for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้มยูซุ",45],["น้ำตาล",12],["72% Dark Chocolate (single origin)",90],["Almond praline paste",55],["feuilletine",30]]){
+  assert.ok(genericNested.ingredients.some(x=>x.name===name&&Number(x.used)===amount),
+    "Generic nested formula must extract "+name+" "+amount+" without recipe-specific rules.");
+}
+assert.ok(genericNested.ingredients.some(x=>x.groupName==="Yuzu Insert"&&x.name==="ผงเจลาติน"),
+  "Nested formula ingredients must remain attached to their parent component.");
+assert.match(genericNested.instructions,/Bloom gelatin/);
+assert.match(genericNested.instructions,/Assemble the insert inside the mousse ring/);
+assert.doesNotMatch(genericNested.instructions,/^Yuzu Insert$/m);
+assert.ok(!genericNested.ingredients.some(x=>/Assemble the insert|Glaze at 32/.test(x.name)),
+  "Assembly directions must not leak into the ingredient list.");
+console.log("PASS: generic nested formula and unrelated stress recipe.");
