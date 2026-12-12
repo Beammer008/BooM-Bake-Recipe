@@ -8486,30 +8486,34 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const original=String(raw||"");
     const sourceLines=original.replace(/\r/g,"").split("\n");
     const out=[];
-    const methodBlocks=[];\n    let activeSection=\"\", inAssembly=false, methodNo=0;
+    const methodBlocks=[];
+    let activeSection="", inAssembly=false, methodNo=0;
     for(let i=0;i<sourceLines.length;i++){
       const line=sourceLines[i];
       const value=line.trim();
       const layer=value.match(/^\[LAYER\s*(\d+)\s*:\s*(.+)\]$/i);
       if(layer){
-        inAssembly=false;methodNo=0;
+        inAssembly=false;methodNo=0;activeSection=layer[2].trim();
         out.push("Part "+layer[1]+": "+layer[2].trim(),"Ingredients");
         continue;
       }
       if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(value)){
-        inAssembly=true;methodNo=0;
+        inAssembly=true;methodNo=0;activeSection="Decoration & Assembly";
         out.push("Part 8: DECORATION & ASSEMBLY","Method");
         continue;
       }
       const method=value.match(/^>>\s*วิธีทำ\s*:\s*(.+)$/i);
       if(method){
         inAssembly=false;methodNo=0;
+        methodBlocks.push({title:activeSection||"Method",text:method[1].trim()});
         out.push("Method","1. "+method[1].trim());
         continue;
       }
       if(inAssembly&&/^[-*•]\s*/.test(value)){
         methodNo++;
-        out.push(methodNo+". "+value.replace(/^[-*•]\s*/,""));
+        const assemblyStep=value.replace(/^[-*•]\s*/,"");
+        methodBlocks.push({title:activeSection||"Decoration & Assembly",text:assemblyStep});
+        out.push(methodNo+". "+assemblyStep);
         continue;
       }
       if(/^[-*•]\s*/.test(value)&&measure.test(value)){
@@ -8528,7 +8532,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         if(!section){section={title:block.title,lines:[]};sections.push(section);}
         section.lines.push((section.lines.length+1)+". "+block.text);
       });
-      result.instructions=sections.map(section=>section.title+"\\n"+section.lines.join("\\n")).join("\\n\\n");
+      result.instructions=sections.map(section=>section.title+"\n"+section.lines.join("\n")).join("\n\n");
     }
     const componentTitles=new Set(componentList.map(c=>String(c.title||"").trim().toLocaleLowerCase()).filter(Boolean));
     const instructionLines=String(result.instructions||"").split(/\r?\n/);
