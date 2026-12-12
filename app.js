@@ -8434,7 +8434,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     parts.push(line.slice(start).trim());
     return parts;
   }
-  function cleanMeasured(line){
+  function cleanMeasured(line,notes){
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
     let body=line.slice(bullet.length).trim();
     const m=body.match(/^(.*?\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น|ฝัก))\s*\(([^()]*)\)\s*$/i);
@@ -8444,14 +8444,14 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     return bullet+body;
   }
-  function cleanIngredient(line){
+  function cleanIngredient(line,notes){
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
     const body=line.slice(bullet.length).trim();
     const parts=splitTopLevel(body);
     if(parts.length>1&&parts.every(p=>measure.test(p))){
-      return parts.map(p=>cleanMeasured(bullet+p)).join("\n");
+      return parts.map(p=>cleanMeasured(bullet+p,notes)).join("\n");
     }
-    return cleanMeasured(line);
+    return cleanMeasured(line,notes);
   }
   function normalizeTitle(title){
     return String(title||"").trim().replace(/^Part\s+\d+\s*:\s*/i,"");
@@ -8496,7 +8496,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         continue;
       }
       if(/^[-*•]\s*/.test(value)&&measure.test(value)){
-        out.push(cleanIngredient(line));
+        out.push(cleanIngredient(line,notes));
         continue;
       }
       out.push(line);
