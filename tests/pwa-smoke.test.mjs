@@ -359,13 +359,16 @@ Storage
   const reviewRows = await page.locator("#smartImportReviewList .smart-review-item").evaluateAll(nodes =>
     nodes.map(node => ({
       name: node.querySelector("b")?.textContent?.trim(),
-      choice: node.querySelector("select")?.value,
+      choice: node.querySelector("[data-smart-index]")?.value,
+      match: node.querySelector(".smart-auto-match")?.textContent,
       text: node.textContent
     }))
   );
   assert.equal(reviewRows.length, 2, "Both ingredients joined by + must appear as separate review rows.");
   assert.deepEqual(reviewRows.map(row => row.choice), ["matched", "matched"],
     "Granulated Sugar and Palm Sugar must both be pre-matched to the default Library.");
+  assert.ok(reviewRows.every(row => /จับคู่อัตโนมัติ/.test(row.match || "")),
+    "The real review UI must visibly show both successful Library matches.");
   await page.locator("#smartImportReview button.primary").click();
   const importedRows = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
     nodes.filter(node => node.querySelector(".name-input")?.value.trim()).map(node => ({
