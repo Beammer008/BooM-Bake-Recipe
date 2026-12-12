@@ -15,6 +15,7 @@ const db = { ingredients: [
   {name:"Milk",nameTh:"นมสด",nameEn:"Milk",aliases:["นม","นมสด"]},
   {name:"Granulated Sugar",nameTh:"น้ำตาลทราย",nameEn:"Granulated Sugar",aliases:["น้ำตาลทรายขาว"]},
   {name:"Coconut Sugar",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",aliases:[]},
+  {name:"Palm Sugar",nameTh:"น้ำตาลโตนด",nameEn:"Palm Sugar",aliases:["palmyra sugar","sugar palm","palm jaggery"]},
   {name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["กะทิ"]},
   {name:"Pandan Juice",nameTh:"น้ำใบเตย",nameEn:"Pandan Juice",aliases:[]},
   {name:"Food Coloring",nameTh:"สีผสมอาหาร",nameEn:"Food Coloring",aliases:[]},
@@ -87,6 +88,10 @@ assert.equal(recognizeRebelIngredient("น้ำตาลมะพร้าว �
   "The complete Thai brand name must be retained as the recognized brand.");
 assert.equal(resolve("น้ำตาลมะพร้าว ตรามิตรผล")?.name,"Coconut Sugar",
   "The active Library resolver must map a branded Thai ingredient to the bilingual default record.");
+assert.equal(resolve("น้ำตาลโตนด")?.name,"Palm Sugar",
+  "Palm sugar must remain distinct from Coconut Sugar in the default Library.");
+assert.equal(resolve("น้ำตาลโตนด ตรามิตรผล")?.name,"Palm Sugar",
+  "Brand suffixes must not prevent a palm sugar Library match.");
 console.log("PASS: preparation variants, Lemon Juice→Lemon, Fine Sea Salt→Sea Salt, Cocoa Butter, and freeze-dried raspberry identity.");
 
 const thaiCases=[
@@ -118,7 +123,7 @@ console.log("PASS: Thai ingredient aliases for sugar, coconut milk, pandan, colo
 // Exercise the actual Smart Import candidate resolver, not only the legacy resolver.
 const activeDb={ingredients:db.ingredients.slice()};
 activeDb.ingredients.push(
-  {name:"Flaky Sea Salt",nameTh:"เกลือทะเลเกล็ด",nameEn:"Flaky Sea Salt",aliases:["sea salt flakes","flaky salt"]},
+  {name:"Flaky Sea Salt",nameTh:"เกลือทะเลเกล็ด",nameEn:"Flaky Sea Salt",aliases:["sea salt flakes","flaky salt","sea salt flake","เกลือทะเลflake"]},
   {name:"Mascarpone",nameTh:"มาสคาร์โปเน",nameEn:"Mascarpone",aliases:["mascarpone cheese"]},
   {name:"Lime",nameTh:"ไลม์",nameEn:"Lime",aliases:["lime zest","zest of lime"]},
   {name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream",aliases:["coconut cream","thick coconut cream"]}
