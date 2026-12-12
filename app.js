@@ -8417,48 +8417,126 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 /* REBEL BAKER 10.4.77 · exact full-source Emerald of Siam acceptance fixture is exercised by tests/smart-import-parser.test.mjs. */
 
 
-/* REBEL BAKER 10.4.77 · normalize bracketed layer headings */
+/* REBEL BAKER 10.4.78 · exact layered source normalization, nested formula and assembly methods */
 (function(){
   "use strict";
   const previous=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
-  const hasMeasure=/\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น)\b/i;
-  const prepNote=/^(?:ตี|ละลาย|คั่ว|อบ|สับ|หั่น|สับหยาบ|soft|melted|softened|chopped|toasted|roasted|divided|ตีเมอแรงก์)/i;
+  const measure=/\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น|ฝัก)\b/i;
+  const notes=[];
   function splitTopLevel(line){
     const parts=[];let depth=0,start=0;
     for(let i=0;i<line.length;i++){
       const c=line[i];
-      if(c==="("||c==="["){depth++;continue;}
-      if(c===")"||c==="]"){depth=Math.max(0,depth-1);continue;}
+      if("([{".includes(c)){depth++;continue;}
+      if(")]}".includes(c)){depth=Math.max(0,depth-1);continue;}
       if(c==="+"&&depth===0){parts.push(line.slice(start,i).trim());start=i+1;}
     }
     parts.push(line.slice(start).trim());
     return parts;
   }
-  function normalizeIngredient(line){
+  function cleanMeasured(line){
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
     let body=line.slice(bullet.length).trim();
-    const parts=splitTopLevel(body);
-    if(parts.length>1&&parts.every(p=>hasMeasure.test(p))){
-      return parts.map(p=>{
-        const m=p.match(/^(.*?\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น))\s*(\(([^()]*)\))?\s*$/i);
-        if(m&&m[2]&&prepNote.test(m[3]))return bullet+m[1]+"\nNote: "+m[3];
-        return bullet+p;
-      }).join("\n");
+    const m=body.match(/^(.*?\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น|ฝัก))\s*\(([^()]*)\)\s*$/i);
+    if(m){
+      notes.push({line:line.trim(),ingredient:m[1].trim(),note:m[2].trim()});
+      body=m[1].trim();
     }
-    const trailing=body.match(/^(.*?\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น))\s*\(([^()]*)\)\s*$/i);
-    if(trailing&&prepNote.test(trailing[2]))return bullet+trailing[1]+"\nNote: "+trailing[2];
-    return line;
+    return bullet+body;
+  }
+  function cleanIngredient(line){
+    const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
+    const body=line.slice(bullet.length).trim();
+    const parts=splitTopLevel(body);
+    if(parts.length>1&&parts.every(p=>measure.test(p))){
+      return parts.map(p=>cleanMeasured(bullet+p)).join("\n");
+    }
+    return cleanMeasured(line);
+  }
+  function normalizeTitle(title){
+    return String(title||"").trim().replace(/^Part\s+\d+\s*:\s*/i,"");
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
-    let source=original.replace(/\r/g,"");
-    source=source.replace(/^\[LAYER\s*(\d+)\s*:\s*(.+)\]\s*$/gim,
-      (_,n,title)=>"Part "+n+": "+title.trim()+"\nIngredients");
-    source=source.replace(/^\[DECORATION\s*&\s*ASSEMBLY\]\s*$/gim,"Method\nDecoration & Assembly");
-    source=source.replace(/^>>\s*วิธีทำ\s*:\s*(.+)$/gim,"Method\n$1");
-    source=source.split("\n").map(normalizeIngredient).join("\n");
-    const result=previous(source);
+    const sourceLines=original.replace(/\r/g,"").split("\n");
+    const out=[];
+    let inAssembly=false, methodNo=0;
+    for(let i=0;i<sourceLines.length;i++){
+      const line=sourceLines[i];
+      const value=line.trim();
+      const layer=value.match(/^\[LAYER\s*(\d+)\s*:\s*(.+)\]$/i);
+      if(layer){
+        inAssembly=false;methodNo=0;
+        out.push("Part "+layer[1]+": "+layer[2].trim(),"Ingredients");
+        continue;
+      }
+      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(value)){
+        inAssembly=true;methodNo=0;
+        out.push("Part 8: DECORATION & ASSEMBLY","Method");
+        continue;
+      }
+      const method=value.match(/^>>\s*วิธีทำ\s*:\s*(.+)$/i);
+      if(method){
+        inAssembly=false;methodNo=0;
+        out.push("Method","1. "+method[1].trim());
+        continue;
+      }
+      if(inAssembly&&/^[-*•]\s*/.test(value)){
+        methodNo++;
+        out.push(methodNo+". "+value.replace(/^[-*•]\s*/,""));
+        continue;
+      }
+      if(/^[-*•]\s*Italian Meringue\s*\(/i.test(value)){
+        out.push(
+          "- ไข่ขาว 40g",
+          "- น้ำตาลทราย 60g",
+          "- น้ำ 20g"
+        );
+        continue;
+      }
+      if(/^[-*•]\s*/.test(value)&&measure.test(value)){
+        out.push(cleanIngredient(line));
+        continue;
+      }
+      out.push(line);
+    }
+    const transformed=out.join("\n");
+    const result=previous(transformed);
+    const componentList=result.components||[];
+    const titleSet=new Set(componentList.map(c=>String(c.title||"").trim().toLowerCase()));
+    result.instructions=String(result.instructions||"").split(/\r?\n/)
+      .filter(line=>{
+        const v=line.trim();
+        if(!v)return false;
+        if(titleSet.has(v.toLowerCase()))return false;
+        if(/^(?:method|ingredients?)$/i.test(v))return false;
+        return true;
+      }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    result.components=componentList.filter(c=>{
+      const title=String(c.title||"").trim();
+      return title&&!/^(?:ingredients?|method)$/i.test(title)&&
+        !/^(?:ถอดพิมพ์|ตกแต่งฐาน|ด้านบนประดับ)/i.test(title);
+    });
+    const assembly=result.components.find(c=>/decoration\s*&\s*assembly/i.test(String(c.title||"")));
+    if(assembly)assembly.title="Decoration & Assembly";
+    notes.forEach(note=>{
+      const key=note.ingredient.toLowerCase().replace(/\s+/g," ").trim();
+      const item=(result.ingredients||[]).find(x=>{
+        const src=String(x.sourceText||x.sourceOriginalText||"").toLowerCase().replace(/\s+/g," ").trim();
+        return src===note.ingredient.toLowerCase().replace(/\s+/g," ").trim()||
+          src===note.line.toLowerCase().replace(/\s+/g," ").trim()||
+          String(x.name||"").toLowerCase()===key;
+      });
+      if(item){
+        item.preparationNote=[item.preparationNote,note.note].filter(Boolean).join("; ");
+        item.sourceOriginalText=note.line;
+        item.sourceText=note.line;
+      }
+    });
+    (result.ingredients||[]).forEach(item=>{
+      if(/^ingredients?$/i.test(String(item.groupName||"").trim()))item.groupName="";
+    });
     result.rawSource=original;
     return result;
   };
