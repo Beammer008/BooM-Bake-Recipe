@@ -1027,7 +1027,9 @@ assert.ok(emeraldExact.instructions.includes("ประกอบแบบ Upside
 assert.ok(emeraldExact.instructions.includes("ถอดพิมพ์ ราด Emerald Mirror Glaze"),"Glazing instruction must remain in Method.");
 assert.ok(emeraldExact.instructions.includes("ตกแต่งฐานด้วย Toasted Coconut Flakes"),"Base decoration instruction must remain in Method.");
 assert.ok(emeraldExact.instructions.includes("ด้านบนประดับด้วยเกลียวใบเตย"),"Top decoration instruction must remain in Method.");
-assert.ok(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length>=48,"All measured ingredients, including nested Italian Meringue ingredients, must be extracted.");
+assert.equal(emeraldExact.ingredients.length,49,"Every measured and unquantified ingredient in all seven layers must be retained.");
+assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,47,"All 47 measured ingredients, including nested Italian Meringue ingredients, must be extracted.");
+assert.ok(emeraldExact.ingredients.find(x=>/หัวกะทิสด/.test(x.name))?.preparationNote?.includes("อบควันเทียน"),"Coconut cream smoking preparation note must stay attached to its ingredient.");
 
 console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
 
