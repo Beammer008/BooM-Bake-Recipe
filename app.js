@@ -8252,7 +8252,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     if(!a||!b||!a.name||!b.name){
       const shared=body.match(singleTail);
       if(shared&&isValid(shared[2])){
-        const protectedName=body.slice(0,join.index)+"\\uE000"+body.slice(join.index+join.width);
+        const protectedName=body.slice(0,join.index)+String.fromCharCode(0xE000)+body.slice(join.index+join.width);
         const parserUnit=shared[3]||"g";
         return {kind:"shared",original,connector:join.value,originalName:shared[1].trim(),
           rewritten:shared[2]+" "+parserUnit+" "+protectedName,
@@ -8284,7 +8284,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     pairs.forEach(pair=>{
       if(pair.kind==="shared"){
         const item=ingredients.find(x=>norm(x.sourceText)===norm(pair.rewritten))||
-          ingredients.find(x=>Math.abs(Number(x.used)-toNumber(pair.quantity))<0.000001&&String(x.name||"").includes("\\uE000"));
+          ingredients.find(x=>Math.abs(Number(x.used)-toNumber(pair.quantity))<0.000001&&String(x.name||"").includes(String.fromCharCode(0xE000)));
         if(!item)return;
         item.name=pair.originalName;item.originalName=pair.originalName;
         item.sourceText=pair.original;item.sourceOriginalText=pair.original;
