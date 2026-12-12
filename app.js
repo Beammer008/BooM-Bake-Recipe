@@ -8059,22 +8059,23 @@ function connectorTokens(v){
 }
 window.parseSmartRecipeContent=function(raw){
  const original=String(raw||""),lines=original.replace(/\r/g,"").split("\n"),splitGroups=[],parallelGroups=[],sourceMap=[],unparsedCandidates=[];
- let inIngredients=false,currentComponent="";const expanded=[];
+ let inIngredients=false,currentComponent="",componentCounter=0;const expanded=[],componentNumbers=new Map();
+ const componentNumber=title=>{const key=norm(title);if(componentNumbers.has(key))return componentNumbers.get(key);componentCounter++;componentNumbers.set(key,componentCounter);return componentCounter;};
  lines.forEach((sourceLine,index)=>{
   let line=sourceLine;const clean=line.trim().replace(/^[-*•]\s*/,"").replace(/[:：]$/,""),cleanPlain=clean.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const compoundIngredient=clean.match(/^(.+?)\s+ingredients?\s*$/i);
   if(compoundIngredient){
    currentComponent=compoundIngredient[1].trim();inIngredients=true;
-   expanded.push("For the "+currentComponent+":");expanded.push("Ingredients");sourceMap.push({transformed:"Ingredients",original:sourceLine});return;
+   expanded.push("Part "+componentNumber(currentComponent)+": "+currentComponent);expanded.push("Ingredients");sourceMap.push({transformed:"Ingredients",original:sourceLine});return;
   }
   const compoundMethod=clean.match(/^(.+?)\s+(?:method|directions?|instructions?)\s*$/i);
   if(compoundMethod){
    currentComponent=compoundMethod[1].trim();inIngredients=false;
-   expanded.push("For the "+currentComponent+":");expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;
+   expanded.push("Part "+componentNumber(currentComponent)+": "+currentComponent);expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;
   }
   if(/^(?:final\s+assembly|assembly)$/i.test(clean)){
    currentComponent=clean;inIngredients=false;
-   expanded.push("For the "+currentComponent+":");expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;
+   expanded.push("Part "+componentNumber(currentComponent)+": "+currentComponent);expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;
   }
   if(/^(?:storage(?:\s*(?:&|and)\s*service)?|service|notes?|remarks?)\s*$/i.test(clean)){
    inIngredients=false;expanded.push("Storage");sourceMap.push({transformed:"Storage",original:sourceLine});return;
@@ -8084,15 +8085,16 @@ window.parseSmartRecipeContent=function(raw){
   if(/^day\s+\d+$/i.test(clean)){inIngredients=false;currentComponent="";expanded.push(sourceLine);sourceMap.push({transformed:sourceLine,original:sourceLine});return;}
   if(/^lamination$/i.test(cleanPlain)){inIngredients=false;expanded.push("Method");sourceMap.push({transformed:"Method",original:sourceLine});return;}
   const nextHasIngredients=lines.slice(index+1,index+6).some(x=>ingredientHeader.test(String(x||"").trim().replace(/[:：]$/,""))||measuredPart(x)||(/\d/.test(String(x||""))&&!actionLine.test(String(x||"").trim())));
-  if(/^part\s*\d+\s*[:.)-]/i.test(clean)){currentComponent=clean.replace(/^part\s*\d+\s*[:.)-]\s*/i,"").trim();inIngredients=!/^(?:final\s+)?assembly$/i.test(currentComponent);expanded.push(sourceLine);sourceMap.push({transformed:sourceLine,original:sourceLine});return;}
+  if(/^part\s*\d+\s*[:.)-]/i.test(clean)){const partMatch=clean.match(/^part\s*(\d+)\s*[:.)-]\s*(.+)$/i);currentComponent=partMatch?partMatch[2].trim():clean.replace(/^part\s*\d+\s*[:.)-]\s*/i,"").trim();if(partMatch){componentCounter=Math.max(componentCounter,Number(partMatch[1])||0);componentNumbers.set(norm(currentComponent),Number(partMatch[1])||componentCounter);}inIngredients=!/^(?:final\s+)?assembly$/i.test(currentComponent);expanded.push(sourceLine);sourceMap.push({transformed:sourceLine,original:sourceLine});return;}
   if(componentHeading.test(cleanPlain)&&(nextHasIngredients||/^(?:assembly)$/i.test(cleanPlain))){
     const title=clean.replace(/^ส่วนที่\s*\d+\s*[:：-]\s*/i,"").replace(/^component\s*\d+\s*[:：-]\s*/i,"").trim();currentComponent=title;
+    const number=componentNumber(title);
     if(!inIngredients){expanded.push("Ingredients");inIngredients=true;}
-    line="For the "+title+":";
+    line="Part "+number+": "+title;
   }
   const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[1]||"";let body=bullet?line.slice(bullet.length):line;body=normalizeFrenchMeasure(body);
   if(parallel.test(body)){parallelGroups.push({line:sourceLine.trim(),groupName:currentComponent});expanded.push(bullet+body);sourceMap.push({transformed:body,original:sourceLine});return;}
-  const numberedHeading=/^\s*\d+[.)]\s+[^.!?]{2,80}$/.test(body.trim());
+  const numberedHeading=/^\s*(?:\d+[.)]\s+|part\s+\d+\s*[:.)-])/i.test(body.trim());
   const parts=splitTopLevel(body),splitMeasured=parts.some(measuredPart)&&!actionLine.test(body.trim()),splitUnmeasured=inIngredients&&!actionLine.test(body.trim())&&!numberedHeading&&!/[.!?]$/.test(body.trim());
   if(parts.length<2||(!splitMeasured&&!splitUnmeasured)){
     expanded.push(bullet+body);
