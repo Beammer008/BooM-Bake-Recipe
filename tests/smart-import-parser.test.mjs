@@ -745,3 +745,8 @@ assert.ok(/if\\s*\\(matched\\)\\s*\\{/.test(activeReview)&&activeReview.includes
 assert.ok(!activeReview.includes("matched&&!item.reviewRequired"),"Connector review flags must not silently switch a valid Library match to recipe-only.");
 assert.match(activeReview,/พบวัตถุดิบใน Library/,"The review UI must distinguish a matched connector row from an unmatched one.");
 console.log("PASS: connector-split ingredients retain their matched Library selection in the actual review UI.");
+
+
+/* 10.4.70: the shared French alias normalizer must use real Unicode and whitespace rules. */
+assert.ok(app.includes('replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ")'),
+  "French accents and multilingual ingredient tokens must normalize consistently.");
