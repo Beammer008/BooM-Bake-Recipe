@@ -915,6 +915,13 @@ console.log("PASS: seven custom entremet layers, Decoration, Optional Ingredient
 
 
 
+
+const a77=app.lastIndexOf("/* REBEL BAKER 10.4.77 · normalize bracketed layer headings");
+const e77=app.indexOf("\n})();",a77)+6;
+assert.ok(a77>=0&&e77>a77,"The exact-source layered recipe normalizer must exist");
+parse=new Function("window","parseSmartRecipeContent",app.slice(a77,e77)+";return window.parseSmartRecipeContent;")(window,parse);
+window.parseSmartRecipeContent=parse;
+
 /* 10.4.77 exact-source acceptance fixture: THE EMERALD OF SIAM.
    This is the user's complete supplied recipe, not a synthetic layer-name sample. */
 const emeraldExactSource = String.raw`============================================================
