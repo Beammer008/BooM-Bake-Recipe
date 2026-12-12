@@ -8332,3 +8332,34 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   };
   parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
+
+
+/* REBEL BAKER 10.4.75 · preserve chocolate strength before or after ingredient names */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const token="RB_PERCENT_TOKEN";
+  const trailingQuantity="\\s+\\d+(?:[.,]\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?\\s*(?:g|grams?|kg|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\\s*$";
+  const suffixIdentity=new RegExp("(\\b(?:dark|milk|white)\\s+chocolate\\s+\\d{1,3})\\s*%(?="+trailingQuantity+")","gi");
+  const prefixIdentity=new RegExp("(\\b\\d{1,3})\\s*%\\s*((?:dark|milk|white)\\s+chocolate)(?="+trailingQuantity+")","gi");
+  function protect(line){
+    return String(line||"")
+      .replace(suffixIdentity,(_,name)=>name+token)
+      .replace(prefixIdentity,(_,pct,name)=>pct+token+" "+name);
+  }
+  function restore(value){
+    if(typeof value==="string")return value.replace(/(\\d{1,3})RB_PERCENT_TOKEN/g,"$1%");
+    if(Array.isArray(value)){value.forEach((item,index)=>{value[index]=restore(item);});return value;}
+    if(value&&typeof value==="object")Object.keys(value).forEach(key=>{value[key]=restore(value[key]);});
+    return value;
+  }
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const protectedSource=original.replace(/\\r/g,"").split("\\n").map(protect).join("\\n");
+    const result=restore(previous(protectedSource));
+    result.rawSource=original;
+    return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+})();
