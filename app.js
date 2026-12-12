@@ -8447,8 +8447,27 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     return bullet+body;
   }
+  function splitFormulaParts(text){
+    const parts=[];let depth=0,start=0;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if("([{".includes(c)){depth++;continue;}
+      if(")]}".includes(c)){depth=Math.max(0,depth-1);continue;}
+      if(depth!==0)continue;
+      if(c==="+"||c==="&"){
+        parts.push(text.slice(start,i).trim());start=i+1;continue;
+      }
+      const connector=text.slice(i).match(/^\\s+(?:and|และ)\\s+/i);
+      if(connector){
+        parts.push(text.slice(start,i).trim());
+        i+=connector[0].length-1;start=i+1;
+      }
+    }
+    parts.push(text.slice(start).trim());
+    return parts.length>1&&parts.every(part=>measure.test(part))?parts:splitTopLevel(text);
+  }
   function measuredFragments(text){
-    const chunks=splitTopLevel(text);
+    const chunks=splitFormulaParts(text);
     const found=[];
     chunks.forEach(chunk=>{
       const re=/(?:^|\s)([^+]+?)\s*(\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น|ฝัก))(?=\s|$)/ig;
@@ -8467,7 +8486,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
     const body=line.slice(bullet.length).trim();
     const nested=body.match(/^([^()]+?)\s*\((.*)\)\s*$/);
-    if(nested&&/[+]/.test(nested[2])){
+    if(nested&&/(?:[+&]|\\s+(?:and|และ)\\s+)/i.test(nested[2])){
       const fragments=measuredFragments(nested[2]);
       if(fragments.length>=2){
         nestedGroups.push({title:nested[1].trim(),fragments:fragments.map(p=>p.replace(/^[-*•]\s*/,"").trim())});
