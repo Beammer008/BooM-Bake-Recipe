@@ -8289,7 +8289,6 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         item.sourceGroupText=pair.original;
         item.sourceConnectorBefore=index?pair.connector:"";
         item.reviewRequired=true;
-        if(!pair.units[index])item.usageUnit="";
       });
     });
     result.rawSource=original;
