@@ -1,0 +1,27 @@
+name: Smart Import regression tests
+
+on:
+  push:
+    paths:
+      - "app.js"
+      - "tests/**"
+      - ".github/workflows/smart-import-tests.yml"
+  pull_request:
+    paths:
+      - "app.js"
+      - "tests/**"
+      - ".github/workflows/smart-import-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smart-import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Smart Import regression suite
+        run: node tests/smart-import-parser.test.mjs
