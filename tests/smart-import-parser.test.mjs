@@ -34,6 +34,11 @@ const e75=app.indexOf("\n})();",a75)+6;
 assert.ok(a75>=0&&e75>a75,"The active chocolate-strength preservation wrapper must exist");
 parse=new Function("window","parseSmartRecipeContent",app.slice(a75,e75)+";return window.parseSmartRecipeContent;")(window,parse);
 window.parseSmartRecipeContent=parse;
+const a76=app.lastIndexOf("/* REBEL BAKER 10.4.76 · detect arbitrary layered component headings");
+const e76=app.indexOf("\n})();",a76)+6;
+assert.ok(a76>=0&&e76>a76,"The active context-based component heading parser must exist");
+parse=new Function("window","parseSmartRecipeContent",app.slice(a76,e76)+";return window.parseSmartRecipeContent;")(window,parse);
+window.parseSmartRecipeContent=parse;
 assert.ok(app.includes("window.parseSmartRecipeContent=function(raw)"),"The live parser must be published for the actual Import button.");
 const liveImportStart=app.indexOf("function importSmartIngredients()");
 const liveImportEnd=app.indexOf("\nfunction renderSmartImportReview",liveImportStart);
@@ -831,3 +836,80 @@ assert.deepEqual(percentIdentity75.ingredients.slice(3).map(x=>x.used),[50,2.5])
 assert.deepEqual(percentIdentity75.ingredients.slice(3).map(x=>x.usageUnit),["%","%"]);
 assert.equal(percentIdentity75.rawSource.includes("Dark Chocolate 70%"),true);
 console.log("PASS: chocolate strength percentages stay in ingredient identity while baker's percentages remain quantities.");
+
+/* 10.4.76 regression: component titles are identified by the following Ingredients section,
+   including names absent from a fixed pastry-vocabulary list. */
+const sevenLayer=parse([
+  "THE EMERALD OF SIAM (7-LAYER ENTREMET)",
+  "สูตรโดย: AI Patisserie Challenge",
+  "Composition",
+  "Seven distinct layers assembled into one entremet.",
+  "Layer 1: Pandan Joconde",
+  "Ingredients",
+  "120 g cake flour",
+  "Method",
+  "Whisk the eggs and sugar until ribbon stage.",
+  "Layer 2: Black Sesame & Toasted Oat Praline Feuilletine",
+  "Ingredients",
+  "80 g black sesame seeds",
+  "Method",
+  "Fold the sesame praline through the feuilletine.",
+  "Layer 3: Smoked Palm Sugar Sea Salt Caramel",
+  "Ingredients",
+  "100 g palm sugar",
+  "Method",
+  "Cook the palm sugar caramel and add sea salt.",
+  "Layer 4: Roasted Fresh Coconut Jelly/Compote",
+  "Ingredients",
+  "150 g fresh coconut",
+  "Method",
+  "Roast the coconut and set the compote.",
+  "Layer 5: Pandan Coconut Cremeux",
+  "Ingredients",
+  "100 g coconut cream",
+  "Method",
+  "Cook the cremeux and chill.",
+  "Layer 6: Light Coconut Mascarpone Mousse",
+  "Ingredients",
+  "200 g mascarpone",
+  "Method",
+  "Fold the whipped cream into the mousse.",
+  "Layer 7: Emerald Mirror Glaze",
+  "Ingredients",
+  "120 g white chocolate",
+  "Method",
+  "Blend the glaze and pour over the frozen entremet.",
+  "Decoration",
+  "Ingredients",
+  "12 pieces toasted coconut chips",
+  "Optional Ingredients",
+  "Ingredients",
+  "2 g pandan extract"
+].join("\n"));
+assert.deepEqual(sevenLayer.components.map(x=>x.title),[
+  "Pandan Joconde",
+  "Black Sesame & Toasted Oat Praline Feuilletine",
+  "Smoked Palm Sugar Sea Salt Caramel",
+  "Roasted Fresh Coconut Jelly/Compote",
+  "Pandan Coconut Cremeux",
+  "Light Coconut Mascarpone Mousse",
+  "Emerald Mirror Glaze",
+  "Decoration",
+  "Optional Ingredients"
+],"All seven custom layer names plus separate Decoration and Optional Ingredients sections must be preserved.");
+assert.equal(sevenLayer.ingredients.length,9,"Every measured ingredient across seven layers, decoration and optional ingredients must be retained.");
+assert.ok(!sevenLayer.ingredients.some(x=>/AI Patisserie|Composition|Seven distinct layers/.test(x.name)),
+  "Recipe credit and Composition overview must never become ingredients.");
+for(const step of [
+  "Whisk the eggs and sugar until ribbon stage.",
+  "Fold the sesame praline through the feuilletine.",
+  "Cook the palm sugar caramel and add sea salt.",
+  "Roast the coconut and set the compote.",
+  "Cook the cremeux and chill.",
+  "Fold the whipped cream into the mousse.",
+  "Blend the glaze and pour over the frozen entremet."
+])assert.ok(sevenLayer.instructions.includes(step),"Missing method step: "+step);
+assert.equal(sevenLayer.rawSource.includes("Layer 1: Pandan Joconde"),true,
+  "The untouched original source must remain available for audit.");
+console.log("PASS: seven custom entremet layers, Decoration, Optional Ingredients, recipe credit, Composition, and all method steps.");
+
