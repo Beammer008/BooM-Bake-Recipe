@@ -8452,7 +8452,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       let m;
       while((m=re.exec(chunk))){
         let name=m[1].trim().replace(/^[,;:]+|[,;:]+$/g,"");
-        const from=name.match(/(?:จาก|from)\s+(.+)$/i);
+        const from=name.match(/(?:จาก|from)\s*(.+)$/i);
         if(from)name=from[1].trim();
         name=name.replace(/^(?:น้ำเชื่อมเดือด|boiling syrup)\s*/i,"").trim();
         if(name)found.push("- "+name+" "+m[2].trim());
@@ -8466,7 +8466,10 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const nested=body.match(/^([^()]+?)\s*\((.*)\)\s*$/);
     if(nested&&/[+]/.test(nested[2])){
       const fragments=measuredFragments(nested[2]);
-      if(fragments.length>=2)return fragments.map(p=>cleanMeasured(bullet+p,notes)).join("\n");
+      if(fragments.length>=2){
+        nestedGroups.push({title:nested[1].trim(),fragments:fragments.map(p=>p.replace(/^[-*•]\s*/,"").trim())});
+        return fragments.map(p=>cleanMeasured(bullet+p,notes)).join("\n");
+      }
     }
     const parts=splitTopLevel(body);
     if(parts.length>1&&parts.every(p=>measure.test(p))){
@@ -8479,6 +8482,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   }
   window.parseSmartRecipeContent=function(raw){
     const notes=[];
+    const nestedGroups=[];
     const original=String(raw||"");
     const sourceLines=original.replace(/\r/g,"").split("\n");
     const out=[];
@@ -8531,6 +8535,15 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     });
     const assembly=result.components.find(c=>/decoration\s*&\s*assembly/i.test(String(c.title||"")));
     if(assembly)assembly.title="Decoration & Assembly";
+    nestedGroups.forEach(group=>{
+      group.fragments.forEach(fragment=>{
+        const item=(result.ingredients||[]).find(x=>{
+          const src=String(x.sourceText||x.sourceOriginalText||"").replace(/^[-*•]\\s*/,"").trim().toLowerCase();
+          return src===fragment.toLowerCase()||src.includes(fragment.toLowerCase());
+        });
+        if(item)item.subRecipeName=group.title;
+      });
+    });
     nestedGroups.forEach(group=>{
       group.fragments.forEach(fragment=>{
         const item=(result.ingredients||[]).find(x=>{
