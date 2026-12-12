@@ -29,6 +29,11 @@ parse=new Function("window","parseSmartRecipeContent",
   app.slice(a72,e72)+";return window.parseSmartRecipeContent;"
 )(window,parse);
 window.parseSmartRecipeContent=parse;
+const a75=app.lastIndexOf("/* REBEL BAKER 10.4.75 · preserve chocolate strength");
+const e75=app.indexOf("\n})();",a75)+6;
+assert.ok(a75>=0&&e75>a75,"The active chocolate-strength preservation wrapper must exist");
+parse=new Function("window","parseSmartRecipeContent",app.slice(a75,e75)+";return window.parseSmartRecipeContent;")(window,parse);
+window.parseSmartRecipeContent=parse;
 assert.ok(app.includes("window.parseSmartRecipeContent=function(raw)"),"The live parser must be published for the actual Import button.");
 const liveImportStart=app.indexOf("function importSmartIngredients()");
 const liveImportEnd=app.indexOf("\nfunction renderSmartImportReview",liveImportStart);
