@@ -8551,13 +8551,15 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     });
     const assembly=result.components.find(c=>/decoration\s*&\s*assembly/i.test(String(c.title||"")));
     if(assembly)assembly.title="Decoration & Assembly";
+    const nestedAssigned=new Set();
     nestedGroups.forEach(group=>{
       group.fragments.forEach(fragment=>{
         const item=(result.ingredients||[]).find(x=>{
+          if(nestedAssigned.has(x))return false;
           const src=String(x.sourceText||x.sourceOriginalText||"").replace(/^[-*•]\s*/,"").trim().toLowerCase();
           return src===fragment.toLowerCase()||src.includes(fragment.toLowerCase());
         });
-        if(item)item.subRecipeName=group.title;
+        if(item){item.subRecipeName=group.title;nestedAssigned.add(item);}
       });
     });
     notes.forEach(note=>{
