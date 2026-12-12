@@ -429,6 +429,10 @@ const coreItems=[
   {id:"granulated",name:"Granulated Sugar",nameTh:"น้ำตาลทราย",nameEn:"Granulated Sugar",aliases:["น้ำตาลทรายขาว"]},
   {id:"coconut-sugar",name:"Coconut Sugar",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",aliases:["น้ำตาลมะพร้าว"]},
   {id:"coconut-milk",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["หัวกะทิ","หางกะทิ"]},
+  {id:"coconut",name:"Coconut",nameTh:"มะพร้าว",nameEn:"Coconut",aliases:["coconut meat","fresh coconut meat","coconut flesh","เนื้อมะพร้าว","เนื้อมะพร้าวหั่นเต๋า"]},
+  {id:"vanilla-bean",name:"Vanilla Bean",nameTh:"ฝักวานิลลา",nameEn:"Vanilla Bean"},
+  {id:"dark-chocolate",name:"Dark Chocolate",nameTh:"ดาร์กช็อกโกแลต",nameEn:"Dark Chocolate"},
+  {id:"flaky-salt",name:"Flaky Sea Salt",nameTh:"เกลือทะเลเกล็ด",nameEn:"Flaky Sea Salt",aliases:["sea salt flakes","flaky salt"]},
   {id:"pandan",name:"Pandan Juice",nameTh:"น้ำใบเตย",nameEn:"Pandan Juice",aliases:["น้ำใบเตย"]},
   {id:"color",name:"Food Coloring",nameTh:"สีผสมอาหาร",nameEn:"Food Coloring",aliases:["สีผสมอาหาร"]},
   {id:"milk",name:"Whole Milk",nameTh:"นมสด",nameEn:"Whole Milk",aliases:["นม"]},
@@ -452,7 +456,8 @@ for(const [source,canonical] of [
   ["เนยจืดนิ่ม","Unsalted Butter"],["เนยจืดสำหรับรีด","Unsalted Butter"],
   ["เนยจืด สำหรับทาพิมพ์","Unsalted Butter"],
   ["แป้งข้าวโพด","Cornstarch"],["แป้งสาลี","Wheat Flour"],
-  ["กลิ่นวนิลา","Vanilla Extract"],["เหล้ากรองต์มานิเย","Grand Marnier"]
+  ["กลิ่นวนิลา","Vanilla Extract"],["เหล้ากรองต์มานิเย","Grand Marnier"],
+  ["เนื้อมะพร้าวหั่นเต๋า","Coconut"],["Vanilla bean","Vanilla Bean"],["Dark Chocolate 70%","Dark Chocolate"],["1% fine sea salt flakes","Flaky Sea Salt"]
 ]){
   const match=resolveCore(source);
   assert.equal(match?.name,canonical,"Shared Library resolver must map "+source+" to "+canonical);
@@ -464,6 +469,8 @@ assert.ok(coreHelpers.parseName("น้ำเย็นจัด").note.includes(
 assert.ok(coreHelpers.parseName("เนยจืดนิ่ม").note.includes("Softened"));
 assert.ok(coreHelpers.parseName("เนยจืดสำหรับรีด").note.includes("For lamination"));
 assert.ok(coreHelpers.parseName("เนยจืด สำหรับทาพิมพ์").note.includes("For greasing pan"));
+assert.ok(coreHelpers.parseName("เนื้อมะพร้าวหั่นเต๋า").note.includes("Diced"),"Thai diced preparation is separated from Coconut identity");
+assert.ok(app.includes('["coconut","มะพร้าว","Coconut","nuts_seeds"'),"Coconut must exist as a seeded Library ingredient");
 assert.ok(app.includes(`value="alternative:'+optionIndex+'">เลือก `),
   "Review must offer each alternative as a separately selectable ingredient.");
 assert.ok(app.includes('choice.indexOf("alternative-lib:")===0'),
@@ -609,7 +616,7 @@ console.log("PASS: parenthetical quantity notes remain one ingredient; measured 
 
 /* 10.4.63 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
-const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.63 · connector rows require an explicit user decision; percentages retain identity/ratio");
+const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.64 · lossless multilingual components, quantities and connector provenance");
 assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
 const patchedParse=new Function("window","parseSmartRecipeContent",
   app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
@@ -641,3 +648,73 @@ assert.equal(partlyMeasured.ingredients[1].used,"",
 assert.ok(partlyMeasured.ingredients.every(x=>x.reviewRequired),
   "Both connector-separated ingredients must require a user decision.");
 console.log("PASS: active Import wrapper splits ampersand / plus / percent ingredient pairs without splitting parenthetical quantities.");
+
+const frenchEntremet=patchedParse([
+  "Entremets vanille","Crémeux vanille","Ingrédients",
+  "1g de gélatine (6g d'eau)","220g de crème liquide (80g à chauffer + 140g froide)",
+  "50g de chocolat blanc","1/2 gousse de vanille","Biscuit caramel",
+  "20g de sucre pour faire un caramel liquide (+10g d'eau chaude à la fin)",
+  "2 oeufs","75g de sucre en poudre","55g de farine","1 pincée de levure chimique",
+  "Caramel beurre salé","40g de crème liquide","1/2 gousse de vanille","10g de glucose",
+  "80g de sucre en poudre","60g de beurre","2g de fleur de sel","Dacquoise noisettes",
+  "70g de poudre de noisettes torréfiées","70g de sucre glace","10g de farine",
+  "110g de blancs d'oeufs","40g de sucre en poudre","Croustillant speculoos",
+  "50g de speculoos émiettés","10g de pâte de noisettes","10g de beurre de cacao fondu",
+  "45g de praliné noisettes","15g de feuilletine ou crêpes dentelle",
+  "Préparation","Faire le crémeux. Réserver au froid."
+].join("\n"));
+assert.equal(frenchEntremet.ingredients.length,25,"Three-day French entremet retains every ingredient");
+assert.deepEqual(frenchEntremet.components.map(x=>x.title),["Crémeux vanille","Biscuit caramel","Caramel beurre salé","Dacquoise noisettes","Croustillant speculoos"]);
+assert.ok(!frenchEntremet.ingredients.some(x=>/Crémeux vanille|Croustillant speculoos/.test(x.name)),"French components never leak into ingredients");
+assert.equal(frenchEntremet.ingredients.find(x=>x.name==="Vanilla Bean")?.used,0.5,"Half gousse de vanille becomes half Vanilla Bean");
+assert.equal(frenchEntremet.ingredients.find(x=>x.name==="oeufs")?.usageUnit,"pcs");
+assert.equal(frenchEntremet.ingredients.find(x=>x.name==="levure chimique")?.usageUnit,"pinch");
+assert.deepEqual(frenchEntremet.ingredients.at(-1).alternatives,["feuilletine","crêpes dentelle"]);
+assert.match(frenchEntremet.ingredients.find(x=>x.name==="sucre").preparationNote,/Purpose:/);
+assert.match(frenchEntremet.instructions,/Faire le crémeux/);
+
+const thaiOddTranslation=patchedParse([
+  "เค้กมะพร้าวสามวัน","ส่วนที่ 1: เค้ก","ส่วนผสม",
+  "แป้งเค้ก 180 กรัม และ น้ำตาลมะพร้าว 90 กรัม",
+  "100 กรัม เนื้อมะพร้าวหั่นเต๋า","Vanilla bean 1/2 ฝัก",
+  "กะทิ 200 มล. + น้ำมะพร้าว 80 มล.","Method","ผสมทุกอย่าง"
+].join("\n"));
+assert.deepEqual(thaiOddTranslation.components.map(x=>x.title),["เค้ก"]);
+assert.equal(thaiOddTranslation.ingredients.length,6);
+assert.equal(thaiOddTranslation.ingredients.find(x=>x.name==="Vanilla bean")?.used,0.5);
+assert.equal(thaiOddTranslation.ingredients.find(x=>x.name==="เนื้อมะพร้าวหั่นเต๋า")?.used,100);
+assert.ok(thaiOddTranslation.ingredients.filter(x=>x.sourceGroupText).length>=4,"Thai connector source phrases must remain visible");
+
+const threeDayCroissant=patchedParse([
+  "Three-day French Croissants","Day 1","Détrempe","Ingrédients",
+  "500 g bread flour","270 g cold whole milk","55 g sugar","10 g instant yeast",
+  "11 g salt","40 g soft butter","Beurrage","280 g European butter 82%",
+  "Day 2","Lamination","Lock in the butter and fold twice.",
+  "Day 3","Shape and proof the croissants.","Egg wash","1 egg + 1 tablespoon cream",
+  "Preparation","Brush and bake until golden."
+].join("\n"));
+assert.deepEqual(threeDayCroissant.components.map(x=>x.title),["Détrempe","Beurrage","Egg wash"]);
+assert.equal(threeDayCroissant.ingredients.length,9);
+assert.ok(!threeDayCroissant.ingredients.some(x=>/détrempe|Beurrage/i.test(x.name)));
+assert.match(threeDayCroissant.instructions,/Lock in the butter/);
+assert.match(threeDayCroissant.instructions,/Brush and bake/);
+
+const nameFirstParallel=patchedParse(["Sugar mix","Ingredients","น้ำตาลทราย + น้ำตาลโตนด 50 g + 30 g"].join("\n"));
+assert.deepEqual(nameFirstParallel.ingredients.map(x=>x.used),[50,30]);
+assert.ok(nameFirstParallel.ingredients.every(x=>x.reviewRequired&&x.sourceGroupText.includes("+")));
+
+const unmeasuredJoin=patchedParse(["Simple","Ingredients","Flour & Sugar","Butter and Mascarpone","Method","Mix and fold."].join("\n"));
+assert.deepEqual(unmeasuredJoin.ingredients.map(x=>x.name),["Flour","Sugar","Butter","Mascarpone"]);
+assert.ok(unmeasuredJoin.ingredients.every(x=>x.reviewRequired&&x.usageUnit===""));
+
+const percentageIdentity=patchedParse(["Chocolate","Ingredients","Dark Chocolate 70%","Dark Chocolate 70% 100 g","Flour 50%"].join("\n"));
+assert.equal(percentageIdentity.ingredients[0].used,"");
+assert.equal(percentageIdentity.ingredients[1].used,100);
+assert.equal(percentageIdentity.ingredients[2].usageUnit,"%");
+
+const unsupportedUnit=patchedParse(["Odd units","Ingredients","1 bunch fresh thyme"].join("\n"));
+assert.equal(unsupportedUnit.ingredients.length,1,"Unsupported quantity rows must be retained for manual review");
+assert.equal(unsupportedUnit.ingredients[0].sourceOriginalText,"1 bunch fresh thyme");
+assert.ok(unsupportedUnit.ingredients[0].reviewRequired);
+assert.ok(app.includes('class="smart-review-source"'),"Smart Import review must display the original connected source line");
+console.log("PASS: French and Thai 3-day recipes, complex units, component grouping, connector provenance, percentage identity, and unknown-unit recovery.");
