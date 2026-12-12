@@ -749,3 +749,32 @@ console.log("PASS: connector-split ingredients retain their matched Library sele
 /* 10.4.70: the shared French alias normalizer must use real Unicode and whitespace rules. */
 assert.ok(app.includes('replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ")'),
   "French accents and multilingual ingredient tokens must normalize consistently.");
+
+/* 10.4.71: compact name-first paired quantities must split without losing either amount. */
+const compactPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.71 · preserve name-first paired quantities");
+assert.ok(compactPatchStart>=0,"Compact paired-quantity normalizer must be present in the live app.");
+const compactWindow={parseSmartRecipeContent:patchedParse};
+const compactParse=new Function("window","parseSmartRecipeContent",
+  app.slice(compactPatchStart)+"; return parseSmartRecipeContent;"
+)(compactWindow,patchedParse);
+const compactWithUnit=compactParse([
+  "Palm Sugar Blend","Ingredients","น้ำตาล+น้ำตาลโตนด 50+50 g"
+].join("\n"));
+assert.deepEqual(compactWithUnit.ingredients.map(x=>x.name),["น้ำตาล","น้ำตาลโตนด"]);
+assert.deepEqual(compactWithUnit.ingredients.map(x=>x.used),[50,50]);
+assert.deepEqual(compactWithUnit.ingredients.map(x=>x.usageUnit),["g","g"]);
+assert.ok(compactWithUnit.ingredients.every(x=>x.reviewRequired&&x.sourceGroupText==="น้ำตาล+น้ำตาลโตนด 50+50 g"));
+
+const compactWithoutUnit=compactParse([
+  "Palm Sugar Blend","Ingredients","น้ำตาล+น้ำตาลโตนด 50+50"
+].join("\n"));
+assert.deepEqual(compactWithoutUnit.ingredients.map(x=>x.used),[50,50]);
+assert.deepEqual(compactWithoutUnit.ingredients.map(x=>x.usageUnit),["",""],
+  "When the source omits units, quantities must be preserved without inventing grams.");
+assert.ok(compactWithoutUnit.ingredients.every(x=>x.sourceText==="น้ำตาล+น้ำตาลโตนด 50+50"));
+
+assert.ok(app.includes('["palm_sugar","น้ำตาลโตนด","Palm Sugar","sweeteners"'),
+  "Palm Sugar must be a distinct default Library ingredient, not incorrectly merged into Coconut Sugar.");
+assert.ok(app.includes('terms:["palm sugar","palmyra sugar","sugar palm","palm jaggery","น้ำตาลโตนด"'),
+  "Palm Sugar English and Thai names must be searchable aliases.");
+console.log("PASS: compact Thai paired quantities preserve both amounts, source wording and blank units; Palm Sugar has its own Library identity.");
