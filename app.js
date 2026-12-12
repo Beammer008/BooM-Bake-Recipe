@@ -8343,7 +8343,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   const previous=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
   const token="RB_PERCENT_TOKEN";
-  const trailingQuantity="\\s+\\d+(?:[.,]\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?\\s*(?:g|grams?|kg|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\\s*$";
+  const trailingQuantity="\\s*(?:\\([^()]*\\)\\s*)?\\s+\\d+(?:[.,]\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?\\s*(?:g|grams?|kg|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\\s*$";
   const suffixIdentity=new RegExp("(\\b(?:dark|milk|white)\\s+chocolate\\s+\\d{1,3})\\s*%(?="+trailingQuantity+")","gi");
   const prefixIdentity=new RegExp("(\\b\\d{1,3})\\s*%\\s*((?:dark|milk|white)\\s+chocolate)(?="+trailingQuantity+")","gi");
   function protect(line){
