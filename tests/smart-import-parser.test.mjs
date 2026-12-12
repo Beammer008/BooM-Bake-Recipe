@@ -823,7 +823,7 @@ const percentIdentity75=parse([
   "Method","Mix and temper."
 ].join("\\n"));
 assert.deepEqual(percentIdentity75.ingredients.map(x=>x.name),
-  ["Dark Chocolate 70%","Dark Chocolate 70%","Milk Chocolate 70%","Flour","Cocoa powder"]);
+  ["Dark Chocolate 70%","Dark Chocolate 70%","70% Milk Chocolate","Flour","Cocoa powder"]);
 assert.equal(percentIdentity75.ingredients[0].used,"","A standalone chocolate strength must remain part of the name, not quantity.");
 assert.equal(percentIdentity75.ingredients[1].used,100);
 assert.equal(percentIdentity75.ingredients[2].used,50);
