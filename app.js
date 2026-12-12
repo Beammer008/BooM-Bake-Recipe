@@ -8009,7 +8009,7 @@ renderLibrary=function(){
 })();
 
 
-/* REBEL BAKER 10.4.66 · lossless multilingual components, quantities and connector provenance */
+/* REBEL BAKER 10.4.67 · lossless multilingual components, quantities and connector provenance */
 (function(){
 "use strict";
 const previousParser=window.parseSmartRecipeContent;if(typeof previousParser!=="function")return;
@@ -8020,8 +8020,8 @@ const tail=new RegExp("^\\s*.+?\\s+"+amount+"\\s*"+unit+"\\s*$","i");
 const parallel=new RegExp("^\\s*.+?\\s*\\+\\s*.+?\\s+"+amount+"\\s*"+unit+"\\s*\\+\\s*"+amount+"\\s*"+unit+"?\\s*$","i");
 const norm=v=>String(v||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\s+/g," ").trim().toLowerCase();
 const ingredientHeader=/^(?:ingredients?|ingredient list|ingrédients?|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i;
-const methodHeader=/^(?:method|directions?|instructions?|préparation|preparation|procédé de fabrication|procede de fabrication|วิธีทำ|ขั้นตอนการทำ|วิธีประกอบ)\s*[:：]?$/i;
-const actionLine=/^(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา)\b/i;
+const methodHeader=/^(?:method|directions?|instructions?|préparation|preparation|procédé de fabrication|procede de fabrication|วิธีทำ|ขั้นตอนการทำ|วิธีประกอบ)(?:\s*\d+(?:\s*[-–]\s*\d+)?)?\s*[:：]?$/i;
+const actionLine=/^(?:\d+[.)]\s*)?(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา)\b/i;
 const componentHeading=/^(?:cremeux|biscuit|caramel|dacquoise|croustillant|detrempe|beurrage|lamination|croissant dough|egg wash|wash|dough|preferment|poolish|starter|levain|syrup|mousse|ganache|custard|streusel|crumble|glaze|filling|topping|buttercream|assembly|garnish|decoration|ส่วนที่\s*\d+\s*[:：-]\s*.+|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง|เค้ก)(?:\s+.+)?$/i;
 function measuredPart(v){v=String(v||"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).trim();return lead.test(v)||tail.test(v);}
 function normalizeFrenchMeasure(line){
