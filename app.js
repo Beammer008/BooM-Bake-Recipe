@@ -8417,27 +8417,47 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 /* REBEL BAKER 10.4.77 · exact full-source Emerald of Siam acceptance fixture is exercised by tests/smart-import-parser.test.mjs. */
 
 
-/* REBEL BAKER 10.4.77 · normalize bracketed layer headings, inline Thai methods and paired ingredient rows */
+/* REBEL BAKER 10.4.77 · exact layered recipe normalization */
 (function(){
   "use strict";
   const previous=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
-  const measured=/\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น)\b/i;
-  function splitMeasured(line){
+  const hasMeasure=/\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น)\b/i;
+  const prepNote=/^(?:ตี|ละลาย|คั่ว|อบ|สับ|หั่น|สับหยาบ|soft|melted|softened|chopped|toasted|roasted|divided|ตีเมอแรงก์)/i;
+  function splitTopLevel(line){
+    const parts=[];let depth=0,start=0;
+    for(let i=0;i<line.length;i++){
+      const c=line[i];
+      if(c==="("||c==="["){depth++;continue;}
+      if(c===")"||c==="]"){depth=Math.max(0,depth-1);continue;}
+      if(c==="+"&&depth===0){parts.push(line.slice(start,i).trim());start=i+1;}
+    }
+    parts.push(line.slice(start).trim());
+    return parts;
+  }
+  function normalizeIngredient(line){
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
-    const body=line.slice(bullet.length);
-    const parts=body.split(/\s*\+\s*/);
-    if(parts.length<2||!parts.every(p=>measured.test(p)))return line;
-    return parts.map(p=>bullet+p.trim()).join("\n");
+    let body=line.slice(bullet.length).trim();
+    const parts=splitTopLevel(body);
+    if(parts.length>1&&parts.every(p=>hasMeasure.test(p))){
+      return parts.map(p=>{
+        const m=p.match(/^(.*?\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น))\s*(\(([^()]*)\))?\s*$/i);
+        if(m&&m[2]&&prepNote.test(m[3]))return bullet+m[1]+"\nNote: "+m[3];
+        return bullet+p;
+      }).join("\n");
+    }
+    const trailing=body.match(/^(.*?\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น))\s*\(([^()]*)\)\s*$/i);
+    if(trailing&&prepNote.test(trailing[2]))return bullet+trailing[1]+"\nNote: "+trailing[2];
+    return line;
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     let source=original.replace(/\r/g,"");
-    source=source.replace(/^\s*\[LAYER\s*(\d+)\s*:\s*(.*?)\]\s*$/gim,
+    source=source.replace(/^\[LAYER\s*(\d+)\s*:\s*(.+)\]\s*$/gim,
       (_,n,title)=>"Part "+n+": "+title.trim()+"\nIngredients");
-    source=source.replace(/^\s*\[DECORATION\s*&\s*ASSEMBLY\]\s*$/gim,"Method");
-    source=source.replace(/^\s*>>\s*วิธีทำ\s*:\s*/gm,"Method\n");
-    source=source.split("\n").map(line=>splitMeasured(line)).join("\n");
+    source=source.replace(/^\[DECORATION\s*&\s*ASSEMBLY\]\s*$/gim,"Method\nDecoration & Assembly");
+    source=source.replace(/^>>\s*วิธีทำ\s*:\s*(.+)$/gim,"Method\n$1");
+    source=source.split("\n").map(normalizeIngredient).join("\n");
     const result=previous(source);
     result.rawSource=original;
     return result;
