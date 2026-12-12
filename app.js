@@ -8188,7 +8188,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   });
 })();
 
-/* REBEL BAKER 10.4.72 · parse connected ingredients before splitting their quantities */
+/* REBEL BAKER 10.4.73 · parse connected ingredients before splitting their quantities */
 (function(){
   "use strict";
   const previous=window.parseSmartRecipeContent;
