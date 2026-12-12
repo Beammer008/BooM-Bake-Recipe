@@ -1905,6 +1905,7 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Honey",type:"Sweeteners",terms:["honey","น้ำผึ้ง"]},
   {name:"Chocolate",type:"Chocolate & Cocoa",terms:["chocolate","dark chocolate","milk chocolate","ช็อกโกแลต","ดาร์กช็อกโกแลต"]},
   {name:"Cocoa Powder",type:"Chocolate & Cocoa",terms:["cocoa powder","โกโก้ผง","ผงโกโก้"]},
+  {name:"Palm Sugar",type:"Sweeteners",terms:["palm sugar","palmyra sugar","sugar palm","palm jaggery","น้ำตาลโตนด","น้ำตาลจากตาลโตนด"]},
   {name:"Cocoa Butter",type:"Chocolate & Cocoa",terms:["cocoa butter","เนยโกโก้"]},
   {name:"Freeze-Dried Raspberry Pieces",type:"Fruits",terms:["freeze-dried raspberry pieces","freeze dried raspberry pieces","freeze-dried raspberries","freeze dried raspberries"]},
   {name:"Baking Soda",type:"Leavening Agents",terms:["baking soda","bicarbonate of soda","โซเดียมไบคาร์บอเนต","เบกกิ้งโซดา"]},
@@ -4667,6 +4668,7 @@ function applySmartImportReview() {
     ["corn_syrup","คอร์นไซรัป","Corn Syrup","sweeteners"],
     ["molasses","โมลาส","Molasses","sweeteners"],
     ["coconut_sugar","น้ำตาลมะพร้าว","Coconut Sugar","sweeteners",["coconut palm sugar"]],
+    ["palm_sugar","น้ำตาลโตนด","Palm Sugar","sweeteners",["palmyra sugar","sugar palm","palm jaggery","น้ำตาลจากตาลโตนด"]],
     ["invert_sugar","น้ำตาลอินเวิร์ต","Invert Sugar","sweeteners"],
     ["butter","เนยจืด","Unsalted Butter","fats_oils",["butter","unsalted butter","cold butter","cold unsalted butter","melted butter","softened butter","เนย","เนยสด","เนยจืด","เนยละลาย","เนยเย็น"]],
     ["salted_butter","เนยเค็ม","Salted Butter","fats_oils",["salted butter","เนยเค็ม"]],
@@ -8142,4 +8144,49 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     entry.terms=Array.isArray(entry.terms)?entry.terms:[];
     terms.forEach(term=>{if(!entry.terms.some(existing=>norm(existing)===norm(term)))entry.terms.push(term);});
   });
+})();
+
+/* REBEL BAKER 10.4.71 · preserve name-first paired quantities such as น้ำตาล+น้ำตาลโตนด 50+50 */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const amount="(?:\\\\d+\\\\s+\\\\d+\\\\/\\\\d+|\\\\d+\\\\/\\\\d+|\\\\d+(?:[.,]\\\\d+)?)";
+  const unit="(?:kg|g|grams?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cup|cups|pcs|pieces|%|กรัม|กิโลกรัม|มล\\\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)";
+  const paired=new RegExp("^\\\\s*(?:([-*•]\\\\s*))?(.+?)\\\\s*\\\\+\\\\s*(.+?)\\\\s+("+amount+")\\\\s*\\\\+\\\\s*("+amount+")\\\\s*("+unit+")?\\\\s*$","i");
+  const normalize=value=>String(value||"").normalize("NFKC").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).replace(/\\\\s+/g," ").trim().toLowerCase();
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const rewrites=[];
+    const transformed=original.split(/\\\\r?\\\\n/).map(line=>{
+      const match=String(line||"").match(paired);
+      if(!match)return line;
+      const prefix=match[1]||"",nameA=String(match[2]||"").trim(),nameB=String(match[3]||"").trim();
+      const quantityA=match[4],quantityB=match[5],sourceUnit=String(match[6]||"").trim();
+      if(!nameA||!nameB||!quantityA||!quantityB)return line;
+      const parseUnit=sourceUnit||"g";
+      const rewritten=prefix+quantityA+" "+parseUnit+" "+nameA+" + "+quantityB+" "+parseUnit+" "+nameB;
+      rewrites.push({rewritten,original:String(line).trim(),unitless:!sourceUnit});
+      return rewritten;
+    }).join("\\n");
+    const result=previous(transformed);
+    rewrites.forEach(change=>{
+      const key=normalize(change.rewritten);
+      const rows=(result.ingredients||[]).filter(item=>
+        [item.sourceText,item.sourceOriginalText,item.sourceGroupText].some(value=>normalize(value)===key)
+      );
+      rows.sort((a,b)=>Number(a.used)-Number(b.used));
+      rows.forEach((item,index)=>{
+        item.sourceText=change.original;
+        item.sourceOriginalText=change.original;
+        item.sourceGroupText=change.original;
+        item.reviewRequired=true;
+        item.sourceConnectorBefore=index?"+":"";
+        if(change.unitless)item.usageUnit="";
+      });
+    });
+    result.rawSource=original;
+    return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
