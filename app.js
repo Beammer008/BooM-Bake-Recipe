@@ -8249,14 +8249,26 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         b={name:pair[1].trim(),qty:pair[4],unit:pair[5]||pair[3]||""};
       }
     }
-    if(!a||!b||!a.name||!b.name)return null;
+    if(!a||!b||!a.name||!b.name){
+      const shared=body.match(singleTail);
+      if(shared&&isValid(shared[2])){
+        const protectedName=body.slice(0,join.index)+"\\uE000"+body.slice(join.index+join.width);
+        const parserUnit=shared[3]||"g";
+        return {kind:"shared",original,connector:join.value,originalName:shared[1].trim(),
+          rewritten:shared[2]+" "+parserUnit+" "+protectedName,
+          quantity:shared[2],unit:shared[3]||"",blankUnit:!shared[3]&&!countable.test(shared[1])};
+      }
+      return null;
+    }
     const sharedUnit=a.unit||b.unit||"";
-    const choose=(item)=>item.unit||sharedUnit||(countable.test(item.name)?"":"g");
+    const parserUnit=item=>item.unit||sharedUnit||(countable.test(item.name)?"pcs":"g");
+    const blankUnits=[!a.unit&&!b.unit&&!countable.test(a.name),!a.unit&&!b.unit&&!countable.test(b.name)];
     const rows=[a,b].map(item=>{
-      const u=choose(item);
+      const u=parserUnit(item);
       return item.qty+(u?" "+u:"")+" "+item.name;
     });
-    return {original,connector:join.value,rows,names:[a.name,b.name],quantities:[a.qty,b.qty],units:[choose(a),choose(b)]};
+    return {kind:"pair",original,connector:join.value,rows,names:[a.name,b.name],
+      quantities:[a.qty,b.qty],units:[parserUnit(a),parserUnit(b)],blankUnits};
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
@@ -8265,11 +8277,22 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       const pair=makePair(line);
       if(!pair)return line;
       pairs.push(pair);
-      return pair.rows.join("\n");
+      return pair.kind==="shared"?pair.rewritten:pair.rows.join("\n");
     }).join("\n");
     const result=previous(transformed);
     const ingredients=result.ingredients||[];
     pairs.forEach(pair=>{
+      if(pair.kind==="shared"){
+        const item=ingredients.find(x=>norm(x.sourceText)===norm(pair.rewritten))||
+          ingredients.find(x=>Math.abs(Number(x.used)-toNumber(pair.quantity))<0.000001&&String(x.name||"").includes("\\uE000"));
+        if(!item)return;
+        item.name=pair.originalName;item.originalName=pair.originalName;
+        item.sourceText=pair.original;item.sourceOriginalText=pair.original;
+        item.sourceGroupText=pair.original;item.reviewRequired=true;
+        item.quantityNote="ปริมาณรวมของวัตถุดิบที่เชื่อมกัน ต้องตรวจสอบการแบ่งปริมาณ";
+        if(pair.blankUnit)item.usageUnit="";
+        return;
+      }
       const found=[];
       pair.rows.forEach((row,index)=>{
         let item=ingredients.find(x=>!found.includes(x)&&norm(x.sourceText)===norm(row));
@@ -8284,11 +8307,10 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       });
       if(found.length!==2)return;
       found.forEach((item,index)=>{
-        item.sourceText=pair.original;
-        item.sourceOriginalText=pair.original;
-        item.sourceGroupText=pair.original;
-        item.sourceConnectorBefore=index?pair.connector:"";
+        item.sourceText=pair.original;item.sourceOriginalText=pair.original;
+        item.sourceGroupText=pair.original;item.sourceConnectorBefore=index?pair.connector:"";
         item.reviewRequired=true;
+        if(pair.blankUnits[index])item.usageUnit="";
       });
     });
     result.rawSource=original;
