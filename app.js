@@ -8244,6 +8244,11 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         });
       }
     });
+    (result.ingredients||[]).forEach(item=>{
+      if(/^ingredients?$/i.test(String(item.groupName||"").trim()))item.groupName="";
+    });
+    result.components=(result.components||[]).filter(component=>!/^(?:ingredients?|method)$/i.test(String(component.title||"").trim()));
+    result.instructions=String(result.instructions||"").replace(/^\s*Method\s*\n/i,"").replace(/\n\s*Method\s*\n/g,"\n");
     result.rawSource=original;
     return result;
   };
