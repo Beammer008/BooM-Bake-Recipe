@@ -8106,7 +8106,7 @@ window.parseSmartRecipeContent=function(raw){
 parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
 
-/* REBEL BAKER 10.4.69 · connector matches stay selected; French pastry vocabulary */
+/* REBEL BAKER 10.4.70 · connector matches stay selected; French pastry vocabulary */
 (function(){
   "use strict";
   const dictionary=window.REBEL_INGREDIENT_DICTIONARY||(typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY:[]);
@@ -8135,7 +8135,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     "Cocoa Powder":["cacao en poudre","poudre de cacao"],
     "Pectin":["pectine"]
   };
-  const norm=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ");
+  const norm=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}%]+/gu," ").trim().replace(/\s+/g," ");
   Object.entries(additions).forEach(([name,terms])=>{
     const entry=dictionary.find(item=>norm(item.name)===norm(name));
     if(!entry)return;
