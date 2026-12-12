@@ -70,7 +70,8 @@ function getRecipeDraftData(){
       ingredientId:tr.dataset.libraryId||'',
       used:tr.querySelector('.used-qty').value,
       usageUnit:tr.querySelector('.used-unit').value,
-      groupName:ingredientGroupForRow(tr),\n      subRecipeName:tr.dataset.subRecipeName||'',
+      groupName:ingredientGroupForRow(tr),
+      subRecipeName:tr.dataset.subRecipeName||'',
       quantityNote:tr.dataset.quantityNote||'',
       preparationNote:tr.dataset.preparationNote||'',
       sourceText:tr.dataset.sourceText||'',
@@ -124,7 +125,8 @@ function recipeDraftHasChanges(d){
       ingredientId:String(x.ingredientId||''),
       used:String(x.used??''),
       usageUnit:String(x.usageUnit||x.unit||'g'),
-      groupName:String(x.groupName||''),\n      subRecipeName:String(x.subRecipeName||''),
+      groupName:String(x.groupName||''),
+      subRecipeName:String(x.subRecipeName||''),
       quantityNote:String(x.quantityNote||''),
       preparationNote:String(x.preparationNote||''),
       sourceText:String(x.sourceText||''),
@@ -421,7 +423,8 @@ function addIngredientRow(v={}){
   tr.className='ingredient-data-row';
   tr.dataset.quantityNote=v.quantityNote||'';
   tr.dataset.preparationNote=v.preparationNote||'';
-  tr.dataset.sourceText=v.sourceText||'';\n  tr.dataset.subRecipeName=v.subRecipeName||'';
+  tr.dataset.sourceText=v.sourceText||'';
+  tr.dataset.subRecipeName=v.subRecipeName||'';
   tr.dataset.choiceType=v.choiceType||'';
   tr.dataset.alternatives=JSON.stringify(Array.isArray(v.alternatives)?v.alternatives:[]);
   tr.dataset.alternativeDetails=JSON.stringify(Array.isArray(v.alternativeDetails)?v.alternativeDetails:[]);
@@ -727,7 +730,8 @@ async function saveRecipe(){
         groupName:ingredientGroupForRow(tr),
         quantityNote:tr.dataset.quantityNote||'',
         preparationNote:tr.dataset.preparationNote||'',
-        sourceText:tr.dataset.sourceText||'',\n        subRecipeName:tr.dataset.subRecipeName||'',
+        sourceText:tr.dataset.sourceText||'',
+        subRecipeName:tr.dataset.subRecipeName||'',
         choiceType:tr.dataset.choiceType||'',
         alternatives:JSON.parse(tr.dataset.alternatives||'[]'),
         alternativeDetails:JSON.parse(tr.dataset.alternativeDetails||'[]')
