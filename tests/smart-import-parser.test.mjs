@@ -30,7 +30,7 @@ parse=new Function("window","parseSmartRecipeContent",
 )(window,parse);
 window.parseSmartRecipeContent=parse;
 const a75=app.lastIndexOf("/* REBEL BAKER 10.4.75 · protect chocolate strength percentages");
-const e75=app.indexOf("\\n})();",a75)+6;
+const e75=app.indexOf("\n})();",a75)+6;
 assert.ok(a75>=0&&e75>a75,"The active chocolate-percentage protection wrapper must exist");
 parse=new Function("window","parseSmartRecipeContent",app.slice(a75,e75)+";return window.parseSmartRecipeContent;")(window,parse);
 window.parseSmartRecipeContent=parse;
@@ -821,7 +821,7 @@ const percentIdentity75=parse([
   "Flour 50%",
   "Cocoa powder 2.5%",
   "Method","Mix and temper."
-].join("\\n"));
+].join("\n"));
 assert.deepEqual(percentIdentity75.ingredients.map(x=>x.name),
   ["Dark Chocolate 70%","Dark Chocolate 70%","70% Milk Chocolate","Flour","Cocoa powder"]);
 assert.equal(percentIdentity75.ingredients[0].used,"","A standalone chocolate strength must remain part of the name, not quantity.");
