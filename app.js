@@ -4753,7 +4753,7 @@ function applySmartImportReview() {
     ["table_salt","เกลือป่น","Table Salt","salt",["salt","fine salt","เกลือ"]],
     ["sea_salt","เกลือทะเล","Sea Salt","salt",["fine sea salt","fine-grain sea salt","เกลือทะเลละเอียด"]],
     ["kosher_salt","โคเชอร์ซอลต์","Kosher Salt","salt"],
-    ["flaky_sea_salt","เกลือทะเลเกล็ด","Flaky Sea Salt","salt",["maldon salt","maldon flaky sea salt","flaky salt","sea salt flakes","flake sea salt","เกลือทะเลflake","เกลือทะเล flakes"]],
+    ["flaky_sea_salt","เกลือทะเลเกล็ด","Flaky Sea Salt","salt",["maldon salt","maldon flaky sea salt","flaky salt","sea salt flakes","sea salt flake","flake sea salt","เกลือทะเลflake","เกลือทะเล flakes"]],
     ["cinnamon","อบเชย","Cinnamon","spices_seasonings"],
     ["nutmeg","ลูกจันทน์เทศ","Nutmeg","spices_seasonings"],
     ["ginger","ขิง","Ginger","spices_seasonings"],
