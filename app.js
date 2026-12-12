@@ -8170,6 +8170,8 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     return found;
   }
+  const countableName=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|oeufs?)\b|ไข่|ฟอง|ชิ้น|เม็ด|ฝัก/i;
+  function chooseUnit(name,own,other){return own||(countableName.test(name)?"":(other||"g"));}
   function validQuantity(value){
     const n=Number(String(value||"").replace(",","."));
     if(Number.isFinite(n)&&n>0)return true;
@@ -8189,13 +8191,16 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(suffix){
         const nameA=left,nameB=suffix[1].trim(),qA=suffix[2],uA=suffix[3]||"",qB=suffix[4],uB=suffix[5]||"";
         if(!nameA||!nameB||!validQuantity(qA)||!validQuantity(qB))continue;
-        const shared=uA||uB||"g",unitA=uA||shared,unitB=uB||shared;
-        return {kind:"pair",original:clean,join:join.value,rewritten:bullet+qA+" "+unitA+" "+nameA+" + "+qB+" "+unitB+" "+nameB,unitless:!uA&&!uB};
+        const unitA=chooseUnit(nameA,uA,uB),unitB=chooseUnit(nameB,uB,uA);
+        const rowA=bullet+qA+(unitA?" "+unitA:"")+" "+nameA,rowB=qB+(unitB?" "+unitB:"")+" "+nameB;
+        return {kind:"pair",original:clean,join:join.value,rewritten:rowA+" + "+rowB,blankUnits:[!uA&&!uB&&!countableName.test(nameA),!uA&&!uB&&!countableName.test(nameB)]};
       }
       const leftQty=left.match(singleSuffix),rightQty=right.match(singleSuffix);
       if(leftQty&&rightQty&&validQuantity(leftQty[2])&&validQuantity(rightQty[2])){
-        const qA=leftQty[2],qB=rightQty[2],uA=leftQty[3]||"",uB=rightQty[3]||"",shared=uA||uB||"g";
-        return {kind:"pair",original:clean,join:join.value,rewritten:bullet+qA+" "+(uA||shared)+" "+leftQty[1].trim()+" + "+qB+" "+(uB||shared)+" "+rightQty[1].trim(),unitless:!uA&&!uB};
+        const qA=leftQty[2],qB=rightQty[2],nameA=leftQty[1].trim(),nameB=rightQty[1].trim(),uA=leftQty[3]||"",uB=rightQty[3]||"";
+        const unitA=chooseUnit(nameA,uA,uB),unitB=chooseUnit(nameB,uB,uA);
+        const rowA=bullet+qA+(unitA?" "+unitA:"")+" "+nameA,rowB=qB+(unitB?" "+unitB:"")+" "+nameB;
+        return {kind:"pair",original:clean,join:join.value,rewritten:rowA+" + "+rowB,blankUnits:[!uA&&!uB&&!countableName.test(nameA),!uA&&!uB&&!countableName.test(nameB)]};
       }
     }
     const trailing=body.match(singleSuffix);
@@ -8204,7 +8209,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       joins.slice().reverse().forEach(join=>{
         protectedName=protectedName.slice(0,join.index)+"\uE000"+protectedName.slice(join.index+join.width);
       });
-      return {kind:"protected",original:clean,rewritten:bullet+protectedName+" "+trailing[2]+" "+(trailing[3]||"g"),originalName:trailing[1].trim(),unitless:!trailing[3]};
+      return {kind:"protected",original:clean,rewritten:bullet+protectedName+" "+trailing[2]+" "+(trailing[3]||"g"),originalName:trailing[1].trim(),unitless:!trailing[3]&&!countableName.test(trailing[1])};
     }
     return null;
   }
@@ -8229,7 +8234,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
           item.sourceGroupText=change.original;
           item.sourceConnectorBefore=index?change.join:"";
           item.reviewRequired=true;
-          if(change.unitless)item.usageUnit="";
+          if(change.blankUnits&&change.blankUnits[index])item.usageUnit="";
         });
       }else{
         rows.forEach(item=>{
