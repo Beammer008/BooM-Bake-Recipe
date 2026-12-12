@@ -8457,7 +8457,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(c==="+"||c==="&"){
         parts.push(text.slice(start,i).trim());start=i+1;continue;
       }
-      const connector=text.slice(i).match(/^\s+(?:and|และ)\s+/i);
+      const connector=text.slice(i).match(/^\s+(?:and\s+|และ\s*)/i);
       if(connector){
         parts.push(text.slice(start,i).trim());
         i+=connector[0].length-1;start=i+1;
@@ -8486,7 +8486,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
     const body=line.slice(bullet.length).trim();
     const nested=body.match(/^([^()]+?)\s*\((.*)\)\s*$/);
-    if(nested&&/(?:[+&]|\s+(?:and|และ)\s+)/i.test(nested[2])){
+    if(nested&&/(?:[+&]|\s+(?:and\s+|และ\s*))/i.test(nested[2])){
       const fragments=measuredFragments(nested[2]);
       if(fragments.length>=2){
         nestedGroups.push({title:nested[1].trim(),fragments:fragments.map(p=>p.replace(/^[-*•]\s*/,"").trim())});
