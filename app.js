@@ -2565,7 +2565,15 @@ function rebelIngredientMatchVariants(name) {
   const variants = new Set([original]);
   let value = original;
 
-  // Percentages describe chocolate strength, not a separate ingredient.
+  // Chocolate/cocoa strength is part of ingredient identity. Only an exact
+  // Library variant may match; never fall back from 70% chocolate to generic.
+  if (/\b(?:dark|milk|white)\s+chocolate\s+\d{1,3}\s*%/i.test(original) ||
+      /\b\d{1,3}\s*%\s+(?:dark|milk|white)\s+chocolate\b/i.test(original) ||
+      /\b(?:cocoa|cacao|โกโก้|ช็อกโกแลต)\s+\d{1,3}\s*%/i.test(original)) {
+    return [original];
+  }
+
+  // Other recipe percentages can be baker's percentages, not identity.
   value = value.replace(/\b\d{1,3}\s*%/g, " ")
     .replace(/\s+/g, " ").trim();
   if (value) variants.add(value);
