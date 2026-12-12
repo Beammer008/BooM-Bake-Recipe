@@ -8417,7 +8417,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 /* REBEL BAKER 10.4.77 · exact full-source Emerald of Siam acceptance fixture is exercised by tests/smart-import-parser.test.mjs. */
 
 
-/* REBEL BAKER 10.4.77 · exact layered recipe normalization */
+/* REBEL BAKER 10.4.77 · normalize bracketed layer headings */
 (function(){
   "use strict";
   const previous=window.parseSmartRecipeContent;
