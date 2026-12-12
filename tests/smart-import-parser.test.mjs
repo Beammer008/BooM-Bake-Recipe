@@ -22,7 +22,7 @@ parse=new Function("window","parseSmartRecipeContent",
   app.slice(a68,e68)+";return window.parseSmartRecipeContent;"
 )(window,parse);
 window.parseSmartRecipeContent=parse;
-const a72=app.lastIndexOf("/* REBEL BAKER 10.4.73 · parse connected ingredients");
+const a72=app.lastIndexOf("/* REBEL BAKER 10.4.74 · deterministic paired-quantity parsing");
 const e72=app.indexOf("\n})();",a72)+6;
 assert.ok(a72>=0&&e72>a72,"The active connector/quantity parser wrapper must exist");
 parse=new Function("window","parseSmartRecipeContent",
@@ -641,7 +641,7 @@ console.log("PASS: parenthetical quantity notes remain one ingredient; measured 
 /* 10.4.63 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
 const patchedParse=parse;
-assert.ok(app.includes("sourceConnectorBefore=index?change.join"),"The active parser must retain the source connector for a split pair.");
+assert.ok(app.includes("sourceConnectorBefore=index?pair.connector"),"The active parser must retain the source connector for a split pair.");
 const connectorRegression=patchedParse([
   "Connector regression","Ingredients",
   "100 g butter & 50 g mascarpone cheese",
@@ -760,7 +760,7 @@ console.log("PASS: connector-split ingredients retain their matched Library sele
 assert.ok(app.includes('replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}%]+/gu," ").trim().replace(/\\s+/g," ")'),
   "French accents and multilingual ingredient tokens must normalize consistently.");
 
-/* 10.4.73: test the exact final runtime parser, not a detached parser helper. */
+/* 10.4.74: test the exact final runtime parser, not a detached parser helper. */
 for (const [label,source,expectedNames,expectedQty,expectedUnits,connector] of [
   ["plus compact","น้ำตาล+น้ำตาลโตนด 50+50",["น้ำตาล","น้ำตาลโตนด"],[50,50],["",""],"+"],
   ["ampersand compact","น้ำตาล & น้ำตาลโตนด 50+50",["น้ำตาล","น้ำตาลโตนด"],[50,50],["",""],"&"],
