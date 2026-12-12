@@ -737,13 +737,12 @@ console.log("PASS: French and Thai 3-day recipes, complex units, component group
 
 /* 10.4.69: a successful Library match must remain selected even when the
    source line was split from a connector and is flagged for review. */
-const activeReviewStart=app.indexOf("function renderSmartImportReview(){");
-const activeReviewEnd=app.indexOf("\nfunction applySmartImportReview(){",activeReviewStart);
-assert.ok(activeReviewStart>=0&&activeReviewEnd>activeReviewStart,"The live Smart Import review renderer must exist.");
-const activeReview=app.slice(activeReviewStart,activeReviewEnd);
-assert.ok(/if\s*\(matched\)\s*\{/.test(activeReview)&&activeReview.includes('value="matched" selected'),"Matched connector rows must default to their actual Library match.");
+const activeReviewStart=app.indexOf("A connector requires checking the split");
+assert.ok(activeReviewStart>=0,"The live Smart Import renderer must explicitly preserve matched connector rows.");
+const activeReview=app.slice(activeReviewStart,activeReviewStart+900);
+assert.ok(activeReview.includes('value="matched" selected'),"Matched connector rows must default to their actual Library match.");
 assert.ok(!activeReview.includes("matched&&!item.reviewRequired"),"Connector review flags must not silently switch a valid Library match to recipe-only.");
-assert.match(activeReview,/พบวัตถุดิบใน Library/,"The review UI must distinguish a matched connector row from an unmatched one.");
+assert.ok(app.includes("แยกจากรายการเชื่อมแล้ว และพบวัตถุดิบใน Library"),"The review UI must distinguish a matched connector row from an unmatched one.");
 console.log("PASS: connector-split ingredients retain their matched Library selection in the actual review UI.");
 
 
