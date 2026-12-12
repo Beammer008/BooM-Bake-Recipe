@@ -93,6 +93,7 @@ assert.equal(resolve("น้ำตาลโตนด")?.name,"Palm Sugar",
 assert.equal(resolve("น้ำตาลโตนด ตรามิตรผล")?.name,"Palm Sugar",
   "Brand suffixes must not prevent a palm sugar Library match.");
 console.log("PASS: preparation variants, Lemon Juice→Lemon, Fine Sea Salt→Sea Salt, Cocoa Butter, and freeze-dried raspberry identity.");
+assert.ok(app.includes('"sea salt flakes","sea salt flake","flake sea salt","เกลือทะเลflake"'),"Singular and plural Sea Salt Flake source names must resolve to Flaky Sea Salt.");
 
 const thaiCases=[
   ["น้ำตาลทรายขาว","Granulated Sugar"],
