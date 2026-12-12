@@ -788,6 +788,11 @@ const eggAndCream=patchedParse(["Egg wash","Ingredients","1 egg + 1 tablespoon c
 assert.deepEqual(eggAndCream.ingredients.map(x=>x.name),["egg","cream"]);
 assert.deepEqual(eggAndCream.ingredients.map(x=>x.usageUnit),["pcs","tbsp"],
   "An unmarked countable item must retain its own count unit, not inherit the neighbouring volume unit.");
+const tightThaiMix=patchedParse(["Egg wash","Ingredients","ไข่ไก่1 ฟองผสมน้ำหรือ นม1 ช้อนโต๊ะ","สีผสมอาหาร 1 หยด"].join("\n"));
+assert.deepEqual(tightThaiMix.ingredients.map(x=>x.name),["ไข่ไก่","น้ำหรือ นม","สีผสมอาหาร"]);
+assert.deepEqual(tightThaiMix.ingredients.map(x=>x.used),[1,1,1]);
+assert.deepEqual(tightThaiMix.ingredients.map(x=>x.usageUnit),["pcs","tbsp","drops"],
+  "A no-space Thai ผสม connector must split two measured items without splitting สีผสมอาหาร.");
 assert.ok(!patchedParse(["Method","Mix sugar and butter 50+50."].join("\n")).ingredients.some(x=>x.name==="Mix sugar"));
 assert.ok(patchedParse(["Bilingual","Ingredients","แป้งอเนกประสงค์ (All purpose flour) 100 g"].join("\n")).ingredients[0].name.includes("(All purpose flour)"));
 assert.ok(app.includes('["palm_sugar","น้ำตาลโตนด","Palm Sugar","sweeteners"'),"Palm Sugar must remain a distinct default Library item.");
