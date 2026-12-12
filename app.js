@@ -8460,7 +8460,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     });
     return found;
   }
-  function cleanIngredient(line,notes){
+  function cleanIngredient(line,notes,nestedGroups){
     const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
     const body=line.slice(bullet.length).trim();
     const nested=body.match(/^([^()]+?)\s*\((.*)\)\s*$/);
@@ -8509,7 +8509,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         continue;
       }
       if(/^[-*•]\s*/.test(value)&&measure.test(value)){
-        out.push(cleanIngredient(line,notes));
+        out.push(cleanIngredient(line,notes,nestedGroups));
         continue;
       }
       out.push(line);
@@ -8531,6 +8531,15 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     });
     const assembly=result.components.find(c=>/decoration\s*&\s*assembly/i.test(String(c.title||"")));
     if(assembly)assembly.title="Decoration & Assembly";
+    nestedGroups.forEach(group=>{
+      group.fragments.forEach(fragment=>{
+        const item=(result.ingredients||[]).find(x=>{
+          const src=String(x.sourceText||x.sourceOriginalText||"").replace(/^[-*•]\\s*/,"").trim().toLowerCase();
+          return src===fragment.toLowerCase()||src.includes(fragment.toLowerCase());
+        });
+        if(item)item.subRecipeName=group.title;
+      });
+    });
     notes.forEach(note=>{
       const key=note.ingredient.toLowerCase().replace(/\s+/g," ").trim();
       const item=(result.ingredients||[]).find(x=>{
