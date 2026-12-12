@@ -8363,3 +8363,44 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   };
   parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
+
+
+/* REBEL BAKER 10.4.76 · detect arbitrary layered component headings from section context */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const ingredientHeader=/^(?:ingredients?|ingredient list|ingrédients?|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\\s*[:：]?$/i;
+  const methodHeader=/^(?:method|directions?|instructions?|préparation|preparation|วิธีทำ|วิธีการทำ|วิธีการ|ขั้นตอนการทำ)\\s*[:：]?$/i;
+  const metadata=/^(?:สูตรโดย|original recipe|recipe by|created by|author|source|yield|makes?|servings?|difficulty|preparation time|prep time|cook time|total time|storage|วัน|เวลา|ขนาด|pan size|equipment|assembly ring|decoration|decorations|optional ingredients?)\\s*[:：]/i;
+  const amount=/^(?:about\\s+|approximately\\s+|ประมาณ\\s*)?(?:\\d+(?:[.,]\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*(?:g|grams?|kg|ml|l|tsp|tbsp|cups?|oz|lb|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\\b/i;
+  const action=/^(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|cool|freeze|assemble|decorate|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\\b/i;
+  function cleanTitle(value){
+    return String(value||"").trim()
+      .replace(/^[-*•]\\s*/,"")
+      .replace(/^(?:(?:layer|component|part)\\s*\\d+\\s*[:.)-]\\s*|\\d+\\s*[.)-]\\s*)/i,"")
+      .replace(/[:：]$/,"").trim();
+  }
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const lines=original.replace(/\\r/g,"").split("\\n");
+    const firstContent=lines.findIndex(line=>line.trim());
+    let componentNo=0;
+    const transformed=lines.map((line,index)=>{
+      const value=line.trim();
+      if(!value||index===firstContent||ingredientHeader.test(value)||methodHeader.test(value))return line;
+      if(metadata.test(value)||amount.test(value)||action.test(value))return line;
+      if(/^(?:part|component)\\s*\\d+\\s*[:.)-]/i.test(value))return line;
+      const next=lines.slice(index+1).find(candidate=>candidate.trim())||"";
+      if(!ingredientHeader.test(next.trim()))return line;
+      const title=cleanTitle(value);
+      if(!title||title.length>110||/[.!?]$/.test(title))return line;
+      componentNo++;
+      return "Part "+componentNo+": "+title+"\\nIngredients";
+    }).join("\\n");
+    const result=previous(transformed);
+    result.rawSource=original;
+    return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+})();
