@@ -8524,8 +8524,9 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       const key=note.ingredient.toLowerCase().replace(/\s+/g," ").trim();
       const item=(result.ingredients||[]).find(x=>{
         const src=String(x.sourceText||x.sourceOriginalText||"").toLowerCase().replace(/\s+/g," ").trim();
-        return src===note.ingredient.toLowerCase().replace(/\s+/g," ").trim()||
-          src===note.line.toLowerCase().replace(/\s+/g," ").trim()||
+        return src.replace(/^[-*•]\\s*/,"")===note.ingredient.toLowerCase().replace(/\\s+/g," ").trim()||
+          src===note.line.toLowerCase().replace(/\\s+/g," ").trim()||
+          src.includes(note.ingredient.toLowerCase().replace(/\\s+/g," ").trim())||
           String(x.name||"").toLowerCase()===key;
       });
       if(item){
