@@ -433,6 +433,7 @@ Storage
       subRecipeName: node.dataset.subRecipeName
     }))
   );
+  console.log("NESTED_ROW_DIAGNOSTIC", JSON.stringify(nestedRows));
   assert.equal(nestedRows.length, 6, "The actual Import button must add every nested ingredient.");
   assert.deepEqual(nestedRows.filter(row => /gelatin/i.test(row.name)).map(row => row.subRecipeName),
     ["Citrus Gel", "Almond Cream"], "Nested grouping must persist on the actual recipe rows.");
