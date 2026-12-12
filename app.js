@@ -8313,6 +8313,20 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         if(pair.blankUnits[index])item.usageUnit="";
       });
     });
+    (result.ingredients||[]).forEach(item=>{
+      if(/^ingredients?$/i.test(String(item.groupName||"").trim()))item.groupName="";
+    });
+    const allComponents=result.components||[];
+    const componentTitles=new Set(allComponents.map(component=>String(component.title||"").trim()).filter(title=>title&&!/^(?:ingredients?|method)$/i.test(title)));
+    const instructionLines=String(result.instructions||"").split(/\r?\n/);
+    result.instructions=instructionLines.filter((line,index)=>{
+      const title=line.trim();
+      if(/^method$/i.test(title))return false;
+      if(!componentTitles.has(title))return true;
+      const next=instructionLines.slice(index+1).find(value=>value.trim())||"";
+      return !!next&&!componentTitles.has(next.trim())&&!/^method$/i.test(next.trim());
+    }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    result.components=allComponents.filter(component=>!/^(?:ingredients?|method)$/i.test(String(component.title||"").trim()));
     result.rawSource=original;
     return result;
   };
