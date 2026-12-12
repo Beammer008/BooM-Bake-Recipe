@@ -8349,7 +8349,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       .replace(prefixIdentity,(_,pct,name)=>pct+token+" "+name);
   }
   function restore(value){
-    if(typeof value==="string")return value.replace(/(\\d{1,3})RB_PERCENT_TOKEN/g,"$1%");
+    if(typeof value==="string")return value.replace(/(\d{1,3})RB_PERCENT_TOKEN/g,"$1%");
     if(Array.isArray(value)){value.forEach((item,index)=>{value[index]=restore(item);});return value;}
     if(value&&typeof value==="object")Object.keys(value).forEach(key=>{value[key]=restore(value[key]);});
     return value;
