@@ -1043,6 +1043,7 @@ const genericNested=parse([
   "[LAYER 1: Yuzu Insert]",
   "- Citrus Gel (ผงเจลาติน 8g + น้ำส้มยูซุ 45g + น้ำตาล 12g)",
   "- 72% Dark Chocolate 90g",
+  "- 72% Dark Chocolate (single origin) 90g",
   "- Callebaut Dark Chocolate 70% 85g",
   "- แป้งอเนกประสงค์ (All-purpose flour) 100g",
   ">> วิธีทำ: Bloom gelatin, warm the juice and dissolve sugar.",
@@ -1053,7 +1054,7 @@ const genericNested=parse([
   "- Assemble the insert inside the mousse ring.",
   "- Glaze at 32°C and decorate."
 ].join("\n"));
-for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้มยูซุ",45],["น้ำตาล",12],["72% Dark Chocolate",90],["Callebaut Dark Chocolate 70%",85],["แป้งอเนกประสงค์ (All-purpose flour)",100],["Almond praline paste",55],["feuilletine",30]]){
+for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้มยูซุ",45],["น้ำตาล",12],["72% Dark Chocolate",90],["72% Dark Chocolate (single origin)",90],["Callebaut Dark Chocolate 70%",85],["แป้งอเนกประสงค์ (All-purpose flour)",100],["Almond praline paste",55],["feuilletine",30]]){
   assert.ok(genericNested.ingredients.some(x=>x.name===name&&Number(x.used)===amount),
     "Generic nested formula must extract "+name+" "+amount+" without recipe-specific rules.");
 }
