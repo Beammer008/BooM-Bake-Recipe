@@ -405,21 +405,15 @@ Storage
     "[DECORATION & ASSEMBLY]",
     "- Assemble the layers and freeze."
   ].join("\n");
-  console.log("DIRECT_NESTED_DIAGNOSTIC", JSON.stringify(await page.evaluate(source =>
-    window.parseSmartRecipeContent(source).ingredients.map(item => ({
-      name:item.name,subRecipeName:item.subRecipeName,groupName:item.groupName,sourceText:item.sourceText
-    })), nestedSource)));
   await page.locator("#smartImportText").fill(nestedSource);
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  console.log("PENDING_NESTED_DIAGNOSTIC", JSON.stringify(await page.evaluate(() => pendingSmartIngredients.map(item => ({name:item.name,subRecipeName:item.subRecipeName,groupName:item.groupName,sourceText:item.sourceText})))));
   const nestedReview = await page.locator("#smartImportReviewList .smart-review-item").evaluateAll(nodes =>
     nodes.map(node => ({
       name: node.querySelector("b")?.textContent?.trim(),
       labels: [...node.querySelectorAll(".smart-review-group")].map(label => label.textContent.trim())
     }))
   );
-  console.log("NESTED_REVIEW_DIAGNOSTIC", JSON.stringify(nestedReview));
   assert.equal(nestedReview.length, 6, "Both nested subrecipes must expand into their six measured ingredient rows.");
   assert.deepEqual(nestedReview.filter(row => row.name === "Gelatin").map(row => row.labels[1]),
     ["Citrus Gel", "Almond Cream"], "Repeated ingredients must keep the correct nested subrecipe label.");
@@ -433,9 +427,8 @@ Storage
       subRecipeName: node.dataset.subRecipeName
     }))
   );
-  console.log("NESTED_ROW_DIAGNOSTIC", JSON.stringify(nestedRows));
   assert.equal(nestedRows.length, 6, "The actual Import button must add every nested ingredient.");
-  assert.deepEqual(nestedRows.filter(row => /gelatin/i.test(row.name)).map(row => row.subRecipeName),
+  assert.deepEqual(nestedRows.filter(row => /gelatin|เจลาติน/i.test(row.name)).map(row => row.subRecipeName),
     ["Citrus Gel", "Almond Cream"], "Nested grouping must persist on the actual recipe rows.");
   const nestedMethod = await page.locator("#rInstructions").inputValue();
   for (const heading of ["Yuzu Insert", "Almond Crunch", "Decoration & Assembly"]) {
