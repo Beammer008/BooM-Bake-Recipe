@@ -1,11 +1,11 @@
-/* REBEL BAKER 10.4.65 offline application shell */
-const CACHE_NAME = "rebel-baker-shell-10.4.65";
+/* REBEL BAKER 10.4.66 offline application shell */
+const CACHE_NAME = "rebel-baker-shell-10.4.66";
 const LEGACY_CACHES = new Set(["bakery-studio-v10-3-27"]);
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=10.4.65",
-  "./app.js?v=10.4.65",
+  "./styles.css?v=10.4.66",
+  "./app.js?v=10.4.66",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"
