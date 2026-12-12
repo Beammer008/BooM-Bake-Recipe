@@ -622,7 +622,7 @@ console.log("PASS: parenthetical quantity notes remain one ingredient; measured 
 
 /* 10.4.63 regression: the real Import wrapper must split measured ampersand rows,
    retain percentage amounts, and ignore connectors inside parenthetical notes. */
-const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.67 · lossless multilingual components, quantities and connector provenance");
+const connectorPatchStart=app.lastIndexOf("/* REBEL BAKER 10.4.68 · lossless multilingual components, quantities and connector provenance");
 assert.ok(connectorPatchStart>=0,"The active Smart Import connector wrapper must be present.");
 const patchedParse=new Function("window","parseSmartRecipeContent",
   app.slice(connectorPatchStart)+"; return parseSmartRecipeContent;"
@@ -725,5 +725,11 @@ const unsupportedUnit=patchedParse(["Odd units","Ingredients","1 bunch fresh thy
 assert.equal(unsupportedUnit.ingredients.length,1,"Unsupported quantity rows must be retained for manual review");
 assert.equal(unsupportedUnit.ingredients[0].sourceOriginalText,"1 bunch fresh thyme");
 assert.ok(unsupportedUnit.ingredients[0].reviewRequired);
+const unsupportedComponent=patchedParse(["Danish Pastry","Ingredients","Cheese filling","half an 8-ounce package cream cheese","1/2 cup cottage cheese or ricotta cheese"].join("\n"));
+assert.equal(unsupportedComponent.components[0].title,"Cheese filling");
+assert.ok(unsupportedComponent.ingredients.every(x=>x.groupName==="Cheese filling"),"Unsupported amount formats must retain their Component association");
+const numberedMethod=patchedParse(["Honey cake","Ingredients","1 egg","Method 1-8:","1. Prepare the pan.","2. Mix the batter."].join("\n"));
+assert.equal(numberedMethod.ingredients.length,1,"Numbered Method steps must never be recovered as ingredients");
+assert.match(numberedMethod.instructions,/1\. Prepare the pan/);
 assert.ok(app.includes('class="smart-review-source"'),"Smart Import review must display the original connected source line");
 console.log("PASS: French and Thai 3-day recipes, complex units, component grouping, connector provenance, percentage identity, and unknown-unit recovery.");
