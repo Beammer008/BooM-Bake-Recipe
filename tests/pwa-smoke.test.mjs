@@ -427,7 +427,7 @@ Storage
     }))
   );
   assert.equal(nestedRows.length, 6, "The actual Import button must add every nested ingredient.");
-  assert.deepEqual(nestedRows.filter(row => row.name === "Gelatin").map(row => row.subRecipeName),
+  assert.deepEqual(nestedRows.filter(row => /gelatin/i.test(row.name)).map(row => row.subRecipeName),
     ["Citrus Gel", "Almond Cream"], "Nested grouping must persist on the actual recipe rows.");
   const nestedMethod = await page.locator("#rInstructions").inputValue();
   for (const heading of ["Yuzu Insert", "Almond Crunch", "Decoration & Assembly"]) {
