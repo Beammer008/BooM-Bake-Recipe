@@ -425,7 +425,7 @@ function addIngredientRow(v={}){
   tr.dataset.choiceType=v.choiceType||'';
   tr.dataset.alternatives=JSON.stringify(Array.isArray(v.alternatives)?v.alternatives:[]);
   tr.dataset.alternativeDetails=JSON.stringify(Array.isArray(v.alternativeDetails)?v.alternativeDetails:[]);
-  const oldUnit=v.usageUnit||v.unit||(v.used===''?'':'g');
+  const oldUnit=Object.prototype.hasOwnProperty.call(v,'usageUnit')?(v.usageUnit||''):(v.unit||(v.used===''?'':'g'));
   const matched=db.ingredients.find(x=>
     x.name.toLowerCase()===(v.name||'').trim().toLowerCase()
   );
