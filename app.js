@@ -8415,3 +8415,32 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
 /* REBEL BAKER 10.4.77 · exact full-source Emerald of Siam acceptance fixture is exercised by tests/smart-import-parser.test.mjs. */
+
+
+/* REBEL BAKER 10.4.77 · normalize bracketed layer headings, inline Thai methods and paired ingredient rows */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const measured=/\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb|pcs?|ช้อนชา|ช้อนโต๊ะ|กรัม|มล\.?|ฟอง|ชิ้น)\b/i;
+  function splitMeasured(line){
+    const bullet=(line.match(/^(\s*[-*•]\s*)/)||[])[0]||"";
+    const body=line.slice(bullet.length);
+    const parts=body.split(/\s*\+\s*/);
+    if(parts.length<2||!parts.every(p=>measured.test(p)))return line;
+    return parts.map(p=>bullet+p.trim()).join("\n");
+  }
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    let source=original.replace(/\r/g,"");
+    source=source.replace(/^\s*\[LAYER\s*(\d+)\s*:\s*(.*?)\]\s*$/gim,
+      (_,n,title)=>"Part "+n+": "+title.trim()+"\nIngredients");
+    source=source.replace(/^\s*\[DECORATION\s*&\s*ASSEMBLY\]\s*$/gim,"Method");
+    source=source.replace(/^\s*>>\s*วิธีทำ\s*:\s*/gm,"Method\n");
+    source=source.split("\n").map(line=>splitMeasured(line)).join("\n");
+    const result=previous(source);
+    result.rawSource=original;
+    return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+})();
