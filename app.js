@@ -8254,10 +8254,18 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const result=previous(transformed);
     changes.forEach(change=>{
       const rewrittenKey=norm(change.rewritten);
-      const rows=(result.ingredients||[]).filter(item=>
+      let rows=(result.ingredients||[]).filter(item=>
         [item.sourceText,item.sourceOriginalText,item.sourceGroupText].some(value=>norm(value)===rewrittenKey)
       );
       if(change.kind==="pair"){
+        const measuredRows=rows.filter(item=>item.used!==""&&item.used!=null&&Number(item.used)>0);
+        if(measuredRows.length===2){
+          rows.filter(item=>!measuredRows.includes(item)).forEach(item=>{
+            const index=(result.ingredients||[]).indexOf(item);
+            if(index>=0)result.ingredients.splice(index,1);
+          });
+          rows=measuredRows;
+        }
         rows.forEach((item,index)=>{
           item.sourceText=change.original;
           item.sourceOriginalText=change.original;
