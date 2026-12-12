@@ -916,10 +916,10 @@ console.log("PASS: seven custom entremet layers, Decoration, Optional Ingredient
 
 
 
-const a77=app.lastIndexOf("/* REBEL BAKER 10.4.77 · normalize bracketed layer headings");
-const e77=app.indexOf("\n})();",a77)+6;
-assert.ok(a77>=0&&e77>a77,"The exact-source layered recipe normalizer must exist");
-parse=new Function("window","parseSmartRecipeContent",app.slice(a77,e77)+";return window.parseSmartRecipeContent;")(window,parse);
+const a78=app.lastIndexOf("/* REBEL BAKER 10.4.78 · exact layered source normalization, nested formula and assembly methods");
+const e78=app.indexOf("\n})();",a78)+6;
+assert.ok(a78>=0&&e78>a78,"The exact-source layered recipe normalizer must exist");
+parse=new Function("window","parseSmartRecipeContent",app.slice(a78,e78)+";return window.parseSmartRecipeContent;")(window,parse);
 window.parseSmartRecipeContent=parse;
 
 /* 10.4.77 exact-source acceptance fixture: THE EMERALD OF SIAM.
@@ -1009,7 +1009,7 @@ for (const title of [
   "Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)",
   "Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)",
   "Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)",
-  "DECORATION & ASSEMBLY"
+  "Decoration & Assembly"
 ]) assert.ok(emeraldExact.components.some(c=>c.title===title),"Exact recipe component missing: "+title);
 assert.ok(emeraldExact.ingredients.length>0,"Exact recipe must yield ingredient rows.");
 for (const marker of ["ตีอัลมอนด์+ไอซิ่ง+ไข่จนฟู","รีดแบน 2 mm","อบควันเทียน 2 รอบ","แช่แข็งให้เป็น Insert","ตั้งไฟ 82°C","ใช้เป็นตัวหุ้มเค้กหลัก","32-34°C","แผ่นทองคำเปลว 24K"])
@@ -1017,6 +1017,18 @@ for (const marker of ["ตีอัลมอนด์+ไอซิ่ง+ไข�
 assert.match(emeraldExact.instructions,/ตีอัลมอนด์/);
 assert.match(emeraldExact.instructions,/32-34°C/);
 assert.match(emeraldExact.instructions,/แผ่นทองคำเปลว 24K/);
+assert.ok(emeraldExact.components.some(c=>c.title==="Decoration & Assembly"),"Decoration & Assembly must be a named component.");
+assert.ok(emeraldExact.ingredients.some(x=>/ไข่ขาว/.test(x.name)&&Number(x.used)===40),"Italian Meringue egg white must be expanded into a measured ingredient.");
+assert.ok(emeraldExact.ingredients.some(x=>/น้ำตาลทราย/.test(x.name)&&Number(x.used)===60),"Italian Meringue syrup sugar must be expanded into a measured ingredient.");
+assert.ok(emeraldExact.ingredients.some(x=>/น้ำ/.test(x.name)&&Number(x.used)===20),"Italian Meringue syrup water must be expanded into a measured ingredient.");
+assert.ok(emeraldExact.ingredients.some(x=>/เจลาตินแผ่น/.test(x.name)&&Number(x.used)===10),"Mirror glaze gelatin with a trailing Bloom note must parse.");
+assert.ok(!emeraldExact.ingredients.some(x=>/ตกแต่งฐาน|ด้านบนประดับ|ประกอบแบบ|ถอดพิมพ์/.test(x.name)),"Assembly and decoration instructions must never become ingredients.");
+assert.ok(emeraldExact.instructions.includes("ประกอบแบบ Upside-down"),"Upside-down assembly instruction must remain in Method.");
+assert.ok(emeraldExact.instructions.includes("ถอดพิมพ์ ราด Emerald Mirror Glaze"),"Glazing instruction must remain in Method.");
+assert.ok(emeraldExact.instructions.includes("ตกแต่งฐานด้วย Toasted Coconut Flakes"),"Base decoration instruction must remain in Method.");
+assert.ok(emeraldExact.instructions.includes("ด้านบนประดับด้วยเกลียวใบเตย"),"Top decoration instruction must remain in Method.");
+assert.ok(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length>=48,"All measured ingredients, including nested Italian Meringue ingredients, must be extracted.");
+
 console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
 
 // Trigger exact-source Emerald acceptance checks against current app.js.
