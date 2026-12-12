@@ -7459,7 +7459,7 @@ renderLibrary=function(){
     const bloom=base.match(/\b(\d{2,3})\s*bloom\b/i);
     if(bloom){note.push(bloom[1]+" Bloom");base=base.replace(bloom[0]," ").replace(/\s+/g," ").trim();}
     if(/\bmilk\s+chocolate\s+\d{1,3}\s*%/i.test(base)){
-      const pct=base.match(/\b(\d{1,3})\s*%/)[1];note.push("Cocoa "+pct+"%");base="Milk Chocolate";
+      const pct=base.match(/\b(\d{1,3})\s*%/)[1];base="Milk Chocolate "+pct+"%";
     }
     if(/^orange\s+zest$/i.test(base)){note.push("Zest");base="Orange";}
     if(/\bunsalted\b/i.test(base)&&/\bbutter\b/i.test(base)){note.push("Unsalted");base="Unsalted Butter";}
@@ -7467,8 +7467,8 @@ renderLibrary=function(){
     if(/\b(dark|milk|white)\s+chocolate\b/i.test(base)){
       const m=base.match(/\b(dark|milk|white)\s+chocolate\b/i);
       const strength=base.match(/\b\d{1,3}\s*%/);
-      if(strength)note.push("Cocoa "+strength[0].replace(/\s+/g,""));
-      base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate";
+      /* cocoa percentage stays in the identity, not the preparation note */
+      base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate"+(strength?" "+strength[0].replace(/\s+/g,""):"");
     } else if(/\bchocolate\b/i.test(base) && /\b(dark|bittersweet|semi[- ]?sweet)\b/i.test(base)){
       base="Dark Chocolate";
     }
@@ -7561,7 +7561,7 @@ renderLibrary=function(){
     const all=(db.ingredients||[]);
     /* Identity-defining chocolate types must resolve only by their exact identity.
        Do this before broader dictionary aliases can map them to generic Chocolate. */
-    if(/^(dark|milk|white) chocolate$/.test(target)){
+    if(/^(dark|milk|white) chocolate(?: \d{1,3}%)?$/.test(target)){
       const identity=all.filter(x=>terms(x).includes(target));
       return identity.length===1?restoreIfHidden(identity[0]):null;
     }
@@ -8009,7 +8009,7 @@ renderLibrary=function(){
 })();
 
 
-/* REBEL BAKER 10.4.65 · lossless multilingual components, quantities and connector provenance */
+/* REBEL BAKER 10.4.66 · lossless multilingual components, quantities and connector provenance */
 (function(){
 "use strict";
 const previousParser=window.parseSmartRecipeContent;if(typeof previousParser!=="function")return;
