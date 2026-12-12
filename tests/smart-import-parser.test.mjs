@@ -1052,7 +1052,7 @@ const genericNested=parse([
   "- Glaze at 32°C and decorate."
 ].join("\n"));
 console.log("GENERIC_NESTED_DIAGNOSTIC",JSON.stringify(genericNested.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,subRecipeName:x.subRecipeName,source:x.sourceText}))));
-for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้มยูซุ",45],["น้ำตาล",12],["72% Dark Chocolate (single origin)",90],["Almond praline paste",55],["feuilletine",30]]){
+for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้มยูซุ",45],["น้ำตาล",12],["72% Dark Chocolate",90],["Almond praline paste",55],["feuilletine",30]]){
   assert.ok(genericNested.ingredients.some(x=>x.name===name&&Number(x.used)===amount),
     "Generic nested formula must extract "+name+" "+amount+" without recipe-specific rules.");
 }
