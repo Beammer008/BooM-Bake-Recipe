@@ -1414,3 +1414,46 @@ assertSingleMatch("Black Sesame Hazelnut Praline", "compound-praline");
 assert.ok(!testMatcher("Glucose Powder").some(item => item.id === "glucose-syrup-th"), "Glucose Powder must never match Glucose Syrup.");
 assert.ok(!testMatcher("Black Sesame Hazelnut Praline").some(item => item.id === "almond-th"), "A compound sesame-hazelnut praline must never be reduced to Almond.");
 console.log("PASS: bilingual Library matching for Almond, Whipping Cream, Glucose Powder, Sweet Wine, Apple Cider, and compound praline.");
+
+
+// 10.4.95 regression: method continuations and result-style sentences must not
+// be imported as ingredient names even when a recipe omits a Method heading.
+const methodFixStart=smartFixes.indexOf("/* REBEL BAKER 10.4.86");
+assert.ok(methodFixStart>=0,"The live lossless method recovery wrapper must exist.");
+const methodFixWindow={parseSmartRecipeContent:patchedParse};
+const methodFixDocument={createElement:()=>({textContent:""}),head:{appendChild:()=>{}}};
+const fixedMethodParser=new Function("window","document",
+  smartFixes.slice(methodFixStart)+";return window.parseSmartRecipeContent;"
+)(methodFixWindow,methodFixDocument);
+const implicitMethodEnglish=fixedMethodParser([
+  "Vanilla Layer Cake","Ingredients",
+  "250 g cake flour","180 g sugar","3 eggs","120 g milk",
+  "The dough should be smooth and elastic.",
+  "Continue mixing until the batter is fully combined.",
+  "Once the batter is ready, pour it into the prepared pan.",
+  "Bake until a tester comes out clean."
+].join("\\n"));
+assert.equal(implicitMethodEnglish.ingredients.length,4,"English method continuation sentences must not remain as ingredient rows.");
+for(const step of ["The dough should be smooth and elastic.","Continue mixing until the batter is fully combined.","Once the batter is ready, pour it into the prepared pan.","Bake until a tester comes out clean."]){
+  assert.ok(implicitMethodEnglish.instructions.includes(step),"English method recovery must preserve: "+step);
+}
+assert.ok(!implicitMethodEnglish.ingredients.some(x=>/dough should|continue mixing|once the batter|bake until/i.test(x.name)));
+const implicitMethodThai=fixedMethodParser([
+  "ขนมปังนุ่ม","ส่วนผสม",
+  "แป้งขนมปัง 300 กรัม","น้ำตาล 40 กรัม","นมสด 200 มล.","ยีสต์ 5 กรัม",
+  "จากนั้นพักแป้งไว้ 20 นาที",
+  "จนแป้งขึ้นเป็นสองเท่า",
+  "ค่อย ๆ แบ่งแป้งและขึ้นรูป",
+  "อบจนผิวเป็นสีน้ำตาลทอง"
+].join("\\n"));
+assert.equal(implicitMethodThai.ingredients.length,4,"Thai continuation/result sentences must not remain as ingredient rows.");
+for(const step of ["จากนั้นพักแป้งไว้ 20 นาที","จนแป้งขึ้นเป็นสองเท่า","ค่อย ๆ แบ่งแป้งและขึ้นรูป","อบจนผิวเป็นสีน้ำตาลทอง"]){
+  assert.ok(implicitMethodThai.instructions.includes(step),"Thai method recovery must preserve: "+step);
+}
+assert.ok(!implicitMethodThai.ingredients.some(x=>/จากนั้นพัก|จนแป้ง|ค่อย ๆ แบ่ง|อบจนผิว/.test(x.name)));
+const methodSafety=fixedMethodParser([
+  "Fruit Tart","Ingredients",
+  "100 g mango","80 g sugar","2 eggs","Vanilla extract"
+].join("\\n"));
+assert.equal(methodSafety.ingredients.length,4,"Legitimate unmeasured ingredient names must not be removed by method detection.");
+console.log("PASS: English/Thai method continuations are recovered without dropping legitimate ingredient names.");
