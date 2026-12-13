@@ -4,11 +4,13 @@ on:
   push:
     paths:
       - "app.js"
+      - "smart-import-fixes.js"
       - "tests/**"
       - ".github/workflows/smart-import-tests.yml"
   pull_request:
     paths:
       - "app.js"
+      - "smart-import-fixes.js"
       - "tests/**"
       - ".github/workflows/smart-import-tests.yml"
 
