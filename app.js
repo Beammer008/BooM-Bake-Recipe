@@ -3851,18 +3851,18 @@ function applySmartImportReview() {
   // --------------------------------------------------------
   rebelSmartCandidates = function(name) {
     const cleaned = String(name || "").trim()
-      .replace(/(?:\\s+(?:approximately|approx\\.?|about|around|roughly)|ประมาณ)$/i, "")
+      .replace(/(?:\s+(?:approximately|approx\.?|about|around|roughly)|ประมาณ)$/i, "")
       .trim();
     if (!cleaned) return [];
 
     // Search the full identity first, then a leading bilingual name.
     // Parenthetical translations are aliases, not ingredient identity.
     const variants = [cleaned];
-    const leadingName = cleaned.replace(/\\s*\\([^()]*\\)\\s*(?:\\([^()]*\\)\\s*)*$/, "").trim();
+    const leadingName = cleaned.replace(/\s*\([^()]*\)\s*(?:\([^()]*\)\s*)*$/, "").trim();
     if (leadingName && leadingName !== cleaned) variants.push(leadingName);
-    const parenthetical = Array.from(cleaned.matchAll(/\\(([^()]*)\\)/g))
+    const parenthetical = Array.from(cleaned.matchAll(/\(([^()]*)\)/g))
       .flatMap(function(match) {
-        return match[1].split(/[\\/|]/).map(function(value) { return value.trim(); }).filter(Boolean);
+        return match[1].split(/[\/|]/).map(function(value) { return value.trim(); }).filter(Boolean);
       });
     parenthetical.forEach(function(value) {
       if (!variants.includes(value)) variants.push(value);
