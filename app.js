@@ -4894,7 +4894,7 @@ function applySmartImportReview() {
     ["apricot","แอปริคอต","Apricot","fruits",["apricots","fresh apricot","fresh apricots"]],
     ["strawberry_puree","สตรอว์เบอร์รีเพียวเร","Strawberry Purée","fruits",["strawberry puree","strawberry purée"]],
     ["raspberry_puree","ราสป์เบอร์รีเพียวเร","Raspberry Purée","fruits",["raspberry puree","raspberry purée"]],
-    ["blueberry_puree","บลูเบอร์รีเพียวเร","Blueberry Purée","fruits",["blueberry puree","blueberry purée"]]
+    ["blueberry_puree","บลูเบอร์รีเพียวเร","Blueberry Purée","fruits",["blueberry puree","blueberry purée"]],
     ["table_salt","เกลือป่น","Table Salt","salt",["salt","fine salt","เกลือ"]],
     ["sea_salt","เกลือทะเล","Sea Salt","salt",["fine sea salt","fine-grain sea salt","เกลือทะเลละเอียด"]],
     ["kosher_salt","โคเชอร์ซอลต์","Kosher Salt","salt"],
