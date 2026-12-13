@@ -1373,7 +1373,7 @@ function applySmartImportReview(){
           systemId:"",
           systemDefault:false,
           source:"user",
-          brand:"",
+          brand:item.suggestedBrand||"",
           aliases:Array.isArray(item.suggestedAliases)?item.suggestedAliases.slice():[],
           packQty:0,
           packUnit:item.usageUnit==="pcs"?"pcs":(item.usageUnit==="ml"||item.usageUnit==="L"?"ml":"g"),
@@ -2005,7 +2005,7 @@ const REBEL_INGREDIENT_BRANDS = [
   "McCormick","Van Houten","Hershey's","Callebaut",
   "Lindt","Valrhona","Ghirardelli","Tropolite","Rich's","มิตรผล","ตรามิตรผล",
   "Imperial","Best Foods","Mitr Phol","Lin","Saf-Instant",
-  "Fermipan","Lesaffre"
+  "Fermipan","Lesaffre","อัมพวา","Amphawa"
 ];
 
 function rebelNormalize(value) {
@@ -2052,6 +2052,21 @@ function recognizeRebelIngredient(originalName) {
       brand = candidate;
       remaining = remaining.slice(0, -b.length).trim().replace(/\s*ตรา\s*$/i, "").trim();
       break;
+    }
+  }
+
+  // Thai brand names may be appended directly to the ingredient name without a space.
+  if (!brand) {
+    for (const candidate of brandCandidates) {
+      const b = rebelNormalize(candidate);
+      if (/[\u0E00-\u0E7F]/.test(b) && remaining.length > b.length && remaining.endsWith(b)) {
+        const possibleBase = remaining.slice(0, -b.length).trim();
+        if (rebelFindDictionary(possibleBase)) {
+          brand = candidate;
+          remaining = possibleBase;
+          break;
+        }
+      }
     }
   }
 
@@ -2899,19 +2914,37 @@ function rebelSmartCandidates(name) {
     }
   });
 
-  // Exact Library name / Alias always wins over broader normalized variants.
+  const allMatches = db.ingredients.filter(function(item) {
+    const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
+    return names.some(function(value) { return terms.has(value); });
+  });
+  const recognition = recognizeRebelIngredient(name);
+
+  // Prefer the exact brand when several Library variants share one ingredient.
+  // If that brand is not in the Library, a generic base item is a safe fallback;
+  // a different branded product must not be silently substituted.
+  if (recognition && recognition.brand) {
+    const brandKey = function(value) {
+      return rebelNormalize(value).replace(/^ตรา\s*/i, "");
+    };
+    const requestedBrand = brandKey(recognition.brand);
+    const branded = allMatches.filter(function(item) {
+      return brandKey(item.brand || item.brandName || "") === requestedBrand;
+    });
+    if (branded.length) return branded;
+    const generic = allMatches.filter(function(item) {
+      return !String(item.brand || item.brandName || "").trim();
+    });
+    if (generic.length) return generic;
+    return allMatches;
+  }
+
   const exact = db.ingredients.filter(function(item) {
     const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
     return names.includes(original);
   });
-  if (exact.length) return exact;
-
-  return db.ingredients.filter(function(item) {
-    const names = [item.name, item.nameTh, item.nameEn].concat(item.aliases || []).map(rebelNormalize);
-    return names.some(function(value) { return terms.has(value); });
-  });
+  return exact.length ? exact : allMatches;
 }
-
 function findRebelSmartMatch(name) {
   const candidates = rebelSmartCandidates(name);
   return candidates.length === 1 &&
@@ -8642,4 +8675,143 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     });
   };
   window.renderSmartImportReview=renderSmartImportReview;
+})();
+
+
+
+/* REBEL BAKER 10.4.80 · split shared-quantity compound ingredients without double-counting */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const quantityTail=/^(.*?)(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(g|grams?|kg|kilograms?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก|%)\s*$/i;
+  const innerMeasure=/(?:^|\s)\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|ml|tsp|tbsp|cups?|oz|lb|กรัม|มล\.?|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\b/i;
+  const action=/^(?:>>|(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|knead|ferment|cool|freeze|decorate|assemble|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\b)/i;
+  const normalize=value=>String(value||"").normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
+  function connectors(text){
+    const found=[];let depth=0;
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if("([{".includes(ch)){depth++;continue;}
+      if(")]}".includes(ch)){depth=Math.max(0,depth-1);continue;}
+      if(depth)continue;
+      if(ch==="+"||ch==="&"){found.push({index:i,width:1,value:ch});continue;}
+      if(text.slice(i,i+3).toLowerCase()==="and"&&
+        (i===0||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(text[i-1]))&&
+        (i+3===text.length||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(text[i+3]))){
+        found.push({index:i,width:3,value:text.slice(i,i+3)});i+=2;continue;
+      }
+      if(text.slice(i,i+3)==="และ"){found.push({index:i,width:3,value:"และ"});i+=2;}
+    }
+    return found;
+  }
+  function splitParts(text,joins){
+    const parts=[];let start=0;
+    joins.forEach(join=>{parts.push(text.slice(start,join.index).trim());start=join.index+join.width;});
+    parts.push(text.slice(start).trim());
+    return parts;
+  }
+  function normalizeParts(parts){
+    const names=parts.slice(),notes=[];
+    const thaiSuffixes=["คั่วบดหยาบ","คั่วบดละเอียด","คั่วบด","บดหยาบ","บดละเอียด","คั่ว","บด","สับหยาบ","สับละเอียด","หั่นเต๋าเล็ก","หั่นเต๋า","สับ","ขูด"];
+    for(const suffix of thaiSuffixes){
+      const last=names[names.length-1];
+      if(last&&last.endsWith(suffix)&&last.length>suffix.length){
+        names[names.length-1]=last.slice(0,-suffix.length).trim();
+        notes.push(suffix);break;
+      }
+    }
+    // "Homemade Coconut & Almond Praline paste" means Coconut + Almond;
+    // Homemade / Praline paste describe the combined preparation, not ingredients.
+    if(names.length===2){
+      const right=names[1].match(/^([A-Za-z][A-Za-z'-]*)\s+((?:praline\s+)?paste|praline\s+paste|blend|mix)$/i);
+      if(right){
+        const leftTokens=names[0].split(/\s+/);
+        const leftBase=leftTokens.pop();
+        const prefix=leftTokens.join(" ");
+        names[0]=leftBase;names[1]=right[1];
+        notes.push([prefix,right[2]].filter(Boolean).join(" "));
+      }
+    }
+    for(let i=0;i<names.length;i++){
+      names[i]=names[i].replace(/^\s*(homemade|house[- ]made|toasted|roasted|roughly ground|coarsely ground|finely ground|ground|chopped|roughly chopped|finely chopped|diced|melted|softened|sifted)\s+/i,function(word){
+        notes.push(word.trim());return "";
+      }).trim();
+    }
+    return {names:names.filter(Boolean),note:Array.from(new Set(notes.filter(Boolean)))};
+  }
+  function parseSharedLine(line){
+    const bullet=(line.match(/^\s*[-*•]\s*/)||[""])[0];
+    const body=line.slice(bullet.length).trim();
+    if(!body||action.test(body))return null;
+    const tail=body.match(quantityTail);
+    if(!tail)return null;
+    const ingredientText=tail[1].trim();
+    if(!ingredientText||innerMeasure.test(ingredientText))return null;
+    const joins=connectors(ingredientText);
+    if(!joins.length)return null;
+    const parts=splitParts(ingredientText,joins);
+    if(parts.length<2||parts.some(part=>!part))return null;
+    const normalized=normalizeParts(parts);
+    if(normalized.names.length<2)return null;
+    return {
+      original:line.trim(),bullet,
+      rows:normalized.names.map(name=>bullet+"1 g "+name),
+      names:normalized.names,connectors:joins.map(x=>x.value),
+      amount:tail[2],unit:tail[3],note:normalized.note
+    };
+  }
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const groups=[];
+    const transformed=original.replace(/\r/g,"").split("\n").map(line=>{
+      const group=parseSharedLine(line);
+      if(!group)return line;
+      groups.push(group);
+      return group.rows.join("\n");
+    }).join("\n");
+    const result=previous(transformed);
+    const used=new Set();
+    groups.forEach(group=>group.names.forEach((name,index)=>{
+      const row=group.rows[index];
+      const item=(result.ingredients||[]).find(candidate=>{
+        if(used.has(candidate))return false;
+        const source=String(candidate.sourceText||candidate.sourceOriginalText||"").trim();
+        return normalize(source)===normalize(row)||normalize(candidate.name)===normalize(name);
+      });
+      if(!item)return;
+      used.add(item);
+      item.name=name;item.originalName=name;item.used="";item.usageUnit="";
+      item.quantityNote="ปริมาณรวม "+group.amount+" "+group.unit+" สำหรับ "+group.names.join(" + ")+"; ต้องระบุปริมาณแยกก่อนคำนวณต้นทุน";
+      item.sharedQuantity={amount:group.amount,unit:group.unit,sourceText:group.original};
+      item.preparationNote=[item.preparationNote||"",group.note.join("; ")].filter(Boolean).join("; ");
+      item.sourceText=group.original;item.sourceOriginalText=group.original;item.sourceGroupText=group.original;
+      item.sourceConnectorBefore=index?group.connectors[index-1]||"":"";
+      item.reviewRequired=true;
+    }));
+    result.rawSource=original;
+    return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+  if(typeof renderSmartImportReview==="function"){
+    const previousReview=renderSmartImportReview;
+    renderSmartImportReview=function(){
+      previousReview.apply(this,arguments);
+      const list=$("smartImportReviewList");if(!list)return;
+      [...list.querySelectorAll(".smart-review-item")].forEach(function(node,index){
+        const item=pendingSmartIngredients[index];if(!item)return;
+        if(item.suggestedBrand){
+          const brand=document.createElement("small");brand.className="smart-review-choice";
+          brand.textContent="แบรนด์ที่พบ: "+item.suggestedBrand;node.appendChild(brand);
+        }
+        if(item.quantityNote){
+          const note=document.createElement("small");note.className="smart-review-choice";
+          note.textContent=item.quantityNote;
+          const quantity=node.querySelector("small:last-of-type");
+          if(quantity)quantity.before(note);else node.appendChild(note);
+        }
+      });
+    };
+    window.renderSmartImportReview=renderSmartImportReview;
+  }
 })();
