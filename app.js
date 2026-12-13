@@ -8753,6 +8753,24 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     return {names:names.filter(Boolean),note:Array.from(new Set(notes.filter(Boolean)))};
   }
+  function parseLeadingCountableLine(line){
+    const bullet=(line.match(/^\s*[-*•]\s*/)||[""])[0];
+    const body=line.slice(bullet.length).trim();
+    if(!body||action.test(body))return null;
+    const joins=connectors(body);
+    if(joins.length!==1)return null;
+    const join=joins[0];
+    const left=body.slice(0,join.index).trim();
+    const right=body.slice(join.index+join.width).trim();
+    const count=left.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+)\s*(eggs?)$/i);
+    const rightTail=right.match(quantityTail);
+    if(!count||!rightTail||!rightTail[1].trim())return null;
+    return {
+      kind:"distinct",original:line.trim(),connectors:[join.value],
+      names:["Egg",rightTail[1].trim()],
+      rows:[bullet+"Egg "+count[1]+" pcs",bullet+rightTail[1].trim()+" "+rightTail[2]+" "+rightTail[3]]
+    };
+  }
   function parseSharedLine(line){
     const bullet=(line.match(/^\s*[-*•]\s*/)||[""])[0];
     const body=line.slice(bullet.length).trim();
@@ -8778,6 +8796,8 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const original=String(raw||"");
     const groups=[];
     const transformed=original.replace(/\r/g,"").split("\n").map(line=>{
+      const distinct=parseLeadingCountableLine(line);
+      if(distinct){groups.push(distinct);return distinct.rows.join("\n");}
       const group=parseSharedLine(line);
       if(!group)return line;
       groups.push(group);
@@ -8785,23 +8805,40 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }).join("\n");
     const result=previous(transformed);
     const used=new Set();
-    groups.forEach(group=>group.names.forEach((name,index)=>{
-      const row=group.rows[index];
-      const item=(result.ingredients||[]).find(candidate=>{
-        if(used.has(candidate))return false;
-        const source=String(candidate.sourceText||candidate.sourceOriginalText||"").trim();
-        return normalize(source)===normalize(row)||normalize(candidate.name)===normalize(name);
+    groups.forEach(group=>{
+      if(group.kind==="distinct"){
+        group.rows.forEach((row,index)=>{
+          const item=(result.ingredients||[]).find(candidate=>{
+            if(used.has(candidate))return false;
+            const source=String(candidate.sourceText||candidate.sourceOriginalText||"").trim();
+            return normalize(source)===normalize(row)||normalize(candidate.name)===normalize(group.names[index]);
+          });
+          if(!item)return;
+          used.add(item);
+          item.sourceText=group.original;item.sourceOriginalText=group.original;item.sourceGroupText=group.original;
+          item.sourceConnectorBefore=index?group.connectors[0]||"":"";
+          item.reviewRequired=true;
+        });
+        return;
+      }
+      group.names.forEach((name,index)=>{
+        const row=group.rows[index];
+        const item=(result.ingredients||[]).find(candidate=>{
+          if(used.has(candidate))return false;
+          const source=String(candidate.sourceText||candidate.sourceOriginalText||"").trim();
+          return normalize(source)===normalize(row)||normalize(candidate.name)===normalize(name);
+        });
+        if(!item)return;
+        used.add(item);
+        item.name=name;item.originalName=name;item.used="";item.usageUnit="";
+        item.quantityNote="ปริมาณรวม "+group.amount+" "+group.unit+" สำหรับ "+group.names.join(" + ")+"; ต้องระบุปริมาณแยกก่อนคำนวณต้นทุน";
+        item.sharedQuantity={amount:group.amount,unit:group.unit,sourceText:group.original};
+        item.preparationNote=[item.preparationNote||"",group.note.join("; ")].filter(Boolean).join("; ");
+        item.sourceText=group.original;item.sourceOriginalText=group.original;item.sourceGroupText=group.original;
+        item.sourceConnectorBefore=index?group.connectors[index-1]||"":"";
+        item.reviewRequired=true;
       });
-      if(!item)return;
-      used.add(item);
-      item.name=name;item.originalName=name;item.used="";item.usageUnit="";
-      item.quantityNote="ปริมาณรวม "+group.amount+" "+group.unit+" สำหรับ "+group.names.join(" + ")+"; ต้องระบุปริมาณแยกก่อนคำนวณต้นทุน";
-      item.sharedQuantity={amount:group.amount,unit:group.unit,sourceText:group.original};
-      item.preparationNote=[item.preparationNote||"",group.note.join("; ")].filter(Boolean).join("; ");
-      item.sourceText=group.original;item.sourceOriginalText=group.original;item.sourceGroupText=group.original;
-      item.sourceConnectorBefore=index?group.connectors[index-1]||"":"";
-      item.reviewRequired=true;
-    }));
+    });
     result.rawSource=original;
     return result;
   };
