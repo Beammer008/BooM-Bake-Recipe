@@ -1033,7 +1033,7 @@ assert.ok(emeraldExact.instructions.includes("ประกอบแบบ Upside
 assert.ok(emeraldExact.instructions.includes("ถอดพิมพ์ ราด Emerald Mirror Glaze"),"Glazing instruction must remain in Method.");
 assert.ok(emeraldExact.instructions.includes("ตกแต่งฐานด้วย Toasted Coconut Flakes"),"Base decoration instruction must remain in Method.");
 assert.ok(emeraldExact.instructions.includes("ด้านบนประดับด้วยเกลียวใบเตย"),"Top decoration instruction must remain in Method.");
-assert.equal(emeraldExact.ingredients.length,51,"Every measured and unquantified ingredient in all seven layers must be retained, including both halves of shared-quantity compound ingredients.");
+assert.equal(emeraldExact.ingredients.length,57,"Every measured, unquantified and decoration ingredient in all seven layers must be retained, including both halves of shared-quantity compound ingredients.");
 assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,45,"Only independently measured ingredients are assigned quantities; shared totals remain notes until divided.");
 assert.ok(emeraldExact.ingredients.find(x=>/หัวกะทิสด/.test(x.name))?.preparationNote?.includes("อบควันเทียน"),"Coconut cream smoking preparation note must stay attached to its ingredient.");
 const sharedOatSesame=emeraldExact.ingredients.filter(x=>["ข้าวโอ๊ต","งาดำ"].includes(x.name));
@@ -1051,6 +1051,30 @@ const assemblyStart=emeraldExactSource.indexOf("[DECORATION & ASSEMBLY]");
 const assemblyLines=emeraldExactSource.slice(assemblyStart).split("\n").filter(line=>/^[-*•]\s*/.test(line)).map(line=>line.replace(/^[-*•]\s*/,"").trim());
 for(const step of assemblyLines)assert.ok(emeraldExact.instructions.includes(step),"Every original assembly instruction must remain in Method: "+step.slice(0,45));
 assert.ok(!emeraldExact.ingredients.some(x=>/^(?:Homemade|Praline paste)$/.test(x.name)),"Preparation descriptors must not be created as separate ingredients.");
+assert.equal(emeraldExact.sourceCredit,"AI Patisserie Challenge (Inspired by Chef Mira)","The original recipe credit must be preserved as recipe metadata.");
+assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,45,"The six decoration ingredients and six shared/unquantified ingredients must not receive invented amounts.");
+assert.equal(emeraldExact.ingredients.filter(x=>x.used===""||x.used==null).length,12,"All unquantified source ingredients must remain visible without fabricated quantities.");
+const decorationExpected=["Toasted Coconut Flakes","งาดำ","ใบเตย","ช็อกโกแลตขาว","ทองคำเปลว","ครัมเบิล"];
+const decorationRows=emeraldExact.ingredients.filter(x=>x.groupName==="Decoration");
+assert.deepEqual(decorationRows.map(x=>x.name),decorationExpected,"Every garnish named in both decoration source lines must become a separate ingredient row in source order.");
+assert.ok(decorationRows.every(x=>x.used===""&&x.usageUnit===""&&x.quantityNote.includes("ไม่ระบุปริมาณ")&&x.reviewRequired),"Decoration rows must remain quantity-blank and visibly require review, never invent quantities.");
+assert.ok(decorationRows.every(x=>x.sourceOriginalText&&x.preparationNote),"Every decoration row must retain its exact source line and its preparation / finish note.");
+assert.deepEqual(emeraldExact.components.find(x=>x.title==="Decoration")?.ingredients.map(x=>x.name),decorationExpected,"Decoration ingredients must be grouped under a clear Decoration heading.");
+assert.ok(emeraldExact.instructions.includes("ตกแต่งฐานด้วย Toasted Coconut Flakes & งาดำคั่วบด"),"The base decoration instruction must also remain in Method.");
+assert.ok(emeraldExact.instructions.includes("ด้านบนประดับด้วยเกลียวใบเตยชุบน้ำเชื่อม"),"The top decoration instruction must also remain in Method.");
+const expectedGroupCounts=[
+ ["Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)",8],
+ ["Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)",8],
+ ["Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)",6],
+ ["Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)",5],
+ ["Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)",8],
+ ["Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)",8],
+ ["Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)",8],
+ ["Decoration",6]
+];
+assert.deepEqual(expectedGroupCounts.map(([title])=>[title,emeraldExact.ingredients.filter(x=>x.groupName===title).length]),expectedGroupCounts,"Every extracted ingredient must remain in its correct recipe heading, with no missing or extra rows.");
+assert.ok(emeraldExact.ingredients.every(x=>x.sourceOriginalText||x.sourceText),"No ingredient row may lose its original source line.");
+
 
 
 console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
