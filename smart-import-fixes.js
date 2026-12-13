@@ -236,7 +236,14 @@
   const looksLikeMeasuredIngredient=/^(?:add|mix|melt|cream|beat|whisk|fold|pour|place|prepare|heat|bake|cook|stir|sift|blend|ตี|ผสม|ใส่|เท|ร่อน)\s+(?:\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ|ฟอง|pcs?)\b/i;
   // Thai text has no ASCII word boundaries, so Thai method verbs need their
   // own anchored detector instead of being placed inside the English \\b regex.
-  const thaiMethodVerb=/^(?:ตี|ผสม|ใส่|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/i;
+  const thaiMethodVerb=/^(?:ตี|ผสม|ใส่|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/i;  // Catch continuation/result sentences that do not begin with an imperative verb.
+  const englishMethodCue=/^(?:(?:once|when|while|until|after|before|as soon as)\b|(?:continue|repeat|allow|leave|let|keep|ensure|make sure|meanwhile|at this point|next|then|finally|gently|carefully|gradually)\b|the (?:mixture|dough|batter|custard|caramel|ganache|cream|meringue|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|until|then|before|after|is|are|has|have|will|can|must|be|becomes|reaches|looks|turns)\b)/i;
+  const thaiMethodCue=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย)|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
+  const isMethodLine=line=>{
+    const stripped=clean(line).replace(/^(?:\s*(?:[-*•]+|\d+[.)])\s*)+/,"");
+    return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped))
+      && !looksLikeMeasuredIngredient.test(stripped);
+  };
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const result=previous(original)||{};
@@ -268,7 +275,7 @@
       if(stopHeading.test(label)){mode="notes";continue;}
       if(mode==="notes")continue;
       if(mode==="instructions"){add(line);continue;}
-      if((verb.test(stripped)||thaiMethodVerb.test(stripped))&&!looksLikeMeasuredIngredient.test(stripped)){
+      if(isMethodLine(stripped)){
         add(line);
         mode="instructions";
       }
@@ -285,12 +292,10 @@
         // The base parser can split one Thai instruction into several ingredient
         // fragments. Match action verbs on direct source lines, not only exact
         // whole-line keys. Group context remains exact-only to protect ingredients.
-        const isThaiMethodLine=line=>thaiMethodVerb.test(clean(line)
-          .replace(/^(?:\\s*(?:[-*•]+|\\d+[.)])\\s*)+/,""));
         const directSourceLines=[sourceOriginal,sourceText].filter(Boolean);
-        if(directSourceLines.some(isThaiMethodLine))return true;
-        if(sourceGroup&&isThaiMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
-        if(isThaiMethodLine(name))return true;
+        if(directSourceLines.some(isMethodLine))return true;
+        if(sourceGroup&&isMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
+        if(isMethodLine(name))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
