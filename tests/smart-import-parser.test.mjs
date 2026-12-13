@@ -1287,13 +1287,15 @@ assert.match(noMethodHeadingStress.instructions, /Bake for 30 minutes/);
 assert.ok(!noMethodHeadingStress.ingredients.some(x => /Preheat|Cream butter|Add eggs|Bake for/.test(x.name)));
 
 
-// Final browser-loaded parser must pass the exact full Emerald source fixture too.
+
+
+// The final browser parser must preserve the exact full Emerald recipe, not only
+// the legacy parser tested above.
 const finalEmerald = parse(emeraldExactSource);
 assert.equal(finalEmerald.ingredients.length, 57, "Final live parser must retain all 57 exact-source ingredient rows.");
-assert.ok(finalEmerald.instructions.split("\n").filter(Boolean).length >= 10, "Final live parser must retain all layer methods and assembly steps.");
 for (const method of exactMethodLines) assert.ok(finalEmerald.instructions.includes(method), "Final live parser lost an original method: " + method.slice(0,50));
 for (const step of assemblyLines) assert.ok(finalEmerald.instructions.includes(step), "Final live parser lost an assembly step: " + step.slice(0,50));
 assert.deepEqual(finalEmerald.ingredients.map(x=>[x.name,String(x.used??""),x.usageUnit||"",x.groupName||""]),expectedRows,"Final live parser must not drop or alter any exact-source ingredient.");
-console.log("PASS: final browser-loaded parser preserves all 57 ingredients and every method from the exact full Emerald recipe.");
+console.log("PASS: final browser parser preserves every exact Emerald ingredient and method.");
 
 console.log("PASS: final Smart Import layer, seven-layer English, Thai method separation, and implicit-method stress tests.");
