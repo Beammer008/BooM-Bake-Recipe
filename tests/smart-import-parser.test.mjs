@@ -1369,14 +1369,14 @@ console.log("PASS: final Smart Import layer, seven-layer English, Thai method se
 // and parenthetical source translations must resolve without cross-matching.
 const matcherAnchor = app.indexOf("// Smart Recipe: match both names, aliases and dictionary terms.");
 const matcherStart = app.indexOf("  rebelSmartCandidates = function(name)", matcherAnchor);
-const matcherEnd = app.indexOf("\\n  findRebelSmartMatch = function(name)", matcherStart);
+const matcherEnd = app.indexOf("\n  findRebelSmartMatch = function(name)", matcherStart);
 assert.ok(matcherStart >= 0 && matcherEnd > matcherStart, "The active Library matcher must be available for regression tests.");
 const dictionaryStart = app.indexOf("const REBEL_INGREDIENT_DICTIONARY = [");
-const dictionaryEnd = app.indexOf("\\n];", dictionaryStart) + 3;
+const dictionaryEnd = app.indexOf("\n];", dictionaryStart) + 3;
 assert.ok(dictionaryStart >= 0 && dictionaryEnd > dictionaryStart, "The ingredient synonym dictionary must be available.");
 const dictionary = new Function(app.slice(dictionaryStart, dictionaryEnd) + ";return REBEL_INGREDIENT_DICTIONARY;")();
 const matcherSource = app.slice(matcherStart, matcherEnd);
-const normalizeMatch = value => String(value || "").toLowerCase().normalize("NFKC").replace(/[.,()]/g, " ").replace(/\\s+/g, " ").trim();
+const normalizeMatch = value => String(value || "").toLowerCase().normalize("NFKC").replace(/[.,()]/g, " ").replace(/\s+/g, " ").trim();
 const dictionaryMatch = value => dictionary.find(entry => entry.terms.some(term => normalizeMatch(term) === normalizeMatch(value))) || null;
 const matchTerms = item => [item.name, item.nameTh, item.nameEn, ...(item.aliases || [])].map(normalizeMatch).filter(Boolean);
 const mockLibrary = { ingredients: [
@@ -1393,7 +1393,7 @@ const mockLibrary = { ingredients: [
 const testMatcher = new Function(
   "db", "rbTerms", "rbDictionaryMatch", "recognizeRebelIngredient",
   "rebelNormalize", "rebelIsGenericButter", "rebelIsButterTerm",
-  "let rebelSmartCandidates;\\n" + matcherSource + "\\nreturn rebelSmartCandidates;"
+  "let rebelSmartCandidates;\n" + matcherSource + "\nreturn rebelSmartCandidates;"
 )(
   mockLibrary, matchTerms, dictionaryMatch,
   value => { const entry = dictionaryMatch(value); return entry ? { canonical: entry.name, aliases: entry.terms } : null; },
