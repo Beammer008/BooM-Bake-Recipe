@@ -1032,6 +1032,7 @@ const caramelTowerAfterIngredients = parse([
 assert.ok(caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[0]) &&
   caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[1]),
   "Thai caramel tower method lines after measured ingredients must be moved to Method.");
+console.log("THAI_TOWER_REMAINING_INGREDIENTS", JSON.stringify(caramelTowerAfterIngredients.ingredients.map(item=>({name:item.name,sourceText:item.sourceText,sourceOriginalText:item.sourceOriginalText,sourceGroupText:item.sourceGroupText}))));
 assert.ok(caramelTowerAfterIngredients.ingredients.every(item =>
   !caramelTowerMethod.includes(String(item.sourceText||item.sourceOriginalText||"").trim()) &&
   !caramelTowerMethod.includes(String(item.sourceGroupText||"").trim())),
