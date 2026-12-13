@@ -115,7 +115,7 @@ assert.ok(app.includes('"sea salt flakes","sea salt flake","flake sea salt","เ
 const thaiCases=[
   ["น้ำตาลทรายขาว","Granulated Sugar"],
   ["น้ำตาลมะพร้าว","Coconut Sugar"],
-  ["หัวกะทิ","Coconut Milk"],
+  ["หัวกะทิ","Coconut Cream"],
   ["หางกะทิ","Coconut Milk"],
   ["น้ำใบเตย","Pandan Juice"],
   ["สีผสมอาหาร","Food Coloring"],
@@ -132,7 +132,7 @@ assert.ok(parseName("เนยจืดนิ่ม").note.includes("Softened"),
 assert.ok(parseName("เนยจืดสำหรับรีด").note.includes("For lamination"),"lamination butter wording must remain as a preparation note");
 assert.ok(parseName("นมเย็นจัด").note.includes("Ice-cold"),"ice-cold milk wording must remain as a preparation note");
 assert.ok(parseName("น้ำเย็นจัด").note.includes("Ice-cold"),"ice-cold water wording must remain as a preparation note");
-assert.ok(parseName("หัวกะทิ").note.some(x=>/Thick coconut milk/i.test(x)),"หัวกะทิ must be identified as thick coconut milk");
+assert.ok(parseName("หัวกะทิ").note.some(x=>/Thick coconut cream/i.test(x)),"หัวกะทิ must be identified as thick coconut cream");
 assert.ok(parseName("หางกะทิ").note.some(x=>/Thin coconut milk/i.test(x)),"หางกะทิ must be identified as thin coconut milk");
 console.log("PASS: Thai ingredient aliases for sugar, coconut milk, pandan, coloring, milk/water and butter preparation.");
 
@@ -186,6 +186,42 @@ assert.match(defaults,/\["lemon","เลมอน","Lemon","fruits",\["lemon jui
 assert.match(defaults,/\["sea_salt","เกลือทะเล","Sea Salt","salt",\["fine sea salt"/,"Fine Sea Salt must be an alias of default Sea Salt");
 assert.match(defaults,/\["cocoa_butter","เนยโกโก้","Cocoa Butter","chocolate_cocoa"\]/,"Cocoa Butter must exist as its own default ingredient");
 assert.match(defaults,/\["freeze_dried_raspberry_pieces","ราสป์เบอร์รีฟรีซดรายแบบชิ้น","Freeze-Dried Raspberry Pieces","fruits"/,"freeze-dried raspberry must exist as its own distinct default ingredient");
+const defaultSeedRows=new Function(app.slice(defaultsStart,defaultsEnd+5)+";return DEFAULTS;")();
+const defaultDb={ingredients:defaultSeedRows.map(([id,nameTh,nameEn,category,aliases])=>({id,name:nameEn,nameTh,nameEn,category,aliases:aliases||[]}))};
+const defaultCandidates=new Function("db","rebelNormalize","rebelIsGenericButter","rebelIsButterTerm","rebelIngredientMatchVariants","recognizeRebelIngredient",
+  app.slice(activeCandidatesStart,activeCandidatesEnd)+";return rebelSmartCandidates;"
+)(defaultDb,norm,isGenericButter,isButterTerm,activeVariants,recognizeRebelIngredient);
+const defaultMatch=name=>defaultCandidates(parseName(name).base||name);
+for(const [source,expected] of [
+ ["อัลมอนด์ป่น (Fine almond flour)","Almond Flour"],
+ ["ข้าวโอ๊ต","Oat"],
+ ["White chocolate 34% (ละลาย)","White Chocolate 34%"],
+ ["หัวกะทิสด (Fresh coconut cream)","Coconut Cream"],
+ ["Fleur de sel (ดอกเกลือ)","Flaky Sea Salt"],
+ ["แผ่นเจลาติน (Gold 200 Bloom)","Gelatin"],
+ ["เจลาตินแผ่น (Gold)","Gelatin"],
+ ["เนื้อมะพร้าวอ่อนเผาหั่นเต๋าเล็ก","Coconut"],
+ ["น้ำมะพร้าวน้ำหอม","Coconut Water"],
+ ["ผิวมะนาว (Lime zest)","Lime"],
+ ["ใบเตยสดคั้นข้น","Pandan Juice"],
+ ["สารสกัดใบเตยเข้มข้นสกัดเย็น (Cold-pressed pandan extract)","Pandan Extract"],
+ ["White chocolate 34%","White Chocolate 34%"],
+ ["สารสกัดใบเตยธรรมชาติ","Pandan Extract"],
+ ["สีเขียวมรกตธรรมชาติ (Natural emerald green)","Food Coloring"],
+ ["Toasted Coconut Flakes","Coconut Flakes"],
+ ["แผ่นเวเฟอร์กรอบ Feuilletine","Feuilletine"],
+ ["ใบเตย","Pandan Leaves"],
+ ["ช็อกโกแลตขาว","White Chocolate"],
+ ["ทองคำเปลว","Edible Gold Leaf"],
+ ["ครัมเบิล","Crumble"]
+]){
+ const hits=defaultMatch(source);
+ assert.equal(hits.length,1,source+" must match exactly one real seeded Default Library item");
+ assert.equal(hits[0].name,expected,source+" must resolve to "+expected);
+}
+assert.equal(recognizeRebelIngredient("น้ำตาลมะพร้าวอัมพวา")?.brand,"อัมพวา","The exact Emerald source brand must remain recognized when matching against the actual default Library.");
+console.log("PASS: all Emerald-specific ingredient names resolve against the real seeded Default Library, including previously missing Oat, Almond Flour, Feuilletine, pandan forms, gelatin sheets and decoration items.");
+
 console.log("PASS: active Smart Import resolver and seeded Default Library mappings, including no false fresh-raspberry fallback.");
 
 for(const [source,expected] of [
