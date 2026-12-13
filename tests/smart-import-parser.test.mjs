@@ -1028,7 +1028,7 @@ assert.ok(!caramelTowerResult.ingredients.some(item =>
 const caramelTowerAfterIngredients = parse([
   "Ingredients", "Butter 100 g", "Sugar 80 g",
   ...caramelTowerMethod
-].join("\\n"));
+].join("\n"));
 assert.ok(caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[0]) &&
   caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[1]),
   "Thai caramel tower method lines after measured ingredients must be moved to Method.");
