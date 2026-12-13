@@ -1011,6 +1011,18 @@ THE EMERALD OF SIAM (7-LAYER ENTREMET)
 
 /* 10.4.88 regression: Thai method prose without a Method heading or >> marker.
    Thai verbs do not create JavaScript ASCII word boundaries, so detect them explicitly. */
+const caramelTowerMethod = [
+  "เคี่ยวคาราเมลและขึ้นรูปหอคอย (จุดวัดใจที่สุด)",
+  "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ"
+];
+const caramelTowerResult = parse(caramelTowerMethod.join("\n"));
+for (const line of caramelTowerMethod) {
+  assert.ok(caramelTowerResult.instructions.includes(line),
+    "Unnumbered Thai method line must be recovered into Method: "+line);
+}
+assert.ok(!caramelTowerResult.ingredients.some(item =>
+  /คาราเมลและขึ้นรูปหอคอย|กรวยกระดาษแข็งทรงสูง/.test(item.name)),
+  "Thai caramel tower method/equipment text must not remain in Ingredients.");
 const thaiMethodOnly = "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน";
 const thaiMethodResult = parse(thaiMethodOnly);
 assert.ok(thaiMethodResult.instructions.includes(thaiMethodOnly),
