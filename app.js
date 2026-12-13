@@ -7507,7 +7507,7 @@ renderLibrary=function(){
     let source=String(value||"").trim(),note=[];
     if(!source)return {source,base:"",note:[]};
     source=source.replace(/\s*\(([^()]*)\)\s*/g,function(_,v){const detail=String(v||"").trim();if(detail)note.push(detail);return " ";});
-    if(/^หัวกะทิ(?:สด)?$/.test(source)){note.push("Thick coconut cream (first extraction)");source="Coconut Cream";}
+    if(/^หัวกะทิ(?:สด)?\s*$/.test(source)){note.push("Thick coconut cream (first extraction)");source="Coconut Cream";}
     else if(/^หางกะทิ$/.test(source)){note.push("Thin coconut milk (second extraction)");source="Coconut Milk";}
     source=source.replace(/\b(\d{1,3}\s*%)/g,function(v){
       if(/\b(?:dark|milk|white)\s+chocolate\b/i.test(source))return v;
