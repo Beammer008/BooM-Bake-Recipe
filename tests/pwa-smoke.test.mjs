@@ -167,10 +167,10 @@ try {
     "Milk chocolate must remain linked to its own library record, not Dark Chocolate");
   assert.notEqual(recipeAliasMatches.darkChocolate, recipeAliasMatches.milkChocolate,
     "Dark and milk chocolate must never be merged into the same ingredient");
-  assert.equal(recipeAliasMatches.almondMeal, recipeAliasMatches.almond,
-    "Almond meal must resolve to the existing Almond record");
-  assert.equal(recipeAliasMatches.almondFlour, recipeAliasMatches.almond,
-    "Almond flour must resolve to Almond rather than the separate Almond Flour entry");
+  assert.equal(recipeAliasMatches.almondMeal, recipeAliasMatches.almondFlour,
+    "Almond meal and almond flour must resolve to the same Almond Flour Library item");
+  assert.notEqual(recipeAliasMatches.almondFlour, recipeAliasMatches.almond,
+    "Almond flour must remain distinct from whole Almond");
   assert.equal(recipeAliasMatches.cocoaApprox, recipeAliasMatches.cocoa,
     "Thai cocoa powder with an approximate qualifier must resolve to Cocoa Powder");
   assert.equal(recipeAliasMatches.bakingSodaQualifier, recipeAliasMatches.bakingSoda,
