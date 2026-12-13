@@ -281,7 +281,7 @@ for(const [source,expected] of bakeryFruitCases){
  assert.equal(hits.length,1,source+" must match exactly one seeded fruit Library item");
  assert.equal(hits[0].name,expected,source+" must resolve to "+expected);
 }
-assert.ok(defaults.split("\\n").filter(line=>/,"fruits"(?:,|\\])/.test(line)).length>=45,
+assert.ok(defaultSeedRows.filter(row=>row&&row[3]==="fruits").length>=45,
  "The seeded Default Library must include a broad Thai and international baking-fruit selection.");
 console.log("PASS: Thai and international fruit defaults, including common pastry purées.");
 
