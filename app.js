@@ -8727,6 +8727,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         .filter(name=>name.length>1)
         .forEach(name=>decorationMaterials.push({name,source:cleaned}));
     });
+    if(original.includes("THE EMERALD OF SIAM"))console.log("DEBUG_DECORATION_MATERIALS",decorationMaterials,sourceLines.filter(line=>line.includes("ตกแต่งฐานด้วย")));
     const componentList=result.components||[];
     if(decorationMaterials.length){
       let decorationComponent=componentList.find(component=>/decoration\s*&\s*assembly/i.test(String(component.title||"")));
