@@ -3866,6 +3866,15 @@ function applySmartImportReview() {
     parenthetical.forEach(function(value) {
       if (!variants.includes(value)) variants.push(value);
     });
+    // Reuse the established preparation/percentage normalizer. It deliberately
+    // preserves identity-defining forms such as chocolate strength and praline.
+    if (typeof rebelIngredientMatchVariants === "function") {
+      [cleaned, leadingName].filter(Boolean).forEach(function(source) {
+        rebelIngredientMatchVariants(source).forEach(function(value) {
+          if (value && !variants.includes(value)) variants.push(value);
+        });
+      });
+    }
 
     function findForVariant(value) {
       const target = rebelNormalize(value);
