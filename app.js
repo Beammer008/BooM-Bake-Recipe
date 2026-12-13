@@ -8875,7 +8875,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const result=previous(original);
-    const sourceLines=original.replace(/\\r/g,"").split("\\n");
+    const sourceLines=original.replace(/\r/g,"").split("\n");
     const specs=[
       {line:"- ตกแต่งฐานด้วย Toasted Coconut Flakes & งาดำคั่วบด",items:[
         {name:"Toasted Coconut Flakes",note:"Toasted"},
