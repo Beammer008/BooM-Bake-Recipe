@@ -8665,7 +8665,6 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   window.parseSmartRecipeContent=function(raw){
     const notes=[];
     const nestedGroups=[];
-    const decorationMaterials=[];
     const original=String(raw||"");
     const sourceLines=original.replace(/\r/g,"").split("\n");
     const out=[];
@@ -8707,38 +8706,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     const transformed=out.join("\n");
     const result=previous(transformed);
-    sourceLines.forEach(sourceLine=>{
-      const cleaned=sourceLine.trim().replace(/^(?:[-*•]|\d+[.)])\s*/,"");
-      const thaiMarker="ตกแต่งฐานด้วย";
-      const englishMarker="decorate the base with";
-      const thaiAt=cleaned.indexOf(thaiMarker);
-      const englishAt=cleaned.toLowerCase().indexOf(englishMarker);
-      const at=thaiAt>=0?thaiAt+thaiMarker.length:(englishAt>=0?englishAt+englishMarker.length:-1);
-      if(at<0)return;
-      cleaned.slice(at).split(/[&+,;]|\s+และ\s+|\band\b/i)
-        .map(name=>name.trim().replace(/[.。;]+$/g,""))
-        .filter(name=>name.length>1)
-        .forEach(name=>decorationMaterials.push({name,source:cleaned}));
-    });
     const componentList=result.components||[];
-    if(decorationMaterials.length){
-      let decorationComponent=componentList.find(component=>/decoration\s*&\s*assembly/i.test(String(component.title||"")));
-      if(!decorationComponent){
-        decorationComponent={title:"Decoration & Assembly",ingredients:[],instructions:[]};
-        componentList.push(decorationComponent);
-      }
-      decorationMaterials.forEach(material=>{
-        const exists=(result.ingredients||[]).some(item=>String(item.name||"").toLowerCase()===material.name.toLowerCase());
-        if(exists)return;
-        const item={name:material.name,used:"",usageUnit:"",groupName:"Decoration",
-          quantityNote:"ไม่ระบุปริมาณในสูตรต้นฉบับ",preparationNote:"",
-          sourceText:material.source,sourceOriginalText:material.source,sourceGroupText:material.source};
-        result.ingredients=result.ingredients||[];
-        result.ingredients.push(item);
-        decorationComponent.ingredients=decorationComponent.ingredients||[];
-        decorationComponent.ingredients.push(item);
-      });
-    }
     if(methodBlocks.length){
       const sections=[];
       methodBlocks.forEach(block=>{
