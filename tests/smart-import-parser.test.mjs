@@ -921,6 +921,11 @@ const e78=app.indexOf("\n})();",a78)+6;
 assert.ok(a78>=0&&e78>a78,"The exact-source layered recipe normalizer must exist");
 parse=new Function("window","parseSmartRecipeContent",app.slice(a78,e78)+";return window.parseSmartRecipeContent;")(window,parse);
 window.parseSmartRecipeContent=parse;
+const a80=app.lastIndexOf("/* REBEL BAKER 10.4.80 · split shared-quantity compound ingredients without double-counting");
+const e80=app.indexOf("\n})();",a80)+6;
+assert.ok(a80>=0&&e80>a80,"Shared-quantity compound ingredient parser must exist");
+parse=new Function("window","parseSmartRecipeContent",app.slice(a80,e80)+";return window.parseSmartRecipeContent;")(window,parse);
+window.parseSmartRecipeContent=parse;
 
 /* 10.4.77 exact-source acceptance fixture: THE EMERALD OF SIAM.
    This is the user's complete supplied recipe, not a synthetic layer-name sample. */
@@ -1028,9 +1033,25 @@ assert.ok(emeraldExact.instructions.includes("ประกอบแบบ Upside
 assert.ok(emeraldExact.instructions.includes("ถอดพิมพ์ ราด Emerald Mirror Glaze"),"Glazing instruction must remain in Method.");
 assert.ok(emeraldExact.instructions.includes("ตกแต่งฐานด้วย Toasted Coconut Flakes"),"Base decoration instruction must remain in Method.");
 assert.ok(emeraldExact.instructions.includes("ด้านบนประดับด้วยเกลียวใบเตย"),"Top decoration instruction must remain in Method.");
-assert.equal(emeraldExact.ingredients.length,49,"Every measured and unquantified ingredient in all seven layers must be retained.");
-assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,47,"All 47 measured ingredients, including nested Italian Meringue ingredients, must be extracted.");
+assert.equal(emeraldExact.ingredients.length,51,"Every measured and unquantified ingredient in all seven layers must be retained, including both halves of shared-quantity compound ingredients.");
+assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,45,"Only independently measured ingredients are assigned quantities; shared totals remain notes until divided.");
 assert.ok(emeraldExact.ingredients.find(x=>/หัวกะทิสด/.test(x.name))?.preparationNote?.includes("อบควันเทียน"),"Coconut cream smoking preparation note must stay attached to its ingredient.");
+const sharedOatSesame=emeraldExact.ingredients.filter(x=>["ข้าวโอ๊ต","งาดำ"].includes(x.name));
+assert.deepEqual(sharedOatSesame.map(x=>x.name),["ข้าวโอ๊ต","งาดำ"],"A Thai shared-quantity line must become separate Oat and Sesame ingredients.");
+assert.ok(sharedOatSesame.every(x=>x.used===""&&x.usageUnit===""),"The shared 50g total must not be double-counted on both ingredient rows.");
+assert.ok(sharedOatSesame.every(x=>x.quantityNote.includes("50 g")&&x.preparationNote.includes("คั่วบดหยาบ")),"The combined quantity and shared roasting / coarse-grinding note must be preserved.");
+const sharedPraline=emeraldExact.ingredients.filter(x=>["Coconut","Almond"].includes(x.name));
+assert.deepEqual(sharedPraline.map(x=>x.name),["Coconut","Almond"],"Homemade Coconut & Almond Praline paste must expose both base ingredients.");
+assert.ok(sharedPraline.every(x=>x.used===""&&x.quantityNote.includes("60 g")),"The combined 60g praline amount must be preserved without assigning 60g to each component.");
+assert.ok(sharedPraline.every(x=>x.preparationNote.includes("Homemade Praline paste")),"Homemade Praline paste must remain as preparation context, not become an ingredient name.");
+assert.ok(emeraldExact.ingredients.every(x=>x.sourceOriginalText||x.sourceText),"Every imported ingredient must retain its original source line for audit.");
+const exactMethodLines=[...emeraldExactSource.matchAll(/^>>\\s*วิธีทำ:\\s*(.+)$/gm)].map(x=>x[1].trim());
+for(const step of exactMethodLines)assert.ok(emeraldExact.instructions.includes(step),"Every original layer method line must remain in Method: "+step.slice(0,45));
+const assemblyStart=emeraldExactSource.indexOf("[DECORATION & ASSEMBLY]");
+const assemblyLines=emeraldExactSource.slice(assemblyStart).split("\\n").filter(line=>/^[-*•]\\s*/.test(line)).map(line=>line.replace(/^[-*•]\\s*/,"").trim());
+for(const step of assemblyLines)assert.ok(emeraldExact.instructions.includes(step),"Every original assembly instruction must remain in Method: "+step.slice(0,45));
+assert.ok(!emeraldExact.ingredients.some(x=>/^(?:Homemade|Praline paste)$/.test(x.name)),"Preparation descriptors must not be created as separate ingredients.");
+
 
 console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
 
