@@ -1041,7 +1041,7 @@ assert.ok(emeraldExact.instructions.includes("ด้านบนประดั�
 assert.equal(emeraldExact.ingredients.length,57,"Every measured, unquantified and decoration ingredient in all seven layers must be retained, including both halves of shared-quantity compound ingredients.");
 assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,45,"Only independently measured ingredients are assigned quantities; shared totals remain notes until divided.");
 assert.ok(emeraldExact.ingredients.find(x=>/หัวกะทิสด/.test(x.name))?.preparationNote?.includes("อบควันเทียน"),"Coconut cream smoking preparation note must stay attached to its ingredient.");
-const sharedOatSesame=emeraldExact.ingredients.filter(x=>["ข้าวโอ๊ต","งาดำ"].includes(x.name));
+const sharedOatSesame=emeraldExact.ingredients.filter(x=>["ข้าวโอ๊ต","งาดำ"].includes(x.name)&&String(x.groupName||"").includes("Black Sesame & Toasted Oat"));
 assert.deepEqual(sharedOatSesame.map(x=>x.name),["ข้าวโอ๊ต","งาดำ"],"A Thai shared-quantity line must become separate Oat and Sesame ingredients.");
 assert.ok(sharedOatSesame.every(x=>x.used===""&&x.usageUnit===""),"The shared 50g total must not be double-counted on both ingredient rows.");
 assert.ok(sharedOatSesame.every(x=>x.quantityNote.includes("50 g")&&x.preparationNote.includes("คั่วบดหยาบ")),"The combined quantity and shared roasting / coarse-grinding note must be preserved.");
