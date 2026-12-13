@@ -8696,6 +8696,13 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         const assemblyStep=value.replace(/^[-*•]\s*/,"");
         methodBlocks.push({title:activeSection||"Decoration & Assembly",text:assemblyStep});
         out.push(methodNo+". "+assemblyStep);
+        const decorationMatch=assemblyStep.match(/(?:ตกแต่ง(?:ฐาน|ด้านบน)?ด้วย|ประดับด้วย|decorate(?:d)?(?:\s+[^,;]+?)?\s+with|garnish with)\s*(.+)$/i);
+        if(decorationMatch){
+          const materialParts=decorationMatch[1].split(/\s*(?:&|\+|,|;|\band\b|และ)\s*/i)
+            .map(value=>value.trim().replace(/[.。;]+$/g,""))
+            .filter(value=>value.length>1);
+          materialParts.forEach(name=>decorationMaterials.push({name,source:assemblyStep}));
+        }
         continue;
       }
       if(/^[-*•]\s*/.test(value)&&measure.test(value)){
@@ -8707,6 +8714,24 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const transformed=out.join("\n");
     const result=previous(transformed);
     const componentList=result.components||[];
+    if(decorationMaterials.length){
+      let decorationComponent=componentList.find(component=>/decoration\s*&\s*assembly/i.test(String(component.title||"")));
+      if(!decorationComponent){
+        decorationComponent={title:"Decoration & Assembly",ingredients:[],instructions:[]};
+        componentList.push(decorationComponent);
+      }
+      decorationMaterials.forEach(material=>{
+        const exists=(result.ingredients||[]).some(item=>String(item.name||"").toLowerCase()===material.name.toLowerCase());
+        if(exists)return;
+        const item={name:material.name,used:"",usageUnit:"",groupName:"Decoration",
+          quantityNote:"ไม่ระบุปริมาณในสูตรต้นฉบับ",preparationNote:"",
+          sourceText:material.source,sourceOriginalText:material.source,sourceGroupText:material.source};
+        result.ingredients=result.ingredients||[];
+        result.ingredients.push(item);
+        decorationComponent.ingredients=decorationComponent.ingredients||[];
+        decorationComponent.ingredients.push(item);
+      });
+    }
     if(methodBlocks.length){
       const sections=[];
       methodBlocks.forEach(block=>{
