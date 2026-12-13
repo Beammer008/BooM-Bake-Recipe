@@ -152,10 +152,19 @@
         results.addEventListener("change",()=>{
           if(!results.value)return;
           const option=results.selectedOptions[0];
-          if(control.tagName==="SELECT"&&!control.querySelector('option[value="'+CSS.escape(results.value)+'"]')){
-            control.add(new Option(option.textContent,results.value));
+          const libraryId=results.value.slice(4);
+          const item=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients[index]:null;
+          if(!item||!libraryId)return;
+          item.matchId=libraryId;
+          item.choice="matched";
+          if(control.tagName==="SELECT"){
+            let matchedOption=control.querySelector('option[value="matched"]');
+            if(!matchedOption){
+              matchedOption=new Option("จับคู่จาก Library: "+option.textContent,"matched");
+              control.add(matchedOption);
+            }
           }
-          control.value=results.value;
+          control.value="matched";
           control.dispatchEvent(new Event("change",{bubbles:true}));
           wrap.querySelector(".rb-smart-search-status").textContent="เลือกแล้ว: "+option.textContent;
         });
