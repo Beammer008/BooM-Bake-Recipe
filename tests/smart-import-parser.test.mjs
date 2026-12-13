@@ -1207,3 +1207,82 @@ assert.ok(app.includes("tr.dataset.subRecipeName=v.subRecipeName||''"),"Nested s
 assert.ok(app.includes("subRecipeName:tr.dataset.subRecipeName||''"),"Nested subrecipe labels must be saved with recipe ingredients.");
 assert.ok(app.includes("item.subRecipeName?'<small class=\"smart-review-group\">"),"Nested subrecipe labels must be visible during import review.");
 assert.ok(app.includes("x.subRecipeName?'<small class=\"recipe-prep-note\">"),"Nested subrecipe labels must remain visible in the saved recipe.");
+
+
+// Exercise the final browser-loaded Smart Import layer, not only the legacy parser.
+const fixes = await readFile("smart-import-fixes.js", "utf8");
+const fakeDocument = { createElement: () => ({ textContent: "" }), head: { appendChild() {} } };
+new Function("window", "document", "db", "pendingSmartIngredients", fixes)(window, fakeDocument, { ingredients: [] }, []);
+parse = window.parseSmartRecipeContent;
+const proceduralStress = parse([
+  "Seven Layer Citrus Entremet",
+  "Layer 1: Yuzu Insert",
+  "Ingredients",
+  "45 g yuzu juice",
+  "12 g caster sugar",
+  "8 g gelatin",
+  "Method",
+  "Bloom gelatin in cold water.",
+  "Warm the yuzu juice and dissolve the sugar.",
+  "Pour into the insert mold and freeze for 4 hours.",
+  "Layer 2: Almond Crunch",
+  "Ingredients",
+  "55 g almond praline paste",
+  "30 g feuilletine",
+  "Method",
+  "Fold the feuilletine into the praline paste.",
+  "Press into a thin layer and chill until firm.",
+  "Layer 3: Chocolate Mousse",
+  "Ingredients",
+  "180 g dark chocolate",
+  "240 g cream",
+  "3 egg yolks",
+  "Method",
+  "Heat the cream to a simmer.",
+  "Pour over chocolate and emulsify.",
+  "Fold in whipped cream once the mixture cools.",
+  "Decoration & Assembly",
+  "Glaze at 32°C and decorate with chocolate shards.",
+  "Assemble the frozen insert inside the mousse ring.",
+  "Notes",
+  "Store frozen and thaw before serving."
+].join("\n"));
+assert.equal(proceduralStress.ingredients.length, 9, "All measured ingredients across components must remain ingredients.");
+assert.ok(proceduralStress.ingredients.every(x => !/Bloom gelatin|Warm the yuzu|Pour into the insert|Fold the feuilletine|Press into a thin layer|Heat the cream|Pour over chocolate|Fold in whipped cream|Glaze at 32|Assemble the frozen/.test(x.name)), "No procedural sentence may remain in ingredient rows.");
+for (const method of ["Bloom gelatin", "Warm the yuzu juice", "Pour into the insert mold", "Fold the feuilletine", "Press into a thin layer", "Heat the cream", "Pour over chocolate", "Fold in whipped cream", "Glaze at 32°C", "Assemble the frozen insert"]) {
+  assert.ok(proceduralStress.instructions.includes(method), "Method must be preserved: " + method);
+}
+assert.match(proceduralStress.notes, /Store frozen/);
+const thaiProceduralStress = parse([
+  "เค้กมะพร้าว",
+  "ส่วนผสม",
+  "แป้งเค้ก 180 กรัม",
+  "น้ำตาลทราย 120 กรัม",
+  "ไข่ไก่ 2 ฟอง",
+  "กะทิ 150 มล.",
+  "วิธีทำ",
+  "ร่อนแป้งและพักไว้",
+  "ตีไข่กับน้ำตาลจนขึ้นฟู",
+  "เทกะทิลงไปแล้วคนให้เข้ากัน",
+  "เทใส่พิมพ์และอบที่ 170°C 35 นาที"
+].join("\n"));
+assert.equal(thaiProceduralStress.ingredients.length, 4, "Thai procedural lines must not become ingredients.");
+assert.match(thaiProceduralStress.instructions, /ร่อนแป้งและพักไว้/);
+assert.match(thaiProceduralStress.instructions, /เทใส่พิมพ์และอบที่ 170°C/);
+assert.ok(!thaiProceduralStress.ingredients.some(x => /ร่อนแป้ง|ตีไข่|เทกะทิ|เทใส่พิมพ์/.test(x.name)));
+const noMethodHeadingStress = parse([
+  "No Heading Cake",
+  "Cake",
+  "200 g flour",
+  "150 g sugar",
+  "2 eggs",
+  "Preheat the oven to 175°C.",
+  "Cream butter and sugar until pale.",
+  "Add eggs one at a time.",
+  "Bake for 30 minutes."
+].join("\n"));
+assert.equal(noMethodHeadingStress.ingredients.length, 3, "A component heading and following methods without a Method label must be separated.");
+assert.match(noMethodHeadingStress.instructions, /Preheat the oven/);
+assert.match(noMethodHeadingStress.instructions, /Bake for 30 minutes/);
+assert.ok(!noMethodHeadingStress.ingredients.some(x => /Preheat|Cream butter|Add eggs|Bake for/.test(x.name)));
+console.log("PASS: final Smart Import layer, seven-layer English, Thai method separation, and implicit-method stress tests.");
