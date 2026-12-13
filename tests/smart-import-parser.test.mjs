@@ -456,7 +456,8 @@ const coreHelpers=new Function("norm","isThai",app.slice(prepStart,termsStart)+"
 const coreItems=[
   {id:"granulated",name:"Granulated Sugar",nameTh:"น้ำตาลทราย",nameEn:"Granulated Sugar",aliases:["น้ำตาลทรายขาว"]},
   {id:"coconut-sugar",name:"Coconut Sugar",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",aliases:["น้ำตาลมะพร้าว"]},
-  {id:"coconut-milk",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["หัวกะทิ","หางกะทิ"]},
+  {id:"coconut-milk",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["หางกะทิ"]},
+  {id:"coconut-cream",name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream",aliases:["หัวกะทิ","หัวกะทิเข้มข้น"]},
   {id:"coconut",name:"Coconut",nameTh:"มะพร้าว",nameEn:"Coconut",aliases:["coconut meat","fresh coconut meat","coconut flesh","เนื้อมะพร้าว","เนื้อมะพร้าวหั่นเต๋า"]},
   {id:"vanilla-bean",name:"Vanilla Bean",nameTh:"ฝักวานิลลา",nameEn:"Vanilla Bean"},
   {id:"dark-chocolate",name:"Dark Chocolate",nameTh:"ดาร์กช็อกโกแลต",nameEn:"Dark Chocolate"},
@@ -478,7 +479,7 @@ const resolveCore=new Function("norm","parseName","forced","db","REBEL_INGREDIEN
   );
 for(const [source,canonical] of [
   ["น้ำตาลทรายขาว","Granulated Sugar"],["น้ำตาลมะพร้าว","Coconut Sugar"],
-  ["หัวกะทิ","Coconut Milk"],["หางกะทิ","Coconut Milk"],
+  ["หัวกะทิ","Coconut Cream"],["หางกะทิ","Coconut Milk"],
   ["น้ำใบเตย","Pandan Juice"],["สีผสมอาหาร","Food Coloring"],
   ["นมเย็น","Whole Milk"],["น้ำเย็นจัด","Water"],
   ["เนยจืดนิ่ม","Unsalted Butter"],["เนยจืดสำหรับรีด","Unsalted Butter"],
