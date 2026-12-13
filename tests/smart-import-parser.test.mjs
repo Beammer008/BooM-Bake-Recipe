@@ -1045,10 +1045,10 @@ assert.deepEqual(sharedPraline.map(x=>x.name),["Coconut","Almond"],"Homemade Coc
 assert.ok(sharedPraline.every(x=>x.used===""&&x.quantityNote.includes("60 g")),"The combined 60g praline amount must be preserved without assigning 60g to each component.");
 assert.ok(sharedPraline.every(x=>x.preparationNote.includes("Homemade Praline paste")),"Homemade Praline paste must remain as preparation context, not become an ingredient name.");
 assert.ok(emeraldExact.ingredients.every(x=>x.sourceOriginalText||x.sourceText),"Every imported ingredient must retain its original source line for audit.");
-const exactMethodLines=[...emeraldExactSource.matchAll(/^>>\\s*วิธีทำ:\\s*(.+)$/gm)].map(x=>x[1].trim());
+const exactMethodLines=[...emeraldExactSource.matchAll(/^>>\s*วิธีทำ:\s*(.+)$/gm)].map(x=>x[1].trim());
 for(const step of exactMethodLines)assert.ok(emeraldExact.instructions.includes(step),"Every original layer method line must remain in Method: "+step.slice(0,45));
 const assemblyStart=emeraldExactSource.indexOf("[DECORATION & ASSEMBLY]");
-const assemblyLines=emeraldExactSource.slice(assemblyStart).split("\\n").filter(line=>/^[-*•]\\s*/.test(line)).map(line=>line.replace(/^[-*•]\\s*/,"").trim());
+const assemblyLines=emeraldExactSource.slice(assemblyStart).split("\n").filter(line=>/^[-*•]\s*/.test(line)).map(line=>line.replace(/^[-*•]\s*/,"").trim());
 for(const step of assemblyLines)assert.ok(emeraldExact.instructions.includes(step),"Every original assembly instruction must remain in Method: "+step.slice(0,45));
 assert.ok(!emeraldExact.ingredients.some(x=>/^(?:Homemade|Praline paste)$/.test(x.name)),"Preparation descriptors must not be created as separate ingredients.");
 
