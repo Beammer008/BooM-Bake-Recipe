@@ -8665,6 +8665,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   window.parseSmartRecipeContent=function(raw){
     const notes=[];
     const nestedGroups=[];
+    const decorationMaterials=[];
     const original=String(raw||"");
     const sourceLines=original.replace(/\r/g,"").split("\n");
     const out=[];
