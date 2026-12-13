@@ -8697,7 +8697,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         const assemblyStep=value.replace(/^[-*•]\s*/,"");
         methodBlocks.push({title:activeSection||"Decoration & Assembly",text:assemblyStep});
         out.push(methodNo+". "+assemblyStep);
-        const decorationMatch=assemblyStep.match(/(?:ตกแต่ง(?:ฐาน|ด้านบน)?ด้วย|ประดับด้วย|decorate(?:d)?(?:\s+[^,;]+?)?\s+with|garnish with)\s*(.+)$/i);
+        const decorationMatch=assemblyStep.match(/(?:ตกแต่งฐานด้วย|decorate\s+(?:the\s+)?base\s+with)\s*(.+)$/i);
         if(decorationMatch){
           const materialParts=decorationMatch[1].split(/\s*(?:&|\+|,|;|\band\b|และ)\s*/i)
             .map(value=>value.trim().replace(/[.。;]+$/g,""))
