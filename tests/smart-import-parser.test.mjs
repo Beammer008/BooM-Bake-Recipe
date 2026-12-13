@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const app = await readFile("app.js", "utf8");
+const smartFixes = await readFile("smart-import-fixes.js", "utf8");
 const window = {};
 const a12=app.indexOf("/* REBEL BAKER 10.4.12 · multi-component recipe parser");
 const cut12=app.indexOf("const oldImport=importSmartIngredients;",a12);
@@ -931,6 +932,16 @@ const a81=app.lastIndexOf("/* REBEL BAKER 10.4.81 · retain unquantified decorat
 const e81=app.indexOf("\n})();",a81)+6;
 assert.ok(a81>=0&&e81>a81,"The unquantified decoration ingredient extension must exist");
 parse=new Function("window","parseSmartRecipeContent",app.slice(a81,e81)+";return window.parseSmartRecipeContent;")(window,parse);
+window.parseSmartRecipeContent=parse;
+
+/* Load the same final runtime fix bundle as index.html before testing final parser behavior. */
+const testDocument={
+  head:{appendChild(){}},
+  createElement(){return {textContent:""};},
+  querySelector(){return null;},
+  getElementById(){return null;}
+};
+parse=new Function("window","document",smartFixes+";return window.parseSmartRecipeContent;")(window,testDocument);
 window.parseSmartRecipeContent=parse;
 
 /* 10.4.77 exact-source acceptance fixture: THE EMERALD OF SIAM.
