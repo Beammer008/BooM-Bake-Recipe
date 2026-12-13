@@ -1895,7 +1895,9 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Butter",type:"Dairy",terms:["butter","เนย","เนยสด"]},
   {name:"Milk",type:"Dairy",terms:["milk","fresh milk","whole milk","นม","นมสด","นมวัว"]},
   {name:"Milk Powder",type:"Dairy",terms:["milk powder","dried milk","นมผง"]},
-  {name:"Cream",type:"Dairy",terms:["cream","whipping cream","heavy cream","วิปปิ้งครีม","ครีม"]},
+  {name:"Cream",type:"Dairy",terms:["cream","ครีม"]},
+  {name:"Whipping Cream",type:"Dairy",terms:["whipping cream","วิปปิ้งครีม"]},
+  {name:"Heavy Cream",type:"Dairy",terms:["heavy cream","เฮฟวี่ครีม"]},
   {name:"Cheese",type:"Dairy",terms:["cheese","cream cheese","ชีส","ครีมชีส"]},
   {name:"Egg",type:"Eggs",terms:["egg","eggs","ไข่","ไข่ไก่"]},
   {name:"Cake Flour",type:"Flour & Starch",terms:["cake flour","แป้งเค้ก"]},
@@ -1930,6 +1932,12 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Crumble",type:"Biscuits & Crackers",terms:["crumble","crumbles","ครัมเบิล","แผ่นครัมเบิลกรอบ"]},
   {name:"White Chocolate 34%",type:"Chocolate & Cocoa",terms:["white chocolate 34%","ไวท์ช็อกโกแลต 34%"]},
   {name:"Almond",type:"Nuts & Seeds",terms:["almond","almonds","อัลมอนด์"]},
+  {name:"Glucose Powder",type:"Sweeteners",terms:["glucose powder","powdered glucose","dried glucose powder","กลูโคสผง","ผงกลูโคส"]},
+  {name:"Sweet White Wine",type:"Liquids",terms:["sweet white wine","sweet wine","ไวน์ขาวหวาน"]},
+  {name:"Apple Cider",type:"Liquids",terms:["apple cider","น้ำแอปเปิ้ลไซเดอร์","น้ำแอปเปิลไซเดอร์"]},
+  {name:"Black Sesame",type:"Nuts & Seeds",terms:["black sesame","black sesame seeds","งาดำ"]},
+  {name:"Hazelnut",type:"Nuts & Seeds",terms:["hazelnut","hazelnuts","เฮเซลนัต","เฮเซลนัท"]},
+  {name:"Black Sesame Hazelnut Praline",type:"Nuts & Seeds",terms:["black sesame hazelnut praline","black sesame and hazelnut praline","พราลีนงาดำและเฮเซลนัต","พราลีนงาดำ + เฮเซลนัท"]},
   {name:"Cashew",type:"Nuts & Seeds",terms:["cashew","cashews","เม็ดมะม่วงหิมพานต์"]},
   {name:"Macadamia",type:"Nuts & Seeds",terms:["macadamia","macadamias","แมคคาเดเมีย"]},
   {name:"Sesame",type:"Nuts & Seeds",terms:["sesame","sesame seed","งา"]},
@@ -3842,42 +3850,73 @@ function applySmartImportReview() {
   // Smart Recipe: match both names, aliases and dictionary terms.
   // --------------------------------------------------------
   rebelSmartCandidates = function(name) {
-    const cleaned = String(name || "").trim().replace(/(?:\s+(?:approximately|approx\.?|about|around|roughly)|ประมาณ)$/i, "").trim();
-    const target = rebelNormalize(cleaned);
-    if (!target) return [];
-    const canonicalTerms = new Set([target]);
-    if (/^(?:bakery sugar|น้ำตาลเบเกอรี่)$/i.test(cleaned)) {
-      ["caster sugar", "น้ำตาลป่นละเอียด", "น้ำตาลเบเกอรี่"].forEach(function(value) { canonicalTerms.add(rebelNormalize(value)); });
-    }
-    const direct = db.ingredients.filter(function(item) {
-      return rbTerms(item).some(function(term) { return canonicalTerms.has(term); });
+    const cleaned = String(name || "").trim()
+      .replace(/(?:\\s+(?:approximately|approx\\.?|about|around|roughly)|ประมาณ)$/i, "")
+      .trim();
+    if (!cleaned) return [];
+
+    // Search the full identity first, then a leading bilingual name.
+    // Parenthetical translations are aliases, not ingredient identity.
+    const variants = [cleaned];
+    const leadingName = cleaned.replace(/\\s*\\([^()]*\\)\\s*(?:\\([^()]*\\)\\s*)*$/, "").trim();
+    if (leadingName && leadingName !== cleaned) variants.push(leadingName);
+    const parenthetical = Array.from(cleaned.matchAll(/\\(([^()]*)\\)/g))
+      .flatMap(function(match) {
+        return match[1].split(/[\\/|]/).map(function(value) { return value.trim(); }).filter(Boolean);
+      });
+    parenthetical.forEach(function(value) {
+      if (!variants.includes(value)) variants.push(value);
     });
-    if (direct.length) return direct;
-    if (rebelIsGenericButter(name)) {
+
+    function findForVariant(value) {
+      const target = rebelNormalize(value);
+      if (!target) return [];
+      const canonicalTerms = new Set([target]);
+      if (/^(?:bakery sugar|น้ำตาลเบเกอรี่)$/i.test(value)) {
+        ["caster sugar", "น้ำตาลป่นละเอียด", "น้ำตาลเบเกอรี่"].forEach(function(term) {
+          canonicalTerms.add(rebelNormalize(term));
+        });
+      }
+      const direct = db.ingredients.filter(function(item) {
+        return !item.hidden && rbTerms(item).some(function(term) {
+          return canonicalTerms.has(term);
+        });
+      });
+      if (direct.length) return direct;
+
+      const terms = new Set(canonicalTerms);
+      const recognition = recognizeRebelIngredient(value);
+      const dictionary = rbDictionaryMatch(value);
+      if (recognition) {
+        terms.add(rebelNormalize(recognition.canonical));
+        (recognition.aliases || []).forEach(function(alias) {
+          terms.add(rebelNormalize(alias));
+        });
+      }
+      if (dictionary) {
+        terms.add(rebelNormalize(dictionary.name));
+        (dictionary.terms || []).forEach(function(term) {
+          terms.add(rebelNormalize(term));
+        });
+      }
+      if (terms.size === canonicalTerms.size) return [];
       return db.ingredients.filter(function(item) {
-        return rbTerms(item).some(rebelIsButterTerm);
+        return !item.hidden && rbTerms(item).some(function(term) {
+          return terms.has(term);
+        });
       });
     }
-    const terms = new Set(canonicalTerms);
-    const recognition = recognizeRebelIngredient(cleaned);
-    const dictionary = rbDictionaryMatch(cleaned);
-    if (recognition) {
-      terms.add(rebelNormalize(recognition.canonical));
-      (recognition.aliases || []).forEach(function(alias) {
-        terms.add(rebelNormalize(alias));
+
+    if (rebelIsGenericButter(cleaned)) {
+      return db.ingredients.filter(function(item) {
+        return !item.hidden && rbTerms(item).some(rebelIsButterTerm);
       });
     }
-    if (dictionary) {
-      terms.add(rebelNormalize(dictionary.name));
-      (dictionary.terms || []).forEach(function(term) {
-        terms.add(rebelNormalize(term));
-      });
+    for (const variant of variants) {
+      const found = findForVariant(variant);
+      if (found.length) return found;
     }
-    return db.ingredients.filter(function(item) {
-      return rbTerms(item).some(function(value) {
-        return terms.has(value);
-      });
-    });
+    return [];
   };
   findRebelSmartMatch = function(name) {
     const candidates = rebelSmartCandidates(name);
