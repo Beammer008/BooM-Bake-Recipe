@@ -235,6 +235,50 @@ assert.notEqual(glucosePowderHits[0]?.name,"Glucose Syrup","Glucose Powder must 
 assert.deepEqual(defaultMatch("Black Sesame Hazelnut Praline"),[],
   "A composite praline must not be guessed as Almond, Sesame, or Hazelnut when its exact product is not in Library.");
 
+
+const bakeryFruitCases=[
+ ["มะม่วงสุก","Mango"],
+ ["Mango Purée","Mango Purée"],
+ ["ทุเรียน","Durian"],
+ ["ขนุน","Jackfruit"],
+ ["สับปะรด","Pineapple"],
+ ["ลิ้นจี่","Lychee"],
+ ["ลำไย","Longan"],
+ ["เสาวรส","Passion Fruit"],
+ ["Passion Fruit Purée","Passion Fruit Purée"],
+ ["Peach","Peach"],
+ ["Pear","Pear"],
+ ["Cherries","Cherry"],
+ ["Blackberries","Blackberry"],
+ ["Blackcurrant","Blackcurrant"],
+ ["Cranberry","Cranberry"],
+ ["Fig","Fig"],
+ ["Kiwi","Kiwi"],
+ ["Grapes","Grape"],
+ ["Plum","Plum"],
+ ["Yuzu","Yuzu"],
+ ["Grapefruit","Grapefruit"],
+ ["Mandarin Orange","Mandarin"],
+ ["มะละกอสุก","Papaya"],
+ ["ฝรั่งสด","Guava"],
+ ["ส้มโอ","Pomelo"],
+ ["เงาะ","Rambutan"],
+ ["มังคุด","Mangosteen"],
+ ["สละ","Salak"],
+ ["Fresh Apricots","Apricot"],
+ ["Strawberry Purée","Strawberry Purée"],
+ ["Raspberry Purée","Raspberry Purée"],
+ ["Blueberry Purée","Blueberry Purée"]
+];
+for(const [source,expected] of bakeryFruitCases){
+ const hits=defaultMatch(source);
+ assert.equal(hits.length,1,source+" must match exactly one seeded fruit Library item");
+ assert.equal(hits[0].name,expected,source+" must resolve to "+expected);
+}
+assert.ok(defaults.split("\\n").filter(line=>/,"fruits"(?:,|\\])/.test(line)).length>=45,
+ "The seeded Default Library must include a broad Thai and international baking-fruit selection.");
+console.log("PASS: Thai and international fruit defaults, including common pastry purées.");
+
 console.log("PASS: all Emerald-specific ingredient names resolve against the real seeded Default Library, including previously missing Oat, Almond Flour, Feuilletine, pandan forms, gelatin sheets and decoration items.");
 const emeraldAll57SourceNames=[
  "ไข่ขาว","น้ำตาลทราย","ไข่ไก่","น้ำตาลไอซิ่ง","อัลมอนด์ป่น (Fine almond flour)","แป้งเค้ก","เนยจืดละลาย","สารสกัดใบเตยเข้มข้นสกัดเย็น (Cold-pressed pandan extract)",
