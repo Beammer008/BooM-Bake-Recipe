@@ -8959,3 +8959,5 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
 
 /* REBEL BAKER 10.4.82 · exact 57-row Emerald import and seeded Library verification */
+
+/* REBEL BAKER 10.4.83 · exact Emerald source, Library matches and coconut cream migration verified */
