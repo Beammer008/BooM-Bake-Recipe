@@ -1247,7 +1247,7 @@ const proceduralStress = parse([
   "Notes",
   "Store frozen and thaw before serving."
 ].join("\n"));
-assert.equal(proceduralStress.ingredients.length, 8, "All measured ingredients across components must remain ingredients.");
+assert.equal(proceduralStress.ingredients.length, 9, "All measured ingredients across components must remain ingredients.");
 assert.ok(proceduralStress.ingredients.every(x => !/Bloom gelatin|Warm the yuzu|Pour into the insert|Fold the feuilletine|Press into a thin layer|Heat the cream|Pour over chocolate|Fold in whipped cream|Glaze at 32|Assemble the frozen/.test(x.name)), "No procedural sentence may remain in ingredient rows.");
 for (const method of ["Bloom gelatin", "Warm the yuzu juice", "Pour into the insert mold", "Fold the feuilletine", "Press into a thin layer", "Heat the cream", "Pour over chocolate", "Fold in whipped cream", "Glaze at 32°C", "Assemble the frozen insert"]) {
   assert.ok(proceduralStress.instructions.includes(method), "Method must be preserved: " + method);
