@@ -926,6 +926,11 @@ const e80=app.indexOf("\n})();",a80)+6;
 assert.ok(a80>=0&&e80>a80,"Shared-quantity compound ingredient parser must exist");
 parse=new Function("window","parseSmartRecipeContent",app.slice(a80,e80)+";return window.parseSmartRecipeContent;")(window,parse);
 window.parseSmartRecipeContent=parse;
+const a81=app.lastIndexOf("/* REBEL BAKER 10.4.81 · retain unquantified decoration ingredients as reviewable rows");
+const e81=app.indexOf("\n})();",a81)+6;
+assert.ok(a81>=0&&e81>a81,"The unquantified decoration ingredient extension must exist");
+parse=new Function("window","parseSmartRecipeContent",app.slice(a81,e81)+";return window.parseSmartRecipeContent;")(window,parse);
+window.parseSmartRecipeContent=parse;
 
 /* 10.4.77 exact-source acceptance fixture: THE EMERALD OF SIAM.
    This is the user's complete supplied recipe, not a synthetic layer-name sample. */
