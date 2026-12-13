@@ -998,6 +998,26 @@ THE EMERALD OF SIAM (7-LAYER ENTREMET)
 - ตกแต่งฐานด้วย Toasted Coconut Flakes & งาดำคั่วบด
 - ด้านบนประดับด้วยเกลียวใบเตยชุบน้ำเชื่อม, ช็อกโกแลตขาวรูปใบไม้พ่น Velvet, แผ่นทองคำเปลว 24K และแผ่นครัมเบิลกรอบ`;
 
+/* 10.4.88 regression: Thai method prose without a Method heading or >> marker.
+   Thai verbs do not create JavaScript ASCII word boundaries, so detect them explicitly. */
+const thaiMethodOnly = "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน";
+const thaiMethodResult = parse(thaiMethodOnly);
+assert.ok(thaiMethodResult.instructions.includes(thaiMethodOnly),
+  "A Thai method sentence beginning with ตี and containing ingredient names must be placed in Recipe Method.");
+assert.ok(!thaiMethodResult.ingredients.some(x=>/ตีเนยกับน้ำตาลทรายแดง/.test(x.name)),
+  "A Thai method sentence must not remain in the ingredient list.");
+const thaiMethodWithIngredients = parse([
+  "Ingredients",
+  "Butter 100 g",
+  "Brown sugar 80 g",
+  "Flour 150 g",
+  thaiMethodOnly
+].join("\\n"));
+assert.ok(thaiMethodWithIngredients.instructions.includes(thaiMethodOnly),
+  "Thai method text following a measured ingredient list must be recovered into Method.");
+assert.deepEqual(thaiMethodWithIngredients.ingredients.map(x=>x.name).filter(Boolean).length>0,true,
+  "Actual measured ingredients must remain intact when Thai Method text is separated.");
+
 const emeraldExact = parse(emeraldExactSource);
 console.log("EMERALD_EXACT_IMPORT_RESULT", JSON.stringify({
   recipeName: emeraldExact.recipeName,
