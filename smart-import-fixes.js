@@ -243,7 +243,6 @@
     const lines=original.replace(/\r/g,"").split("\n");
     const methods=[];
     const methodKeys=new Set();
-    const thaiMethodSourceKeys=new Set();
     let mode="ingredients";
     const add=(line)=>{
       const value=clean(line);
@@ -251,7 +250,6 @@
       const k=normalize(value);
       if(!k||methodKeys.has(k))return;
       methodKeys.add(k);
-      if(thaiMethodVerb.test(value))thaiMethodSourceKeys.add(k);
       methods.push(value);
     };
     for(const rawLine of lines){
@@ -283,6 +281,8 @@
         // Do not filter by a shared source line: Decoration ingredients may be
         // extracted from the very same assembly sentence and must be retained.
         if(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(source))return true;
+        const sourceLines=[source,item&&item.sourceText,item&&item.sourceGroupText].map(clean).filter(Boolean);
+        if(sourceLines.some(line=>thaiMethodVerb.test(line)&&methodKeys.has(normalize(line))))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
