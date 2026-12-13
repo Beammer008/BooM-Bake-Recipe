@@ -8933,3 +8933,5 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   };
   parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
+
+/* REBEL BAKER 10.4.82 · exact 57-row Emerald import and seeded Library verification */
