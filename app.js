@@ -8714,6 +8714,15 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     const transformed=out.join("\n");
     const result=previous(transformed);
+    sourceLines.forEach(sourceLine=>{
+      const cleaned=sourceLine.trim().replace(/^[-*•]\\s*/,"");
+      const decorationMatch=cleaned.match(/^(?:ตกแต่งฐานด้วย|decorate\\s+(?:the\\s+)?base\\s+with)\\s*(.+)$/i);
+      if(!decorationMatch)return;
+      decorationMatch[1].split(/\\s*(?:&|\\+|,|;|\\band\\b|และ)\\s*/i)
+        .map(name=>name.trim().replace(/[.。;]+$/g,""))
+        .filter(name=>name.length>1)
+        .forEach(name=>decorationMaterials.push({name,source:cleaned}));
+    });
     const componentList=result.components||[];
     if(decorationMaterials.length){
       let decorationComponent=componentList.find(component=>/decoration\s*&\s*assembly/i.test(String(component.title||"")));
