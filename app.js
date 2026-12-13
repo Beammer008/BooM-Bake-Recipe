@@ -4791,6 +4791,7 @@ function applySmartImportReview() {
     ["macadamia","แมคคาเดเมีย","Macadamia","nuts_seeds",["macadamia nuts"]],
     ["cashew","เม็ดมะม่วงหิมพานต์","Cashew","nuts_seeds",["cashew nuts"]],
     ["coconut","มะพร้าว","Coconut","nuts_seeds",["coconut meat","fresh coconut meat","coconut flesh","เนื้อมะพร้าว","เนื้อมะพร้าวหั่นเต๋า"]],
+    ["coconut_flakes","มะพร้าวแผ่น","Coconut Flakes","nuts_seeds",["coconut flakes","toasted coconut flakes","มะพร้าวอบแห้งแผ่น","เกล็ดมะพร้าว"]],
     ["pistachio","พิสตาชิโอ","Pistachio","nuts_seeds"],
     ["hazelnut","เฮเซลนัต","Hazelnut","nuts_seeds"],
     ["peanut","ถั่วลิสง","Peanut","nuts_seeds"],
