@@ -250,6 +250,7 @@
       const k=normalize(value);
       if(!k||methodKeys.has(k))return;
       methodKeys.add(k);
+      if(thaiMethodVerb.test(value))thaiMethodSourceKeys.add(k);
       methods.push(value);
     };
     for(const rawLine of lines){
