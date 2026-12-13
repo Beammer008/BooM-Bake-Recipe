@@ -221,6 +221,23 @@ for(const [source,expected] of [
 }
 assert.equal(recognizeRebelIngredient("น้ำตาลมะพร้าวอัมพวา")?.brand,"อัมพวา","The exact Emerald source brand must remain recognized when matching against the actual default Library.");
 console.log("PASS: all Emerald-specific ingredient names resolve against the real seeded Default Library, including previously missing Oat, Almond Flour, Feuilletine, pandan forms, gelatin sheets and decoration items.");
+const emeraldAll57SourceNames=[
+ "ไข่ขาว","น้ำตาลทราย","ไข่ไก่","น้ำตาลไอซิ่ง","อัลมอนด์ป่น (Fine almond flour)","แป้งเค้ก","เนยจืดละลาย","สารสกัดใบเตยเข้มข้นสกัดเย็น (Cold-pressed pandan extract)",
+ "ข้าวโอ๊ต","งาดำ","แผ่นเวเฟอร์กรอบ Feuilletine","White chocolate 34% (ละลาย)","Coconut","Almond","เนยจืดละลาย","เกลือทะเล Flakes",
+ "น้ำตาลมะพร้าวอัมพวา","น้ำตาลทราย","หัวกะทิสด (Fresh coconut cream)","เนยจืดคุณภาพสูง","Fleur de sel (ดอกเกลือ)","แผ่นเจลาติน (Gold 200 Bloom)",
+ "เนื้อมะพร้าวอ่อนเผาหั่นเต๋าเล็ก","น้ำมะพร้าวน้ำหอม","น้ำตาลทราย","เจลาตินแผ่น (Gold)","ผิวมะนาว (Lime zest)",
+ "กะทิสด","นมสด","ใบเตยสดคั้นข้น","ไข่แดง","น้ำตาลทราย","White chocolate 34%","เจลาตินแผ่น","เนยจืดเย็น",
+ "Mascarpone cheese","Coconut cream (กะทิหัวเข้มข้น)","ไข่ขาว","น้ำตาล","น้ำ","Whipping cream 35% (ตี Soft peak)","เจลาตินแผ่น","Vanilla bean",
+ "น้ำตาลทราย","น้ำเปล่า","กลูโคสไซรัป","นมข้นหวาน","White chocolate","เจลาตินแผ่น","สารสกัดใบเตยธรรมชาติ","สีเขียวมรกตธรรมชาติ (Natural emerald green)",
+ "Toasted Coconut Flakes","งาดำ","ใบเตย","ช็อกโกแลตขาว","ทองคำเปลว","ครัมเบิล"
+];
+assert.equal(emeraldAll57SourceNames.length,57,"The exact Emerald matching fixture must cover all 57 imported ingredient rows.");
+for(const source of emeraldAll57SourceNames){
+ const hits=defaultMatch(source);
+ assert.equal(hits.length,1,source+" must resolve to exactly one item in the real seeded Default Library.");
+}
+console.log("PASS: all 57 exact Emerald ingredient rows each resolve to one unique Default Library item; no unmatched or ambiguous rows.");
+
 
 console.log("PASS: active Smart Import resolver and seeded Default Library mappings, including no false fresh-raspberry fallback.");
 
