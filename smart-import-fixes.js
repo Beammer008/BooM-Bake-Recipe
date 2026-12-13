@@ -236,7 +236,7 @@
   const looksLikeMeasuredIngredient=/^(?:add|mix|melt|cream|beat|whisk|fold|pour|place|prepare|heat|bake|cook|stir|sift|blend|ตี|ผสม|ใส่|เท|ร่อน)\s+(?:\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ|ฟอง|pcs?)\b/i;
   // Thai text has no ASCII word boundaries, so Thai method verbs need their
   // own anchored detector instead of being placed inside the English \\b regex.
-  const thaiMethodVerb=/^(?:ตี|ผสม|ใส่|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|ขึ้นรูป|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/i;
+  const thaiMethodVerb=/^(?:ตี|ผสม|ใส่|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/i;
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const result=previous(original)||{};
@@ -281,6 +281,8 @@
         // Do not filter by a shared source line: Decoration ingredients may be
         // extracted from the very same assembly sentence and must be retained.
         if(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(source))return true;
+        const sourceKey=normalize(source);
+        if(sourceKey&&methodKeys.has(sourceKey))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
