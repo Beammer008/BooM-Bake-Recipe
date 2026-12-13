@@ -1032,6 +1032,11 @@ const caramelTowerAfterIngredients = parse([
 assert.ok(caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[0]) &&
   caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[1]),
   "Thai caramel tower method lines after measured ingredients must be moved to Method.");
+assert.ok(!caramelTowerAfterIngredients.ingredients.some(item =>
+  /กรวยกระดาษแข็งทรงสูง|กระดาษไข|เตรียมกรวย/.test(item.name) ||
+  /เตรียมกรวยกระดาษแข็งทรงสูง/.test(String(item.sourceOriginalText||"")) ||
+  /เตรียมกรวยกระดาษแข็งทรงสูง/.test(String(item.sourceText||""))),
+  "The Thai preparation line and every extracted fragment (paper cone, wax paper, butter coating) must be excluded from ingredient review.");
 assert.ok(caramelTowerAfterIngredients.ingredients.every(item =>
   !caramelTowerMethod.includes(String(item.sourceText||item.sourceOriginalText||"").trim()) &&
   !caramelTowerMethod.includes(String(item.sourceGroupText||"").trim())),
