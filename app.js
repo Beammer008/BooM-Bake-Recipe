@@ -2927,7 +2927,7 @@ function rebelSmartCandidates(name) {
     const brandKey = function(value) {
       const normalized = rebelNormalize(value).replace(/^ตรา\s*/i, "");
       const compact = normalized.replace(/\s+/g, "");
-      return normalized === "amphawa" || compact === "อัมพวา" ? "amphawa" : normalized;
+      return normalized === "amphawa" || compact === "อัมพวา" || compact === "อมพวา" ? "amphawa" : normalized;
     };
     const requestedBrand = brandKey(recognition.brand);
     const branded = allMatches.filter(function(item) {
