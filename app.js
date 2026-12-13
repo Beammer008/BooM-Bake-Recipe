@@ -8697,13 +8697,6 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         const assemblyStep=value.replace(/^[-*•]\s*/,"");
         methodBlocks.push({title:activeSection||"Decoration & Assembly",text:assemblyStep});
         out.push(methodNo+". "+assemblyStep);
-        const decorationMatch=assemblyStep.match(/(?:ตกแต่งฐานด้วย|decorate\s+(?:the\s+)?base\s+with)\s*(.+)$/i);
-        if(decorationMatch){
-          const materialParts=decorationMatch[1].split(/\s*(?:&|\+|,|;|\band\b|และ)\s*/i)
-            .map(value=>value.trim().replace(/[.。;]+$/g,""))
-            .filter(value=>value.length>1);
-          materialParts.forEach(name=>decorationMaterials.push({name,source:assemblyStep}));
-        }
         continue;
       }
       if(/^[-*•]\s*/.test(value)&&measure.test(value)){
@@ -8727,7 +8720,6 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
         .filter(name=>name.length>1)
         .forEach(name=>decorationMaterials.push({name,source:cleaned}));
     });
-    if(original.includes("THE EMERALD OF SIAM"))console.log("DEBUG_DECORATION_MATERIALS",decorationMaterials,sourceLines.filter(line=>line.includes("ตกแต่งฐานด้วย")));
     const componentList=result.components||[];
     if(decorationMaterials.length){
       let decorationComponent=componentList.find(component=>/decoration\s*&\s*assembly/i.test(String(component.title||"")));
