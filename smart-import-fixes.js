@@ -285,10 +285,12 @@
         // The base parser can split one Thai instruction into several ingredient
         // fragments. Match action verbs on direct source lines, not only exact
         // whole-line keys. Group context remains exact-only to protect ingredients.
+        const isThaiMethodLine=line=>thaiMethodVerb.test(clean(line)
+          .replace(/^(?:\\s*(?:[-*•]+|\\d+[.)])\\s*)+/,""));
         const directSourceLines=[sourceOriginal,sourceText].filter(Boolean);
-        if(directSourceLines.some(line=>thaiMethodVerb.test(line)))return true;
-        if(sourceGroup&&thaiMethodVerb.test(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
-        if(thaiMethodVerb.test(name))return true;
+        if(directSourceLines.some(isThaiMethodLine))return true;
+        if(sourceGroup&&isThaiMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
+        if(isThaiMethodLine(name))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
