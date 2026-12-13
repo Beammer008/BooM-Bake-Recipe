@@ -31,17 +31,14 @@
           active=layer[2].trim();
           inAssembly=false;
           ensure(active);
-          lineGroups[index]=active;
           return;
         }
         if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(value)){
           active="Decoration & Assembly";
           inAssembly=true;
           ensure(active);
-          lineGroups[index]=active;
           return;
         }
-        lineGroups[index]=active;
         const method=value.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
         if(method&&active){
           ensure(active).methods.push(method[1].trim());
@@ -51,35 +48,14 @@
           ensure(active).methods.push(value.replace(/^[-*•]\s*/,""));
         }
       });
-      function sourceFor(item){
-        return [item.sourceOriginalText,item.sourceText,item.sourceGroupText]
-          .map(value=>norm(String(value||"").replace(/^[-*•]\s*/,""))).filter(Boolean);
-      }
-      (result.ingredients||[]).forEach(item=>{
-        const sources=sourceFor(item);
-        let found=-1;
-        for(let i=0;i<lines.length;i++){
-          const line=norm(lines[i].replace(/^[-*•]\s*/,""));
-          if(line&&sources.some(source=>source===line||source.includes(line)||line.includes(source))){
-            found=i;
-            if(lineGroups[i])break;
-          }
-        }
-        const group=found>=0?lineGroups[found]:"";
-        if(group){
-          item.groupName=group==="Decoration & Assembly"?"Decoration":group;
-          const section=ensure(group);
-          if(!section.ingredients.includes(item))section.ingredients.push(item);
-        }
-      });
       const existing=Array.isArray(result.components)?result.components:[];
       sections.forEach(section=>{
         const existingSection=existing.find(item=>norm(item.title)===norm(section.title));
         if(existingSection){
-          existingSection.ingredients=section.ingredients;
+          // Keep the base parser's ingredient assignments intact; only attach methods here.
           existingSection.instructions=section.methods.slice();
         }else{
-          existing.push({title:section.title,ingredients:section.ingredients,instructions:section.methods.slice()});
+          existing.push({title:section.title,ingredients:[],instructions:section.methods.slice()});
         }
       });
       result.components=existing;
