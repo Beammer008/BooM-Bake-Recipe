@@ -1262,6 +1262,7 @@ Storage
 
 
   // Layer headings must survive the real Import -> Recipe save -> Recipe read flow.
+  await page.evaluate(() => showPage("dashboard"));
   await page.evaluate(() => {
     db.ingredients.push({
       id: "smoke-almond-flour",
