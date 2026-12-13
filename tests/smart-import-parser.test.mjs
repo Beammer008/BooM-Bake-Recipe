@@ -1392,19 +1392,21 @@ const mockLibrary = { ingredients: [
 ]};
 const testMatcher = new Function(
   "db", "rbTerms", "rbDictionaryMatch", "recognizeRebelIngredient",
-  "rebelNormalize", "rebelIsGenericButter", "rebelIsButterTerm",
+  "rebelNormalize", "rebelIsGenericButter", "rebelIsButterTerm", "rebelIngredientMatchVariants",
   "let rebelSmartCandidates;\n" + matcherSource + "\nreturn rebelSmartCandidates;"
 )(
   mockLibrary, matchTerms, dictionaryMatch,
   value => { const entry = dictionaryMatch(value); return entry ? { canonical: entry.name, aliases: entry.terms } : null; },
   normalizeMatch,
   value => ["butter", "เนย", "เนยสด"].includes(normalizeMatch(value)),
-  value => /butter/.test(normalizeMatch(value)) || normalizeMatch(value).includes("เนย")
+  value => /butter/.test(normalizeMatch(value)) || normalizeMatch(value).includes("เนย"),
+  value => [normalizeMatch(value), normalizeMatch(value).replace(/\b\d{1,3}\s*%/g, "").trim()].filter(Boolean)
 );
 const assertSingleMatch = (query, id) => assert.deepEqual(testMatcher(query).map(item => item.id), [id], "Expected exact Library match for " + query);
 assertSingleMatch("Almond", "almond-th");
 assertSingleMatch("วิปปิ้งครีม", "whipping-th");
 assertSingleMatch("Whipping Cream", "whipping-th");
+assertSingleMatch("Whipping Cream 35%", "whipping-th");
 assertSingleMatch("Glucose Powder", "glucose-powder-th");
 assertSingleMatch("ไวน์ขาวหวาน", "sweet-wine-th");
 assertSingleMatch("น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider) (Sweet Wine / Cider)", "apple-cider-th");
