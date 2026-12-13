@@ -274,11 +274,11 @@
       const isMethodIngredient=item=>{
         const name=normalize(item&&item.name);
         const source=clean(item&&(item.sourceOriginalText||item.sourceText||item.sourceGroupText));
-        const sourceWithoutMarker=normalize(source.replace(/^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]\\s*/i,""));
-        // Explicit inline Method source lines must never become ingredient review rows.
+        // Explicit inline Method lines must never become ingredient review rows.
+        // Do not filter by a shared source line: Decoration ingredients may be
+        // extracted from the very same assembly sentence and must be retained.
         if(/^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]/i.test(source))return true;
-        if(methodHeading.test(name)||methodKeys.has(name)||methodKeys.has(sourceWithoutMarker))return true;
-        return false;
+        return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
       // Keep component ingredient lists consistent with the top-level ingredient review.
