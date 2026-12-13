@@ -246,6 +246,16 @@ assert.equal(activeMatch("ข้าวโอ๊ต")[0]?.name,"Oat","Thai Oat mu
 assert.equal(activeMatch("งาดำ")[0]?.name,"Sesame Seeds","Thai Black Sesame must match the Sesame Library ingredient.");
 assert.equal(activeMatch("Coconut")[0]?.name,"Coconut","The Coconut half of a homemade praline blend must match independently.");
 assert.equal(activeMatch("Almond")[0]?.name,"Almond","The Almond half of a homemade praline blend must match independently.");
+assert.equal(activeMatch("Coconut Sugar Amphawa")[0]?.name,"Coconut Sugar Amphawa","English Amphawa brand spelling must match the Thai-branded Library variant.");
+const savedBrandItems=activeDb.ingredients;
+activeDb.ingredients=savedBrandItems.filter(item=>item.name!=="Coconut Sugar Amphawa");
+assert.equal(activeMatch("น้ำตาลมะพร้าวอัมพวา")[0]?.name,"Coconut Sugar","A generic base ingredient is an acceptable fallback when no exact brand variant exists.");
+activeDb.ingredients=savedBrandItems.filter(item=>!["Coconut Sugar","Coconut Sugar Amphawa"].includes(item.name)).concat([
+  {name:"Coconut Sugar Mitr Phol",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",brand:"Mitr Phol",aliases:[]}
+]);
+assert.deepEqual(activeMatch("น้ำตาลมะพร้าว อัมพวา"),[],"A different branded product must not be silently substituted for Amphawa.");
+activeDb.ingredients=savedBrandItems;
+
 console.log("PASS: Amphawa brand suffix (spaced and unspaced), Oat, Sesame, Coconut and Almond matching.");
 
 
