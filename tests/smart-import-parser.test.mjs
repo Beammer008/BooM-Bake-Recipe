@@ -491,7 +491,7 @@ for(const [source,canonical] of [
   const match=resolveCore(source);
   assert.equal(match?.name,canonical,"Shared Library resolver must map "+source+" to "+canonical);
 }
-assert.equal(coreHelpers.parseName("หัวกะทิ").note[0],"Thick coconut milk (first extraction)");
+assert.equal(coreHelpers.parseName("หัวกะทิ").note[0],"Thick coconut cream (first extraction)");
 assert.equal(coreHelpers.parseName("หางกะทิ").note[0],"Thin coconut milk (second extraction)");
 assert.equal(coreHelpers.parseName("Dark Chocolate 70%").base,"Dark Chocolate 70%");
 assert.deepEqual(coreHelpers.parseName("Dark Chocolate 70%").note,[]);
@@ -524,11 +524,11 @@ const reviewList={innerHTML:""},reviewPreview={innerHTML:"",hidden:false};
 const reviewPending=[{
   name:"หัวกะทิ หรือ หางกะทิ",choiceType:"one-of",alternatives:["หัวกะทิ","หางกะทิ"],used:200,usageUnit:"g",
   alternativeDetails:[
-    {source:"หัวกะทิ",name:"กะทิ",ingredientId:"coconut",preparationNote:"Thick coconut milk (first extraction)"},
+    {source:"หัวกะทิ",name:"หัวกะทิเข้มข้น",ingredientId:"coconut-cream",preparationNote:"Thick coconut cream (first extraction)"},
     {source:"หางกะทิ",name:"กะทิ",ingredientId:"coconut",preparationNote:"Thin coconut milk (second extraction)"}
   ]
 }];
-const reviewDb={ingredients:[{id:"coconut",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk"}]};
+const reviewDb={ingredients:[{id:"coconut",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk"},{id:"coconut-cream",name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream"}]};
 const escapeHtml=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const reviewDisplayName=item=>item.nameTh||item.name;
 const reviewRenderer=new Function("$","pendingSmartIngredients","db","esc","displayName","pendingSmartRecipeContent",
@@ -538,7 +538,7 @@ const reviewRenderer=new Function("$","pendingSmartIngredients","db","esc","disp
 reviewRenderer();
 assert.ok(reviewList.innerHTML.includes('value="alternative:0"')&&reviewList.innerHTML.includes('value="alternative:1"'),
   "Each alternative must have its own selectable review option.");
-assert.ok(reviewList.innerHTML.includes("หัวกะทิ (Thick coconut milk")&&reviewList.innerHTML.includes("หางกะทิ (Thin coconut milk"),
+assert.ok(reviewList.innerHTML.includes("หัวกะทิ (Thick coconut cream")&&reviewList.innerHTML.includes("หางกะทิ (Thin coconut milk"),
   "Alternatives that map to the same Library item must retain their distinct preparation notes.");
 
 const applyStart=app.indexOf("applySmartImportReview=function(){",reviewStart);
