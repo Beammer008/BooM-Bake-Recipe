@@ -111,7 +111,7 @@ assert.equal(resolve("Dark Chocolate 55%")?.name,"Dark Chocolate 55%",
 assert.equal(resolve("Dark Chocolate 64%"),null,
   "An unavailable chocolate strength must not fall back to generic dark chocolate.");
 console.log("PASS: preparation variants, Lemon Juice→Lemon, Fine Sea Salt→Sea Salt, Cocoa Butter, and freeze-dried raspberry identity.");
-assert.ok(app.includes('"sea salt flakes","sea salt flake","flake sea salt","เกลือทะเลflake"'),"Singular and plural Sea Salt Flake source names must resolve to Flaky Sea Salt.");
+assert.ok(app.includes('"sea salt flakes","sea salt flake","flake sea salt","fleur de sel","fleur de sel flakes","ดอกเกลือ","เกลือทะเลflake"'),"Singular and plural Sea Salt Flake source names must resolve to Flaky Sea Salt.");
 
 const thaiCases=[
   ["น้ำตาลทรายขาว","Granulated Sugar"],
