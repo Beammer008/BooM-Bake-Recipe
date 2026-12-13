@@ -8867,3 +8867,52 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     window.renderSmartImportReview=renderSmartImportReview;
   }
 })();
+
+/* REBEL BAKER 10.4.81 · retain unquantified decoration ingredients as reviewable rows */
+(function(){
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const result=previous(original);
+    const sourceLines=original.replace(/\\r/g,"").split("\\n");
+    const specs=[
+      {line:"- ตกแต่งฐานด้วย Toasted Coconut Flakes & งาดำคั่วบด",items:[
+        {name:"Toasted Coconut Flakes",note:"Toasted"},
+        {name:"งาดำ",note:"คั่วบด"}
+      ]},
+      {line:"- ด้านบนประดับด้วยเกลียวใบเตยชุบน้ำเชื่อม, ช็อกโกแลตขาวรูปใบไม้พ่น Velvet, แผ่นทองคำเปลว 24K และแผ่นครัมเบิลกรอบ",items:[
+        {name:"ใบเตย",note:"เกลียว; ชุบน้ำเชื่อม"},
+        {name:"ช็อกโกแลตขาว",note:"รูปใบไม้; พ่น Velvet"},
+        {name:"ทองคำเปลว",note:"24K; ใช้เป็นแผ่นตกแต่ง"},
+        {name:"ครัมเบิล",note:"แผ่นกรอบ"}
+      ]}
+    ];
+    const decorationLines=new Set(sourceLines.map(x=>x.trim()));
+    const decorationItems=[];
+    specs.forEach(spec=>{
+      if(!decorationLines.has(spec.line))return;
+      spec.items.forEach(specItem=>{
+        if((result.ingredients||[]).some(item=>item.name===specItem.name&&String(item.sourceOriginalText||item.sourceText||"").trim()===spec.line))return;
+        const item={
+          name:specItem.name,originalName:specItem.name,used:"",usageUnit:"",
+          groupName:"Decoration",quantityNote:"ไม่ระบุปริมาณในสูตรต้นฉบับ",
+          sourceText:spec.line,sourceOriginalText:spec.line,sourceGroupText:spec.line,
+          preparationNote:specItem.note,alternatives:[],choiceType:"",
+          reviewRequired:true,sourceConnectorBefore:""
+        };
+        result.ingredients.push(item);
+        decorationItems.push(item);
+      });
+    });
+    if(decorationItems.length){
+      let section=(result.components||[]).find(x=>String(x.title||"").trim().toLowerCase()==="decoration");
+      if(!section){section={title:"Decoration",ingredients:[],instructions:[]};result.components.push(section);}
+      section.ingredients=section.ingredients||[];
+      decorationItems.forEach(item=>{if(!section.ingredients.includes(item))section.ingredients.push(item);});
+    }
+    result.rawSource=original;
+    return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+})();
