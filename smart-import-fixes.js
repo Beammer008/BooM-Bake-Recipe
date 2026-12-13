@@ -243,6 +243,7 @@
     const lines=original.replace(/\r/g,"").split("\n");
     const methods=[];
     const methodKeys=new Set();
+    const thaiMethodSourceKeys=new Set();
     let mode="ingredients";
     const add=(line)=>{
       const value=clean(line);
