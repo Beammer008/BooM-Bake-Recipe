@@ -4743,7 +4743,7 @@ function applySmartImportReview() {
     ["ghee","เนยกี","Ghee","fats_oils"],
     ["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds",["smooth peanut butter","crunchy peanut butter","peanut spread","พีนัทบัตเตอร์"]],
     ["whole_milk","นมสด","Whole Milk","dairy",["milk","fresh milk","whole fresh milk","นม","นมวัว"]],
-    ["coconut_milk","กะทิ","Coconut Milk","dairy",["coconut milk","น้ำกะทิ","หัวกะทิ","หางกะทิ"]],
+    ["coconut_milk","กะทิ","Coconut Milk","dairy",["coconut milk","น้ำกะทิ","หางกะทิ"]],
     ["coconut_cream","หัวกะทิเข้มข้น","Coconut Cream","dairy",["coconut cream","thick coconut cream","กะทิหัวเข้มข้น","หัวกะทิ","หัวกะทิสด"]],
     ["skim_milk","นมพร่องมันเนย","Skim Milk","dairy"],
     ["milk_powder","นมผง","Milk Powder","dairy",["dried milk"]],
@@ -4932,6 +4932,21 @@ function applySmartImportReview() {
         if(id==="egg"&&!(Number(item.packQty)>0))item.packUnit="pcs";
       }
     });
+    // Keep thick first-extraction coconut cream distinct from regular/thin coconut milk.
+    const systemCoconutMilk=db.ingredients.find(function(x){return x.systemId==="coconut_milk"||x.id==="sys_coconut_milk";});
+    const systemCoconutCream=db.ingredients.find(function(x){return x.systemId==="coconut_cream"||x.id==="sys_coconut_cream";});
+    const thickCoconutAliases=["หัวกะทิ","หัวกะทิสด","หัวกะทิเข้มข้น","กะทิหัวเข้มข้น"];
+    if(systemCoconutMilk){
+      systemCoconutMilk.aliases=(systemCoconutMilk.aliases||[]).filter(function(alias){
+        return !thickCoconutAliases.some(function(term){return norm(alias)===norm(term);});
+      });
+    }
+    if(systemCoconutCream){
+      systemCoconutCream.aliases=Array.isArray(systemCoconutCream.aliases)?systemCoconutCream.aliases:[];
+      thickCoconutAliases.forEach(function(alias){
+        if(!systemCoconutCream.aliases.some(function(value){return norm(value)===norm(alias);}))systemCoconutCream.aliases.push(alias);
+      });
+    }
     db.ingredients.forEach(function(item){
       if(item.categoryId&&(CATEGORY_DEFS.some(function(c){return c.id===item.categoryId;})||ingredientCustomCategories.some(function(c){return c.id===item.categoryId;}))){
         item.type=item.categoryId;return;
