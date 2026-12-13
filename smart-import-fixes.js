@@ -286,6 +286,10 @@
         const sourceOriginal=clean(item&&item.sourceOriginalText);
         const sourceText=clean(item&&item.sourceText);
         const sourceGroup=clean(item&&item.sourceGroupText);
+        const groupName=clean(item&&item.groupName);
+        // Decoration materials can be named inside a method sentence. Keep
+        // those ingredient rows while the complete sentence remains in Method.
+        if(/^decoration$/i.test(groupName))return false;
         // Explicit inline Method lines must never become ingredient review rows.
         if([sourceOriginal,sourceText,sourceGroup].some(line=>
           /^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(line)))return true;
