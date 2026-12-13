@@ -1302,6 +1302,8 @@ Storage
   const almondResult = almondRow.locator("select[aria-label='ผลการค้นหา Library']");
   await almondResult.waitFor({ state: "visible" });
   await almondResult.selectOption("lib:smoke-almond-flour");
+  const selectedAlmondLibrary = await almondRow.locator("[data-smart-index]").inputValue();
+  console.log("ALMOND SEARCH SELECTED:", selectedAlmondLibrary);
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
     groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")].map(x => x.value),
@@ -1310,6 +1312,7 @@ Storage
       libraryId: row.dataset.libraryId
     })).filter(row => row.name)
   }));
+  console.log("LAYER EDITOR DIAGNOSTIC:", JSON.stringify(layerEditorState));
   assert.ok(layerEditorState.groups.includes("Pandan Joconde Biscuit"), "Layer 1 heading must be visible in the Recipe editor.");
   assert.ok(layerEditorState.groups.includes("Almond Crunch"), "Layer 2 heading must be visible in the Recipe editor.");
   assert.ok(layerEditorState.rows.some(row => row.name === "Almond Flour" && row.libraryId === "smoke-almond-flour"),
