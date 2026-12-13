@@ -1101,7 +1101,10 @@ assert.deepEqual(sharedEnglish.ingredients.slice(0,2).map(x=>x.name),["Oats","bl
 assert.ok(sharedEnglish.ingredients.slice(0,2).every(x=>x.used===""&&x.quantityNote.includes("50 g")&&x.preparationNote.includes("Coarsely ground")),"English shared quantity and preparation note must be retained without double-counting.");
 assert.deepEqual(sharedEnglish.ingredients.slice(2,4).map(x=>x.name),["Coconut","Almond"],"English Homemade Coconut & Almond must expose both ingredient identities.");
 const separateCountable=parse(["Countable Ingredient Test","Ingredients","- 2 eggs and caster sugar 100g"].join("\n"));
-assert.ok(!separateCountable.ingredients.some(x=>(x.quantityNote||"").includes("ปริมาณรวม")),"An independently quantified countable ingredient must not be mistaken for a shared-quantity blend.");
+assert.deepEqual(separateCountable.ingredients.map(x=>x.name),["Egg","caster sugar"],"A leading countable egg amount and a trailing sugar amount must become two ingredients.");
+assert.ok(Number(separateCountable.ingredients[0].used)===2&&separateCountable.ingredients[0].usageUnit==="pcs","The egg count must remain 2 pieces.");
+assert.ok(Number(separateCountable.ingredients[1].used)===100&&separateCountable.ingredients[1].usageUnit==="g","The caster sugar amount must remain 100g.");
+assert.ok(separateCountable.ingredients.every(x=>!(x.quantityNote||"").includes("ปริมาณรวม")),"Independent quantities must never be converted into a shared-quantity note.");
 console.log("PASS: English shared-quantity compounds, shared preparation notes, and countable-unit guard.");
 
 assert.ok(app.includes("tr.dataset.subRecipeName=v.subRecipeName||''"),"Nested subrecipe labels must survive row creation and draft restore.");
