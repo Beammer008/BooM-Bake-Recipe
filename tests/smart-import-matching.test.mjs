@@ -220,6 +220,21 @@ for(const [source,expected] of [
  assert.equal(hits[0].name,expected,source+" must resolve to "+expected);
 }
 assert.equal(recognizeRebelIngredient("น้ำตาลมะพร้าวอัมพวา")?.brand,"อัมพวา","The exact Emerald source brand must remain recognized when matching against the actual default Library.");
+
+for(const [source,expected] of [
+  ["Glucose Powder","Glucose Powder"],
+  ["Sweet White Wine","Sweet White Wine"],
+  ["น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider)","Apple Cider"]
+]){
+ const hits=defaultMatch(source);
+ assert.equal(hits.length,1,source+" must match exactly one seeded Default Library item");
+ assert.equal(hits[0].name,expected,source+" must resolve to "+expected);
+}
+const glucosePowderHits=defaultMatch("Glucose Powder");
+assert.notEqual(glucosePowderHits[0]?.name,"Glucose Syrup","Glucose Powder must never collapse into Glucose Syrup.");
+assert.deepEqual(defaultMatch("Black Sesame Hazelnut Praline"),[],
+  "A composite praline must not be guessed as Almond, Sesame, or Hazelnut when its exact product is not in Library.");
+
 console.log("PASS: all Emerald-specific ingredient names resolve against the real seeded Default Library, including previously missing Oat, Almond Flour, Feuilletine, pandan forms, gelatin sheets and decoration items.");
 const emeraldAll57SourceNames=[
  "ไข่ขาว","น้ำตาลทราย","ไข่ไก่","น้ำตาลไอซิ่ง","อัลมอนด์ป่น (Fine almond flour)","แป้งเค้ก","เนยจืดละลาย","สารสกัดใบเตยเข้มข้นสกัดเย็น (Cold-pressed pandan extract)",
