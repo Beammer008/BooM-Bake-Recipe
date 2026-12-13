@@ -105,8 +105,8 @@ try {
   assert.equal(thaiPreparationNames.iceColdChoice.base, "นมหรือน้ำเย็นจัด");
   assert.deepEqual(thaiPreparationNames.iceColdChoice.note, [],
     "Alternative ingredient wording must remain complete, including preparation words on each option.");
-  assert.equal(thaiPreparationNames.thickCoconutMilk.base, "Coconut Milk");
-  assert.ok(thaiPreparationNames.thickCoconutMilk.note.some(x => /Thick coconut milk/.test(x)));
+  assert.equal(thaiPreparationNames.thickCoconutMilk.base, "Coconut cream");
+  assert.ok(thaiPreparationNames.thickCoconutMilk.note.some(x => /Thick coconut cream/.test(x)));
   assert.equal(thaiPreparationNames.thinCoconutMilk.base, "Coconut Milk");
   assert.ok(thaiPreparationNames.thinCoconutMilk.note.some(x => /Thin coconut milk/.test(x)));
   assert.equal(thaiPreparationNames.alternativeSugarMatch, null,
