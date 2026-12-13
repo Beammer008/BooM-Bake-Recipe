@@ -241,6 +241,7 @@
   const thaiMethodCue=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย)|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
   const isMethodLine=line=>{
     const stripped=clean(line).replace(/^(?:\s*(?:[-*•]+|\d+[.)])\s*)+/,"");
+    if(/^(?:cream|glaze)$/i.test(stripped))return false;
     return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped))
       && !looksLikeMeasuredIngredient.test(stripped);
   };
@@ -287,6 +288,10 @@
         const sourceText=clean(item&&item.sourceText);
         const sourceGroup=clean(item&&item.sourceGroupText);
         const groupName=clean(item&&item.groupName);
+        const used=item&&item.used;
+        // A measured ingredient row must never be discarded because its name
+        // is also an action verb (e.g. cream, glaze, or butter).
+        if(used!==""&&used!=null&&Number.isFinite(Number(used)))return false;
         // Decoration materials can be named inside a method sentence. Keep
         // those ingredient rows while the complete sentence remains in Method.
         if(/^decoration$/i.test(groupName))return false;
