@@ -246,7 +246,8 @@ assert.equal(activeMatch("ข้าวโอ๊ต")[0]?.name,"Oat","Thai Oat mu
 assert.equal(activeMatch("งาดำ")[0]?.name,"Sesame Seeds","Thai Black Sesame must match the Sesame Library ingredient.");
 assert.equal(activeMatch("Coconut")[0]?.name,"Coconut","The Coconut half of a homemade praline blend must match independently.");
 assert.equal(activeMatch("Almond")[0]?.name,"Almond","The Almond half of a homemade praline blend must match independently.");
-assert.equal(activeMatch("Coconut Sugar Amphawa")[0]?.name,"Coconut Sugar Amphawa","English Amphawa brand spelling must match the Thai-branded Library variant.");
+assert.equal(recognizeRebelIngredient("Coconut Sugar Amphawa")?.brand,"Amphawa","English Amphawa brand suffix must be recognized.");
+assert.equal(active.rebelSmartCandidates("Coconut Sugar Amphawa")[0]?.name,"Coconut Sugar Amphawa","The live Smart Import matcher must match English Amphawa to the Thai-branded Library variant.");
 const savedBrandItems=activeDb.ingredients;
 activeDb.ingredients=savedBrandItems.filter(item=>item.name!=="Coconut Sugar Amphawa");
 assert.equal(activeMatch("น้ำตาลมะพร้าวอัมพวา")[0]?.name,"Coconut Sugar","A generic base ingredient is an acceptable fallback when no exact brand variant exists.");
