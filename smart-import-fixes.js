@@ -6,7 +6,7 @@
   const escValue=value=>String(value==null?"":value);
   const ingredientNames=item=>[item&&item.name,item&&item.nameTh,item&&item.nameEn]
     .concat(item&&Array.isArray(item.aliases)?item.aliases:[])
-    .map(norm).filter(Boolean);
+    .map(value=>norm(String(value||"").replace(/^[-*•]\\s*/,""))).filter(Boolean);
 
   /* Restore source Layer headings and their methods as first-class Recipe groups. */
   const previousParser=window.parseSmartRecipeContent;
