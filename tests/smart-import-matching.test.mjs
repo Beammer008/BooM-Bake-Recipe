@@ -270,6 +270,7 @@ const bakeryFruitCases=[
  ["Raspberry Purée","Raspberry Purée"],
  ["Blueberry Purée","Blueberry Purée"]
 ];
+console.log("DEBUG_PINEAPPLE", {row:defaultSeedRows.find(x=>x&&x[0]==="pineapple"), parsed:parseName("สับปะรด"), variants:activeVariants("สับปะรด"), candidates:defaultCandidates("สับปะรด").map(x=>({name:x.name,nameTh:x.nameTh,aliases:x.aliases}))});
 for(const [source,expected] of bakeryFruitCases){
  const hits=defaultMatch(source);
  assert.equal(hits.length,1,source+" must match exactly one seeded fruit Library item");
