@@ -24,6 +24,7 @@ const db = { ingredients: [
   {name:"Almond",nameTh:"อัลมอนด์",nameEn:"Almond",aliases:["almonds"]},
   {name:"Palm Sugar",nameTh:"น้ำตาลโตนด",nameEn:"Palm Sugar",aliases:["palmyra sugar","sugar palm","palm jaggery"]},
   {name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["กะทิ"]},
+  {name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream",aliases:["coconut cream","thick coconut cream","หัวกะทิ","กะทิหัวเข้มข้น"]},
   {name:"Pandan Juice",nameTh:"น้ำใบเตย",nameEn:"Pandan Juice",aliases:[]},
   {name:"Food Coloring",nameTh:"สีผสมอาหาร",nameEn:"Food Coloring",aliases:[]},
   {name:"Gelatin",nameTh:"เจลาติน",nameEn:"Gelatin",aliases:["gelatine"]},
@@ -144,7 +145,6 @@ activeDb.ingredients.push(
   {name:"Flaky Sea Salt",nameTh:"เกลือทะเลเกล็ด",nameEn:"Flaky Sea Salt",aliases:["sea salt flakes","flaky salt","sea salt flake","เกลือทะเลflake"]},
   {name:"Mascarpone",nameTh:"มาสคาร์โปเน",nameEn:"Mascarpone",aliases:["mascarpone cheese"]},
   {name:"Lime",nameTh:"ไลม์",nameEn:"Lime",aliases:["lime zest","zest of lime"]},
-  {name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream",aliases:["coconut cream","thick coconut cream"]},
   {name:"Coconut Sugar Amphawa",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",brand:"อัมพวา",aliases:[]}
 );
 const activeCandidatesStart=app.lastIndexOf("function rebelSmartCandidates(name) {");
