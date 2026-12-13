@@ -281,8 +281,6 @@
         // Do not filter by a shared source line: Decoration ingredients may be
         // extracted from the very same assembly sentence and must be retained.
         if(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(source))return true;
-        const sourceKey=normalize(source);
-        if(sourceKey&&methodKeys.has(sourceKey))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
