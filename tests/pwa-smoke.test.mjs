@@ -1261,6 +1261,72 @@ Storage
 
 
 
+  // Layer headings must survive the real Import -> Recipe save -> Recipe read flow.
+  await page.evaluate(() => {
+    db.ingredients.push({
+      id: "smoke-almond-flour",
+      name: "Almond Flour",
+      nameEn: "Almond Flour",
+      nameTh: "แป้งอัลมอนด์",
+      aliases: ["Fine almond flour"],
+      type: "flour_grains",
+      categoryId: "flour_grains",
+      packQty: 0, packUnit: "g", packPrice: 0,
+      hidden: false
+    });
+    persist();
+    renderLibrary();
+  });
+  await page.locator("#dashboard .hero-copy button.primary").click();
+  await page.locator("#editor").waitFor({ state: "visible" });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill([
+    "Emerald Layer Search Acceptance",
+    "[LAYER 1: Pandan Joconde Biscuit]",
+    "Ingredients",
+    "- Fine almond flour 90g",
+    ">> วิธีทำ: Mix the almond flour into the joconde batter.",
+    "[LAYER 2: Almond Crunch]",
+    "Ingredients",
+    "- Almond 50g",
+    ">> Method: Fold the almonds into the praline crunch.",
+    "[DECORATION & ASSEMBLY]",
+    "- Assemble the layers and freeze overnight."
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const almondRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Almond$/ }) });
+  await almondRow.locator('input[type="search"]').fill("almond");
+  await almondRow.locator("button").click();
+  const almondResult = almondRow.locator("select[aria-label='ผลการค้นหา Library']");
+  await almondResult.waitFor({ state: "visible" });
+  await almondResult.selectOption("lib:smoke-almond-flour");
+  await page.locator("#smartImportReview button.primary").click();
+  const layerEditorState = await page.evaluate(() => ({
+    groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")].map(x => x.value),
+    rows: [...document.querySelectorAll("#ingredientRows .ingredient-data-row")].map(row => ({
+      name: row.querySelector(".name-input")?.value,
+      libraryId: row.dataset.libraryId
+    })).filter(row => row.name)
+  }));
+  assert.ok(layerEditorState.groups.includes("Pandan Joconde Biscuit"), "Layer 1 heading must be visible in the Recipe editor.");
+  assert.ok(layerEditorState.groups.includes("Almond Crunch"), "Layer 2 heading must be visible in the Recipe editor.");
+  assert.ok(layerEditorState.rows.some(row => row.name === "Almond Flour" && row.libraryId === "smoke-almond-flour"),
+    "Manual Library search must link the chosen existing Almond Flour record.");
+  assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-almond-flour").length), 1,
+    "Choosing an existing Library result must not create a duplicate ingredient.");
+  await page.locator("#editor .recipe-actions button.primary").click();
+  await page.locator("#recipes").waitFor({ state: "visible" });
+  await page.locator("#recipeList .recipe-open-name").filter({ hasText: "Emerald Layer Search Acceptance" }).click();
+  await page.locator("#recipeView").waitFor({ state: "visible" });
+  const recipeHeadings = await page.locator("#recipeViewContent .recipe-view-group").allTextContents();
+  assert.ok(recipeHeadings.includes("Pandan Joconde Biscuit"), "Layer 1 heading must remain visible in the saved Recipe.");
+  assert.ok(recipeHeadings.includes("Almond Crunch"), "Layer 2 heading must remain visible in the saved Recipe.");
+  const methodText = await page.locator("#recipeViewContent .recipe-method-prose").innerText();
+  assert.match(methodText, /Pandan Joconde Biscuit/);
+  assert.match(methodText, /Almond Crunch/);
+  assert.match(methodText, /Assemble the layers and freeze overnight/);
+
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {
     const id = "smoke-delete-recipe";
