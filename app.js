@@ -8685,7 +8685,7 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
   const previous=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
   const quantityTail=/^(.*?)(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(g|grams?|kg|kilograms?|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก|%)\s*$/i;
-  const innerMeasure=/(?:^|\s)\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|ml|tsp|tbsp|cups?|oz|lb|กรัม|มล\.?|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)\b/i;
+  const innerMeasure=/(?:^|\s)\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|ml|tsp|tbsp|cups?|oz|lb|pcs?|pieces?|eggs?|egg|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?|กรัม|มล\.?|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก)\b/i;
   const action=/^(?:>>|(?:mix|add|combine|stir|whisk|fold|beat|cream|pour|bake|preheat|place|transfer|serve|prepare|make|heat|bring|remove|chill|refrigerate|melt|cook|knead|ferment|cool|freeze|decorate|assemble|ผสม|เติม|ใส่|ตี|คน|อบ|นำ|เท|พัก|ร่อน|ตัก|ปาด|ทา|ตั้งไฟ|ละลาย|ตะล่อม|นวด)\b)/i;
   const normalize=value=>String(value||"").normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
   function connectors(text){
@@ -8719,6 +8719,19 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(last&&last.endsWith(suffix)&&last.length>suffix.length){
         names[names.length-1]=last.slice(0,-suffix.length).trim();
         notes.push(suffix);break;
+      }
+    }
+    const englishSuffixes=[
+      ["coarsely ground","Coarsely ground"],["roughly ground","Roughly ground"],
+      ["finely ground","Finely ground"],["roughly chopped","Roughly chopped"],
+      ["finely chopped","Finely chopped"],["toasted","Toasted"],["roasted","Roasted"],
+      ["ground","Ground"],["chopped","Chopped"],["melted","Melted"],["softened","Softened"],["sifted","Sifted"]
+    ];
+    for(const [suffix,label] of englishSuffixes){
+      const last=names[names.length-1];
+      if(last&&last.toLowerCase().endsWith(suffix)&&last.length>suffix.length){
+        names[names.length-1]=last.slice(0,-suffix.length).replace(/[,;:]+\s*$/,"").trim();
+        notes.push(label);break;
       }
     }
     // "Homemade Coconut & Almond Praline paste" means Coconut + Almond;
