@@ -1,12 +1,12 @@
-/* REBEL BAKER 10.4.96 offline application shell */
-const CACHE_NAME = "rebel-baker-shell-10.4.96";
+/* REBEL BAKER 10.4.97 offline application shell */
+const CACHE_NAME = "rebel-baker-shell-10.4.97";
 const LEGACY_CACHES = new Set(["bakery-studio-v10-3-27"]);
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=10.4.96",
-  "./app.js?v=10.4.96",
-  "./smart-import-fixes.js?v=10.4.96",
+  "./styles.css?v=10.4.97",
+  "./app.js?v=10.4.97",
+  "./smart-import-fixes.js?v=10.4.97",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"
