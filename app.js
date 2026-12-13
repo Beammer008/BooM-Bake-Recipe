@@ -4905,6 +4905,15 @@ function applySmartImportReview() {
     return language()==="en"?(item.nameEn||item.name):(item.nameTh||item.name);
   }
   function seedDefaults(){
+    // Remove legacy thick-coconut aliases before seeding Coconut Cream so an
+    // old Coconut Milk row cannot be reused as the new Coconut Cream default.
+    const legacyCoconutMilk=db.ingredients.find(function(x){return x.systemId==="coconut_milk"||x.id==="sys_coconut_milk";});
+    if(legacyCoconutMilk){
+      const thickAliases=["หัวกะทิ","หัวกะทิสด","หัวกะทิเข้มข้น","กะทิหัวเข้มข้น"];
+      legacyCoconutMilk.aliases=(legacyCoconutMilk.aliases||[]).filter(function(alias){
+        return !thickAliases.some(function(term){return norm(alias)===norm(term);});
+      });
+    }
     DEFAULTS.forEach(function(d){
       const id=d[0],th=d[1],en=d[2],cat=d[3],aliases=d[4]||[];
       let terms=[th,en].concat(aliases).map(norm);
