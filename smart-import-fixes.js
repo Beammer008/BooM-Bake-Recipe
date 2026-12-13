@@ -97,7 +97,7 @@
   /* Give every review row a searchable, explicit Library picker. */
   function searchLibrary(query){
     const q=norm(query);
-    if(!q||!Array.isArray(window.db&&db.ingredients))return [];
+    if(!q||typeof db==="undefined"||!Array.isArray(db.ingredients))return [];
     return db.ingredients.filter(item=>{
       if(item.hidden)return false;
       const haystack=ingredientNames(item).concat([norm(item.brand),norm(item.brandName)]).filter(Boolean);
@@ -172,7 +172,7 @@
       const controls=list?[...list.querySelectorAll("[data-smart-index]")]:[];
       for(const control of controls){
         if(control.value!=="new")continue;
-        const item=window.pendingSmartIngredients&&pendingSmartIngredients[Number(control.dataset.smartIndex)];
+        const item=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients[Number(control.dataset.smartIndex)]:null;
         if(!item)continue;
         const key=norm(item.name);
         const exact=(db.ingredients||[]).filter(lib=>ingredientNames(lib).includes(key));
