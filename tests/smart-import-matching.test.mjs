@@ -148,13 +148,13 @@ activeDb.ingredients.push(
   {name:"Coconut Sugar Amphawa",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",brand:"อัมพวา",aliases:[]}
 );
 const activeCandidatesStart=app.lastIndexOf("function rebelSmartCandidates(name) {");
-const activeCandidatesEnd=app.indexOf("\\nfunction findRebelSmartMatch",activeCandidatesStart);
+const activeCandidatesEnd=app.indexOf("\nfunction findRebelSmartMatch",activeCandidatesStart);
 assert.ok(activeCandidatesStart>=0&&activeCandidatesEnd>activeCandidatesStart,"The live Smart Import candidate resolver must exist.");
 const activeVariantStart=app.indexOf("function rebelIngredientMatchVariants(name) {");
-const activeVariantEnd=app.indexOf("\\nfunction rebelSmartCandidates",activeVariantStart);
+const activeVariantEnd=app.indexOf("\nfunction rebelSmartCandidates",activeVariantStart);
 const activeVariants=new Function("rebelNormalize",app.slice(activeVariantStart,activeVariantEnd)+";return rebelIngredientMatchVariants;")(norm);
 const isGenericButter=value=>["butter","เนย","เนยสด"].includes(norm(value));
-const isButterTerm=value=>/\\bbutter\\b/.test(norm(value))||norm(value).includes("เนย");
+const isButterTerm=value=>/\bbutter\b/.test(norm(value))||norm(value).includes("เนย");
 const actualCandidates=new Function("db","rebelNormalize","rebelIsGenericButter","rebelIsButterTerm","rebelIngredientMatchVariants","recognizeRebelIngredient",
   app.slice(activeCandidatesStart,activeCandidatesEnd)+";return rebelSmartCandidates;"
 )(activeDb,norm,isGenericButter,isButterTerm,activeVariants,recognizeRebelIngredient);
