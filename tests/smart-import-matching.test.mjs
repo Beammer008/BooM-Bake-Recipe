@@ -136,6 +136,12 @@ assert.ok(parseName("น้ำเย็นจัด").note.includes("Ice-cold"),
 assert.ok(parseName("หัวกะทิ").note.some(x=>/Thick coconut cream/i.test(x)),"หัวกะทิ must be identified as thick coconut cream");
 assert.ok(parseName("หางกะทิ").note.some(x=>/Thin coconut milk/i.test(x)),"หางกะทิ must be identified as thin coconut milk");
 console.log("PASS: Thai ingredient aliases for sugar, coconut milk, pandan, coloring, milk/water and butter preparation.");
+const pineappleIdentity=parseName("สับปะรด");
+assert.equal(pineappleIdentity.base,"สับปะรด","Pineapple must not be parsed as the Thai word for chopped.");
+const choppedCoconut=parseName("มะพร้าวสับ");
+assert.equal(choppedCoconut.base,"มะพร้าว","A true Thai chopped suffix must still be recognized.");
+assert.ok(choppedCoconut.note.includes("Chopped"),"Thai chopped preparation must remain as a note.");
+
 
 
 
@@ -270,7 +276,6 @@ const bakeryFruitCases=[
  ["Raspberry Purée","Raspberry Purée"],
  ["Blueberry Purée","Blueberry Purée"]
 ];
-console.log("DEBUG_PINEAPPLE", {row:defaultSeedRows.find(x=>x&&x[0]==="pineapple"), parsed:parseName("สับปะรด"), variants:activeVariants("สับปะรด"), candidates:defaultCandidates("สับปะรด").map(x=>({name:x.name,nameTh:x.nameTh,aliases:x.aliases}))});
 for(const [source,expected] of bakeryFruitCases){
  const hits=defaultMatch(source);
  assert.equal(hits.length,1,source+" must match exactly one seeded fruit Library item");
