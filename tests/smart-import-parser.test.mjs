@@ -1432,7 +1432,7 @@ const implicitMethodEnglish=fixedMethodParser([
   "Continue mixing until the batter is fully combined.",
   "Once the batter is ready, pour it into the prepared pan.",
   "Bake until a tester comes out clean."
-].join("\\n"));
+].join("\n"));
 assert.equal(implicitMethodEnglish.ingredients.length,4,"English method continuation sentences must not remain as ingredient rows.");
 for(const step of ["The dough should be smooth and elastic.","Continue mixing until the batter is fully combined.","Once the batter is ready, pour it into the prepared pan.","Bake until a tester comes out clean."]){
   assert.ok(implicitMethodEnglish.instructions.includes(step),"English method recovery must preserve: "+step);
@@ -1445,7 +1445,7 @@ const implicitMethodThai=fixedMethodParser([
   "จนแป้งขึ้นเป็นสองเท่า",
   "ค่อย ๆ แบ่งแป้งและขึ้นรูป",
   "อบจนผิวเป็นสีน้ำตาลทอง"
-].join("\\n"));
+].join("\n"));
 assert.equal(implicitMethodThai.ingredients.length,4,"Thai continuation/result sentences must not remain as ingredient rows.");
 for(const step of ["จากนั้นพักแป้งไว้ 20 นาที","จนแป้งขึ้นเป็นสองเท่า","ค่อย ๆ แบ่งแป้งและขึ้นรูป","อบจนผิวเป็นสีน้ำตาลทอง"]){
   assert.ok(implicitMethodThai.instructions.includes(step),"Thai method recovery must preserve: "+step);
@@ -1454,6 +1454,6 @@ assert.ok(!implicitMethodThai.ingredients.some(x=>/จากนั้นพั�
 const methodSafety=fixedMethodParser([
   "Fruit Tart","Ingredients",
   "100 g mango","80 g sugar","2 eggs","Vanilla extract"
-].join("\\n"));
+].join("\n"));
 assert.equal(methodSafety.ingredients.length,4,"Legitimate unmeasured ingredient names must not be removed by method detection.");
 console.log("PASS: English/Thai method continuations are recovered without dropping legitimate ingredient names.");
