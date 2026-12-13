@@ -19,6 +19,9 @@ const db = { ingredients: [
   {name:"Dark Chocolate 70%",nameTh:"ดาร์กช็อกโกแลต 70%",nameEn:"Dark Chocolate 70%",aliases:[]},
   {name:"Dark Chocolate 55%",nameTh:"ดาร์กช็อกโกแลต 55%",nameEn:"Dark Chocolate 55%",aliases:[]},
   {name:"Coconut Sugar",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",aliases:[]},
+  {name:"Oat",nameTh:"ข้าวโอ๊ต",nameEn:"Oat",aliases:["oats","rolled oats"]},
+  {name:"Coconut",nameTh:"มะพร้าว",nameEn:"Coconut",aliases:["coconut meat"]},
+  {name:"Almond",nameTh:"อัลมอนด์",nameEn:"Almond",aliases:["almonds"]},
   {name:"Palm Sugar",nameTh:"น้ำตาลโตนด",nameEn:"Palm Sugar",aliases:["palmyra sugar","sugar palm","palm jaggery"]},
   {name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk",aliases:["กะทิ"]},
   {name:"Pandan Juice",nameTh:"น้ำใบเตย",nameEn:"Pandan Juice",aliases:[]},
@@ -141,11 +144,21 @@ activeDb.ingredients.push(
   {name:"Flaky Sea Salt",nameTh:"เกลือทะเลเกล็ด",nameEn:"Flaky Sea Salt",aliases:["sea salt flakes","flaky salt","sea salt flake","เกลือทะเลflake"]},
   {name:"Mascarpone",nameTh:"มาสคาร์โปเน",nameEn:"Mascarpone",aliases:["mascarpone cheese"]},
   {name:"Lime",nameTh:"ไลม์",nameEn:"Lime",aliases:["lime zest","zest of lime"]},
-  {name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream",aliases:["coconut cream","thick coconut cream"]}
+  {name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream",aliases:["coconut cream","thick coconut cream"]},
+  {name:"Coconut Sugar Amphawa",nameTh:"น้ำตาลมะพร้าว",nameEn:"Coconut Sugar",brand:"อัมพวา",aliases:[]}
 );
-const active = new Function("db","REBEL_INGREDIENT_DICTIONARY","REBEL_INGREDIENT_BRANDS",
-  "function rebelNormalize(value) {\n  return String(value || \"\")\n    .toLowerCase()\n    .replace(/[.,()]/g, \" \")\n    .replace(/\\s+/g, \" \")\n    .trim();\n}\n\nfunction rebelFindDictionary(name) {\n  const target = rebelNormalize(name);\n  if (!target) return null;\n\n  for (const item of REBEL_INGREDIENT_DICTIONARY) {\n    for (const term of item.terms) {\n      if (rebelNormalize(term) === target) return item;\n    }\n  }\n\n  return null;\n}\n\nfunction recognizeRebelIngredient(originalName) {\n  const original = String(originalName || \"\").trim();\n  const normalized = rebelNormalize(original);\n  if (!normalized) return null;\n\n  let brand = \"\";\n  let remaining = normalized;\n\n  for (const candidate of REBEL_INGREDIENT_BRANDS) {\n    const b = rebelNormalize(candidate);\n    if (remaining.startsWith(b + \" \")) {\n      brand = candidate;\n      remaining = remaining.slice(b.length).trim();\n      break;\n    }\n    if (remaining.endsWith(\" \" + b)) {\n      brand = candidate;\n      remaining = remaining.slice(0, -b.length).trim();\n      break;\n    }\n  }\n\n  let entry = rebelFindDictionary(remaining);\n  if (!entry) entry = rebelFindDictionary(normalized);\n  if (!entry) return null;\n\n  const aliases = Array.from(new Set(\n    entry.terms.filter(term => rebelNormalize(term) !== normalized)\n  ));\n\n  return {\n    canonical: entry.name,\n    type: entry.type,\n    brand: brand,\n    aliases: aliases\n  };\n}\n\nfunction rebelIsGenericButter(name) {\n  const value = rebelNormalize(name);\n  return [\"butter\", \"เนย\", \"เนยสด\"].includes(value);\n}\n\nfunction rebelIsButterTerm(name) {\n  const value = rebelNormalize(name);\n  return /\\bbutter\\b/.test(value) || value.includes(\"เนย\");\n}\n\n// Normalize safe preparation / specification variants without collapsing\n// genuinely different compound ingredients (e.g. praline paste).\nfunction rebelIngredientMatchVariants(name) {\n  const original = rebelNormalize(name);\n  if (!original) return [];\n\n  const variants = new Set([original]);\n  let value = original;\n\n  // Percentages describe chocolate strength, not a separate ingredient.\n  value = value.replace(/\\b\\d{1,3}\\s*%/g, \" \")\n    .replace(/\\s+/g, \" \").trim();\n  if (value) variants.add(value);\n\n  // These words describe a form or preparation of the same base ingredient.\n  const removable = [\n    /^\\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\\s+/,\n    /\\s+(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped)\\s*$/\n  ];\n  // Explicit aliases only: never strip identity-defining forms generically.\n  const explicitAliases = {\n    \"lemon juice\":\"lemon\",\n    \"fine sea salt\":\"sea salt\",\n    \"gelatin powder\":\"gelatin\",\n    \"powdered gelatin\":\"gelatin\",\n    \"raspberry puree\":\"raspberry\",\n    \"raspberry purée\":\"raspberry\"\n  };\n  if (explicitAliases[original]) variants.add(explicitAliases[original]);\n\n  let changed = true;\n  while (changed) {\n    changed = false;\n    for (const pattern of removable) {\n      const next = value.replace(pattern, \" \").replace(/\\s+/g, \" \").trim();\n      if (next && next !== value) {\n        value = next;\n        variants.add(value);\n        changed = true;\n      }\n    }\n  }\n\n  // Do not reduce compound products to a single raw ingredient.\n  if (/\\b(?:praline|paste|feuilletine|decoration|decorations)\\b/.test(original)) {\n    return [original];\n  }\n\n  return Array.from(variants);\n}\n\nfunction rebelSmartCandidates(name) {\n  const original = rebelNormalize(name);\n  if (!original) return [];\n\n  const genericButter = rebelIsGenericButter(name);\n  if (genericButter) {\n    return db.ingredients.filter(function(item) {\n      const names = [item.name].concat(item.aliases || []).map(rebelNormalize);\n      return names.some(rebelIsButterTerm);\n    });\n  }\n\n  const terms = new Set();\n  rebelIngredientMatchVariants(name).forEach(function(variant) {\n    terms.add(variant);\n    const recognition = recognizeRebelIngredient(variant);\n    if (recognition) {\n      terms.add(rebelNormalize(recognition.canonical));\n      (recognition.aliases || []).forEach(function(alias) {\n        terms.add(rebelNormalize(alias));\n      });\n    }\n  });\n\n  // Exact Library name / Alias always wins over broader normalized variants.\n  const exact = db.ingredients.filter(function(item) {\n    const names = [item.name].concat(item.aliases || []).map(rebelNormalize);\n    return names.includes(original);\n  });\n  if (exact.length) return exact;\n\n  return db.ingredients.filter(function(item) {\n    const names = [item.name].concat(item.aliases || []).map(rebelNormalize);\n    return names.some(function(value) { return terms.has(value); });\n  });\n}\n" + "; return {rebelSmartCandidates};"
-) (activeDb,dictionary,brands);
+const activeCandidatesStart=app.lastIndexOf("function rebelSmartCandidates(name) {");
+const activeCandidatesEnd=app.indexOf("\\nfunction findRebelSmartMatch",activeCandidatesStart);
+assert.ok(activeCandidatesStart>=0&&activeCandidatesEnd>activeCandidatesStart,"The live Smart Import candidate resolver must exist.");
+const activeVariantStart=app.indexOf("function rebelIngredientMatchVariants(name) {");
+const activeVariantEnd=app.indexOf("\\nfunction rebelSmartCandidates",activeVariantStart);
+const activeVariants=new Function("rebelNormalize",app.slice(activeVariantStart,activeVariantEnd)+";return rebelIngredientMatchVariants;")(norm);
+const isGenericButter=value=>["butter","เนย","เนยสด"].includes(norm(value));
+const isButterTerm=value=>/\\bbutter\\b/.test(norm(value))||norm(value).includes("เนย");
+const actualCandidates=new Function("db","rebelNormalize","rebelIsGenericButter","rebelIsButterTerm","rebelIngredientMatchVariants","recognizeRebelIngredient",
+  app.slice(activeCandidatesStart,activeCandidatesEnd)+";return rebelSmartCandidates;"
+)(activeDb,norm,isGenericButter,isButterTerm,activeVariants,recognizeRebelIngredient);
+const active={rebelSmartCandidates:actualCandidates};
 const activeMatch = name => active.rebelSmartCandidates(parseName(name).base || name);
 for (const [source, expected] of [
   ["Lemon Juice","Lemon"],
@@ -220,6 +233,20 @@ assert.ok(parseName("Premium Unsalted Butter").note.some(x=>/High quality/i.test
 assert.ok(parseName("Lime Zest").note.some(x=>/Zest/i.test(x)),
   "Lime zest should retain its zest preparation note.");
 console.log("PASS: Flaky Sea Salt, Mascarpone Cheese, Lime Zest, Coconut Cream, premium butter and branded coconut sugar matching.");
+assert.equal(recognizeRebelIngredient("น้ำตาลมะพร้าว อัมพวา")?.brand,"อัมพวา",
+  "A spaced Thai brand suffix must be recognized as Amphawa.");
+assert.equal(recognizeRebelIngredient("น้ำตาลมะพร้าวอัมพวา")?.brand,"อัมพวา",
+  "A Thai brand appended without a space must still be recognized as Amphawa.");
+for(const source of ["น้ำตาลมะพร้าว อัมพวา","น้ำตาลมะพร้าวอัมพวา"]){
+  const hits=activeMatch(source);
+  assert.equal(hits.length,1,source+" must resolve to one exact branded Library item.");
+  assert.equal(hits[0].name,"Coconut Sugar Amphawa",source+" must prefer the matching Amphawa brand over generic Coconut Sugar.");
+}
+assert.equal(activeMatch("ข้าวโอ๊ต")[0]?.name,"Oat","Thai Oat must match the Oat Library ingredient.");
+assert.equal(activeMatch("งาดำ")[0]?.name,"Sesame Seeds","Thai Black Sesame must match the Sesame Library ingredient.");
+assert.equal(activeMatch("Coconut")[0]?.name,"Coconut","The Coconut half of a homemade praline blend must match independently.");
+assert.equal(activeMatch("Almond")[0]?.name,"Almond","The Almond half of a homemade praline blend must match independently.");
+console.log("PASS: Amphawa brand suffix (spaced and unspaced), Oat, Sesame, Coconut and Almond matching.");
 
 
 /* 10.4.61 regression: brand suffixes and arbitrary parenthetical labels remain
