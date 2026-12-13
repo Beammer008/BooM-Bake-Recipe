@@ -1021,8 +1021,24 @@ for (const line of caramelTowerMethod) {
     "Unnumbered Thai method line must be recovered into Method: "+line);
 }
 assert.ok(!caramelTowerResult.ingredients.some(item =>
-  /คาราเมลและขึ้นรูปหอคอย|กรวยกระดาษแข็งทรงสูง/.test(item.name)),
-  "Thai caramel tower method/equipment text must not remain in Ingredients.");
+  /คาราเมลและขึ้นรูปหอคอย|กรวยกระดาษแข็งทรงสูง/.test(item.name) ||
+  caramelTowerMethod.includes(String(item.sourceText||item.sourceOriginalText||"").trim()) ||
+  caramelTowerMethod.includes(String(item.sourceGroupText||"").trim())),
+  "Thai caramel tower method/equipment lines must not create ingredient review rows from their source text.");
+const caramelTowerAfterIngredients = parse([
+  "Ingredients", "Butter 100 g", "Sugar 80 g",
+  ...caramelTowerMethod
+].join("\\n"));
+assert.ok(caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[0]) &&
+  caramelTowerAfterIngredients.instructions.includes(caramelTowerMethod[1]),
+  "Thai caramel tower method lines after measured ingredients must be moved to Method.");
+assert.ok(caramelTowerAfterIngredients.ingredients.every(item =>
+  !caramelTowerMethod.includes(String(item.sourceText||item.sourceOriginalText||"").trim()) &&
+  !caramelTowerMethod.includes(String(item.sourceGroupText||"").trim())),
+  "No ingredient review row may be sourced from either Thai method line.");
+assert.ok(caramelTowerAfterIngredients.ingredients.some(item => /Butter/i.test(item.name)) &&
+  caramelTowerAfterIngredients.ingredients.some(item => /Sugar/i.test(item.name)),
+  "Measured ingredients preceding Thai method lines must be preserved.");
 const thaiMethodOnly = "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน";
 const thaiMethodResult = parse(thaiMethodOnly);
 assert.ok(thaiMethodResult.instructions.includes(thaiMethodOnly),
