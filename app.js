@@ -2925,7 +2925,8 @@ function rebelSmartCandidates(name) {
   // a different branded product must not be silently substituted.
   if (recognition && recognition.brand) {
     const brandKey = function(value) {
-      return rebelNormalize(value).replace(/^ตรา\s*/i, "");
+      const normalized = rebelNormalize(value).replace(/^ตรา\s*/i, "");
+      return normalized === "amphawa" ? "อัมพวา" : normalized;
     };
     const requestedBrand = brandKey(recognition.brand);
     const branded = allMatches.filter(function(item) {
@@ -2936,7 +2937,7 @@ function rebelSmartCandidates(name) {
       return !String(item.brand || item.brandName || "").trim();
     });
     if (generic.length) return generic;
-    return allMatches;
+    return [];
   }
 
   const exact = db.ingredients.filter(function(item) {
