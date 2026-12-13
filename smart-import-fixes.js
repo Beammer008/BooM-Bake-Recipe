@@ -231,3 +231,74 @@
     ".rb-smart-search-status{display:block;color:#64748b;font-size:12px;line-height:1.45}";
   document.head.appendChild(style);
 })();
+
+
+/* REBEL BAKER 10.4.86 · lossless method recovery.
+   Only remove an ingredient row when its complete original source line is a method line.
+   Never match a short ingredient name against a longer method sentence. */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const clean=value=>String(value||"").trim();
+  const normalize=value=>clean(value).normalize("NFKC").toLocaleLowerCase()
+    .replace(/^#{1,6}\s*/,"").replace(/^\s*\d+[.)]\s*/,"")
+    .replace(/^[-*•]+\s*/,"").replace(/[：:]+$/,"")
+    .replace(/\s+/g," ").trim();
+  const methodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|assembly(?: and finishing)?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
+  const ingredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
+  const stopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา|references?|sources?)$/i;
+  const componentHeading=/^(?:\[LAYER\s*\d+\s*:\s*.+\]|layer\s*\d+\s*[:：.-]\s*.+|component\s*\d*\s*[:：.-]\s*.+|part\s*\d*\s*[:：.-]\s*.+|day\s*\d+\s*[:：.-]?\s*.+|\[DECORATION\s*&\s*ASSEMBLY\])$/i;
+  const verb=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|bring to a boil|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|caramelize|caramelise|fill|insert|finish|serve|พัก|เตรียม|วอร์ม|อุ่น|ตี|ผสม|ร่อน|คน|เท|ใส่|นำไป|นำเข้า|นำออก|แช่เย็น|แช่แข็ง|อบ|นึ่ง|ต้ม|เคี่ยว|กรอง|ปาด|เกลี่ย|หยอด|บีบ|ตัด|แบ่ง|ขึ้นรูป|คลึง|พับ|หมัก|ทาหน้า|โรย|ประกอบ|ตกแต่ง|ละลาย|ยกลง|นำส่วนผสม|ผสมให้|ตีจน|คนจน|อบจน|นำพิมพ์|นำเค้ก|แช่ไว้)\b/i;
+  const looksLikeMeasuredIngredient=/^(?:add|mix|melt|cream|beat|whisk|fold|pour|place|prepare|heat|bake|cook|stir|sift|blend|ตี|ผสม|ใส่|เท|ร่อน)\s+(?:\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ|ฟอง|pcs?)\b/i;
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const result=previous(original)||{};
+    const lines=original.replace(/\r/g,"").split("\n");
+    const methods=[];
+    const methodKeys=new Set();
+    let mode="ingredients";
+    const add=(line)=>{
+      const value=clean(line);
+      if(!value)return;
+      const k=normalize(value);
+      if(!k||methodKeys.has(k))return;
+      methodKeys.add(k);
+      methods.push(value);
+    };
+    for(const rawLine of lines){
+      const line=clean(rawLine);
+      if(!line)continue;
+      const stripped=line.replace(/^#{1,6}\s*/,"").replace(/^\s*\d+[.)]\s*/,"").replace(/^[-*•]+\s*/,"").trim();
+      const label=stripped.replace(/[:：]\s*$/,"").trim();
+      const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
+      if(inline){mode="instructions";add(inline[1]);continue;}
+      if(componentHeading.test(stripped)){
+        mode=/^\[DECORATION/i.test(stripped)?"instructions":"ingredients";
+        continue;
+      }
+      if(methodHeading.test(label)){mode="instructions";continue;}
+      if(ingredientHeading.test(label)){mode="ingredients";continue;}
+      if(stopHeading.test(label)){mode="notes";continue;}
+      if(mode==="notes")continue;
+      if(mode==="instructions"){add(line);continue;}
+      if(verb.test(stripped)&&!looksLikeMeasuredIngredient.test(stripped)){
+        add(line);
+        mode="instructions";
+      }
+    }
+    if(methods.length){
+      result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>{
+        const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText]
+          .map(normalize).filter(Boolean);
+        return !sources.some(source=>methodKeys.has(source));
+      });
+      const existing=String(result.instructions||"").trim();
+      const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
+      const missing=methods.filter(line=>!existingKeys.has(normalize(line)));
+      result.instructions=[existing,...missing].filter(Boolean).join("\n");
+    }
+    result.rawSource=original;
+    return result;
+  };
+})();
