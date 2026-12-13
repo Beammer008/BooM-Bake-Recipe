@@ -1363,3 +1363,52 @@ assert.deepEqual(finalEmerald.ingredients.map(x=>[x.name,String(x.used??""),x.us
 console.log("PASS: final browser parser preserves every exact Emerald ingredient and method.");
 
 console.log("PASS: final Smart Import layer, seven-layer English, Thai method separation, and implicit-method stress tests.");
+
+
+// Smart Import Library matching: bilingual-only records, exact ingredient forms,
+// and parenthetical source translations must resolve without cross-matching.
+const matcherAnchor = app.indexOf("// Smart Recipe: match both names, aliases and dictionary terms.");
+const matcherStart = app.indexOf("  rebelSmartCandidates = function(name)", matcherAnchor);
+const matcherEnd = app.indexOf("\\n  findRebelSmartMatch = function(name)", matcherStart);
+assert.ok(matcherStart >= 0 && matcherEnd > matcherStart, "The active Library matcher must be available for regression tests.");
+const dictionaryStart = app.indexOf("const REBEL_INGREDIENT_DICTIONARY = [");
+const dictionaryEnd = app.indexOf("\\n];", dictionaryStart) + 3;
+assert.ok(dictionaryStart >= 0 && dictionaryEnd > dictionaryStart, "The ingredient synonym dictionary must be available.");
+const dictionary = new Function(app.slice(dictionaryStart, dictionaryEnd) + ";return REBEL_INGREDIENT_DICTIONARY;")();
+const matcherSource = app.slice(matcherStart, matcherEnd);
+const normalizeMatch = value => String(value || "").toLowerCase().normalize("NFKC").replace(/[.,()]/g, " ").replace(/\\s+/g, " ").trim();
+const dictionaryMatch = value => dictionary.find(entry => entry.terms.some(term => normalizeMatch(term) === normalizeMatch(value))) || null;
+const matchTerms = item => [item.name, item.nameTh, item.nameEn, ...(item.aliases || [])].map(normalizeMatch).filter(Boolean);
+const mockLibrary = { ingredients: [
+  { id: "almond-th", name: "อัลมอนด์", nameTh: "อัลมอนด์", nameEn: "" },
+  { id: "cream-th", name: "ครีม", nameTh: "ครีม", nameEn: "" },
+  { id: "whipping-th", name: "วิปปิ้งครีม", nameTh: "วิปปิ้งครีม", nameEn: "" },
+  { id: "glucose-powder-th", name: "กลูโคสผง", nameTh: "กลูโคสผง", nameEn: "" },
+  { id: "glucose-syrup-th", name: "กลูโคสไซรัป", nameTh: "กลูโคสไซรัป", nameEn: "" },
+  { id: "sweet-wine-th", name: "ไวน์ขาวหวาน", nameTh: "ไวน์ขาวหวาน", nameEn: "" },
+  { id: "apple-cider-th", name: "น้ำแอปเปิ้ลไซเดอร์", nameTh: "น้ำแอปเปิ้ลไซเดอร์", nameEn: "" },
+  { id: "compound-praline", name: "พราลีนงาดำและเฮเซลนัต", nameTh: "พราลีนงาดำและเฮเซลนัต", nameEn: "" },
+  { id: "hazelnut-th", name: "เฮเซลนัต", nameTh: "เฮเซลนัต", nameEn: "" }
+]};
+const testMatcher = new Function(
+  "db", "rbTerms", "rbDictionaryMatch", "recognizeRebelIngredient",
+  "rebelNormalize", "rebelIsGenericButter", "rebelIsButterTerm",
+  "let rebelSmartCandidates;\\n" + matcherSource + "\\nreturn rebelSmartCandidates;"
+)(
+  mockLibrary, matchTerms, dictionaryMatch,
+  value => { const entry = dictionaryMatch(value); return entry ? { canonical: entry.name, aliases: entry.terms } : null; },
+  normalizeMatch,
+  value => ["butter", "เนย", "เนยสด"].includes(normalizeMatch(value)),
+  value => /butter/.test(normalizeMatch(value)) || normalizeMatch(value).includes("เนย")
+);
+const assertSingleMatch = (query, id) => assert.deepEqual(testMatcher(query).map(item => item.id), [id], "Expected exact Library match for " + query);
+assertSingleMatch("Almond", "almond-th");
+assertSingleMatch("วิปปิ้งครีม", "whipping-th");
+assertSingleMatch("Whipping Cream", "whipping-th");
+assertSingleMatch("Glucose Powder", "glucose-powder-th");
+assertSingleMatch("ไวน์ขาวหวาน", "sweet-wine-th");
+assertSingleMatch("น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider) (Sweet Wine / Cider)", "apple-cider-th");
+assertSingleMatch("Black Sesame Hazelnut Praline", "compound-praline");
+assert.ok(!testMatcher("Glucose Powder").some(item => item.id === "glucose-syrup-th"), "Glucose Powder must never match Glucose Syrup.");
+assert.ok(!testMatcher("Black Sesame Hazelnut Praline").some(item => item.id === "almond-th"), "A compound sesame-hazelnut praline must never be reduced to Almond.");
+console.log("PASS: bilingual Library matching for Almond, Whipping Cream, Glucose Powder, Sweet Wine, Apple Cider, and compound praline.");
