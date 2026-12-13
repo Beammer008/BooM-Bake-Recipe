@@ -107,6 +107,13 @@
       const list=document.getElementById("smartImportReviewList");
       if(!list)return;
       [...list.querySelectorAll(".smart-review-item")].forEach((node,index)=>{
+        const item=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients[index]:null;
+        // An exact/unique Library match is already resolved. Do not show a search
+        // control unless this ingredient genuinely needs the user to find a match.
+        if(item&&item.matchId){
+          node.querySelector(".rb-smart-library-search")?.remove();
+          return;
+        }
         if(node.querySelector(".rb-smart-library-search"))return;
         const control=node.querySelector("[data-smart-index]");
         if(!control)return;
@@ -142,7 +149,7 @@
           }
           control.value="matched";
           control.dispatchEvent(new Event("change",{bubbles:true}));
-          wrap.querySelector(".rb-smart-search-status").textContent="เลือกแล้ว: "+option.textContent;
+          wrap.remove();
         });
         node.appendChild(wrap);
       });
@@ -264,12 +271,22 @@
       }
     }
     if(methods.length){
-      result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>{
-        // Decoration ingredients can share a source line with an assembly instruction.
-        // Compare the complete parsed ingredient name only, never the full source line.
+      const isMethodIngredient=item=>{
         const name=normalize(item&&item.name);
-        return !name||!methodKeys.has(name);
-      });
+        const source=clean(item&&(item.sourceOriginalText||item.sourceText||item.sourceGroupText));
+        const sourceWithoutMarker=normalize(source.replace(/^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]\\s*/i,""));
+        // Explicit inline Method source lines must never become ingredient review rows.
+        if(/^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]/i.test(source))return true;
+        if(methodHeading.test(name)||methodKeys.has(name)||methodKeys.has(sourceWithoutMarker))return true;
+        return false;
+      };
+      result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
+      // Keep component ingredient lists consistent with the top-level ingredient review.
+      if(Array.isArray(result.components)){
+        result.components.forEach(component=>{
+          if(Array.isArray(component.ingredients))component.ingredients=component.ingredients.filter(item=>!isMethodIngredient(item));
+        });
+      }
       const existing=String(result.instructions||"").trim();
       const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
       const missing=methods.filter(line=>!existingKeys.has(normalize(line)));
@@ -278,4 +295,23 @@
     result.rawSource=original;
     return result;
   };
+})();
+
+
+/* REBEL BAKER 10.4.87 · keep resolved ingredients quiet and isolate method source lines.
+   This final guard runs after the layered parser and the review renderer are registered. */
+(function(){
+  "use strict";
+  const render=window.renderSmartImportReview;
+  if(typeof render==="function"){
+    window.renderSmartImportReview=function(){
+      render.apply(this,arguments);
+      const list=document.getElementById("smartImportReviewList");
+      if(!list||typeof pendingSmartIngredients==="undefined")return;
+      [...list.querySelectorAll(".smart-review-item")].forEach((node,index)=>{
+        const item=pendingSmartIngredients[index];
+        if(item&&item.matchId)node.querySelector(".rb-smart-library-search")?.remove();
+      });
+    };
+  }
 })();
