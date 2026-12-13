@@ -8715,14 +8715,14 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     const transformed=out.join("\n");
     const result=previous(transformed);
     sourceLines.forEach(sourceLine=>{
-      const cleaned=sourceLine.trim().replace(/^(?:[-*•]|\\d+[.)])\\s*/,"");
+      const cleaned=sourceLine.trim().replace(/^(?:[-*•]|\d+[.)])\s*/,"");
       const thaiMarker="ตกแต่งฐานด้วย";
       const englishMarker="decorate the base with";
       const thaiAt=cleaned.indexOf(thaiMarker);
       const englishAt=cleaned.toLowerCase().indexOf(englishMarker);
       const at=thaiAt>=0?thaiAt+thaiMarker.length:(englishAt>=0?englishAt+englishMarker.length:-1);
       if(at<0)return;
-      cleaned.slice(at).split(/[&+,;]|\\s+และ\\s+|\\band\\b/i)
+      cleaned.slice(at).split(/[&+,;]|\s+และ\s+|\band\b/i)
         .map(name=>name.trim().replace(/[.。;]+$/g,""))
         .filter(name=>name.length>1)
         .forEach(name=>decorationMaterials.push({name,source:cleaned}));
