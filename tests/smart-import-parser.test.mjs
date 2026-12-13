@@ -1091,6 +1091,18 @@ assert.match(genericNested.instructions,/^Yuzu Insert$/m,"The source component h
 assert.ok(!genericNested.ingredients.some(x=>/Assemble the insert|Glaze at 32/.test(x.name)),
   "Assembly directions must not leak into the ingredient list.");
 console.log("PASS: generic nested formula and unrelated stress recipe.");
+const sharedEnglish=parse([
+  "English Praline Crunch","Ingredients",
+  "- Oats and black sesame, coarsely ground 50g",
+  "- Homemade Coconut & Almond Praline paste 60g",
+  "Method","Fold the ingredients together."
+].join("\\n"));
+assert.deepEqual(sharedEnglish.ingredients.slice(0,2).map(x=>x.name),["Oats","black sesame"],"English shared-quantity connectors must expose both ingredients.");
+assert.ok(sharedEnglish.ingredients.slice(0,2).every(x=>x.used===""&&x.quantityNote.includes("50 g")&&x.preparationNote.includes("Coarsely ground")),"English shared quantity and preparation note must be retained without double-counting.");
+assert.deepEqual(sharedEnglish.ingredients.slice(2,4).map(x=>x.name),["Coconut","Almond"],"English Homemade Coconut & Almond must expose both ingredient identities.");
+const separateCountable=parse(["Countable Ingredient Test","Ingredients","- 2 eggs and caster sugar 100g"].join("\\n"));
+assert.ok(!separateCountable.ingredients.some(x=>(x.quantityNote||"").includes("ปริมาณรวม")),"An independently quantified countable ingredient must not be mistaken for a shared-quantity blend.");
+console.log("PASS: English shared-quantity compounds, shared preparation notes, and countable-unit guard.");
 
 assert.ok(app.includes("tr.dataset.subRecipeName=v.subRecipeName||''"),"Nested subrecipe labels must survive row creation and draft restore.");
 assert.ok(app.includes("subRecipeName:tr.dataset.subRecipeName||''"),"Nested subrecipe labels must be saved with recipe ingredients.");
