@@ -276,6 +276,11 @@
       const label=stripped.replace(/[:：]\s*$/,"").trim();
       const next=lines.slice(n+1).find(x=>tidy(x))||"";
       const nextLooksIngredient=/^(?:\d|[½⅓⅔¼¾⅛⅜⅝⅞]|แป้ง|น้ำตาล|ไข่|เนย|นม|ครีม|ผง|เกลือ|ช็อกโกแลต)/i.test(tidy(next));
+      const layerMarker=stripped.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
+      if(layerMarker){activeGroup=layerMarker[1].trim();mode="ingredients";continue;}
+      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(stripped)){activeGroup="Decoration & Assembly";mode="instructions";continue;}
+      const inlineMethod=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
+      if(inlineMethod){mode="instructions";sawExplicitMethod=true;if(inlineMethod[1])addMethod(inlineMethod[1],activeGroup);continue;}
       if(methodHeading.test(label)){mode="instructions";sawExplicitMethod=true;continue;}
       if(stopHeading.test(label)){mode="notes";continue;}
       if(ingredientHeading.test(label)){mode="ingredients";sawExplicitMethod=false;continue;}
@@ -283,6 +288,10 @@
       if(headingLine.test(label)){activeGroup=label; if(mode==="instructions")mode="ingredients"; continue;}
       if(/^(?:composition|original recipe|recipe by|created by|author|specific equipment|specific material)\b/i.test(label))continue;
       if(mode==="instructions"){
+        // A short component heading followed by an ingredient row starts a new component.
+        if(label.length<=70&&nextLooksIngredient&&!/[.!?]$/.test(label)&&!methodStart.test(stripped)){
+          mode="ingredients";activeGroup=label;continue;
+        }
         // A new named component followed by measured lines starts a fresh ingredient block.
         if((/:$/.test(stripped)||/^(?:for the|the )/i.test(stripped))&&nextLooksIngredient){mode="ingredients";activeGroup=label;continue;}
         addMethod(rawLine,activeGroup);
