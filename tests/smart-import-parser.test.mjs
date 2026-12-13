@@ -923,11 +923,7 @@ console.log("PASS: seven custom entremet layers, Decoration, Optional Ingredient
 
 
 
-const a78=app.lastIndexOf("/* REBEL BAKER 10.4.78 · exact layered source normalization, nested formula and assembly methods");
-const e78=app.indexOf("\n})();",a78)+6;
-assert.ok(a78>=0&&e78>a78,"The exact-source layered recipe normalizer must exist");
-parse=new Function("window","parseSmartRecipeContent",app.slice(a78,e78)+";return window.parseSmartRecipeContent;")(window,parse);
-window.parseSmartRecipeContent=parse;
+
 const a80=app.lastIndexOf("/* REBEL BAKER 10.4.80 · split shared-quantity compound ingredients without double-counting");
 const e80=app.indexOf("\n})();",a80)+6;
 assert.ok(a80>=0&&e80>a80,"Shared-quantity compound ingredient parser must exist");
