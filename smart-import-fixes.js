@@ -276,13 +276,19 @@
     if(methods.length){
       const isMethodIngredient=item=>{
         const name=normalize(item&&item.name);
-        const source=clean(item&&(item.sourceOriginalText||item.sourceText||item.sourceGroupText));
+        const sourceOriginal=clean(item&&item.sourceOriginalText);
+        const sourceText=clean(item&&item.sourceText);
+        const sourceGroup=clean(item&&item.sourceGroupText);
         // Explicit inline Method lines must never become ingredient review rows.
-        // Do not filter by a shared source line: Decoration ingredients may be
-        // extracted from the very same assembly sentence and must be retained.
-        if(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(source))return true;
-        const sourceLines=[source,item&&item.sourceText,item&&item.sourceGroupText].map(clean).filter(Boolean);
-        if(sourceLines.some(line=>thaiMethodVerb.test(line)&&methodKeys.has(normalize(line))))return true;
+        if([sourceOriginal,sourceText,sourceGroup].some(line=>
+          /^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(line)))return true;
+        // The base parser can split one Thai instruction into several ingredient
+        // fragments. Match action verbs on direct source lines, not only exact
+        // whole-line keys. Group context remains exact-only to protect ingredients.
+        const directSourceLines=[sourceOriginal,sourceText].filter(Boolean);
+        if(directSourceLines.some(line=>thaiMethodVerb.test(line)))return true;
+        if(sourceGroup&&thaiMethodVerb.test(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
+        if(thaiMethodVerb.test(name))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
