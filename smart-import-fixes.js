@@ -243,7 +243,7 @@
   const clean=value=>String(value||"").trim();
   const normalize=value=>clean(value).normalize("NFKC").toLocaleLowerCase()
     .replace(/^#{1,6}\s*/,"").replace(/^\s*\d+[.)]\s*/,"")
-    .replace(/^[-*•]+\s*/,"").replace(/[：:]+$/,"")
+    .replace(/^[-*•]+\s*/,"").replace(/[：:]+$/,"").replace(/[.!?]+$/,"")
     .replace(/\s+/g," ").trim();
   const methodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|assembly(?: and finishing)?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
   const ingredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
@@ -289,9 +289,10 @@
     }
     if(methods.length){
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>{
-        const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText]
-          .map(normalize).filter(Boolean);
-        return !sources.some(source=>methodKeys.has(source));
+        // Decoration ingredients can share a source line with an assembly instruction.
+        // Compare the complete parsed ingredient name only, never the full source line.
+        const name=normalize(item&&item.name);
+        return !name||!methodKeys.has(name);
       });
       const existing=String(result.instructions||"").trim();
       const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
