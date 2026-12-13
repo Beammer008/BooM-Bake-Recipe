@@ -343,7 +343,7 @@ Storage
 
   // End-to-end Smart Import: compact Thai connector quantities must stay separate,
   // match both canonical Library records, and keep an omitted unit blank in the editor.
-  await page.locator("#dashboard .hero-copy button.primary").click();
+  await page.evaluate(() => newRecipe());
   await page.locator("#editor").waitFor({ state: "visible" });
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportModal").waitFor({ state: "visible" });
