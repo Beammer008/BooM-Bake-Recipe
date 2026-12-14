@@ -311,3 +311,227 @@
     return result;
   };
 })();
+
+
+/* REBEL BAKER 10.5.11 · restore inline Library search and source-ordered execution timeline. */
+(function(){
+  "use strict";
+  const clean=value=>String(value==null?"":value).trim();
+  const normLine=value=>clean(value).normalize("NFKC").toLocaleLowerCase()
+    .replace(/^#{1,6}\s*/,"")
+    .replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"")
+    .replace(/[：:]+\s*$/,"")
+    .replace(/\s+/g," ").trim();
+  const timelineHeading=/^(?:master\s+execution\s+timeline|execution\s+timeline|production\s+timeline|master\s+timeline|ลำดับเวลาการทำงาน|ไทม์ไลน์การทำงาน)$/i;
+  const methodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|assembly(?:\s+and\s+finishing)?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
+  const ingredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
+  const stopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา|references?|sources?)$/i;
+  const componentHeading=/^(?:\[LAYER\s*\d+\s*:\s*.+\]|layer\s*\d+\s*[:：.-]\s*.+|component\s*\d*\s*[:：.-]\s*.+|part\s*\d*\s*[:：.-]\s*.+|\[DECORATION\s*&\s*ASSEMBLY\])$/i;
+  const actionStart=/^(?:preheat|pre-heat|prepare|mix|combine|cream|whisk|melt|whip|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|พัก|เตรียม|วอร์ม|อุ่น|ตี|ผสม|นวด|ตะล่อม|ร่อน|คน|เท|ใส่|นำไป|นำเข้า|นำออก|แช่เย็น|แช่แข็ง|อบ|นึ่ง|ต้ม|เคี่ยว|กรอง|ปาด|เกลี่ย|หยอด|บีบ|ตัด|แบ่ง|ขึ้นรูป|คลึง|พับ|หมัก|ทาหน้า|โรย|ประกอบ|ตกแต่ง|ละลาย|ยกลง|ปั่น|ตั้งไฟ|เคาะ|ทิ้งไว้|คลุม|ห่อ)(?:\b|\s|$)/i;
+  const continuation=/^(?:(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally|at this point)\b|จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย))/i;
+  const duration=/^(?=.*(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด))(?=.*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน))/i;
+
+  const previousParser=window.parseSmartRecipeContent;
+  if(typeof previousParser==="function"){
+    window.parseSmartRecipeContent=function(raw){
+      const original=String(raw||"");
+      const result=previousParser(original)||{};
+      const lines=original.replace(/\r/g,"").split("\n");
+      const knownTitles=(Array.isArray(result.components)?result.components:[])
+        .map(item=>clean(item&&item.title)).filter(Boolean);
+      const methods=[];
+      const timelineSourceLines=new Set();
+      let mode="ingredients";
+      let timelineMode=false;
+      let activeComponent="";
+      let pendingComponent="";
+      let timelineSeen=false;
+
+      const add=value=>{
+        const line=clean(value);
+        if(!line)return;
+        methods.push(line);
+      };
+      for(let index=0;index<lines.length;index++){
+        const rawLine=lines[index],line=clean(rawLine);
+        if(!line)continue;
+        const stripped=line.replace(/^#{1,6}\s*/,"").trim();
+        const label=normLine(stripped);
+
+        if(timelineHeading.test(label)){
+          timelineSeen=true;
+          timelineMode=true;
+          mode="instructions";
+          add("Master execution timeline");
+          timelineSourceLines.add(normLine(line));
+          continue;
+        }
+        if(ingredientHeading.test(label)){
+          timelineMode=false;
+          mode="ingredients";
+          continue;
+        }
+        if(stopHeading.test(label)){
+          timelineMode=false;
+          mode="notes";
+          continue;
+        }
+        if(methodHeading.test(label)){
+          mode="instructions";
+          if(pendingComponent){add(pendingComponent);pendingComponent="";}
+          continue;
+        }
+
+        if(timelineMode){
+          add(line);
+          timelineSourceLines.add(normLine(line));
+          continue;
+        }
+
+        const known=knownTitles.find(title=>normLine(title)===label);
+        const componentMatch=stripped.match(componentHeading);
+        if(known||componentMatch){
+          const title=known||(
+            stripped.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i)?.[1]||
+            stripped.replace(/^\[|\]$/g,"")
+          );
+          activeComponent=clean(title);
+          pendingComponent=activeComponent;
+          mode="ingredients";
+          continue;
+        }
+
+        if(mode==="notes")continue;
+        if(mode==="instructions"){
+          add(line);
+          continue;
+        }
+
+        if(actionStart.test(stripped)||continuation.test(stripped)||duration.test(stripped)){
+          mode="instructions";
+          if(pendingComponent){add(pendingComponent);pendingComponent="";}
+          add(line);
+        }
+      }
+
+      if(methods.length){
+        result.instructions=methods.join("\n");
+      }
+      if(timelineSeen){
+        result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>{
+          const name=normLine(item&&item.name);
+          const source=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText]
+            .map(normLine).filter(Boolean);
+          if(timelineHeading.test(name))return false;
+          return !source.some(value=>timelineSourceLines.has(value));
+        });
+        if(Array.isArray(result.components)){
+          result.components=result.components.filter(item=>!timelineHeading.test(normLine(item&&item.title)));
+        }
+        if(result.productionDetails){
+          result.productionDetails=String(result.productionDetails).split(/\r?\n/)
+            .filter(line=>!timelineHeading.test(normLine(line))).join("\n").trim();
+        }
+      }
+      result.rawSource=original;
+      return result;
+    };
+  }
+
+  function display(lib){
+    return typeof displayName==="function"?displayName(lib):String(lib&&lib.name||"");
+  }
+  function escape(value){
+    return typeof esc==="function"?esc(value):String(value==null?"":value)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function getCandidates(item){
+    const ids=Array.isArray(item.candidateIds)?item.candidateIds:[];
+    const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden)).filter(Boolean);
+    if(fromIds.length)return fromIds;
+    const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+    if(!category)return [];
+    return (db.ingredients||[]).filter(lib=>!lib.hidden&&
+      String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase());
+  }
+
+  window.rbSmartFilterLibraryOptions=function(input){
+    const row=input&&input.closest?input.closest(".smart-review-item"):null;
+    const select=row&&row.querySelector('select[data-smart-index]');
+    if(!select)return;
+    const query=clean(input.value).toLocaleLowerCase();
+    Array.from(select.options).forEach(option=>{
+      if(!option.dataset.searchName)return;
+      option.hidden=!!query&&!option.dataset.searchName.includes(query);
+    });
+  };
+
+  const oldRender=window.renderSmartImportReview;
+  if(typeof oldRender==="function"){
+    window.renderSmartImportReview=function(){
+      const list=document.getElementById("smartImportReviewList");
+      if(!list){oldRender.apply(this,arguments);return;}
+      const items=Array.isArray(pendingSmartIngredients)?pendingSmartIngredients:[];
+      list.innerHTML=items.map((item,index)=>{
+        const candidates=getCandidates(item);
+        const matched=item.matchId?(db.ingredients||[]).find(lib=>String(lib.id)===String(item.matchId)&&!lib.hidden):null;
+        let options="";
+        if(item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length>1){
+          options='<option value="recipe" selected>เก็บตัวเลือกทั้งหมดไว้ในสูตร</option>';
+          item.alternativeDetails.forEach((detail,optionIndex)=>{
+            const lib=detail.ingredientId?(db.ingredients||[]).find(x=>String(x.id)===String(detail.ingredientId)&&!x.hidden):null;
+            const label=detail.source||detail.name||("ตัวเลือก "+(optionIndex+1));
+            options+='<option value="alternative:'+optionIndex+'">เลือก '+escape(label)+(lib?" → "+escape(display(lib)):" · ใช้เฉพาะสูตรนี้")+'</option>';
+            (detail.candidateIds||[]).forEach(id=>{
+              const candidate=(db.ingredients||[]).find(x=>String(x.id)===String(id)&&!x.hidden);
+              if(candidate)options+='<option value="alternative-lib:'+optionIndex+':'+escape(candidate.id)+'">'+escape(display(candidate))+'</option>';
+            });
+            if(!lib)options+='<option value="alternative-new:'+optionIndex+'">เพิ่ม '+escape(label)+' เข้า My Ingredients</option>';
+          });
+        }else{
+          if(matched){
+            options+='<option value="matched" selected>'+escape(display(matched))+'</option>';
+          }else{
+            options+='<option value="recipe" selected>ใช้เฉพาะสูตรนี้</option>';
+          }
+          candidates.forEach(candidate=>{
+            if(matched&&String(candidate.id)===String(matched.id))return;
+            options+='<option value="lib:'+escape(candidate.id)+'" data-search-name="'+escape(display(candidate).toLocaleLowerCase())+'">'+escape(display(candidate))+'</option>';
+          });
+          if(!matched)options+='<option value="create">เพิ่มเข้า My Ingredients</option>';
+          else options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
+        }
+        options+='<option value="skip">ไม่ใส่รายการนี้</option>';
+        const searchNeeded=item.choiceType!=="one-of"&&(!matched||item.reviewRequired||item.choice==="ambiguous");
+        const search=searchNeeded
+          ?'<input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="ค้นหาใน Library หมวดนี้..." oninput="rbSmartFilterLibraryOptions(this)" aria-label="ค้นหาวัตถุดิบในหมวดเดียวกัน">'
+          :"";
+        const groupLabels=[item.groupName,item.subRecipeName].filter(Boolean)
+          .map(value=>'<small class="smart-review-group">'+escape(value)+'</small>').join("");
+        const source=item.sourceGroupText||item.sourceOriginalText||item.sourceText||"";
+        const sourceHtml=source?'<small class="smart-review-source">ต้นฉบับ: '+escape(source)+'</small>':"";
+        const alternatives=item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)
+          ?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escape(x.source||x.name||"")).join(" / ")+'</small>':"";
+        const status=matched?"พบชื่อหลักใน Library":(candidates.length?"พบรายการในหมวดเดียวกัน":"ยังไม่พบรายการในหมวดนี้");
+        const quantity=Number(item.used)>0?item.used+" "+escape(item.usageUnit):"ยังไม่ระบุปริมาณ";
+        return '<div class="smart-review-item">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
+          (item.reviewRequired?'<small class="smart-review-choice">กรุณาตรวจสอบชื่อและปริมาณจากต้นฉบับ</small>':"")+
+          '<small>'+quantity+' · '+escape(status)+'</small>'+search+
+          '<select data-smart-index="'+index+'">'+options+'</select></div>';
+      }).join("");
+      const preview=document.getElementById("smartImportContentPreview");
+      if(preview){
+        const content=pendingSmartRecipeContent||{},sections=[];
+        if(content.recipeName)sections.push("<b>"+escape(content.recipeName)+"</b>");
+        if(content.sourceCredit)sections.push("<div><strong>Original recipe / Credit</strong><p>"+escape(content.sourceCredit)+"</p></div>");
+        if(content.composition)sections.push("<div><strong>Composition overview</strong><p>"+escape(content.composition).replace(/\n/g,"<br>")+"</p></div>");
+        if(content.instructions)sections.push("<div><strong>วิธีทำที่อ่านได้</strong><p>"+escape(content.instructions).replace(/\n/g,"<br>")+"</p></div>");
+        if(content.notes)sections.push("<div><strong>หมายเหตุ</strong><p>"+escape(content.notes).replace(/\n/g,"<br>")+"</p></div>");
+        if(content.productionDetails)sections.push("<div><strong>Production Details</strong><p>"+escape(content.productionDetails).replace(/\n/g,"<br>")+"</p></div>");
+        preview.innerHTML=sections.join("")||"<small>ไม่มีวิธีทำหรือหมายเหตุในข้อความที่นำเข้า</small>";
+        preview.hidden=false;
+      }
+    };
+  }
+})();
