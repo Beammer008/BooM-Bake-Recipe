@@ -1315,6 +1315,11 @@ Storage
   assert.equal(await creamPicker.inputValue(), "matched",
     "An automatic match must remain selected but editable.");
   const creamOptions = await creamPicker.locator("option").allTextContents();
+  console.log("SMART_IMPORT_CATEGORY_DIAGNOSTIC", JSON.stringify(await page.evaluate(() => ({
+    category: window.rbIngredientClassify && window.rbIngredientClassify("Whipping Cream"),
+    heavy: db.ingredients.filter(x => String(x.id).includes("heavy-cream")).map(x => ({id:x.id,categoryId:x.categoryId,type:x.type,hidden:x.hidden})),
+    pending: pendingSmartIngredients.filter(x => /whipping cream/i.test(x.name)).map(x => ({name:x.name,candidateIds:x.candidateIds,matchId:x.matchId,choice:x.choice}))
+  }))), JSON.stringify(creamOptions));
   assert.ok(creamOptions.some(label => label.includes("Heavy Cream")),
     "Manual choices must include alternatives from the same ingredient category.");
   assert.ok(!creamOptions.some(label => label.includes("Almond Flour")),
