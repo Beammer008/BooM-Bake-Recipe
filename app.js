@@ -5435,8 +5435,15 @@ function applySmartImportReview() {
         });
         choiceStatus='ตัวเลือกแยกตรวจแล้ว: '+labels.join(' / ');
       }else{
-        if(matched)options='<option value="matched" selected>ใช้ '+esc(displayName(matched))+' จากคลัง</option>';
-        else{
+        if(matched){
+          // Keep automatic matches editable; show the canonical name without a status prefix.
+          options='<option value="matched" selected>'+esc(displayName(matched))+'</option>';
+          candidates.forEach(function(candidate){
+            if(String(candidate.id)!==String(matched.id))
+              options+='<option value="lib:'+esc(candidate.id)+'">ใช้ '+esc(displayName(candidate))+' แทน</option>';
+          });
+          options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
+        }else{
           options='<option value="recipe" selected>ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
           candidates.forEach(function(candidate){options+='<option value="lib:'+esc(candidate.id)+'">ใช้ '+esc(displayName(candidate))+' แทน</option>';});
         }
