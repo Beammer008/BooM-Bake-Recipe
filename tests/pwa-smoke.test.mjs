@@ -987,6 +987,83 @@ Storage
   assert.equal(await page.locator("#rName").inputValue(), "Playwright Draft Resume");
   assert.equal(await page.locator("#rInstructions").inputValue(), "Draft method survives navigation.");
 
+  // An unsaved edit to an existing recipe is a deletable draft, not the saved recipe.
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const persistenceRow = page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  });
+  await persistenceRow.locator(".recipe-open-name").click();
+  await page.locator("#recipeViewContent button.primary").click();
+  await page.locator("#rInstructions").fill("Temporary unsaved edit to remove.");
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const editDraftRow = page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  });
+  assert.equal(await editDraftRow.locator(".recipe-delete-draft").count(), 1,
+    "A saved recipe with unsaved changes must expose a separate Delete Draft action.");
+  await editDraftRow.locator(".recipe-delete-draft").click();
+  assert.equal(await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).count(), 1, "Deleting an edit draft must not delete its saved recipe.");
+  assert.equal(await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).locator(".recipe-delete-draft").count(), 0,
+    "Deleting an edit draft must remove only the unsaved revision.");
+
+  // A fresh editing session for that saved recipe must be able to autosave again.
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).locator(".recipe-open-name").click();
+  await page.locator("#recipeViewContent button.primary").click();
+  await page.locator("#rInstructions").fill("A new edit after draft deletion.");
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const newEditDraftRow = page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  });
+  assert.equal(await newEditDraftRow.locator(".recipe-delete-draft").count(), 1,
+    "Starting a new edit after deleting a draft must not inherit the old deletion lock.");
+  await newEditDraftRow.locator(".recipe-delete-draft").click();
+  assert.equal(await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).count(), 1);
+
+  // Cross-tab deletion must stop another open editor from recreating a deleted draft.
+  await page.locator("#recipes button.primary").click();
+  await page.locator("#rName").fill("Playwright Cross Tab Draft");
+  await page.locator("#rInstructions").fill("Original cross-tab draft.");
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const crossTabRow = page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Cross Tab Draft"
+  });
+  await crossTabRow.waitFor();
+  const secondPage = await page.context().newPage();
+  secondPage.on("dialog", dialog => dialog.accept());
+  await secondPage.setViewportSize({width:390,height:844});
+  await secondPage.goto("http://127.0.0.1:4173/", {waitUntil:"networkidle"});
+  await secondPage.locator("#rbStartupGate").waitFor({state:"hidden",timeout:15000});
+  await secondPage.locator('.bottom-nav button[data-page="recipes"]').click();
+  await secondPage.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Cross Tab Draft"
+  }).locator(".recipe-open-name").click();
+  await secondPage.locator("#rInstructions").fill("A stale tab must not restore this deleted draft.");
+  await secondPage.waitForTimeout(350);
+  await crossTabRow.locator(".recipe-delete-draft").click();
+  await secondPage.waitForFunction(() =>
+    typeof activeDraftDeleted !== "undefined" && activeDraftDeleted === true
+  );
+  await secondPage.locator("#rInstructions").fill("Attempted autosave after deletion.");
+  await secondPage.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  assert.equal(await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Cross Tab Draft"
+  }).count(), 0, "A stale open tab must not recreate a deleted draft.");
+  assert.equal(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft") || "[]")
+      .some(draft => draft.name === "Playwright Cross Tab Draft")
+  ), false, "Cross-tab autosave must respect the deletion tombstone.");
+  await secondPage.close();
+
   // Editing a saved recipe must preserve a prior version before replacing it.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator("#recipeList .recipe-item").filter({
