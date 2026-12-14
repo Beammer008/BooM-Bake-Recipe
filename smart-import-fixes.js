@@ -472,7 +472,7 @@
     const result=previous(raw)||{};
     const ordered=[];
     const seen=new Set();
-    let mode="ingredients";
+    let mode="ingredients";\n    let pendingComponentTitle="";\n    const componentTitle=value=>clean(value).replace(/^\\[LAYER\\s*\\d+\\s*:\\s*(.+)\\]$/i,"$1").replace(/^\\[DECORATION\\s*&\\s*ASSEMBLY\\]$/i,"Decoration & Assembly").replace(/^(?:component|part|layer|day)\\s*\\d*\\s*[:：.-]\\s*/i,"").trim();\n    const flushComponentTitle=()=>{if(pendingComponentTitle){push(pendingComponentTitle);pendingComponentTitle="";}};
     const push=line=>{
       const value=clean(line);
       if(!value)return;
@@ -487,13 +487,13 @@
       const heading=line.replace(/^#{1,6}\s*/,"").replace(/^\s*[-*•]+\s*/,"").replace(/[:：]\s*$/,"").trim();
       const inline=line.match(/^\s*>>\s*(?:method|directions?|instructions?|วิธีทำ)\s*[:：]\s*(.*)$/i);
       if(inline){mode="method";push(inline[1]);continue;}
-      if(methodHeading.test(heading)){mode="method";continue;}
+      if(methodHeading.test(heading)){flushComponentTitle();mode="method";continue;}
       if(ingredientHeading.test(heading)){mode="ingredients";continue;}
       if(notesHeading.test(heading)){mode="notes";continue;}
-      if(componentHeading.test(heading)){mode="ingredients";continue;}
+      if(componentHeading.test(heading)){mode="ingredients";pendingComponentTitle=componentTitle(heading);continue;}
       if(mode==="notes")continue;
       if(mode==="method"){push(line);continue;}
-      if(isMethod(line)){mode="method";push(line);}
+      if(isMethod(line)){flushComponentTitle();mode="method";push(line);}
     }
     if(ordered.length)result.instructions=ordered.join("\n");
     result.rawSource=String(raw||"");
