@@ -1724,7 +1724,7 @@ Storage
     newRecipe();
     window.__rbOriginalClassifyForTest=window.rbIngredientClassify;
     window.rbIngredientClassify=function(name){
-      if(/mystery powder/i.test(String(name||"")))return "";
+      if(/mystery powder/i.test(String(name||"")))return "others";
       return window.__rbOriginalClassifyForTest(name);
     };
   });
@@ -1739,8 +1739,11 @@ Storage
     "An unknown category must leave all visible Library categories searchable.");
   assert.match(await unknownCategoryRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/ทั้งหมด/,
     "Unknown category search must clearly indicate that it covers the whole Library.");
+  await unknownCategorySelect.selectOption("lib:smoke-almond-flour");
+  await page.locator("#smartImportReview button.primary").click();
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"Almond Flour",
+    "Apply must accept a valid manual Library choice when the classifier returns its unknown Others fallback.");
   await page.evaluate(()=>{
-    closeSmartImport();
     window.rbIngredientClassify=window.__rbOriginalClassifyForTest;
     delete window.__rbOriginalClassifyForTest;
     showPage("dashboard");
