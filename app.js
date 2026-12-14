@@ -1052,10 +1052,18 @@ function deleteRecipe(){
 
   if(draftSaveTimer)clearTimeout(draftSaveTimer);
 
-  clearRecipeDraft('recipe:'+deletedId);
+  const relatedDrafts=readRecipeDrafts().filter(d=>String(d.editing||"")===String(deletedId));
+  relatedDrafts.forEach(d=>markRecipeDraftDeleted(d.draftId));
+  const activeDeleted=activeDraftId&&String(activeDraftId).startsWith('recipe:'+deletedId+':');
+  if(activeDeleted)markRecipeDraftDeleted(activeDraftId);
+  writeRecipeDrafts(readRecipeDrafts().filter(d=>String(d.editing||"")!==String(deletedId)));
+  if(activeDeleted){
+    activeDraftDeleted=true;
+    deletedActiveDraftId=activeDraftId;
+  }
+  activeDraftId=null;
 
   editing=null;
-  activeDraftId=null;
 
   persist();
 
@@ -4734,6 +4742,16 @@ function applySmartImportReview() {
     if(!confirm('ลบสูตร "'+recipe.name+'" ใช่หรือไม่? การลบสูตรและประวัติสูตรที่เกี่ยวข้องไม่สามารถย้อนกลับได้'))return;
     db.recipes=db.recipes.filter(function(item){return String(item.id)!==String(id);});
     if(Array.isArray(db.recipeVersions))db.recipeVersions=db.recipeVersions.filter(function(version){return String(version.recipeId)!==String(id);});
+    const relatedDrafts=readRecipeDrafts().filter(function(draft){return String(draft.editing||"")===String(id);});
+    relatedDrafts.forEach(function(draft){markRecipeDraftDeleted(draft.draftId);});
+    const activeDeleted=activeDraftId&&String(activeDraftId).startsWith("recipe:"+id+":");
+    if(activeDeleted){
+      markRecipeDraftDeleted(activeDraftId);
+      clearTimeout(draftSaveTimer);
+      activeDraftDeleted=true;
+      deletedActiveDraftId=activeDraftId;
+      activeDraftId=null;
+    }
     writeRecipeDrafts(readRecipeDrafts().filter(function(draft){return String(draft.editing||"")!==String(id);}));
     if(typeof persist==="function")persist();
     if(typeof refresh==="function")refresh();
