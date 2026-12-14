@@ -947,6 +947,7 @@ function editRecipe(id){
 
   activeDraftDeleted=false;
   deletedActiveDraftId=null;
+  unmarkRecipeDraftDeleted('recipe:'+id);
   activeDraftId='recipe:'+id;
   editing=id;
   recipeImageData=r.imageData||'';
@@ -4725,12 +4726,12 @@ function applySmartImportReview() {
    };
    window.deleteRecipeDraftById=function(id){
     const target=String(id||"");
-    const draft=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target&&!item.editing;});
+    const draft=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target;});
     if(!draft)return;
     const snapshot=JSON.stringify(draft);
     const title=clean(draft.name)||"Untitled recipe";
     if(!confirm("ต้องการลบฉบับร่าง \""+title+"\" ใช่หรือไม่?"))return;
-    const latest=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target&&!item.editing;});
+    const latest=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target;});
     if(!latest||JSON.stringify(latest)!==snapshot){
       alert("ฉบับร่างมีการเปลี่ยนแปลงจากอีกหน้าต่าง จึงยกเลิกการลบเพื่อป้องกันข้อมูลใหม่สูญหาย");
       renderRecipes();
@@ -4772,7 +4773,10 @@ function applySmartImportReview() {
   const sel=$("recipeCategoryFilter");if(sel){const keep=sel.value||"all";sel.innerHTML='<option value="all">All categories</option>'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");sel.value=cats.includes(keep)?keep:"all"}
   const matches=r=>(!term||[r.name,r.category,r.instructions,r.notes].some(v=>norm(v).includes(term)))&&(filter==="all"||(r.category||"Other")===filter);
   const drafts=readRecipeDrafts().filter(d=>!d.editing&&!isRecipeDraftDeleted(d.draftId)&&matches(d)).reverse().map(d=>'<div class="recipe-item draft-item"><button class="recipe-open-name" onclick="resumeRecipeDraft(\''+String(d.draftId).replace(/'/g,"\\'")+'\')"><b>'+esc(clean(d.name)||"Untitled recipe")+'</b><small>'+esc(d.category||"Cookies")+' · Draft</small></button><div class="recipe-list-actions"><em class="recipe-status status-draft">DRAFT</em><button type="button" class="recipe-delete-action recipe-delete-draft" data-draft-id="'+esc(d.draftId)+'" onclick="deleteRecipeDraftById(this.dataset.draftId)">DELETE</button></div></div>').join("");
-  const saved=db.recipes.slice().reverse().filter(matches).map(r=>'<div class="recipe-item"><button class="recipe-open-name" onclick="viewRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')"><b>'+esc(r.name)+'</b><small>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</small></button><div class="recipe-list-actions"><button class="recipe-open-action" onclick="viewRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">OPEN ↗</button><button class="recipe-delete-action" onclick="deleteRecipeById(\''+String(r.id).replace(/'/g,"\\'")+'\')">DELETE</button></div></div>').join("");
+  const saved=db.recipes.slice().reverse().filter(matches).map(r=>{
+    const editDraft=drafts.find(d=>d.editing&&String(d.editing)===String(r.id));
+    return '<div class="recipe-item"><button class="recipe-open-name" data-recipe-id="'+esc(r.id)+'" onclick="viewRecipe(this.dataset.recipeId)"><b>'+esc(r.name)+'</b><small>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</small></button><div class="recipe-list-actions">'+(editDraft?'<em class="recipe-status status-unsaved">UNSAVED CHANGES</em><button type="button" class="recipe-delete-action recipe-delete-draft" data-draft-id="'+esc(editDraft.draftId)+'" onclick="deleteRecipeDraftById(this.dataset.draftId)">DELETE DRAFT</button>':"")+'<button class="recipe-open-action" data-recipe-id="'+esc(r.id)+'" onclick="viewRecipe(this.dataset.recipeId)">OPEN ↗</button><button class="recipe-delete-action" data-recipe-id="'+esc(r.id)+'" onclick="deleteRecipeById(this.dataset.recipeId)">DELETE</button></div></div>';
+  }).join("");
   list.innerHTML=(drafts+saved)||(term?"ไม่พบสูตรที่ค้นหา":"ยังไม่มีสูตรในหมวดนี้");list.classList.toggle("empty",!(drafts+saved));
  };
  const oldShow=showPage;showPage=function(id){oldShow(id);if(id==="recipeView")document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("selected",b.dataset.page==="recipes"))};
