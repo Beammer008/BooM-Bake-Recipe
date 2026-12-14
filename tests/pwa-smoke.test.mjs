@@ -1754,7 +1754,7 @@ Storage
     return {id:item.id,previous};
   },honeyRowState[0].libraryId);
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Hidden Honey Preview\\nIngredients\\nน้ำผึ้งป่า 20 g");
+  await page.locator("#smartImportText").fill("Hidden Honey Preview\nIngredients\nน้ำผึ้งป่า 20 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const hiddenHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
