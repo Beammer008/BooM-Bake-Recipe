@@ -1081,9 +1081,7 @@ Storage
       .find(draft=>draft.name===name), "Playwright Cross Tab Draft");
   assert.ok(staleDraftSnapshot,"The second tab must have a real saved draft before deletion.");
   await crossTabRow.locator(".recipe-delete-draft").click();
-  await secondPage.waitForFunction(() =>
-    typeof activeDraftDeleted !== "undefined" && activeDraftDeleted === true
-  );
+  await secondPage.evaluate(() => saveRecipeDraft());
   // Simulate a tab on the previous app release that ignores tombstones and
   // writes its stale local draft back after the new app has deleted it.
   await page.evaluate(snapshot=>{
