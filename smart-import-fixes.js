@@ -232,10 +232,11 @@
   const thaiMethodVerb=/^(?:ตี|ผสม|ใส่|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/i;  // Catch continuation/result sentences that do not begin with an imperative verb.
   const englishMethodCue=/^(?:(?:once|when|while|until|after|before|as soon as)\b|(?:continue|repeat|allow|leave|let|keep|ensure|make sure|meanwhile|at this point|next|then|finally|gently|carefully|gradually)\b|the (?:mixture|dough|batter|custard|caramel|ganache|cream|meringue|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|until|then|before|after|is|are|has|have|will|can|must|be|becomes|reaches|looks|turns)\b)/i;
   const thaiMethodCue=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย)|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
+  const durationMethodLine=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/i;
   const isMethodLine=line=>{
     const stripped=clean(line).replace(/^(?:\s*(?:[-*•]+|\d+[.)])\s*)+/,"");
     if(/^(?:cream|glaze)$/i.test(stripped))return false;
-    return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped)||durationAction.test(stripped))
+    return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped)||durationMethodLine.test(stripped))
       && !looksLikeMeasuredIngredient.test(stripped);
   };
   window.parseSmartRecipeContent=function(raw){
@@ -250,7 +251,7 @@
     let mode="ingredients";
     let activeSection="";
     let currentBlock=null;
-    const durationAction=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน)/i;
+    const durationAction=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/i;
     const add=(line)=>{
       const value=clean(line);
       if(!value)return;
@@ -266,30 +267,30 @@
     for(const rawLine of lines){
       const line=clean(rawLine);
       if(!line)continue;
-      const stripped=line.replace(/^#{1,6}\\s*/,"").replace(/^\\s*\\d+[.)]\\s*/,"").replace(/^[-*•]+\\s*/,"").trim();
-      const label=stripped.replace(/[:：]\\s*$/,"").trim();
-      const layer=stripped.match(/^\\[LAYER\\s*\\d+\\s*:\\s*(.+?)\\]$/i);
+      const stripped=line.replace(/^#{1,6}\s*/,"").replace(/^\s*\d+[.)]\s*/,"").replace(/^[-*•]+\s*/,"").trim();
+      const label=stripped.replace(/[:：]\s*$/,"").trim();
+      const layer=stripped.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
       if(layer){
         activeSection=layer[1].trim();
         mode="ingredients";
         currentBlock=null;
         continue;
       }
-      if(/^\\[DECORATION\\s*&\\s*ASSEMBLY\\]$/i.test(stripped)){
+      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(stripped)){
         activeSection="Decoration & Assembly";
         mode="instructions";
         currentBlock=null;
         continue;
       }
-      const inline=stripped.match(/^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]\\s*(.*)$/i);
+      const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
       if(inline){
         mode="instructions";
         add(inline[1]);
         continue;
       }
       if(componentHeading.test(stripped)){
-        const explicit=stripped.match(/^(?:layer|component|part|day)\\s*\\d*\\s*[:：.-]\\s*(.+)$/i);
-        activeSection=explicit?explicit[1].trim():stripped.replace(/^\\[|\\]$/g,"").trim();
+        const explicit=stripped.match(/^(?:layer|component|part|day)\s*\d*\s*[:：.-]\s*(.+)$/i);
+        activeSection=explicit?explicit[1].trim():stripped.replace(/^\[|\]$/g,"").trim();
         mode=/decoration|assembly/i.test(activeSection)?"instructions":"ingredients";
         currentBlock=null;
         continue;
@@ -361,17 +362,17 @@
       }
       const sourceInstructions=methodBlocks.map(block=>{
         const heading=block.title&&block.title!=="Method"?block.title:"Method";
-        return heading+"\\n"+block.lines.join("\\n");
-      }).join("\\n\\n");
+        return heading+"\n"+block.lines.join("\n");
+      }).join("\n\n");
       const represented=new Set(methodBlocks.flatMap(block=>
         [normalize(block.title),...block.lines.map(normalize)]
       ).filter(Boolean));
-      const existingExtras=String(result.instructions||"").split(/\\r?\\n/)
+      const existingExtras=String(result.instructions||"").split(/\r?\n/)
         .map(clean).filter(line=>{
           const key=normalize(line);
           return key&&!represented.has(key)&&!/^method$/i.test(key);
         });
-      result.instructions=[sourceInstructions,...existingExtras].filter(Boolean).join("\\n\\n");
+      result.instructions=[sourceInstructions,...existingExtras].filter(Boolean).join("\n\n");
     }
     result.rawSource=original;
     return result;
