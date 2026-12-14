@@ -1266,13 +1266,13 @@ Storage
   await page.evaluate(() => {
     db.ingredients.push(
       {
-        id: "smoke-roasted-almond",
-        name: "Roasted Almond",
-        nameEn: "Roasted Almond",
-        nameTh: "อัลมอนด์อบ",
-        aliases: ["Almond kernels"],
-        type: "nuts_seeds",
-        categoryId: "nuts_seeds",
+        id: "smoke-heavy-cream",
+        name: "Heavy Cream",
+        nameEn: "Heavy Cream",
+        nameTh: "เฮฟวี่ครีม",
+        aliases: ["Heavy whipping cream"],
+        type: "dairy",
+        categoryId: "dairy",
         packQty: 0, packUnit: "g", packPrice: 0,
         hidden: false
       },
@@ -1295,33 +1295,33 @@ Storage
   await page.locator("#editor").waitFor({ state: "visible" });
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill([
-    "Emerald Layer Search Acceptance",
+    "Emerald Layer Category Acceptance",
     "[LAYER 1: Pandan Joconde Biscuit]",
     "Ingredients",
     "- Fine almond flour 90g",
     ">> วิธีทำ: Mix the almond flour into the joconde batter.",
     "[LAYER 2: Almond Crunch]",
     "Ingredients",
-    "- Almond 50g",
-    ">> Method: Fold the almonds into the praline crunch.",
+    "- Whipping Cream 50g",
+    ">> Method: Fold the whipping cream into the mousse.",
     "[DECORATION & ASSEMBLY]",
     "- Assemble the layers and freeze overnight."
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  const almondRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Almond$/ }) });
-  const almondPicker = almondRow.locator("select[data-smart-index]");
-  await almondPicker.waitFor({ state: "visible" });
-  assert.equal(await almondPicker.inputValue(), "matched",
+  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Whipping Cream$/ }) });
+  const creamPicker = creamRow.locator("select[data-smart-index]");
+  await creamPicker.waitFor({ state: "visible" });
+  assert.equal(await creamPicker.inputValue(), "matched",
     "An automatic match must remain selected but editable.");
-  const almondOptions = await almondPicker.locator("option").allTextContents();
-  assert.ok(almondOptions.some(label => label.includes("Roasted Almond")),
+  const creamOptions = await creamPicker.locator("option").allTextContents();
+  assert.ok(creamOptions.some(label => label.includes("Heavy Cream")),
     "Manual choices must include alternatives from the same ingredient category.");
-  assert.ok(!almondOptions.some(label => label.includes("Almond Flour")),
+  assert.ok(!creamOptions.some(label => label.includes("Almond Flour")),
     "Manual choices must not include ingredients from unrelated categories.");
-  assert.equal(await almondRow.locator('input[type="search"]').count(), 0,
+  assert.equal(await creamRow.locator('input[type="search"]').count(), 0,
     "Smart Import must not add a separate Library search field.");
-  await almondPicker.selectOption("lib:smoke-roasted-almond");
+  await creamPicker.selectOption("lib:smoke-heavy-cream");
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
     groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")].map(x => x.value),
@@ -1332,9 +1332,9 @@ Storage
   }));
   assert.ok(layerEditorState.groups.includes("Pandan Joconde Biscuit"), "Layer 1 heading must be visible in the Recipe editor.");
   assert.ok(layerEditorState.groups.includes("Almond Crunch"), "Layer 2 heading must be visible in the Recipe editor.");
-  assert.ok(layerEditorState.rows.some(row => row.libraryId === "smoke-roasted-almond"),
+  assert.ok(layerEditorState.rows.some(row => row.libraryId === "smoke-heavy-cream"),
     "Manual Library search must link the chosen existing Almond Flour record.");
-  assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-roasted-almond").length), 1,
+  assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-heavy-cream").length), 1,
     "Choosing an existing Library result must not create a duplicate ingredient.");
   await page.locator("#editor .recipe-actions button.primary").click();
   await page.locator("#recipes").waitFor({ state: "visible" });
@@ -1347,6 +1347,7 @@ Storage
   assert.match(methodText, /Pandan Joconde Biscuit/);
   assert.match(methodText, /Almond Crunch/);
   assert.match(methodText, /Assemble the layers and freeze overnight/);
+  assert.match(methodText, /Fold the whipping cream into the mousse/);
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {
