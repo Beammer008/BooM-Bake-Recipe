@@ -428,7 +428,6 @@
       };
       const matched=item.matchId?db.ingredients.find(x=>String(x.id)===String(item.matchId)):null;
       if(matched)add("matched","จับคู่อัตโนมัติ · "+matched.name,true);
-      else add("new","เพิ่มเป็นวัตถุดิบใหม่ใน Library",true);
       db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
         add("lib:"+String(lib.id),"ใช้ "+String(lib.name)+(lib.brand?" · "+lib.brand:""),false);
       });
