@@ -1896,7 +1896,7 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Milk",type:"Dairy",terms:["milk","fresh milk","whole milk","นม","นมสด","นมวัว"]},
   {name:"Milk Powder",type:"Dairy",terms:["milk powder","dried milk","นมผง"]},
   {name:"Cream",type:"Dairy",terms:["cream","ครีม"]},
-  {name:"Whipping Cream",type:"Dairy",terms:["whipping cream","วิปปิ้งครีม"]},
+  {name:"Whipping Cream",type:"Dairy",terms:["whipping cream","วิปปิ้งครีม","frozen whipping cream","whipping cream frozen","วิปปิ้งครีมแช่แข็ง"]},
   {name:"Heavy Cream",type:"Dairy",terms:["heavy cream","เฮฟวี่ครีม"]},
   {name:"Cheese",type:"Dairy",terms:["cheese","cream cheese","ชีส","ครีมชีส"]},
   {name:"Egg",type:"Eggs",terms:["egg","eggs","ไข่","ไข่ไก่"]},
