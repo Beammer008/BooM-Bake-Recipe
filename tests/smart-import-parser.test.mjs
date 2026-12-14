@@ -1651,10 +1651,10 @@ const creamCheeseMeasured=fixedMethodParser([
 ].join("\n"));
 const creamCheeseNames=creamCheeseMeasured.ingredients.map(item=>String(item.name||"").toLowerCase());
 console.log("DIAG Cream Cheese",JSON.stringify({ingredients:creamCheeseMeasured.ingredients,components:creamCheeseMeasured.components},null,2));
-assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
-  "Name-first Cream Cheese 100 g must remain an ingredient despite the verb homograph.");
-assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
-  "Both name-first and quantity-first Cream Cheese rows must be preserved.");
+assert.ok(creamCheeseMeasured.ingredients.some(item=>/cream cheese/i.test(item.name)&&item.groupName==="Filling"&&item.sourceOriginalText==="Cream Cheese 100 g"),
+  "Name-first Cream Cheese 100 g must remain in the Filling group.");
+assert.ok(creamCheeseMeasured.ingredients.some(item=>/cream cheese/i.test(item.name)&&item.groupName==="Cheesecake"&&item.sourceOriginalText==="100 g Cream Cheese"),
+  "Quantity-first Cream Cheese must remain in the Cheesecake group.");
 assert.ok(creamCheeseMeasured.ingredients.some(item=>/flour/i.test(item.name)),
   "Measured flour must remain an ingredient.");
 const fillingComponent=creamCheeseMeasured.components.find(item=>/filling/i.test(item.title));
@@ -1673,11 +1673,11 @@ const timelineGroupSafety=fixedMethodParser([
   "100 g flour",
   "2 eggs",
   "Master Execution timeline",
+  "Day 1: Mix and bake the sponge.",
   "Sponge",
   "Ingredients",
   "100 g flour",
   "2 eggs",
-  "Day 1: Mix and bake the sponge.",
   "Method",
   "Fold the sponge into the mousse."
 ].join("\n"));
