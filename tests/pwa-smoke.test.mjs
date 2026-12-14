@@ -1709,6 +1709,35 @@ Storage
     "The imported wild-honey row must link to the canonical Honey record.");
   await page.evaluate(()=>{showPage("dashboard");clearRecipeDraft();});
 
+  // If the classifier genuinely cannot determine a category, search the full
+  // visible Library and label the scope honestly.
+  await page.evaluate(() => {
+    newRecipe();
+    window.__rbOriginalClassifyForTest=window.rbIngredientClassify;
+    window.rbIngredientClassify=function(name){
+      if(/mystery powder/i.test(String(name||"")))return "";
+      return window.__rbOriginalClassifyForTest(name);
+    };
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Unknown Category\\nIngredients\\nMystery Powder 10 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const unknownCategoryRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  const unknownCategorySelect=unknownCategoryRow.locator("select[data-smart-index]");
+  const unknownCategoryValues=await unknownCategorySelect.locator("option").evaluateAll(options=>options.map(option=>option.value));
+  assert.ok(unknownCategoryValues.includes("lib:smoke-almond-flour")&&unknownCategoryValues.includes("lib:smoke-heavy-cream"),
+    "An unknown category must leave all visible Library categories searchable.");
+  assert.match(await unknownCategoryRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/ทั้งหมด/,
+    "Unknown category search must clearly indicate that it covers the whole Library.");
+  await page.evaluate(()=>{
+    closeSmartImport();
+    window.rbIngredientClassify=window.__rbOriginalClassifyForTest;
+    delete window.__rbOriginalClassifyForTest;
+    showPage("dashboard");
+    clearRecipeDraft();
+  });
+
   // Cancelling replacement must not create a Library item or learn aliases.
   await page.evaluate(() => {
     newRecipe();
