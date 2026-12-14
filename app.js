@@ -2616,7 +2616,7 @@ function rebelIngredientMatchVariants(name) {
   // These words describe a form or preparation of the same base ingredient.
   const removable = [
     /^\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped|frozen|deep[- ]frozen)\s+/,
-    /\\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped|frozen|deep[- ]frozen|แช่แข็ง|แช่เย็น)\\s*$/
+    /\s*(?:fresh|roasted|toasted|chopped|crushed|ground|finely chopped|roughly chopped|frozen|deep[- ]frozen|แช่แข็ง|แช่เย็น)\s*$/
   ];
   // Explicit aliases only: never strip identity-defining forms generically.
   const explicitAliases = {
