@@ -399,7 +399,7 @@ console.log("PASS: brand suffix / parenthetical matching and preparation metadat
 
 
 // 10.5.1 regression: frozen is a preparation/storage descriptor, not a new base ingredient.
-for(const source of ["วิปปิ้งครีมแช่แข็ง","Frozen Whipping Cream","Whipping Cream Frozen"]){
+for(const source of ["วิปปิ้งครีมแช่แข็ง","วิปปิ้งครีมตี","Frozen Whipping Cream","Whipping Cream Frozen"]){
   const hits=activeMatch(source);
   assert.equal(hits.length,1,source+" must resolve to the existing Whipping Cream Library item.");
   assert.equal(hits[0].name,"Whipping Cream",source+" must retain the canonical ingredient identity.");
