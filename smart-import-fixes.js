@@ -387,6 +387,7 @@
         if(methodHeading.test(label)){
           mode="instructions";
           if(pendingComponent){add(pendingComponent);pendingComponent="";}
+          if(/^assembly(?:\s+and\s+finishing)?$/i.test(label))add(stripped);
           continue;
         }
 
