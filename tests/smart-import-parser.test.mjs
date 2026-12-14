@@ -1477,3 +1477,33 @@ assert.ok(thaiActionRecovery.instructions.includes("ตีมะนาวเข�
   "A Thai action sentence must be preserved in Method.");
 assert.ok(!thaiActionRecovery.ingredients.some(x=>/ข้าวต้มอุ่น|ตีมะนาว/.test(x.name)));
 console.log("PASS: Thai duration and verb-first method lines are recovered without dropping real ingredients.");
+
+
+// 10.5.4 regressions: real-world Thai method phrases stay in Method,
+// and automatically matched Library rows must remain editable in review.
+const thaiMethodStress=fixedMethodParser([
+  "สูตรทดสอบวิธีทำภาษาไทย","ส่วนผสม",
+  "เนย 100 กรัม","น้ำตาลทรายแดง 80 กรัม","แป้ง 120 กรัม",
+  "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
+  "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
+  "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
+  "พักส่วนผสมไว้ 3 ชั่วโมง"
+].join("\\n"));
+assert.equal(thaiMethodStress.ingredients.length,3,
+  "Thai action sentences and preparation instructions must never become ingredient rows.");
+for(const step of [
+  "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
+  "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
+  "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
+  "พักส่วนผสมไว้ 3 ชั่วโมง"
+]) assert.ok(thaiMethodStress.instructions.includes(step),"Missing preserved Thai method line: "+step);
+assert.ok(!thaiMethodStress.ingredients.some(x=>/ตีเนย|เคี่ยวคาราเมล|เตรียมกรวย|พักส่วนผสม/.test(x.name)));
+
+const editableMatchStart=smartFixes.lastIndexOf("REBEL BAKER 10.5.4 · matched Library rows remain editable");
+assert.ok(editableMatchStart>=0,"Final editable-match renderer must exist.");
+const editableMatchSource=smartFixes.slice(editableMatchStart);
+assert.match(editableMatchSource,/row\.querySelectorAll\("\[data-smart-index\],\.smart-auto-match/);
+assert.match(editableMatchSource,/document\.createElement\("select"\)/);
+assert.match(editableMatchSource,/add\("lib:"\+String\(lib\.id\)/);
+assert.match(editableMatchSource,/add\("matched"/);
+console.log("PASS: Thai method stress cases and editable automatic Library matches.");
