@@ -1431,7 +1431,7 @@ function applySmartImportReview(){
     if(!item || choice==='skip') return;
 
     if(choice==='matched'){
-      const lib=db.ingredients.find(x=>x.id===item.matchId);
+      const lib=db.ingredients.find(x=>String(x.id)===String(item.matchId));
       chosen.push({...item,name:lib?lib.name:item.name,ingredientId:item.matchId,
         preparationNote:[item.preparationNote||"",rebelNormalize(item.name)==="lemon juice"?"Juice":""].filter(Boolean).join("; ")});
       return;
@@ -5555,8 +5555,8 @@ function applySmartImportReview() {
   renderSmartImportReview=function(){
     const list=$("smartImportReviewList");if(!list)return;
     list.innerHTML=(pendingSmartIngredients||[]).map(function(item,index){
-      const candidates=(item.candidateIds||[]).map(function(id){return db.ingredients.find(function(x){return x.id===id&&!x.hidden;});}).filter(Boolean);
-      const matched=item.matchId&&db.ingredients.find(function(x){return x.id===item.matchId&&!x.hidden;});
+      const candidates=(item.candidateIds||[]).map(function(id){return db.ingredients.find(function(x){return String(x.id)===String(id)&&!x.hidden;});}).filter(Boolean);
+      const matched=item.matchId&&db.ingredients.find(function(x){return String(x.id)===String(item.matchId)&&!x.hidden;});
       let options="",choiceStatus="";
       if(item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length>1){
         options='<option value="recipe" selected>เก็บตัวเลือกทั้งหมดไว้ในสูตร</option>';
@@ -5656,11 +5656,11 @@ function applySmartImportReview() {
       }
       let lib=null;
       if(choice==="matched"){
-        lib=db.ingredients.find(function(x){return x.id===item.matchId&&!x.hidden;})||null;
+        lib=db.ingredients.find(function(x){return String(x.id)===String(item.matchId)&&!x.hidden;})||null;
         if(!lib){invalidLibraryChoice=true;return;}
       }else if(choice.indexOf("lib:")===0){
-        lib=db.ingredients.find(function(x){return x.id===choice.slice(4)&&!x.hidden;})||null;
-        const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+        lib=db.ingredients.find(function(x){return String(x.id)===String(choice.slice(4))&&!x.hidden;})||null;
+        const category=typeof window.rbSmartImportCategory==="function"?window.rbSmartImportCategory(item.name):(typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"");
         const libraryCategories=lib?[lib.categoryId,lib.type].filter(Boolean).map(value=>String(value).toLowerCase()):[];
         if(!lib||(category&&!libraryCategories.includes(String(category).toLowerCase()))){
           invalidLibraryChoice=true;return;
