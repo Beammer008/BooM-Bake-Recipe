@@ -1,5 +1,6 @@
 /* REBEL BAKER 10.5.13 */
 /* Timed Method classification regression guard */
+/* Draft deletion smoke test follows the shared dialog handler */
 const KEY='rebel_baker_v10_local';
 const LEGACY_KEY='rebel_baker_v2_preview';
 const BRAND_KEY='rebel_baker_v2_brand';
