@@ -297,8 +297,8 @@
       // so method recovery must never delete them from the ingredient review.
       if(/^decoration$/i.test(clean(item&&item.groupName)))return false;
       const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText];
-      const durationLine=sources.some(source=>source&&/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
-      const measuredHomograph=sources.some(source=>source&&/^(?:cream|glaze)\\s+\\d+(?:[.,]\\d+)?\\s*(?:g|kg|ml|l|tsp|tbsp|cup)\\b/i.test(clean(source)));
+      const durationLine=sources.some(source=>source&&/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
+      const measuredHomograph=sources.some(source=>source&&/^(?:cream|glaze)\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup)\b/i.test(clean(source)));
       if(item&&item.used!==""&&item.used!=null&&Number.isFinite(Number(item.used))&&!durationLine&&!measuredHomograph)return false;
       if(measuredHomograph)return false;
       return sources.some(source=>source&&isMethod(source));
