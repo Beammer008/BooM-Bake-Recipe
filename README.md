@@ -1,4 +1,13 @@
-# REBEL BAKER 10.5.3
+# REBEL BAKER 10.5.10
+
+## 10.5.10 · Smart Import review recovery
+- Restored the verified lossless parser sequence, preserving component headings and method order while keeping Thai preparation instructions out of ingredient rows.
+- Removed the extra Library search field and the 10.5.4 review override; the original compact review layout is retained.
+- Automatic Library matches remain editable. Manual alternatives are limited to the detected ingredient category.
+- Added the Thai alias “วิปปิ้งครีมตี” → Whipping Cream.
+- Smart Import regression, Library matching, mobile browser and iOS WebKit scroll tests pass.
+
+Live app: https://beammer008.github.io/BooM-Bake-Recipe/
 
 ## 10.5.3 · Smart Import reliability
 - Restored Thai action and duration sentences to Method instead of creating ingredient rows, including verb-first instructions and heating/resting durations.
