@@ -64,7 +64,6 @@ function readRecipeDrafts(){
       if(isRecipeDraftDeleted(data.draftId))return [];
       return [data];
     }
-    }
   }catch(e){
     console.warn('Draft read error',e);
   }
