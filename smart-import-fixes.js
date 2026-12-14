@@ -485,7 +485,8 @@
       db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
         add("lib:"+String(lib.id),"ใช้ "+String(lib.name)+(lib.brand?" · "+lib.brand:""),false);
       });
-      add("create","เพิ่มเป็นวัตถุดิบใหม่ใน Library",!matched);
+      add("recipe","ใช้เฉพาะสูตรนี้",!matched);
+      add("create","เพิ่มเป็นวัตถุดิบใหม่ใน Library",false);
       add("skip","ไม่ใส่รายการนี้",false);
       const status=row.querySelector("small:not(.smart-review-group):not(.smart-review-source):not(.smart-review-choice)");
       if(status&&status.parentNode===row)status.insertAdjacentElement("afterend",select);
