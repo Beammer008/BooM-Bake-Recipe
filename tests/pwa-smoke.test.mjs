@@ -1397,10 +1397,10 @@ Storage
     "Manual choices must include alternatives from the same ingredient category.");
   assert.ok(!creamOptionValues.includes("lib:smoke-almond-flour"),
     "Manual choices must not include ingredients from unrelated categories.");
-  const searchButton = creamRow.locator(".rb-smart-library-search-toggle");
-  assert.equal(await searchButton.count(), 1,
+  const creamSearchButton = creamRow.locator(".rb-smart-library-search-toggle");
+  assert.equal(await creamSearchButton.count(), 1,
     "Every ingredient row must expose a visible Library search button, including automatic matches.");
-  await searchButton.click();
+  await creamSearchButton.click();
   const searchInput = creamRow.locator('input.rb-smart-library-search');
   await searchInput.waitFor({ state: "visible" });
   await searchInput.fill("Heavy Cream");
