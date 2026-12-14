@@ -51,163 +51,26 @@
       const existing=Array.isArray(result.components)?result.components:[];
       sections.forEach(section=>{
         const existingSection=existing.find(item=>norm(item.title)===norm(section.title));
-        if(!existingSection){
-          // Preserve component identity without replacing the base parser's
-          // complete, source-ordered Method instructions.
-          existing.push({title:section.title,ingredients:[],instructions:[]});
+        if(existingSection){
+          // Keep the base parser's ingredient assignments intact; only attach methods here.
+          existingSection.instructions=section.methods.slice();
+        }else{
+          existing.push({title:section.title,ingredients:[],instructions:section.methods.slice()});
         }
       });
       result.components=existing;
+      const methodSections=sections.filter(section=>section.methods.length);
+      if(methodSections.length){
+        result.instructions=methodSections.map(section=>
+          section.title+"\n"+section.methods.map((line,index)=>(index+1)+". "+line).join("\n")
+        ).join("\n\n");
+      }
       result.rawSource=original;
       return result;
     };
   }
 
-  /* Give every review row a searchable, explicit Library picker. */
-  function searchLibrary(query){
-    const q=norm(query);
-    if(!q||typeof db==="undefined"||!Array.isArray(db.ingredients))return [];
-    return db.ingredients.filter(item=>{
-      if(item.hidden)return false;
-      const haystack=ingredientNames(item).concat([norm(item.brand),norm(item.brandName)]).filter(Boolean);
-      return haystack.some(value=>value.includes(q));
-    }).sort((a,b)=>{
-      const aExact=ingredientNames(a).includes(q)?0:1;
-      const bExact=ingredientNames(b).includes(q)?0:1;
-      return aExact-bExact||clean(a.name).localeCompare(clean(b.name));
-    });
-  }
-  window.rbSmartSearchLibrary=function(index){
-    const node=document.querySelector('.smart-review-item [data-smart-search-index="'+index+'"]')?.closest(".rb-smart-library-search");
-    if(!node)return;
-    const input=node.querySelector("input");
-    const results=node.querySelector("select");
-    const status=node.querySelector(".rb-smart-search-status");
-    const matches=searchLibrary(input.value);
-    results.innerHTML='<option value="">เลือกวัตถุดิบจากผลการค้นหา</option>'+
-      matches.map(item=>'<option value="lib:'+String(item.id).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+
-        escValue(item.name)+(item.brand?" · "+escValue(item.brand):"")+
-        (item.type?" · "+escValue(item.type):"")+'</option>').join("");
-    results.hidden=false;
-    status.textContent=matches.length
-      ? "พบ "+matches.length+" รายการใน Library"
-      : "ไม่พบรายการนี้ใน Library ลองคำค้นอื่น หรือเลือกเพิ่มใหม่";
-  };
-  const previousRender=window.renderSmartImportReview;
-  if(typeof previousRender==="function"){
-    window.renderSmartImportReview=function(){
-      previousRender.apply(this,arguments);
-      const list=document.getElementById("smartImportReviewList");
-      if(!list)return;
-      [...list.querySelectorAll(".smart-review-item")].forEach((node,index)=>{
-        const item=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients[index]:null;
-        // An exact/unique Library match is already resolved. Do not show a search
-        // control unless this ingredient genuinely needs the user to find a match.
-        if(item&&item.matchId){
-          node.querySelector(".rb-smart-library-search")?.remove();
-          return;
-        }
-        if(node.querySelector(".rb-smart-library-search"))return;
-        const control=node.querySelector("[data-smart-index]");
-        if(!control)return;
-        const wrap=document.createElement("div");
-        wrap.className="rb-smart-library-search";
-        wrap.innerHTML=
-          '<div class="rb-smart-search-controls">'+
-            '<input type="search" data-smart-search-index="'+index+'" placeholder="ค้นหาใน Library" autocomplete="off">'+
-            '<button type="button" class="secondary">ค้นหา</button>'+
-          '</div>'+
-          '<select hidden aria-label="ผลการค้นหา Library"></select>'+
-          '<small class="rb-smart-search-status">ค้นหาชื่อไทย ชื่ออังกฤษ Alias หรือแบรนด์ใน Library ได้</small>';
-        const button=wrap.querySelector("button");
-        const input=wrap.querySelector("input");
-        const results=wrap.querySelector("select");
-        const run=()=>window.rbSmartSearchLibrary(index);
-        button.addEventListener("click",run);
-        input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();run();}});
-        results.addEventListener("change",()=>{
-          if(!results.value)return;
-          const option=results.selectedOptions[0];
-          const libraryId=results.value.slice(4);
-          const item=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients[index]:null;
-          if(!item||!libraryId)return;
-          item.matchId=libraryId;
-          item.choice="matched";
-          if(control.tagName==="SELECT"){
-            let matchedOption=control.querySelector('option[value="matched"]');
-            if(!matchedOption){
-              matchedOption=new Option("จับคู่จาก Library: "+option.textContent,"matched");
-              control.add(matchedOption);
-            }
-          }
-          control.value="matched";
-          control.dispatchEvent(new Event("change",{bubbles:true}));
-          wrap.remove();
-        });
-        node.appendChild(wrap);
-      });
-    };
-  }
-
-  /* Do not create a second Library record when an exact name or alias already exists. */
-  const previousApply=window.applySmartImportReview;
-  if(typeof previousApply==="function"){
-    window.applySmartImportReview=function(){
-      const list=document.getElementById("smartImportReviewList");
-      const controls=list?[...list.querySelectorAll("[data-smart-index]")]:[];
-      for(const control of controls){
-        if(control.value!=="new")continue;
-        const item=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients[Number(control.dataset.smartIndex)]:null;
-        if(!item)continue;
-        const key=norm(item.name);
-        const exact=(db.ingredients||[]).filter(lib=>ingredientNames(lib).includes(key));
-        if(exact.length===1){
-          control.value="lib:"+exact[0].id;
-        }else if(exact.length>1){
-          alert('พบวัตถุดิบชื่อ "'+item.name+'" มากกว่าหนึ่งรายการใน Library กรุณาใช้ช่องค้นหาเพื่อเลือกให้ถูกต้องก่อน');
-          const search=control.closest(".smart-review-item")?.querySelector("input[type=search]");
-          if(search)search.focus();
-          return;
-        }else if(typeof window.rebelSmartCandidates==="function"){
-          const candidates=window.rebelSmartCandidates(item.name)||[];
-          if(candidates.length===1)control.value="lib:"+candidates[0].id;
-          else if(candidates.length>1){
-            alert('พบวัตถุดิบที่อาจตรงกันหลายรายการ กรุณาค้นหาและเลือกจาก Library ก่อน เพื่อป้องกันรายการซ้ำ');
-            const search=control.closest(".smart-review-item")?.querySelector("input[type=search]");
-            if(search)search.focus();
-            return;
-          }
-        }
-      }
-      return previousApply.apply(this,arguments);
-    };
-  }
-
-  /* Never learn an alias already owned by a different Library record. */
-  if(typeof window.rebelLearnAlias==="function"){
-    const previousLearn=window.rebelLearnAlias;
-    window.rebelLearnAlias=function(item,alias){
-      const key=norm(alias);
-      if(!key||!item)return false;
-      const conflict=(db.ingredients||[]).some(other=>
-        other!==item&&ingredientNames(other).includes(key)
-      );
-      if(conflict)return false;
-      return previousLearn(item,alias);
-    };
-  }
-
-  const style=document.createElement("style");
-  style.textContent=
-    ".rb-smart-library-search{display:grid;gap:7px;margin-top:9px;padding-top:8px;border-top:1px solid #e5e7eb}"+
-    ".rb-smart-search-controls{display:flex;gap:7px;align-items:center}"+
-    ".rb-smart-search-controls input{min-width:0;flex:1;width:100%;padding:10px 11px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:14px;background:#fff;color:#17202a}"+
-    ".rb-smart-search-controls button{white-space:nowrap;padding:9px 12px}"+
-    ".rb-smart-library-search select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17202a}"+
-    ".rb-smart-search-status{display:block;color:#64748b;font-size:12px;line-height:1.45}";
-  document.head.appendChild(style);
 })();
-
 
 /* REBEL BAKER 10.4.86 · lossless method recovery.
    Only remove an ingredient row when its complete original source line is a method line.
@@ -232,11 +95,10 @@
   const thaiMethodVerb=/^(?:ตี|ผสม|ใส่|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/i;  // Catch continuation/result sentences that do not begin with an imperative verb.
   const englishMethodCue=/^(?:(?:once|when|while|until|after|before|as soon as)\b|(?:continue|repeat|allow|leave|let|keep|ensure|make sure|meanwhile|at this point|next|then|finally|gently|carefully|gradually)\b|the (?:mixture|dough|batter|custard|caramel|ganache|cream|meringue|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|until|then|before|after|is|are|has|have|will|can|must|be|becomes|reaches|looks|turns)\b)/i;
   const thaiMethodCue=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย)|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
-  const durationMethodLine=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/i;
   const isMethodLine=line=>{
     const stripped=clean(line).replace(/^(?:\s*(?:[-*•]+|\d+[.)])\s*)+/,"");
     if(/^(?:cream|glaze)$/i.test(stripped))return false;
-    return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped)||durationMethodLine.test(stripped))
+    return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped))
       && !looksLikeMeasuredIngredient.test(stripped);
   };
   window.parseSmartRecipeContent=function(raw){
@@ -245,84 +107,32 @@
     const lines=original.replace(/\r/g,"").split("\n");
     const methods=[];
     const methodKeys=new Set();
-    const methodBlocks=[];
-    const knownTitles=(Array.isArray(result.components)?result.components:[])
-      .map(component=>clean(component&&component.title)).filter(Boolean);
     let mode="ingredients";
-    let activeSection="";
-    let currentBlock=null;
-    const durationAction=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/i;
     const add=(line)=>{
       const value=clean(line);
       if(!value)return;
+      const k=normalize(value);
+      if(!k||methodKeys.has(k))return;
+      methodKeys.add(k);
       methods.push(value);
-      methodKeys.add(normalize(value));
-      const title=activeSection||"Method";
-      if(!currentBlock||currentBlock.title!==title){
-        currentBlock={title,lines:[]};
-        methodBlocks.push(currentBlock);
-      }
-      currentBlock.lines.push(value);
     };
     for(const rawLine of lines){
       const line=clean(rawLine);
       if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").replace(/^\s*\d+[.)]\s*/,"").replace(/^[-*•]+\s*/,"").trim();
       const label=stripped.replace(/[:：]\s*$/,"").trim();
-      const layer=stripped.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
-      if(layer){
-        activeSection=layer[1].trim();
-        mode="ingredients";
-        currentBlock=null;
-        continue;
-      }
-      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(stripped)){
-        activeSection="Decoration & Assembly";
-        mode="instructions";
-        currentBlock=null;
-        continue;
-      }
       const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
-      if(inline){
-        mode="instructions";
-        add(inline[1]);
-        continue;
-      }
+      if(inline){mode="instructions";add(inline[1]);continue;}
       if(componentHeading.test(stripped)){
-        const explicit=stripped.match(/^(?:layer|component|part|day)\s*\d*\s*[:：.-]\s*(.+)$/i);
-        activeSection=explicit?explicit[1].trim():stripped.replace(/^\[|\]$/g,"").trim();
-        mode=/decoration|assembly/i.test(activeSection)?"instructions":"ingredients";
-        currentBlock=null;
+        mode=/^\[DECORATION/i.test(stripped)?"instructions":"ingredients";
         continue;
       }
-      const knownTitle=knownTitles.find(title=>normalize(title)===normalize(label));
-      if(knownTitle){
-        activeSection=knownTitle;
-        mode=/decoration|assembly/i.test(knownTitle)?"instructions":"ingredients";
-        currentBlock=null;
-        continue;
-      }
-      if(methodHeading.test(label)){
-        mode="instructions";
-        currentBlock=null;
-        continue;
-      }
-      if(ingredientHeading.test(label)){
-        mode="ingredients";
-        currentBlock=null;
-        continue;
-      }
-      if(stopHeading.test(label)){
-        mode="notes";
-        currentBlock=null;
-        continue;
-      }
+      if(methodHeading.test(label)){mode="instructions";continue;}
+      if(ingredientHeading.test(label)){mode="ingredients";continue;}
+      if(stopHeading.test(label)){mode="notes";continue;}
       if(mode==="notes")continue;
-      if(mode==="instructions"){
-        add(line);
-        continue;
-      }
-      if(isMethodLine(stripped)||durationAction.test(stripped)){
+      if(mode==="instructions"){add(line);continue;}
+      if(isMethodLine(stripped)){
         add(line);
         mode="instructions";
       }
@@ -360,19 +170,10 @@
           if(Array.isArray(component.ingredients))component.ingredients=component.ingredients.filter(item=>!isMethodIngredient(item));
         });
       }
-      const sourceInstructions=methodBlocks.map(block=>{
-        const heading=block.title&&block.title!=="Method"?block.title+"\n":"";
-        return heading+block.lines.join("\n");
-      }).join("\n");
-      const represented=new Set(methodBlocks.flatMap(block=>
-        [normalize(block.title),...block.lines.map(normalize)]
-      ).filter(Boolean));
-      const existingExtras=String(result.instructions||"").split(/\r?\n/)
-        .map(clean).filter(line=>{
-          const key=normalize(line);
-          return key&&!represented.has(key)&&!/^method$/i.test(key);
-        });
-      result.instructions=[sourceInstructions,...existingExtras].filter(Boolean).join("\n\n");
+      const existing=String(result.instructions||"").trim();
+      const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
+      const missing=methods.filter(line=>!existingKeys.has(normalize(line)));
+      result.instructions=[existing,...missing].filter(Boolean).join("\n");
     }
     result.rawSource=original;
     return result;
@@ -446,94 +247,10 @@
         if(Array.isArray(component.ingredients))component.ingredients=component.ingredients.filter(item=>!isMethodIngredient(item));
       });
     }
-    // Method order is reconstructed from source by the previous parser pass.
-    // Do not append a second unordered pass of action-like lines at the end.
+    const existing=String(result.instructions||"").trim();
+    const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
+    result.instructions=[existing,...methods.filter(line=>!existingKeys.has(normalize(line)))].filter(Boolean).join("\n");
     result.rawSource=original;
     return result;
   };
 })();
-
-
-/* REBEL BAKER 10.5.4 · matched Library rows remain editable until Apply.
-   Rebuild the final review control for every row, including automatic matches. */
-(function(){
-  "use strict";
-  const previousRender=window.renderSmartImportReview;
-  if(typeof previousRender!=="function")return;
-  window.renderSmartImportReview=function(){
-    previousRender.apply(this,arguments);
-    const list=document.getElementById("smartImportReviewList");
-    if(!list||typeof pendingSmartIngredients==="undefined"||typeof db==="undefined")return;
-    const rows=[...list.querySelectorAll(".smart-review-item")];
-    rows.forEach((row,index)=>{
-      const item=pendingSmartIngredients[index];
-      if(!item)return;
-      row.querySelectorAll("[data-smart-index],.smart-auto-match,.rb-smart-library-search").forEach(node=>node.remove());
-      const select=document.createElement("select");
-      select.dataset.smartIndex=String(index);
-      select.setAttribute("aria-label","เลือกหรือเปลี่ยนวัตถุดิบ Library สำหรับ "+String(item.name||""));
-      select.className="rb-smart-match-select";
-      const add=(value,label,selected)=>{
-        const option=document.createElement("option");
-        option.value=value;
-        option.textContent=label;
-        option.selected=!!selected;
-        select.appendChild(option);
-      };
-      const matched=item.matchId?db.ingredients.find(x=>String(x.id)===String(item.matchId)):null;
-      if(matched)add("matched","จับคู่อัตโนมัติ · "+matched.name,true);
-      db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
-        add("lib:"+String(lib.id),"ใช้ "+String(lib.name)+(lib.brand?" · "+lib.brand:""),false);
-      });
-      add("recipe","ใช้เฉพาะสูตรนี้",!matched);
-      add("create","เพิ่มเป็นวัตถุดิบใหม่ใน Library",false);
-      add("skip","ไม่ใส่รายการนี้",false);
-      const status=row.querySelector("small:not(.smart-review-group):not(.smart-review-source):not(.smart-review-choice)");
-      if(status&&status.parentNode===row)status.insertAdjacentElement("afterend",select);
-      else row.appendChild(select);
-      {
-        const wrap=document.createElement("div");
-        wrap.className="rb-smart-library-search";
-        wrap.innerHTML=
-          '<div class="rb-smart-search-controls">'+
-            '<input type="search" data-smart-search-index="'+index+'" placeholder="ค้นหาใน Library" autocomplete="off">'+
-            '<button type="button" class="secondary">ค้นหา</button>'+
-          '</div>'+
-          '<select hidden aria-label="ผลการค้นหา Library"></select>'+
-          '<small class="rb-smart-search-status">ค้นหาชื่อไทย ชื่ออังกฤษ Alias หรือแบรนด์ใน Library ได้</small>';
-        const input=wrap.querySelector("input");
-        const button=wrap.querySelector("button");
-        const results=wrap.querySelector("select");
-        const run=()=>window.rbSmartSearchLibrary(index);
-        button.addEventListener("click",run);
-        input.addEventListener("keydown",event=>{
-          if(event.key==="Enter"){event.preventDefault();run();}
-        });
-        results.addEventListener("change",()=>{
-          if(!results.value)return;
-          const libraryId=results.value.slice(4);
-          const option=results.selectedOptions[0];
-          if(!libraryId||!item)return;
-          item.matchId=libraryId;
-          item.choice="matched";
-          let matchedOption=select.querySelector('option[value="matched"]');
-          if(!matchedOption){
-            matchedOption=document.createElement("option");
-            matchedOption.value="matched";
-            select.insertBefore(matchedOption,select.firstChild);
-          }
-          matchedOption.textContent="จับคู่จาก Library: "+(option?option.textContent:libraryId);
-          select.value="matched";
-          select.dispatchEvent(new Event("change",{bubbles:true}));
-          wrap.remove();
-        });
-        row.appendChild(wrap);
-      }
-    });
-  };
-  const style=document.createElement("style");
-  style.textContent=".rb-smart-match-select{display:block;width:100%;max-width:100%;margin-top:8px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17202a;font:inherit;font-size:14px}";
-  document.head.appendChild(style);
-})();
-
-
