@@ -1581,6 +1581,7 @@ console.log("PASS: Master execution timeline is retained as ordered Method conte
 const thaiMethodStress=fixedMethodParser([
   "สูตรทดสอบวิธีทำภาษาไทย","ส่วนผสม",
   "เนย 100 กรัม","น้ำตาลทรายแดง 80 กรัม","แป้ง 120 กรัม","วิปปิ้งครีมแช่แข็ง 100 กรัม",
+  "ตีเนย 100 กรัมจนเนียน",
   "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
   "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
   "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
@@ -1591,6 +1592,7 @@ const thaiMethodStress=fixedMethodParser([
 assert.equal(thaiMethodStress.ingredients.length,4,
   "Thai action sentences and preparation instructions must never become ingredient rows.");
 for(const step of [
+  "ตีเนย 100 กรัมจนเนียน",
   "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
   "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
   "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
