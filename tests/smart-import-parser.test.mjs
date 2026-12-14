@@ -1582,7 +1582,7 @@ assert.ok(matchUi1054BaseRenderCalled,"The existing review renderer must still r
 const matchUi1054EditableSelect=matchUi1054FakeRow.children.find(node=>node.tagName==="SELECT");
 assert.ok(matchUi1054EditableSelect,"An editable select must replace the locked automatic-match label.");
 assert.deepEqual(matchUi1054EditableSelect.children.map(option=>option.value),
-  ["matched","lib:cream-1","lib:cream-2","new","skip"]);
+  ["matched","lib:cream-1","lib:cream-2","create","skip"]);
 assert.equal(matchUi1054EditableSelect.value,"matched","The automatic Library match must remain selected by default.");
 matchUi1054EditableSelect.value="lib:cream-2";
 assert.equal(matchUi1054EditableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
