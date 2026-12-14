@@ -1573,7 +1573,7 @@ Storage
   });
   // A previous successful batch must be cleared before a later failed parse.
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Previous Batch\\nIngredients\\nHeavy Cream 80 g");
+  await page.locator("#smartImportText").fill("Previous Batch\nIngredients\nHeavy Cream 80 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   await page.evaluate(() => closeSmartImport());
@@ -1598,7 +1598,7 @@ Storage
     "A failed/empty parse must not reuse the previous import batch.");
   assert.equal(await page.evaluate(()=>db.ingredients.filter(item=>String(item.categoryId||item.type||"").toLowerCase()==="dairy"&&!item.hidden).length),0,
     "A failed parse must not unhide or otherwise alter hidden Library records.");
-  await page.locator("#smartImportText").fill("Empty Dairy Category\\nIngredients\\nHeavy Cream 80 g");
+  await page.locator("#smartImportText").fill("Empty Dairy Category\nIngredients\nHeavy Cream 80 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
