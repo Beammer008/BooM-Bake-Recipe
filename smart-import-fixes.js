@@ -196,7 +196,6 @@
         const used=item&&item.used;
         // A measured ingredient row must never be discarded because its name
         // is also an action verb (e.g. cream, glaze, or butter).
-        if(used!==""&&used!=null&&Number.isFinite(Number(used)))return false;
         // Decoration materials can be named inside a method sentence. Keep
         // those ingredient rows while the complete sentence remains in Method.
         if(/^decoration$/i.test(groupName))return false;
@@ -210,6 +209,8 @@
         if(directSourceLines.some(isMethodLine))return true;
         if(sourceGroup&&isMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
         if(isMethodLine(name))return true;
+        // Numeric quantities do not exempt a source line that is clearly a timed action.
+        if(used!==""&&used!=null&&Number.isFinite(Number(used)))return false;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
@@ -291,12 +292,15 @@
     });
     if(!methods.length)return result;
     const isMethodIngredient=item=>{
-      if(item&&item.used!==""&&item.used!=null&&Number.isFinite(Number(item.used)))return false;
       // Decoration rows are real, intentionally unquantified ingredients.
       // Their source sentences often begin with action verbs such as ตกแต่ง,
       // so method recovery must never delete them from the ingredient review.
       if(/^decoration$/i.test(clean(item&&item.groupName)))return false;
       const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText];
+      const durationLine=sources.some(source=>source&&/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
+      const measuredHomograph=sources.some(source=>source&&/^(?:cream|glaze)\\s+\\d+(?:[.,]\\d+)?\\s*(?:g|kg|ml|l|tsp|tbsp|cup)\\b/i.test(clean(source)));
+      if(item&&item.used!==""&&item.used!=null&&Number.isFinite(Number(item.used))&&!durationLine&&!measuredHomograph)return false;
+      if(measuredHomograph)return false;
       return sources.some(source=>source&&isMethod(source));
     };
     result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
