@@ -5615,7 +5615,7 @@ function applySmartImportReview() {
         }
         if(create)lib=createLibraryItem(detail.name||detail.source,item);
         const sourceName=detail.source||detail.name||"";
-        if(lib&&sourceName&&norm(sourceName)!==norm(lib.name)){
+        if(lib&&detail.ingredientId&&String(detail.ingredientId)===String(lib.id)&&sourceName&&norm(sourceName)!==norm(lib.name)){
           pendingAliases.push({ingredientId:String(lib.id),alias:sourceName});
         }
         chosen.push(Object.assign({},item,{
@@ -5640,7 +5640,9 @@ function applySmartImportReview() {
         }
       }else if(choice==="create")lib=createLibraryItem(item.name,item);
       const rowItem=Object.assign({},item,{name:lib?displayName(lib):item.name,ingredientId:lib?lib.id:""});
-      if(lib&&item.originalName&&norm(item.originalName)!==norm(lib.name)){
+      // Learn an alias only when the final selection retains the parser's
+      // original automatic match. A manual substitution is not proof of synonymy.
+      if(lib&&choice==="matched"&&String(item.matchId)===String(lib.id)&&item.originalName&&norm(item.originalName)!==norm(lib.name)){
         pendingAliases.push({ingredientId:String(lib.id),alias:item.originalName});
       }
       chosen.push(rowItem);
