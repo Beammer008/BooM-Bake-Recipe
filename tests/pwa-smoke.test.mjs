@@ -1648,7 +1648,6 @@ Storage
     "A failed parse must not unhide or otherwise alter hidden Library records.");
   await page.locator("#smartImportText").fill("Empty Dairy Category\nIngredients\nHeavy Cream 80 g");
   await page.locator("#smartImportEntry button.primary").click();
-  await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const emptyCategoryRow=page.locator("#smartImportReviewList .smart-review-item").first();
   const emptyCategorySelect=emptyCategoryRow.locator("select[data-smart-index]");
