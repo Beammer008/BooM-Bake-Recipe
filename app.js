@@ -1041,7 +1041,7 @@ function deleteRecipe(){
 
   const relatedDrafts=readRecipeDrafts().filter(d=>String(d.editing||"")===String(deletedId));
   relatedDrafts.forEach(d=>markRecipeDraftDeleted(d.draftId));
-  const activeDeleted=activeDraftId&&String(activeDraftId).startsWith('recipe:'+deletedId+':');
+  const activeDeleted=activeDraftId&&(String(activeDraftId).startsWith('recipe:'+deletedId+':')||relatedDrafts.some(d=>String(d.draftId)===String(activeDraftId)));
   if(activeDeleted)markRecipeDraftDeleted(activeDraftId);
   writeRecipeDrafts(readRecipeDrafts().filter(d=>String(d.editing||"")!==String(deletedId)));
   if(activeDeleted){
@@ -4730,7 +4730,7 @@ function applySmartImportReview() {
     if(Array.isArray(db.recipeVersions))db.recipeVersions=db.recipeVersions.filter(function(version){return String(version.recipeId)!==String(id);});
     const relatedDrafts=readRecipeDrafts().filter(function(draft){return String(draft.editing||"")===String(id);});
     relatedDrafts.forEach(function(draft){markRecipeDraftDeleted(draft.draftId);});
-    const activeDeleted=activeDraftId&&String(activeDraftId).startsWith("recipe:"+id+":");
+    const activeDeleted=activeDraftId&&(String(activeDraftId).startsWith("recipe:"+id+":")||relatedDrafts.some(function(draft){return String(draft.draftId)===String(activeDraftId);}));
     if(activeDeleted){
       markRecipeDraftDeleted(activeDraftId);
       clearTimeout(draftSaveTimer);
