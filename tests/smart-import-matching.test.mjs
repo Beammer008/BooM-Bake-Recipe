@@ -306,6 +306,17 @@ console.log("PASS: all 57 exact Emerald ingredient rows each resolve to one uniq
 
 
 console.log("PASS: active Smart Import resolver and seeded Default Library mappings, including no false fresh-raspberry fallback.");
+for (const [source, expected] of [
+  ["วิปปิ้งครีมตี", "Whipping Cream"],
+  ["น้ำผึ้งป่า", "Honey"],
+  ["wild honey", "Honey"],
+  ["forest honey", "Honey"]
+]) {
+  const hits = activeMatch(source);
+  assert.equal(hits.length, 1, source + " must resolve to exactly one canonical Library record");
+  assert.equal(hits[0].name, expected, source + " must resolve to " + expected);
+}
+
 
 for(const [source,expected] of [
   ["น้ำตาลทรายแดงไม่ขัดสี","Brown Sugar"],
