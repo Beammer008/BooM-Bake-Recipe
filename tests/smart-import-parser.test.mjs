@@ -1539,6 +1539,42 @@ assert.deepEqual(interleaved.instructions.split("\n"),[
 console.log("PASS: complete Method reconstruction preserves exact source order across steps and components.");
 
 
+// 10.5.11 regression: Master execution timeline is Method content, never an ingredient.
+// Preserve every day heading and step exactly in source order.
+const masterTimeline=fixedMethodParser([
+  "Timeline Choux Pastry","Ingredients",
+  "250 g water","100 g butter","150 g bread flour","4 eggs",
+  "Master execution timeline",
+  "Day 1: Prepare the panade",
+  "1. Heat the water and butter until steaming.",
+  "2. Add the flour and stir until a smooth ball forms.",
+  "3. Cool the panade before adding eggs.",
+  "Day 2: Pipe and bake",
+  "4. Add eggs gradually until the dough falls in a V shape.",
+  "5. Pipe the choux and bake until deeply golden.",
+  "6. Cool completely before filling.",
+  "Storage",
+  "Keep refrigerated."
+].join("\n"));
+assert.equal(masterTimeline.ingredients.length,4,
+  "Master execution timeline and its steps must never be imported as ingredients.");
+assert.deepEqual(masterTimeline.instructions.split("\n"),[
+  "Master execution timeline",
+  "Day 1: Prepare the panade",
+  "1. Heat the water and butter until steaming.",
+  "2. Add the flour and stir until a smooth ball forms.",
+  "3. Cool the panade before adding eggs.",
+  "Day 2: Pipe and bake",
+  "4. Add eggs gradually until the dough falls in a V shape.",
+  "5. Pipe the choux and bake until deeply golden.",
+  "6. Cool completely before filling."
+],"The complete Master execution timeline must remain in its original source order.");
+assert.ok(!masterTimeline.ingredients.some(item=>/master execution timeline|day 1|day 2|heat the water|pipe the choux/i.test(item.name)),
+  "Timeline headings and action lines must not leak into ingredient rows.");
+console.log("PASS: Master execution timeline is retained as ordered Method content, not ingredients.");
+
+
+
 
 // 10.5.4 regressions: real-world Thai method phrases stay in Method,
 // and automatically matched Library rows must remain editable in review.
@@ -1560,8 +1596,12 @@ for(const step of [
 ]) assert.ok(thaiMethodStress.instructions.includes(step),"Missing preserved Thai method line: "+step);
 assert.ok(!thaiMethodStress.ingredients.some(x=>/ตีเนย|เคี่ยวคาราเมล|เตรียมกรวย|พักส่วนผสม/.test(x.name)));
 
-assert.ok(!smartFixes.includes('placeholder="ค้นหาใน Library"'),
-  "Smart Import must not inject a separate Library search field.");
+assert.ok(smartFixes.includes('class="rb-smart-library-search"'),
+  "Unmatched or uncertain review rows must provide an inline Library search field.");
+assert.ok(smartFixes.includes('placeholder="ค้นหาใน Library หมวดนี้..."'),
+  "Library search must be shown inside the ingredient row and scoped to its category.");
+assert.ok(smartFixes.includes('value="matched" selected'),
+  "Automatic matches must remain editable through the row select.");
 assert.ok(!smartFixes.includes("window.rbSmartSearchLibrary"),
   "Smart Import must retain the original review controls without a second search UI.");
 assert.ok(app.includes("const categoryCandidates=category?db.ingredients.filter"),
