@@ -350,6 +350,7 @@
   const thaiActionStart=/^(?:ตี|ผสม|นวด|ตะล่อม|ร่อน|คน|เท|ใส่|เตรียม|พัก|อุ่น|วอร์ม|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัก|เติม|ขึ้นรูป|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)/;
   const continuation=/^(?:(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally|at this point)\b|the\s+(?:mixture|dough|batter|custard|caramel|ganache|cream|meringue|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|until|then|before|after|is|are|has|have|will|can|must|be|becomes|reaches|looks|turns)\b|จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย))/i;
   const duration=/^(?=.*(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด))(?=.*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน))/i;
+  const measuredIngredientStart=/^cream(?:\s+(?:cheese|of\s+[a-z][a-z -]*?))?\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b|^glaze\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b/i;
 
   const previousParser=window.parseSmartRecipeContent;
   if(typeof previousParser==="function"){
@@ -417,7 +418,8 @@
         }
 
         const actionText=stripped.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").trim();
-        const actionLine=actionStart.test(actionText)||thaiActionStart.test(actionText)||
+        const actionLine=!measuredIngredientStart.test(actionText)&&(actionStart.test(actionText)||thaiActionStart.test(actionText)||
+          continuation.test(actionText)||duration.test(actionText));
           continuation.test(actionText)||duration.test(actionText);
         const known=knownTitles.find(title=>normLine(title)===label)||
           knownTitles.find(title=>normLine(title)===normLine(stripped.replace(/^\[|\]$/g,"")));
