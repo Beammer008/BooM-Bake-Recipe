@@ -1458,3 +1458,20 @@ const methodSafety=fixedMethodParser([
 ].join("\n"));
 assert.equal(methodSafety.ingredients.length,4,"Legitimate unmeasured ingredient names must not be removed by method detection.");
 console.log("PASS: English/Thai method continuations are recovered without dropping legitimate ingredient names.");
+
+
+// 10.5.1 regression: Thai instructions must not leak into ingredient rows.
+const thaiActionRecovery=fixedMethodParser([
+  "ขนมอบ","ส่วนผสม",
+  "แป้ง 300 กรัม","น้ำตาล 80 กรัม","มะนาว 1 ลูก",
+  "ข้าวต้มอุ่น 3 ชั่วโมง",
+  "ตีมะนาวเข้าไป"
+].join("\\n"));
+assert.equal(thaiActionRecovery.ingredients.length,3,
+  "Thai heating-duration and verb-first method phrases must not become ingredients.");
+assert.ok(thaiActionRecovery.instructions.includes("ข้าวต้มอุ่น 3 ชั่วโมง"),
+  "A Thai heating step with a duration must be preserved in Method.");
+assert.ok(thaiActionRecovery.instructions.includes("ตีมะนาวเข้าไป"),
+  "A Thai action sentence must be preserved in Method.");
+assert.ok(!thaiActionRecovery.ingredients.some(x=>/ข้าวต้มอุ่น|ตีมะนาว/.test(x.name)));
+console.log("PASS: Thai duration and verb-first method lines are recovered without dropping real ingredients.");
