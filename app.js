@@ -4747,36 +4747,37 @@ function applySmartImportReview() {
     if(!draft)return;
     const snapshot=JSON.stringify(draft);
     const title=clean(draft.name)||"Untitled recipe";
-    if(!confirm("ต้องการลบฉบับร่าง \""+title+"\" ใช่หรือไม่?"))return;
-    const latest=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target;});
-    if(!latest||JSON.stringify(latest)!==snapshot){
-      alert("ฉบับร่างมีการเปลี่ยนแปลงจากอีกหน้าต่าง จึงยกเลิกการลบเพื่อป้องกันข้อมูลใหม่สูญหาย");
-      renderRecipes();
-      return;
-    }
-    // Tombstone first so another open tab running this release cannot autosave
-    // the deleted draft back after the Recipe collection has removed it.
-    markRecipeDraftDeleted(target);
-    let rawLatest=null;
+    if(!confirm("ต้องการลบฉบับร่าง \\""+title+"\\" ใช่หรือไม่?"))return;
+
+    // Read the persisted collection once after confirmation and verify the exact
+    // revision before publishing a tombstone or changing another tab's state.
+    let stored=null,latest=null,next=[];
     try{
-      const stored=JSON.parse(localStorage.getItem(RECIPE_DRAFT_KEY)||"[]");
-      rawLatest=Array.isArray(stored)?stored.find(function(item){return String(item.draftId||"")===target;}):stored;
-      if(rawLatest&&!Array.isArray(stored)&&!rawLatest.draftId){
-        rawLatest.draftId=rawLatest.editing?'recipe:'+rawLatest.editing:'new:legacy';
+      stored=JSON.parse(localStorage.getItem(RECIPE_DRAFT_KEY)||"[]");
+      if(Array.isArray(stored)){
+        latest=stored.find(function(item){return String(item.draftId||"")===target;})||null;
+        next=stored.filter(function(item){return String(item.draftId||"")!==target;});
+      }else if(stored&&typeof stored==="object"){
+        latest=stored;
+        if(!latest.draftId)latest.draftId=latest.editing?"recipe:"+latest.editing:"new:legacy";
       }
     }catch(e){}
-    if(!rawLatest||JSON.stringify(rawLatest)!==snapshot){
-      unmarkRecipeDraftDeleted(target);
-      alert("ฉบับร่างมีการเปลี่ยนแปลงระหว่างยืนยัน จึงยกเลิกการลบเพื่อรักษาข้อมูลล่าสุด");
+    if(!latest||JSON.stringify(latest)!==snapshot){
+      alert("ฉบับร่างมีการเปลี่ยนแปลงจากอีกหน้าต่าง จึงยกเลิกการลบเพื่อรักษาข้อมูลล่าสุด");
       renderRecipes();
       return;
     }
+
+    // No asynchronous work occurs between the revision check, tombstone and
+    // collection write, so other tabs only react after deletion is committed.
+    markRecipeDraftDeleted(target);
+    if(!Array.isArray(stored))next=[];
     if(activeDraftId===target){
       clearTimeout(draftSaveTimer);
       activeDraftDeleted=true;
       activeDraftId=null;
     }
-    writeRecipeDrafts(readRecipeDrafts().filter(function(item){return String(item.draftId||"")!==target;}));
+    writeRecipeDrafts(next);
     renderRecipes();
   };
   window.viewRecipe=function(id){
