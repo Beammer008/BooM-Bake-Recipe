@@ -1489,6 +1489,7 @@ const whippedCreamMethod=fixedMethodParser([
   "พักในตู้เย็น 3 ชั่วโมง",
   "บีบตกแต่งหน้าเค้ก"
 ].join("\n"));
+console.log("WHIPPED_CREAM_METHOD_DIAGNOSTIC", JSON.stringify(whippedCreamMethod.instructions));
 assert.equal(whippedCreamMethod.ingredients.length,2,
   "Measured whipping cream and icing sugar must remain ingredients.");
 for(const step of ["ตีวิปปิ้งครีมจนตั้งยอด","พักในตู้เย็น 3 ชั่วโมง","บีบตกแต่งหน้าเค้ก"]){
