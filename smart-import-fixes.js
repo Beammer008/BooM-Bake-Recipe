@@ -194,23 +194,23 @@
         const sourceGroup=clean(item&&item.sourceGroupText);
         const groupName=clean(item&&item.groupName);
         const used=item&&item.used;
-        // A measured ingredient row must never be discarded because its name
-        // is also an action verb (e.g. cream, glaze, or butter).
-        // Decoration materials can be named inside a method sentence. Keep
-        // those ingredient rows while the complete sentence remains in Method.
         if(/^decoration$/i.test(groupName))return false;
-        // Explicit inline Method lines must never become ingredient review rows.
-        if([sourceOriginal,sourceText,sourceGroup].some(line=>
-          /^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(line)))return true;
-        // The base parser can split one Thai instruction into several ingredient
-        // fragments. Match action verbs on direct source lines, not only exact
-        // whole-line keys. Group context remains exact-only to protect ingredients.
         const directSourceLines=[sourceOriginal,sourceText].filter(Boolean);
+        const amount=used!==""&&used!=null&&Number.isFinite(Number(used));
+        const unit=clean(item&&item.usageUnit||item&&item.unit).toLowerCase();
+        const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\\.?|ชั่วโมง|ชม\\.?|วัน)$/i.test(unit);
+        const stripSource=line=>clean(line).replace(/^\\s*(?:[-*•]+|\\d+[.)])\\s*/,"");
+        const measuredNoun=/^(?:cream(?:\\s+cheese)?|glaze)\\s+\\d+(?:[.,]\\d+)?\\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\\b/i;
+        const actionPrefix=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด)(?:\\b|\\s|$)/i;
+        const sourceStartsAction=directSourceLines.some(line=>actionPrefix.test(stripSource(line))&&!measuredNoun.test(stripSource(line)));
+        const timedSource=directSourceLines.some(line=>/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(line));
+        // Preserve measured ingredients before broad verb matching, except a genuine timed action.
+        if(amount&&!timeUnit&&!sourceStartsAction)return false;
+        if(amount&&timeUnit&&!timedSource)return false;
+        if([sourceOriginal,sourceText,sourceGroup].some(line=>
+          /^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]/i.test(line)))return true;
         if(directSourceLines.some(isMethodLine))return true;
         if(sourceGroup&&isMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
-        // Protect measured ingredient names such as Cream Cheese before testing
-        // the name alone, because "cream" is also an English Method verb.
-        if(used!==""&&used!=null&&Number.isFinite(Number(used)))return false;
         if(isMethodLine(name))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
@@ -293,16 +293,21 @@
     });
     if(!methods.length)return result;
     const isMethodIngredient=item=>{
-      // Decoration rows are real, intentionally unquantified ingredients.
-      // Their source sentences often begin with action verbs such as ตกแต่ง,
-      // so method recovery must never delete them from the ingredient review.
+      // Decoration rows are intentionally retained even when their source is action-like.
       if(/^decoration$/i.test(clean(item&&item.groupName)))return false;
-      const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText];
-      const durationLine=sources.some(source=>source&&/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
-      const measuredHomograph=sources.some(source=>source&&/^(?:cream|glaze)\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup)\b/i.test(clean(source)));
-      if(item&&item.used!==""&&item.used!=null&&Number.isFinite(Number(item.used))&&!durationLine&&!measuredHomograph)return false;
-      if(measuredHomograph)return false;
-      return sources.some(source=>source&&isMethod(source));
+      const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText].filter(Boolean);
+      const directSources=[item&&item.sourceOriginalText,item&&item.sourceText].filter(Boolean);
+      const amount=item&&item.used!==""&&item.used!=null&&Number.isFinite(Number(item.used));
+      const unit=clean(item&&item.usageUnit||item&&item.unit).toLowerCase();
+      const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\\.?|ชั่วโมง|ชม\\.?|วัน)$/i.test(unit);
+      const measuredNoun=directSources.some(source=>/^(?:cream(?:\\s+cheese)?|glaze)\\s+\\d+(?:[.,]\\d+)?\\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\\b/i.test(clean(source)));
+      const actionPrefix=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด)(?:\\b|\\s|$)/i;
+      const sourceStartsAction=directSources.some(source=>actionPrefix.test(clean(source))&&!/^(?:cream(?:\\s+cheese)?|glaze)\\s+\\d/i.test(clean(source)));
+      const timedSource=directSources.some(source=>/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
+      if(amount&&!timeUnit&&!sourceStartsAction)return false;
+      if(amount&&timeUnit&&!timedSource)return false;
+      if(measuredNoun)return false;
+      return sources.some(source=>isMethod(source));
     };
     result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
     if(Array.isArray(result.components)){
@@ -439,10 +444,14 @@
       }
       if(timelineSeen){
         const isTimelineItem=item=>{
-          const fields=[item&&item.name,item&&item.groupName,item&&item.subRecipeName,
-            item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText]
+          const labels=[item&&item.name,item&&item.groupName,item&&item.subRecipeName,
+            item&&item.sourceGroupText].map(normLine).filter(Boolean);
+          // Group/sub-recipe labels are context, not source lines. A component named
+          // "Sponge" must not be removed just because the timeline mentions Sponge.
+          if(labels.some(value=>timelineHeading.test(value)))return true;
+          const directSources=[item&&item.sourceOriginalText,item&&item.sourceText]
             .map(normLine).filter(Boolean);
-          return fields.some(value=>timelineHeading.test(value)||timelineSourceLines.has(value));
+          return directSources.some(value=>timelineHeading.test(value)||timelineSourceLines.has(value));
         };
         result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isTimelineItem(item));
         if(Array.isArray(result.components)){
@@ -474,14 +483,16 @@
   }
   function getCandidates(item){
     const ids=Array.isArray(item.candidateIds)?item.candidateIds:[];
-    const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden)).filter(Boolean);
     const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
-    const byCategory=category?(db.ingredients||[]).filter(lib=>!lib.hidden&&
-      String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase()):[];
-    const combined=[...fromIds,...byCategory];
-    if(combined.length)return Array.from(new Map(combined.map(lib=>[String(lib.id),lib])).values());
-    // If classification is unavailable, keep manual recovery possible rather than
-    // silently removing the Library search path.
+    const sameCategory=lib=>String(lib.categoryId||lib.type||"").toLowerCase()===String(category||"").toLowerCase();
+    const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden))
+      .filter(lib=>lib&&(!category||sameCategory(lib)));
+    if(category){
+      const byCategory=(db.ingredients||[]).filter(lib=>!lib.hidden&&sameCategory(lib));
+      return Array.from(new Map([...fromIds,...byCategory].map(lib=>[String(lib.id),lib])).values());
+    }
+    if(fromIds.length)return Array.from(new Map(fromIds.map(lib=>[String(lib.id),lib])).values());
+    // Only an unavailable classifier permits searching the entire visible Library.
     return (db.ingredients||[]).filter(lib=>!lib.hidden);
   }
 
@@ -491,7 +502,9 @@
     if(!input)return;
     input.hidden=!input.hidden;
     button.setAttribute("aria-expanded",String(!input.hidden));
-    if(!input.hidden){input.value="";window.rbSmartFilterLibraryOptions(input);input.focus();}
+    input.value="";
+    window.rbSmartFilterLibraryOptions(input);
+    if(!input.hidden)input.focus();
   };
   window.rbSmartFilterLibraryOptions=function(input){
     const row=input&&input.closest?input.closest(".smart-review-item"):null;
@@ -551,7 +564,8 @@
         const sourceHtml=source?'<small class="smart-review-source">ต้นฉบับ: '+escape(source)+'</small>':"";
         const alternatives=item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)
           ?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escape(x.source||x.name||"")).join(" / ")+'</small>':"";
-        const status=matched?"พบชื่อหลักใน Library":(candidates.length?"พบรายการในหมวดเดียวกัน":"ยังไม่พบรายการในหมวดนี้");
+        const classified=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+        const status=matched?"พบชื่อหลักใน Library":(candidates.length?(classified?"พบรายการในหมวดเดียวกัน":"พบรายการใน Library"):(classified?"ยังไม่พบรายการในหมวดนี้":"ยังไม่พบรายการใน Library"));
         const quantity=Number(item.used)>0?item.used+" "+escape(item.usageUnit):"ยังไม่ระบุปริมาณ";
         return '<div class="smart-review-item">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
           (item.reviewRequired?'<small class="smart-review-choice">กรุณาตรวจสอบชื่อและปริมาณจากต้นฉบับ</small>':"")+
@@ -577,6 +591,8 @@
   const originalImport=window.importSmartIngredients;
   if(typeof originalImport==="function"){
     window.importSmartIngredients=function(){
+      const previousRows=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:null;
+      const previousContent=typeof pendingSmartRecipeContent!=="undefined"?pendingSmartRecipeContent:null;
       const result=originalImport.apply(this,arguments);
       const core=window.rbIngredientCore;
       if(core&&typeof core.parseName==="function"&&typeof core.resolve==="function"&&Array.isArray(window.pendingSmartIngredients||pendingSmartIngredients)){
