@@ -398,3 +398,48 @@
     return result;
   };
 })();
+
+
+/* REBEL BAKER 10.5.4 · matched Library rows remain editable until Apply.
+   Rebuild the final review control for every row, including automatic matches. */
+(function(){
+  "use strict";
+  const previousRender=window.renderSmartImportReview;
+  if(typeof previousRender!=="function")return;
+  window.renderSmartImportReview=function(){
+    previousRender.apply(this,arguments);
+    const list=document.getElementById("smartImportReviewList");
+    if(!list||typeof pendingSmartIngredients==="undefined"||typeof db==="undefined")return;
+    const rows=[...list.querySelectorAll(".smart-review-item")];
+    rows.forEach((row,index)=>{
+      const item=pendingSmartIngredients[index];
+      if(!item)return;
+      row.querySelectorAll("[data-smart-index],.smart-auto-match,.rb-smart-library-search").forEach(node=>node.remove());
+      const select=document.createElement("select");
+      select.dataset.smartIndex=String(index);
+      select.setAttribute("aria-label","เลือกหรือเปลี่ยนวัตถุดิบ Library สำหรับ "+String(item.name||""));
+      select.className="rb-smart-match-select";
+      const add=(value,label,selected)=>{
+        const option=document.createElement("option");
+        option.value=value;
+        option.textContent=label;
+        option.selected=!!selected;
+        select.appendChild(option);
+      };
+      const matched=item.matchId?db.ingredients.find(x=>String(x.id)===String(item.matchId)):null;
+      if(matched)add("matched","จับคู่อัตโนมัติ · "+matched.name,true);
+      else add("new","เพิ่มเป็นวัตถุดิบใหม่ใน Library",true);
+      db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
+        add("lib:"+String(lib.id),"ใช้ "+String(lib.name)+(lib.brand?" · "+lib.brand:""),false);
+      });
+      add("new","เพิ่มเป็นวัตถุดิบใหม่ใน Library",!matched);
+      add("skip","ไม่ใส่รายการนี้",false);
+      const status=row.querySelector("small:not(.smart-review-group):not(.smart-review-source):not(.smart-review-choice)");
+      if(status&&status.parentNode===row)status.insertAdjacentElement("afterend",select);
+      else row.appendChild(select);
+    });
+  };
+  const style=document.createElement("style");
+  style.textContent=".rb-smart-match-select{display:block;width:100%;max-width:100%;margin-top:8px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17202a;font:inherit;font-size:14px}";
+  document.head.appendChild(style);
+})();
