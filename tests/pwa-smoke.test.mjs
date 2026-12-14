@@ -971,7 +971,6 @@ Storage
   await deletableDraft.waitFor();
   assert.equal(await deletableDraft.locator(".recipe-delete-draft").count(), 1,
     "Every draft in the Recipe collection must expose a Delete action.");
-  page.once("dialog", dialog => dialog.accept());
   await deletableDraft.locator(".recipe-delete-draft").click();
   assert.equal(await page.locator("#recipeList .draft-item").filter({
     hasText: "Playwright Draft Delete"
