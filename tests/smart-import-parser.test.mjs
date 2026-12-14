@@ -1467,7 +1467,6 @@ const thaiActionRecovery=fixedMethodParser([
   "ข้าวต้มอุ่น 3 ชั่วโมง",
   "ตีมะนาวเข้าไป"
 ].join("\n"));
-console.log("THAI ROWS",thaiActionRecovery.ingredients.map(x=>({name:x.name,source:x.sourceText,used:x.used})));
 assert.equal(thaiActionRecovery.ingredients.length,3,
   "Thai heating-duration and verb-first method phrases must not become ingredients.");
 assert.ok(thaiActionRecovery.instructions.includes("ข้าวต้มอุ่น 3 ชั่วโมง"),
