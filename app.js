@@ -2005,7 +2005,7 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Granulated Sugar",type:"Sweeteners",terms:["granulated sugar","white sugar","white granulated sugar","sugar","น้ำตาล","น้ำตาลขาว","น้ำตาลทราย","น้ำตาลทรายขาว","น้ำตาลทรายขาวบริสุทธิ์"]},
   {name:"Brown Sugar",type:"Sweeteners",terms:["brown sugar","น้ำตาลทรายแดง"]},
   {name:"Powdered Sugar",type:"Sweeteners",terms:["powdered sugar","icing sugar","confectioners sugar","น้ำตาลไอซิ่ง"]},
-  {name:"Honey",type:"Sweeteners",terms:["honey","น้ำผึ้ง"]},
+  {name:"Honey",type:"Sweeteners",terms:["honey","น้ำผึ้ง","wild honey","forest honey","น้ำผึ้งป่า"]},
   {name:"Chocolate",type:"Chocolate & Cocoa",terms:["chocolate","dark chocolate","milk chocolate","ช็อกโกแลต","ดาร์กช็อกโกแลต"]},
   {name:"Cocoa Powder",type:"Chocolate & Cocoa",terms:["cocoa powder","โกโก้ผง","ผงโกโก้"]},
   {name:"Palm Sugar",type:"Sweeteners",terms:["palm sugar","palmyra sugar","sugar palm","palm jaggery","น้ำตาลโตนด","น้ำตาลจากตาลโตนด"]},
