@@ -1401,7 +1401,7 @@ const testMatcher = new Function(
   normalizeMatch,
   value => ["butter", "เนย", "เนยสด"].includes(normalizeMatch(value)),
   value => /butter/.test(normalizeMatch(value)) || normalizeMatch(value).includes("เนย"),
-  value => [normalizeMatch(value), normalizeMatch(value).replace(/\b\d{1,3}\s*%/g, "").trim()].filter(Boolean)
+  value => { const normalized = normalizeMatch(value); return [normalized, normalized.replace(/\b\d{1,3}\s*%/g, "").trim(), normalized === "วิปปิ้งครีมตี" ? "วิปปิ้งครีม" : ""].filter(Boolean); }
 );
 const assertSingleMatch = (query, id) => assert.deepEqual(testMatcher(query).map(item => item.id), [id], "Expected exact Library match for " + query);
 assertSingleMatch("Almond", "almond-th");
