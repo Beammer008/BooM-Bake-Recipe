@@ -1496,3 +1496,8 @@ for(const step of ["ตีวิปปิ้งครีมจนตั้งย
 }
 assert.ok(!whippedCreamMethod.ingredients.some(x=>/ตีวิปปิ้งครีม|พักในตู้เย็น|บีบตกแต่ง/.test(x.name)));
 console.log("PASS: whipping-cream ingredient matching and Thai preparation steps remain separated.");
+assert.ok(!smartFixes.includes('placeholder="ค้นหาใน Library"'),
+  "Smart Import must not inject a separate Library search field.");
+assert.ok(!smartFixes.includes("window.rbSmartSearchLibrary"),
+  "Smart Import must retain the original two-choice review flow without a second search UI.");
+console.log("PASS: original Smart Import review layout is preserved without extra Library search controls.");
