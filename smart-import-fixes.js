@@ -491,6 +491,44 @@
       const status=row.querySelector("small:not(.smart-review-group):not(.smart-review-source):not(.smart-review-choice)");
       if(status&&status.parentNode===row)status.insertAdjacentElement("afterend",select);
       else row.appendChild(select);
+      if(!matched){
+        const wrap=document.createElement("div");
+        wrap.className="rb-smart-library-search";
+        wrap.innerHTML=
+          '<div class="rb-smart-search-controls">'+
+            '<input type="search" data-smart-search-index="'+index+'" placeholder="ค้นหาใน Library" autocomplete="off">'+
+            '<button type="button" class="secondary">ค้นหา</button>'+
+          '</div>'+
+          '<select hidden aria-label="ผลการค้นหา Library"></select>'+
+          '<small class="rb-smart-search-status">ค้นหาชื่อไทย ชื่ออังกฤษ Alias หรือแบรนด์ใน Library ได้</small>';
+        const input=wrap.querySelector("input");
+        const button=wrap.querySelector("button");
+        const results=wrap.querySelector("select");
+        const run=()=>window.rbSmartSearchLibrary(index);
+        button.addEventListener("click",run);
+        input.addEventListener("keydown",event=>{
+          if(event.key==="Enter"){event.preventDefault();run();}
+        });
+        results.addEventListener("change",()=>{
+          if(!results.value)return;
+          const libraryId=results.value.slice(4);
+          const option=results.selectedOptions[0];
+          if(!libraryId||!item)return;
+          item.matchId=libraryId;
+          item.choice="matched";
+          let matchedOption=select.querySelector('option[value="matched"]');
+          if(!matchedOption){
+            matchedOption=document.createElement("option");
+            matchedOption.value="matched";
+            matchedOption.textContent="จับคู่จาก Library: "+(option?option.textContent:libraryId);
+            select.insertBefore(matchedOption,select.firstChild);
+          }
+          select.value="matched";
+          select.dispatchEvent(new Event("change",{bubbles:true}));
+          wrap.remove();
+        });
+        row.appendChild(wrap);
+      }
     });
   };
   const style=document.createElement("style");
