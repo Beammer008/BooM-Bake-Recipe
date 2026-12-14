@@ -1379,6 +1379,17 @@ Storage
         hidden: false
       },
       {
+        id: "smoke-whole-milk",
+        name: "Whole Milk",
+        nameEn: "Whole Milk",
+        nameTh: "นมสด",
+        aliases: [],
+        type: "dairy",
+        categoryId: "dairy",
+        packQty: 0, packUnit: "ml", packPrice: 0,
+        hidden: false
+      },
+      {
         id: "smoke-almond-flour",
         name: "Almond Flour",
         nameEn: "Almond Flour",
@@ -1430,6 +1441,24 @@ Storage
   await searchInput.fill("Heavy Cream");
   assert.ok(await creamPicker.locator('option[value="lib:smoke-heavy-cream"]').isVisible(),
     "Library search must filter to a selectable same-category match.");
+  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').isVisible(), false,
+    "A search query must hide nonmatching choices.");
+  await creamPicker.selectOption("lib:smoke-heavy-cream");
+  await searchInput.fill("Whole Milk");
+  assert.ok(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').isVisible(),
+    "The same search field must find another item in the same category.");
+  await creamPicker.selectOption("lib:smoke-whole-milk");
+  assert.equal(await creamPicker.inputValue(), "lib:smoke-whole-milk",
+    "A manually changed Library match must remain editable.");
+  await searchInput.fill("Heavy Cream");
+  await creamPicker.selectOption("lib:smoke-heavy-cream");
+  await creamSearchButton.click();
+  await searchInput.waitFor({state:"hidden"});
+  assert.ok(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').isVisible(),
+    "Closing Library search must restore every same-category option.");
+  await creamSearchButton.click();
+  await searchInput.waitFor({state:"visible"});
+  await searchInput.fill("Heavy Cream");
   await creamPicker.selectOption("lib:smoke-heavy-cream");
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
@@ -1457,6 +1486,49 @@ Storage
   assert.match(methodText, /Almond Crunch/);
   assert.match(methodText, /Assemble the layers and freeze overnight/);
   assert.match(methodText, /Fold the whipping cream into the mousse/);
+
+  // When the detected category has no visible Library items, never leak options
+  // from another category and never unhide the hidden records to force a match.
+  await page.evaluate(() => {
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  const hiddenDairyState = await page.evaluate(() => {
+    const category=window.rbIngredientClassify("Heavy Cream");
+    const records=db.ingredients.filter(item=>String(item.categoryId||item.type||"").toLowerCase()===String(category).toLowerCase());
+    const previous=records.map(item=>({id:item.id,hidden:!!item.hidden}));
+    records.forEach(item=>item.hidden=true);
+    persist();
+    return {category,previous};
+  });
+  assert.equal(hiddenDairyState.category, "dairy",
+    "The test ingredient must be classified into Dairy before testing the empty-category case.");
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Empty Dairy Category\nIngredients\nHeavy Cream 80 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const emptyCategoryRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  const emptyCategorySelect=emptyCategoryRow.locator("select[data-smart-index]");
+  const emptyCategoryValues=await emptyCategorySelect.locator("option").evaluateAll(options=>options.map(option=>option.value));
+  assert.ok(!emptyCategoryValues.some(value=>value.startsWith("lib:")),
+    "When no visible Dairy item exists, manual choices must not fall back to unrelated categories.");
+  assert.match(await emptyCategoryRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/หมวดนี้/,
+    "Search should remain category-scoped when classification is available.");
+  const stillHidden=await page.evaluate(()=>db.ingredients.filter(item=>String(item.categoryId||item.type||"").toLowerCase()==="dairy"&&!item.hidden).map(item=>item.id));
+  assert.deepEqual(stillHidden,[],
+    "Smart Import must not unhide hidden Dairy records while attempting an automatic match.");
+  await page.evaluate((previous)=>{
+    closeSmartImport();
+    showPage("dashboard");
+    clearRecipeDraft();
+    previous.forEach(entry=>{
+      const item=db.ingredients.find(record=>String(record.id)===String(entry.id));
+      if(item)item.hidden=entry.hidden;
+    });
+    persist();
+    renderLibrary();
+  },hiddenDairyState.previous);
 
   const timelineCheck = await page.evaluate(() => {
     const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
