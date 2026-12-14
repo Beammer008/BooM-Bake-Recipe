@@ -1669,6 +1669,30 @@ Storage
     "The imported wild-honey row must link to the canonical Honey record.");
   await page.evaluate(()=>{showPage("dashboard");clearRecipeDraft();});
 
+  // Cancelling replacement must not create a Library item or learn aliases.
+  await page.evaluate(() => {
+    newRecipe();
+    const row=document.querySelector("#ingredientRows .ingredient-data-row");
+    row.querySelector(".name-input").value="Water";
+    row.querySelector(".used-qty").value="100";
+    row.querySelector(".used-unit").value="g";
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Cancelled Create Test\\nIngredients\\n23 g rare pandan flour");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("create");
+  await page.evaluate(() => {
+    const original=window.confirm;
+    window.confirm=()=>false;
+    try{applySmartImportReview();}finally{window.confirm=original;}
+  });
+  assert.ok(await page.evaluate(()=>!db.ingredients.some(item=>String(item.name||"").toLowerCase()==="rare pandan flour")),
+    "Cancelling replacement must not leave a newly created Library ingredient behind.");
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"Water",
+    "Cancelling replacement must preserve the existing recipe ingredient rows.");
+  await page.evaluate(()=>{closeSmartImport();showPage("dashboard");clearRecipeDraft();});
+
   const timelineCheck = await page.evaluate(() => {
     const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
     const parsed = window.parseSmartRecipeContent(source);
