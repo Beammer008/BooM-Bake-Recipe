@@ -1499,7 +1499,7 @@ for(const step of [
 ]) assert.ok(thaiMethodStress.instructions.includes(step),"Missing preserved Thai method line: "+step);
 assert.ok(!thaiMethodStress.ingredients.some(x=>/ตีเนย|เคี่ยวคาราเมล|เตรียมกรวย|พักส่วนผสม/.test(x.name)));
 
-const editableMatchStart=smartFixes.lastIndexOf("REBEL BAKER 10.5.4 · matched Library rows remain editable");
+const editableMatchStart=smartFixes.lastIndexOf("/* REBEL BAKER 10.5.4 · matched Library rows remain editable");
 assert.ok(editableMatchStart>=0,"Final editable-match renderer must exist.");
 const editableMatchSource=smartFixes.slice(editableMatchStart);
 assert.match(editableMatchSource,/row\.querySelectorAll\("\[data-smart-index\],\.smart-auto-match/);
