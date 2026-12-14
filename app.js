@@ -57,11 +57,21 @@ function readRecipeDrafts(){
     const raw=localStorage.getItem(RECIPE_DRAFT_KEY);
     if(!raw)return [];
     const data=JSON.parse(raw);
-    if(Array.isArray(data))return data.filter(item=>item&&!isRecipeDraftDeleted(item.draftId));
+    if(Array.isArray(data)){
+      const filtered=data.filter(item=>item&&!isRecipeDraftDeleted(item.draftId));
+      // Also prune stale writes from an older open app tab that does not know
+      // about deletion tombstones.
+      if(filtered.length!==data.length)writeRecipeDrafts(filtered);
+      return filtered;
+    }
     if(data&&typeof data==='object'){
       data.draftId=data.draftId||
         (data.editing?'recipe:'+data.editing:'new:legacy');
-      return isRecipeDraftDeleted(data.draftId)?[]:[data];
+      if(isRecipeDraftDeleted(data.draftId)){
+        writeRecipeDrafts([]);
+        return [];
+      }
+      return [data];
     }
   }catch(e){
     console.warn('Draft read error',e);
@@ -315,7 +325,14 @@ function resumeRecipeDraft(draftId){
 }
 
 window.addEventListener('storage',function(event){
+  if(event.key===RECIPE_DRAFT_KEY){
+    // An older tab may still write the deleted draft without checking the
+    // tombstone. readRecipeDrafts prunes that record from persistent storage.
+    readRecipeDrafts();
+    return;
+  }
   if(event.key!==RECIPE_DRAFT_DELETED_KEY)return;
+  readRecipeDrafts();
   if(activeDraftId&&isRecipeDraftDeleted(activeDraftId)){
     clearTimeout(draftSaveTimer);
     deletedActiveDraftId=activeDraftId;
@@ -323,13 +340,6 @@ window.addEventListener('storage',function(event){
     activeDraftDeleted=true;
     if($('editor')?.classList.contains('active')){
       alert('ฉบับร่างนี้ถูกลบจากอีกหน้าต่างแล้ว ระบบหยุดบันทึกอัตโนมัติเพื่อไม่ให้ฉบับร่างกลับมาอีก');
-    }
-  }else if(activeDraftDeleted&&deletedActiveDraftId&&!isRecipeDraftDeleted(deletedActiveDraftId)){
-    const stillExists=readRecipeDrafts().some(item=>String(item.draftId)===String(deletedActiveDraftId));
-    if(stillExists){
-      activeDraftId=deletedActiveDraftId;
-      activeDraftDeleted=false;
-      deletedActiveDraftId=null;
     }
   }
 });
@@ -947,8 +957,7 @@ function editRecipe(id){
 
   activeDraftDeleted=false;
   deletedActiveDraftId=null;
-  unmarkRecipeDraftDeleted('recipe:'+id);
-  activeDraftId='recipe:'+id;
+  activeDraftId='recipe:'+id+':'+uid();
   editing=id;
   recipeImageData=r.imageData||'';
 
@@ -6871,7 +6880,7 @@ if(!confirm("Load this previous version into the editor? It will not replace the
 const r=version.snapshot;
 if(String(r.id)!==String(version.recipeId)){alert("Recipe version ownership is invalid. Restore was cancelled.");return;}
 const ownerId=String(version.recipeId);
-editing=ownerId;activeDraftId="recipe:"+ownerId;recipeImageData=r.imageData||"";
+editing=ownerId;activeDraftId="recipe:"+ownerId+":"+uid();recipeImageData=r.imageData||"";
 $("editorTitle").innerHTML="Restore previous version<span class='dot'>.</span>";
 $("rName").value=r.name||"";$("rCategory").value=r.category||"Other";$("rYield").value=r.yield||1;
 $("sellingPrice").value=r.sellingPrice||0;$("rInstructions").value=r.instructions||"";
