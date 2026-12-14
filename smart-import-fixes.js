@@ -601,14 +601,17 @@
       // must never reprocess stale rows from a previous import attempt.
       const freshSuccessfulParse=Array.isArray(rows)&&rows.length>0&&rows!==previousRows&&
         content&&content!==previousContent&&Array.isArray(content.ingredients)&&content.ingredients.length===rows.length;
-      if(freshSuccessfulParse&&core&&typeof core.parseName==="function"&&typeof core.resolve==="function"){
+      if(freshSuccessfulParse&&core&&typeof core.parseName==="function"&&typeof window.rebelSmartCandidates==="function"){
         rows.forEach(item=>{
           if(!item||item.choiceType==="one-of")return;
           const raw=clean(item.name);
           const parsed=core.parseName(raw);
           let base=clean(parsed&&parsed.base);
           if(/^วิปปิ้งครีมตี$/i.test(base)||/^วิปปิ้งครีมตี(?:\\s|$)/i.test(raw))base="วิปปิ้งครีม";
-          const match=(base&&core.resolve(base))||core.resolve(raw);
+          // Use visible candidates only. IngredientCore.resolve intentionally unhides
+          // hidden records for recipe restoration, which Smart Import must not do.
+          const candidates=(window.rebelSmartCandidates(base||raw)||[]).filter(match=>match&&!match.hidden);
+          const match=candidates.length===1?candidates[0]:null;
           if(match){
             item.matchId=String(match.id);
             item.choice="matched";
