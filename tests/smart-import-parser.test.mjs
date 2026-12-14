@@ -1568,7 +1568,10 @@ assert.ok(app.includes("const categoryCandidates=category?db.ingredients.filter"
   "Manual Library alternatives must be restricted to the detected ingredient category.");
 assert.ok(app.includes("Keep automatic matches editable"),
   "An automatic Library match must remain editable.");
-console.log("PASS: original Smart Import review layout, category-limited alternatives, and editable automatic matches.");\n\n\n// Numbered recipe component titles are recognized only when followed by an
+console.log("PASS: original Smart Import review layout, category-limited alternatives, and editable automatic matches.");
+
+
+// Numbered recipe component titles are recognized only when followed by an
 // Ingredients heading, so numbered Method steps remain ordinary instructions.
 const numberedOpera=fixedMethodParser([
   "Classic Opera Cake",
