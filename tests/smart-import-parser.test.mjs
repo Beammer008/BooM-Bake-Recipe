@@ -1650,6 +1650,7 @@ const creamCheeseMeasured=fixedMethodParser([
   "Mix until smooth."
 ].join("\n"));
 const creamCheeseNames=creamCheeseMeasured.ingredients.map(item=>String(item.name||"").toLowerCase());
+console.log("DIAG Cream Cheese",JSON.stringify({ingredients:creamCheeseMeasured.ingredients,components:creamCheeseMeasured.components},null,2));
 assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
   "Name-first Cream Cheese 100 g must remain an ingredient despite the verb homograph.");
 assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
