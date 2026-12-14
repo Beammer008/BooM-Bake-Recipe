@@ -1561,9 +1561,28 @@ const matchUi1054FakeDocument={
       tagName:"SELECT",dataset:{},children:[],attributes:{},
       setAttribute(k,v){this.attributes[k]=v;},
       appendChild(option){this.children.push(option);if(option.selected)this._value=option.value;},
+      insertBefore(option){this.children.unshift(option);},
+      querySelector(selector){return this.children.find(option=>selector.includes(option.value))||null;},
+      dispatchEvent(){},
       get value(){return this._value||"";},
       set value(v){this._value=v;}
     };
+    if(tag==="div"){
+      const nodes={
+        input:{addEventListener(){}},
+        button:{addEventListener(){}},
+        select:{addEventListener(){},hidden:true,value:"",selectedOptions:[]}
+      };
+      return {
+        tagName:"DIV",className:"",innerHTML:"",
+        querySelector(selector){
+          if(selector==="input")return nodes.input;
+          if(selector==="button")return nodes.button;
+          if(selector==="select")return nodes.select;
+          return null;
+        }
+      };
+    }
     return {value:"",textContent:"",selected:false};
   },
   head:{appendChild(){}}
@@ -1581,6 +1600,8 @@ matchUi1054FakeWindow.renderSmartImportReview();
 assert.ok(matchUi1054BaseRenderCalled,"The existing review renderer must still run.");
 const matchUi1054EditableSelect=matchUi1054FakeRow.children.find(node=>node.tagName==="SELECT");
 assert.ok(matchUi1054EditableSelect,"An editable select must replace the locked automatic-match label.");
+assert.ok(matchUi1054FakeRow.children.some(node=>node.className==="rb-smart-library-search"),
+  "Manual Library search must remain available even after an automatic match.");
 assert.deepEqual(matchUi1054EditableSelect.children.map(option=>option.value),
   ["matched","lib:cream-1","lib:cream-2","recipe","create","skip"]);
 assert.equal(matchUi1054EditableSelect.value,"matched","The automatic Library match must remain selected by default.");
