@@ -601,6 +601,25 @@
   background:#fff;
   font:12px 'Prompt',sans-serif;
 }
+.rb-smart-library-search-toggle{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:7px 12px;
+  margin:7px 0 5px;
+  border:1px solid #b9c9bd;
+  border-radius:9px;
+  background:#f5f8f5;
+  color:#315b43;
+  font:700 11px 'Prompt',sans-serif;
+  cursor:pointer;
+}
+.rb-smart-library-search-toggle:focus-visible{
+  outline:2px solid #315b43;
+  outline-offset:2px;
+}
+.rb-smart-library-search[hidden]{display:none}
 @media(max-width:520px){
   .smart-modal{padding:10px}
   .smart-modal-card{padding:17px;border-radius:17px}
