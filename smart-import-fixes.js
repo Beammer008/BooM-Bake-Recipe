@@ -613,7 +613,7 @@
       // Resolve only rows created by this successful parse. An empty/failed paste
       // must never reprocess stale rows from a previous import attempt.
       const freshSuccessfulParse=Array.isArray(rows)&&rows.length>0&&rows!==previousRows&&
-        content&&content!==previousContent&&Array.isArray(content.ingredients)&&content.ingredients.length===rows.length;
+        content&&content!==previousContent&&Array.isArray(content.ingredients)&&content.ingredients.length>0;
       if(freshSuccessfulParse&&core&&typeof core.parseName==="function"&&typeof window.rebelSmartCandidates==="function"){
         rows.forEach(item=>{
           if(!item||item.choiceType==="one-of")return;
