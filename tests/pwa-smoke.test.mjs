@@ -1624,6 +1624,42 @@ Storage
     renderLibrary();
   },hiddenDairyState.previous);
 
+  // Wild honey is a descriptor of Honey, not a separate Library ingredient.
+  await page.evaluate(() => {
+    let honey=window.rebelSmartCandidates("Honey").find(item=>!item.hidden&&
+      [item.name,item.nameEn,item.nameTh].some(value=>String(value||"").toLowerCase()==="honey"||String(value||"")==="น้ำผึ้ง"));
+    if(!honey){
+      honey={id:"smoke-honey",name:"Honey",nameEn:"Honey",nameTh:"น้ำผึ้ง",
+        type:"sweeteners",categoryId:"sweeteners",aliases:[],packQty:0,packUnit:"g",packPrice:0,hidden:false};
+      db.ingredients.push(honey);
+    }
+    honey.hidden=false;
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Wild Honey Test\\nIngredients\\nน้ำผึ้งป่า 20 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const wildHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  assert.equal(await wildHoneyRow.locator("select[data-smart-index]").inputValue(),"matched",
+    "น้ำผึ้งป่า must automatically resolve to the canonical Honey Library record.");
+  assert.match(await wildHoneyRow.textContent(),/Honey|น้ำผึ้ง/,
+    "The selected Library identity must be Honey, not a new wild-honey ingredient.");
+  await page.locator("#smartImportReview button.primary").click();
+  const honeyRowState=await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(rows=>
+    rows.filter(row=>row.querySelector(".name-input")?.value.trim()).map(row=>({
+      name:row.querySelector(".name-input").value,
+      libraryId:row.dataset.libraryId||""
+    }))
+  );
+  assert.equal(honeyRowState.length,1);
+  assert.ok(await page.evaluate(id=>db.ingredients.some(item=>String(item.id)===String(id)&&item.nameEn==="Honey"),honeyRowState[0].libraryId),
+    "The imported wild-honey row must link to the canonical Honey record.");
+  await page.evaluate(()=>{showPage("dashboard");clearRecipeDraft();});
+
   const timelineCheck = await page.evaluate(() => {
     const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
     const parsed = window.parseSmartRecipeContent(source);
