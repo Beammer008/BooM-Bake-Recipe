@@ -208,9 +208,10 @@
         const directSourceLines=[sourceOriginal,sourceText].filter(Boolean);
         if(directSourceLines.some(isMethodLine))return true;
         if(sourceGroup&&isMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
-        if(isMethodLine(name))return true;
-        // Numeric quantities do not exempt a source line that is clearly a timed action.
+        // Protect measured ingredient names such as Cream Cheese before testing
+        // the name alone, because "cream" is also an English Method verb.
         if(used!==""&&used!=null&&Number.isFinite(Number(used)))return false;
+        if(isMethodLine(name))return true;
         return !name||methodHeading.test(name)||methodKeys.has(name);
       };
       result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
