@@ -490,9 +490,22 @@
       .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
       .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
+  function getDetectedCategory(name){
+    const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(name):"";
+    if(!category)return "";
+    // The classifier's "others" value is its unknown fallback. If there is no
+    // visible Library match, let the user search all categories instead.
+    if(String(category).toLowerCase()==="others"){
+      const matches=typeof window.rebelSmartCandidates==="function"?window.rebelSmartCandidates(name):[];
+      if(!Array.isArray(matches)||!matches.some(item=>item&&!item.hidden))return "";
+    }
+    return category;
+  }
+  window.rbSmartImportCategory=getDetectedCategory;
+
   function getCandidates(item){
     const ids=Array.isArray(item.candidateIds)?item.candidateIds:[];
-    const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+    const category=getDetectedCategory(item.name);
     const sameCategory=lib=>[lib.categoryId,lib.type].filter(Boolean).some(value=>String(value).toLowerCase()===String(category||"").toLowerCase());
     const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden))
       .filter(lib=>lib&&(!category||sameCategory(lib)));
@@ -564,7 +577,7 @@
           else options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
         }
         options+='<option value="skip">ไม่ใส่รายการนี้</option>';
-        const classifiedCategory=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+        const classifiedCategory=getDetectedCategory(item.name);
         const searchPlaceholder=classifiedCategory?"ค้นหาใน Library หมวดนี้...":"ค้นหาใน Library ทั้งหมด...";
         const searchAria=classifiedCategory?"ค้นหาวัตถุดิบในหมวดเดียวกัน":"ค้นหาวัตถุดิบทั้งหมดใน Library";
         const searchNeeded=item.choiceType!=="one-of";
