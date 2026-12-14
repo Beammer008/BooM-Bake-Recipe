@@ -5582,7 +5582,9 @@ function applySmartImportReview() {
     let invalidLibraryChoice=false;
     function createLibraryItem(name,item){
       const cleanName=String(name||"").trim();
-      let lib=recipeNameMatch(cleanName);
+      let lib=stagedLibraryItems.find(function(item){
+        return [item.name,item.nameTh,item.nameEn].concat(item.aliases||[]).some(function(value){return norm(value)===norm(cleanName);});
+      })||recipeNameMatch(cleanName);
       if(lib)return lib;
       const isThai=/[\u0E00-\u0E7F]/.test(cleanName),cat=window.rbIngredientClassify(cleanName);
       lib={id:uid(),name:cleanName,nameTh:isThai?cleanName:"",nameEn:isThai?"":cleanName,
@@ -5604,7 +5606,10 @@ function applySmartImportReview() {
         const optionIndex=Number(parts[1]),detail=(item.alternativeDetails||[])[optionIndex];
         if(!detail)return;
         let lib=detail.ingredientId?db.ingredients.find(function(x){return String(x.id)===String(detail.ingredientId)&&!x.hidden;})||null:null;
-        if(mapped)lib=db.ingredients.find(function(x){return String(x.id)===String(parts[2])&&!x.hidden;})||null;
+        if(mapped){
+          lib=db.ingredients.find(function(x){return String(x.id)===String(parts[2])&&!x.hidden;})||null;
+          if(!lib){invalidLibraryChoice=true;return;}
+        }
         if(create)lib=createLibraryItem(detail.name||detail.source,item);
         const sourceName=detail.source||detail.name||"";
         if(lib&&sourceName&&norm(sourceName)!==norm(lib.name)){
