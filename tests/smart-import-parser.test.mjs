@@ -1643,7 +1643,7 @@ const creamCheeseMeasured=fixedMethodParser([
   "100 g flour",
   "Method",
   "Mix until smooth."
-].join("\\n"));
+].join("\n"));
 const creamCheeseNames=creamCheeseMeasured.ingredients.map(item=>String(item.name||"").toLowerCase());
 assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
   "Name-first Cream Cheese 100 g must remain an ingredient despite the verb homograph.");
@@ -1671,7 +1671,7 @@ const timelineGroupSafety=fixedMethodParser([
   "Day 1: Mix and bake the sponge.",
   "Method",
   "Fold the sponge into the mousse."
-].join("\\n"));
+].join("\n"));
 assert.ok(timelineGroupSafety.ingredients.some(item=>/flour/i.test(item.name)),
   "A measured ingredient in a Sponge group must not be removed because the timeline mentions Sponge.");
 assert.ok(timelineGroupSafety.ingredients.some(item=>/egg/i.test(item.name)),
