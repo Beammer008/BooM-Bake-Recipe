@@ -28,7 +28,6 @@ const RECIPE_DRAFT_DELETED_KEY='rebel_baker_v10_recipe_draft_deleted';
 let draftSaveTimer=null;
 let activeDraftId=null;
 let activeDraftDeleted=false;
-let deletedActiveDraftId=null;
 let suppressRecipeDraftSave=false;
 
 function readDeletedRecipeDrafts(){
@@ -45,13 +44,6 @@ function markRecipeDraftDeleted(id){
   records[String(id)]={deletedAt:Date.now()};
   localStorage.setItem(RECIPE_DRAFT_DELETED_KEY,JSON.stringify(records));
 }
-function unmarkRecipeDraftDeleted(id){
-  const records=readDeletedRecipeDrafts();
-  delete records[String(id)];
-  if(Object.keys(records).length)localStorage.setItem(RECIPE_DRAFT_DELETED_KEY,JSON.stringify(records));
-  else localStorage.removeItem(RECIPE_DRAFT_DELETED_KEY);
-}
-
 function readRecipeDrafts(){
   try{
     const raw=localStorage.getItem(RECIPE_DRAFT_KEY);
@@ -258,7 +250,6 @@ function restoreRecipeDraft(draftId){
   );
   if(!d)return false;
   activeDraftDeleted=false;
-  deletedActiveDraftId=null;
 
   if(d.editing&&!db.recipes.some(x=>
     String(x.id)===String(d.editing)
@@ -316,7 +307,6 @@ function clearRecipeDraft(draftId){
   if(!target||activeDraftId===target){
     activeDraftId=null;
     activeDraftDeleted=false;
-    deletedActiveDraftId=null;
   }
 }
 
@@ -335,7 +325,6 @@ window.addEventListener('storage',function(event){
   readRecipeDrafts();
   if(activeDraftId&&isRecipeDraftDeleted(activeDraftId)){
     clearTimeout(draftSaveTimer);
-    deletedActiveDraftId=activeDraftId;
     activeDraftId=null;
     activeDraftDeleted=true;
     if($('editor')?.classList.contains('active')){
@@ -1059,7 +1048,6 @@ function deleteRecipe(){
   writeRecipeDrafts(readRecipeDrafts().filter(d=>String(d.editing||"")!==String(deletedId)));
   if(activeDeleted){
     activeDraftDeleted=true;
-    deletedActiveDraftId=activeDraftId;
   }
   activeDraftId=null;
 
@@ -4749,7 +4737,6 @@ function applySmartImportReview() {
       markRecipeDraftDeleted(activeDraftId);
       clearTimeout(draftSaveTimer);
       activeDraftDeleted=true;
-      deletedActiveDraftId=activeDraftId;
       activeDraftId=null;
     }
     writeRecipeDrafts(readRecipeDrafts().filter(function(draft){return String(draft.editing||"")!==String(id);}));
@@ -4791,7 +4778,6 @@ function applySmartImportReview() {
       clearTimeout(draftSaveTimer);
       activeDraftDeleted=true;
       activeDraftId=null;
-      deletedActiveDraftId=target;
     }
     writeRecipeDrafts(readRecipeDrafts().filter(function(item){return String(item.draftId||"")!==target;}));
     renderRecipes();
@@ -6898,7 +6884,7 @@ if(!confirm("Load this previous version into the editor? It will not replace the
 const r=version.snapshot;
 if(String(r.id)!==String(version.recipeId)){alert("Recipe version ownership is invalid. Restore was cancelled.");return;}
 const ownerId=String(version.recipeId);
-editing=ownerId;activeDraftId="recipe:"+ownerId+":"+uid();recipeImageData=r.imageData||"";
+editing=ownerId;activeDraftDeleted=false;activeDraftId="recipe:"+ownerId+":"+uid();recipeImageData=r.imageData||"";
 $("editorTitle").innerHTML="Restore previous version<span class='dot'>.</span>";
 $("rName").value=r.name||"";$("rCategory").value=r.category||"Other";$("rYield").value=r.yield||1;
 $("sellingPrice").value=r.sellingPrice||0;$("rInstructions").value=r.instructions||"";
