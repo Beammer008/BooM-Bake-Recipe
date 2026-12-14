@@ -1256,10 +1256,20 @@ function importSmartIngredients(){
 
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const candidates=isChoice?[]:rebelSmartCandidates(item.name);
+    const exactCandidates=isChoice?[]:rebelSmartCandidates(item.name).filter(x=>!x.hidden);
+    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
+    const category=!isChoice&&typeof window.rbIngredientClassify==="function"
+      ?window.rbIngredientClassify(item.name):"";
+    const categoryCandidates=category?db.ingredients.filter(lib=>
+      !lib.hidden&&String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase()
+    ):[];
+    // Automatic matching remains strict; manual alternatives are limited to the
+    // ingredient's own Library category instead of exposing the whole Library.
+    const candidates=recognition&&recognition.brand?exactCandidates:
+      Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId))
-      :(candidates.length===1&&!rebelIsGenericButter(item.name)?candidates[0]:null);
+      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null);
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)):rebelSmartCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
@@ -1268,7 +1278,6 @@ function importSmartIngredients(){
         :[];
       return Object.assign({},detail,{ingredientId:found?found.id:"",matchedName:found?found.name:"",candidateIds:flourCandidates});
     }):(item.alternativeDetails||[]);
-    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
     return {
       ...item,
       alternativeDetails,
