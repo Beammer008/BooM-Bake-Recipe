@@ -1718,6 +1718,33 @@ Storage
     "The imported wild-honey row must link to the canonical Honey record.");
   await page.evaluate(()=>{showPage("dashboard");clearRecipeDraft();});
 
+  // A Smart Import preview must never unhide or persist a hidden Library item.
+  const hiddenHoneyState=await page.evaluate(id=>{
+    const item=db.ingredients.find(record=>String(record.id)===String(id));
+    if(!item)throw new Error("Canonical Honey Library item missing from hidden-preview test.");
+    const previous=!!item.hidden;
+    item.hidden=true;
+    persist();
+    return {id:item.id,previous};
+  },honeyRowState[0].libraryId);
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Hidden Honey Preview\\nIngredients\\nน้ำผึ้งป่า 20 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const hiddenHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  assert.equal(await hiddenHoneyRow.locator("select[data-smart-index]").inputValue(),"recipe",
+    "A hidden Honey record must not be offered as an automatic Smart Import match.");
+  assert.equal(await page.evaluate(id=>!!db.ingredients.find(item=>String(item.id)===String(id))?.hidden,hiddenHoneyState.id),true,
+    "Opening a Smart Import preview must not unhide the canonical Honey record.");
+  await page.evaluate((state)=>{
+    closeSmartImport();
+    const item=db.ingredients.find(record=>String(record.id)===String(state.id));
+    if(item)item.hidden=state.previous;
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+  },hiddenHoneyState);
+
   // If the classifier genuinely cannot determine a category, search the full
   // visible Library and label the scope honestly.
   await page.evaluate(() => {
