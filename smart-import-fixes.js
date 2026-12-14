@@ -376,6 +376,13 @@
           mode="notes";
           continue;
         }
+        const inlineMethod=stripped.match(/^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]\\s*(.*)$/i);
+        if(inlineMethod){
+          mode="instructions";
+          if(pendingComponent){add(pendingComponent);pendingComponent="";}
+          add(line);
+          continue;
+        }
         if(methodHeading.test(label)){
           mode="instructions";
           if(pendingComponent){add(pendingComponent);pendingComponent="";}
