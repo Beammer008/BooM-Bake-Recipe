@@ -7660,6 +7660,7 @@ renderLibrary=function(){
     if(!hasAlternative)prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
     if(/^วิปปิ้งครีมตี$/i.test(base)){note.push("Whipped");base="วิปปิ้งครีม";}
+    if(/^น้ำผึ้งป่า$/.test(base)||/^(?:wild|forest) honey$/i.test(base)){note.push("Wild honey");base=/น้ำผึ้ง/.test(base)?"น้ำผึ้ง":"Honey";}
     if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
     if(/^(?:lime\s+zest|zest\s+of\s+lime|grated\s+lime\s+zest)$/i.test(base)){note.push("Zest");base="Lime";}
     const sugarPart=base.match(/^(sugar)\s+n\s*([12])$/i);
