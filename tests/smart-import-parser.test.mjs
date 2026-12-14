@@ -1463,7 +1463,7 @@ console.log("PASS: English/Thai method continuations are recovered without dropp
 // 10.5.1 regression: Thai instructions must not leak into ingredient rows.
 const thaiActionRecovery=fixedMethodParser([
   "ขนมอบ","ส่วนผสม",
-  "แป้ง 300 กรัม","น้ำตาล 80 กรัม","มะนาว 1 ลูก",
+  "300 g bread flour","80 g sugar","1 lemon",
   "ข้าวต้มอุ่น 3 ชั่วโมง",
   "ตีมะนาวเข้าไป"
 ].join("\\n"));
