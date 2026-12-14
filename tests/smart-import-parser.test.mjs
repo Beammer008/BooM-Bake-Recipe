@@ -1587,3 +1587,21 @@ assert.equal(matchUi1054EditableSelect.value,"matched","The automatic Library ma
 matchUi1054EditableSelect.value="lib:cream-2";
 assert.equal(matchUi1054EditableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
 console.log("PASS: automatic Library matches render as editable selectors and can be changed.");
+
+
+// Numbered recipe component titles are recognized only when followed by an
+// Ingredients heading, so numbered Method steps remain ordinary instructions.
+const numberedOpera=fixedMethodParser([
+  "Classic Opera Cake",
+  "1. Almond Joconde Sponge","ส่วนผสม","อัลมอนด์ป่น 100 กรัม","ไข่ไก่ 2 ฟอง",
+  "วิธีทำ","1. ตีอัลมอนด์กับไข่จนฟู","2. ร่อนแป้งและตะล่อมให้เข้ากัน",
+  "2. Coffee Syrup","ส่วนผสม","น้ำ 100 กรัม","น้ำตาล 60 กรัม",
+  "วิธีทำ","1. ต้มน้ำกับน้ำตาลจนละลาย","2. ยกลงแล้วพักให้เย็น"
+].join("\n"));
+assert.ok(numberedOpera.instructions.includes("Almond Joconde Sponge\n1. ตีอัลมอนด์กับไข่จนฟู"),
+  "A numbered component title must precede its Method steps.");
+assert.ok(numberedOpera.instructions.includes("Coffee Syrup\n1. ต้มน้ำกับน้ำตาลจนละลาย"),
+  "The next numbered component title must remain in Method.");
+assert.equal((numberedOpera.instructions.match(/1\. ตีอัลมอนด์/g)||[]).length,1,
+  "Numbered Method steps must not be reclassified as component titles.");
+console.log("PASS: numbered Thai Opera component headings stay with their ordered Method steps.");
