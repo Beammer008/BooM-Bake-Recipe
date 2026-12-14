@@ -373,7 +373,6 @@ function newRecipe(){
 
   editing=null;
   activeDraftDeleted=false;
-  deletedActiveDraftId=null;
   activeDraftId='new:'+uid();
   recipeImageData='';
 
@@ -945,7 +944,6 @@ function editRecipe(id){
   if(!r)return;
 
   activeDraftDeleted=false;
-  deletedActiveDraftId=null;
   activeDraftId='recipe:'+id+':'+uid();
   editing=id;
   recipeImageData=r.imageData||'';
