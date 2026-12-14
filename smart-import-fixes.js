@@ -200,7 +200,7 @@
         const unit=clean(item&&item.usageUnit||item&&item.unit).toLowerCase();
         const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\.?|ชั่วโมง|ชม\.?|วัน)$/i.test(unit);
         const stripSource=line=>clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"");
-        const measuredNoun=/^(?:cream(?:\s+cheese)?|glaze)\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b/i;
+        const measuredNoun=/^cream\s+(?:cheese|of\s+[a-z][a-z -]*?)\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b|^glaze\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b/i;
         const actionPrefix=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve)\b/i;
         const thaiActionPrefix=/^(?:ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด)/;
         const sourceStartsAction=directSourceLines.some(line=>{
@@ -460,6 +460,12 @@
           if(labels.some(value=>timelineHeading.test(value)))return true;
           const directSources=[item&&item.sourceOriginalText,item&&item.sourceText]
             .map(normLine).filter(Boolean);
+          const used=item&&item.used;
+          const unit=clean(item&&item.usageUnit||item&&item.unit).toLowerCase();
+          const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\.?|ชั่วโมง|ชม\.?|วัน)$/i.test(unit);
+          // A measured row is ingredient data, even when identical text also
+          // appears inside a timeline. Text-only matching must not delete it.
+          if(used!==""&&used!=null&&Number.isFinite(Number(used))&&!timeUnit)return false;
           return directSources.some(value=>timelineHeading.test(value)||timelineSourceLines.has(value));
         };
         result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isTimelineItem(item));
