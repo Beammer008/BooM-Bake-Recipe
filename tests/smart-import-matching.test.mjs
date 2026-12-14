@@ -395,3 +395,12 @@ assert.equal(slicedPreparation.base,"hazelnut");
 assert.ok(slicedPreparation.note.includes("Sliced"),
   "Preparation wording must be retained separately from the canonical ingredient name.");
 console.log("PASS: brand suffix / parenthetical matching and preparation metadata preservation.");
+
+
+// 10.5.1 regression: frozen is a preparation/storage descriptor, not a new base ingredient.
+for(const source of ["วิปปิ้งครีมแช่แข็ง","Frozen Whipping Cream","Whipping Cream Frozen"]){
+  const hits=activeMatch(source);
+  assert.equal(hits.length,1,source+" must resolve to the existing Whipping Cream Library item.");
+  assert.equal(hits[0].name,"Whipping Cream",source+" must retain the canonical ingredient identity.");
+}
+console.log("PASS: Thai and English frozen Whipping Cream variants resolve to the canonical Library item.");
