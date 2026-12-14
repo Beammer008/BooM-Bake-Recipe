@@ -1246,7 +1246,7 @@ for(const [name,amount] of [["ผงเจลาติน",8],["น้ำส้�
 assert.deepEqual(genericNested.ingredients.filter(x=>x.name==="ผงเจลาติน").map(x=>x.subRecipeName),["Citrus Gel","Almond Cream"],"Duplicate ingredient names in separate subrecipes must keep their own subrecipe labels.");
 assert.ok(genericNested.ingredients.some(x=>x.groupName==="Yuzu Insert"&&x.name==="ผงเจลาติน"),
   "Nested formula ingredients must remain attached to their parent component.");
-assert.match(genericNested.instructions,/^Yuzu Insert\nBloom gelatin/m,"The parent component title must precede its first Method instruction.");
+assert.ok(genericNested.instructions.includes("Yuzu Insert\nBloom gelatin"),"The parent component title must precede its first Method instruction.");
 assert.match(genericNested.instructions,/Bloom gelatin/);
 assert.match(genericNested.instructions,/Assemble the insert inside the mousse ring/);
 assert.match(genericNested.instructions,/^Yuzu Insert$/m,"The source component heading must remain with its method.");
