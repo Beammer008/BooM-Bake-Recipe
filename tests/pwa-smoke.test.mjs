@@ -1264,17 +1264,30 @@ Storage
   // Layer headings must survive the real Import -> Recipe save -> Recipe read flow.
   await page.evaluate(() => showPage("dashboard"));
   await page.evaluate(() => {
-    db.ingredients.push({
-      id: "smoke-almond-flour",
-      name: "Almond Flour",
-      nameEn: "Almond Flour",
-      nameTh: "แป้งอัลมอนด์",
-      aliases: ["Fine almond flour"],
-      type: "flour_grains",
-      categoryId: "flour_grains",
-      packQty: 0, packUnit: "g", packPrice: 0,
-      hidden: false
-    });
+    db.ingredients.push(
+      {
+        id: "smoke-roasted-almond",
+        name: "Roasted Almond",
+        nameEn: "Roasted Almond",
+        nameTh: "อัลมอนด์อบ",
+        aliases: ["Almond kernels"],
+        type: "nuts_seeds",
+        categoryId: "nuts_seeds",
+        packQty: 0, packUnit: "g", packPrice: 0,
+        hidden: false
+      },
+      {
+        id: "smoke-almond-flour",
+        name: "Almond Flour",
+        nameEn: "Almond Flour",
+        nameTh: "แป้งอัลมอนด์",
+        aliases: ["Fine almond flour"],
+        type: "flour_grains",
+        categoryId: "flour_grains",
+        packQty: 0, packUnit: "g", packPrice: 0,
+        hidden: false
+      }
+    );
     persist();
     renderLibrary();
   });
@@ -1297,11 +1310,16 @@ Storage
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
   const almondRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Almond$/ }) });
-  await almondRow.locator('input[type="search"]').fill("almond");
-  await almondRow.locator("button").click();
-  const almondResult = almondRow.locator("select[aria-label='ผลการค้นหา Library']");
-  await almondResult.waitFor({ state: "visible" });
-  await almondResult.selectOption("lib:smoke-almond-flour");
+  const almondPicker = almondRow.locator("select[data-smart-index]");
+  await almondPicker.waitFor({ state: "visible" });
+  const almondOptions = await almondPicker.locator("option").allTextContents();
+  assert.ok(almondOptions.some(label => label.includes("Roasted Almond")),
+    "Manual choices must include alternatives from the same ingredient category.");
+  assert.ok(!almondOptions.some(label => label.includes("Almond Flour")),
+    "Manual choices must not include ingredients from unrelated categories.");
+  assert.equal(await almondRow.locator('input[type="search"]').count(), 0,
+    "Smart Import must not add a separate Library search field.");
+  await almondPicker.selectOption("lib:smoke-roasted-almond");
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
     groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")].map(x => x.value),
@@ -1312,9 +1330,9 @@ Storage
   }));
   assert.ok(layerEditorState.groups.includes("Pandan Joconde Biscuit"), "Layer 1 heading must be visible in the Recipe editor.");
   assert.ok(layerEditorState.groups.includes("Almond Crunch"), "Layer 2 heading must be visible in the Recipe editor.");
-  assert.ok(layerEditorState.rows.some(row => row.libraryId === "smoke-almond-flour"),
+  assert.ok(layerEditorState.rows.some(row => row.libraryId === "smoke-roasted-almond"),
     "Manual Library search must link the chosen existing Almond Flour record.");
-  assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-almond-flour").length), 1,
+  assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-roasted-almond").length), 1,
     "Choosing an existing Library result must not create a duplicate ingredient.");
   await page.locator("#editor .recipe-actions button.primary").click();
   await page.locator("#recipes").waitFor({ state: "visible" });
