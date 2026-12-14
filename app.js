@@ -7591,8 +7591,8 @@ renderLibrary=function(){
     [/\b(toasted)\b/gi,"Toasted"],[/\b(roasted)\b/gi,"Roasted"],
     [/คั่ว/g,"Roasted"],[/สับ(?:หยาบ|ละเอียด)?$/g,"Chopped"],[/^สับ(?:หยาบ|ละเอียด)?\s+/g,"Chopped"],[/สด$/g,"Fresh"],[/อ่อน/g,"Young"],[/เผา/g,"Roasted"],[/เล็ก/g,"Small"],[/นิ่ม/g,"Softened"],[/สำหรับรีด/g,"For lamination"],[/เย็นจัด/g,"Ice-cold"],[/เย็น/g,"Cold"],[/ละลาย/g,"Melted"],
     [/\b(divided)\b/gi,"Divided"],[/\b(beaten)\b/gi,"Beaten"],
-    [/\\b(frozen|deep[- ]frozen)\\b/gi,"Frozen"],[/แช่แข็ง/g,"Frozen"],
-    [/\\b(whipped)\\b/gi,"Whipped"],[/\b(diced)\b/gi,"Diced"],[/หั่นเต๋า/g,"Diced"],[/หั่นลูกเต๋า/g,"Diced"],
+    [/\b(frozen|deep[- ]frozen)\b/gi,"Frozen"],[/แช่แข็ง/g,"Frozen"],
+    [/\b(whipped)\b/gi,"Whipped"],[/\b(diced)\b/gi,"Diced"],[/หั่นเต๋า/g,"Diced"],[/หั่นลูกเต๋า/g,"Diced"],
     [/\b(crushed)\b/gi,"Crushed"],[/\b(peeled)\b/gi,"Peeled"],[/\b(seeded|deseeded)\b/gi,"Seeded"],[/\b(sliced)\b/gi,"Sliced"],[/\b(minced)\b/gi,"Minced"],[/\b(julienned)\b/gi,"Julienned"],[/\b(quartered)\b/gi,"Quartered"],[/\b(halved)\b/gi,"Halved"],[/\b(drained)\b/gi,"Drained"],[/\b(rinsed|washed)\b/gi,"Washed"],[/\b(zested)\b/gi,"Zested"],[/\b(juiced)\b/gi,"Juiced"],[/\b(finely chopped)\b/gi,"Finely chopped"],[/\b(roughly chopped)\b/gi,"Roughly chopped"],[/\b(finely grated)\b/gi,"Finely grated"]
   ];
   const forced={
