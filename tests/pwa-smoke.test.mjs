@@ -1095,8 +1095,7 @@ Storage
     frame.remove();
   },staleDraftSnapshot);
   await page.waitForFunction(()=>
-    !JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft")||"[]")
-      .some(draft=>draft.name==="Playwright Cross Tab Draft")
+    !readRecipeDrafts().some(draft=>draft.name==="Playwright Cross Tab Draft")
   );
   await secondPage.locator("#rInstructions").fill("Attempted autosave after deletion.");
   await secondPage.locator('.bottom-nav button[data-page="recipes"]').click();
@@ -1105,9 +1104,8 @@ Storage
     hasText: "Playwright Cross Tab Draft"
   }).count(), 0, "A stale open tab must not recreate a deleted draft.");
   assert.equal(await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft") || "[]")
-      .some(draft => draft.name === "Playwright Cross Tab Draft")
-  ), false, "Cross-tab autosave must respect the deletion tombstone.");
+    readRecipeDrafts().some(draft => draft.name === "Playwright Cross Tab Draft")
+  ), false, "Cross-tab autosave must respect the deletion tombstone without rewriting a stale shared snapshot.");
   await secondPage.close();
 
   // Editing a saved recipe must preserve a prior version before replacing it.
