@@ -1,4 +1,13 @@
-# REBEL BAKER 10.4.20
+# REBEL BAKER 10.5.3
+
+## 10.5.3 · Smart Import reliability
+- Restored Thai action and duration sentences to Method instead of creating ingredient rows, including verb-first instructions and heating/resting durations.
+- Preserved all 57 exact ingredient rows across the seven-layer THE EMERALD OF SIAM recipe, including unquantified Decoration ingredients.
+- Added bilingual Library aliases for frozen Whipping Cream; Thai and English frozen variants resolve to the canonical Whipping Cream item.
+- Regression coverage verifies exact ingredient preservation, method recovery, component headings, Library matching, PWA loading, mobile browser behavior and iOS WebKit scroll behavior.
+- GitHub Actions Syntax Check and Playwright Smoke Test passed for the 10.5.3 commit. Physical iPhone Safari/PWA, offline behavior and iOS Files backup/restore remain pending.
+
+## 10.4.20
 
 ## 10.4.20
 - Ingredient matching restores an exact or unambiguous hidden default ingredient automatically, preserving its ID, original category, purchase data and recipe references.
