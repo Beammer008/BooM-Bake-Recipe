@@ -1513,9 +1513,9 @@ const interleaved=parse([
   "Method","1. Whip the cream.","2. Spread over the sponge."
 ].join("\n"));
 assert.deepEqual(interleaved.instructions.split("\n"),[
-  "1. Whisk the eggs.","2. Fold in flour.",
-  "1. Whip the cream.","2. Spread over the sponge."
-],"Method steps from multiple components must remain in source order.");
+  "Sponge","1. Whisk the eggs.","2. Fold in flour.",
+  "Cream","1. Whip the cream.","2. Spread over the sponge."
+],"Component headings and Method steps from multiple components must remain in source order.");
 console.log("PASS: complete Method reconstruction preserves exact source order across steps and components.");
 
 
