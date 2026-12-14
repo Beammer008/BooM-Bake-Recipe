@@ -51,26 +51,20 @@
       const existing=Array.isArray(result.components)?result.components:[];
       sections.forEach(section=>{
         const existingSection=existing.find(item=>norm(item.title)===norm(section.title));
-        if(existingSection){
-          // Keep the base parser's ingredient assignments intact; only attach methods here.
-          existingSection.instructions=section.methods.slice();
-        }else{
-          existing.push({title:section.title,ingredients:[],instructions:section.methods.slice()});
+        if(!existingSection){
+          // Preserve component identity without replacing the base parser's
+          // complete, source-ordered Method instructions.
+          existing.push({title:section.title,ingredients:[],instructions:[]});
         }
       });
       result.components=existing;
-      const methodSections=sections.filter(section=>section.methods.length);
-      if(methodSections.length){
-        result.instructions=methodSections.map(section=>
-          section.title+"\n"+section.methods.map((line,index)=>(index+1)+". "+line).join("\n")
-        ).join("\n\n");
-      }
       result.rawSource=original;
       return result;
     };
   }
 
 })();
+
 
 /* REBEL BAKER 10.4.86 · lossless method recovery.
    Only remove an ingredient row when its complete original source line is a method line.
@@ -95,10 +89,11 @@
   const thaiMethodVerb=/^(?:ตี|ผสม|ใส่|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/i;  // Catch continuation/result sentences that do not begin with an imperative verb.
   const englishMethodCue=/^(?:(?:once|when|while|until|after|before|as soon as)\b|(?:continue|repeat|allow|leave|let|keep|ensure|make sure|meanwhile|at this point|next|then|finally|gently|carefully|gradually)\b|the (?:mixture|dough|batter|custard|caramel|ganache|cream|meringue|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|until|then|before|after|is|are|has|have|will|can|must|be|becomes|reaches|looks|turns)\b)/i;
   const thaiMethodCue=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย)|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
+  const durationMethodLine=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/i;
   const isMethodLine=line=>{
     const stripped=clean(line).replace(/^(?:\s*(?:[-*•]+|\d+[.)])\s*)+/,"");
     if(/^(?:cream|glaze)$/i.test(stripped))return false;
-    return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped))
+    return (verb.test(stripped)||thaiMethodVerb.test(stripped)||englishMethodCue.test(stripped)||thaiMethodCue.test(stripped)||durationMethodLine.test(stripped))
       && !looksLikeMeasuredIngredient.test(stripped);
   };
   window.parseSmartRecipeContent=function(raw){
@@ -107,32 +102,84 @@
     const lines=original.replace(/\r/g,"").split("\n");
     const methods=[];
     const methodKeys=new Set();
+    const methodBlocks=[];
+    const knownTitles=(Array.isArray(result.components)?result.components:[])
+      .map(component=>clean(component&&component.title)).filter(Boolean);
     let mode="ingredients";
+    let activeSection="";
+    let currentBlock=null;
+    const durationAction=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/i;
     const add=(line)=>{
       const value=clean(line);
       if(!value)return;
-      const k=normalize(value);
-      if(!k||methodKeys.has(k))return;
-      methodKeys.add(k);
       methods.push(value);
+      methodKeys.add(normalize(value));
+      const title=activeSection||"Method";
+      if(!currentBlock||currentBlock.title!==title){
+        currentBlock={title,lines:[]};
+        methodBlocks.push(currentBlock);
+      }
+      currentBlock.lines.push(value);
     };
     for(const rawLine of lines){
       const line=clean(rawLine);
       if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").replace(/^\s*\d+[.)]\s*/,"").replace(/^[-*•]+\s*/,"").trim();
       const label=stripped.replace(/[:：]\s*$/,"").trim();
-      const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
-      if(inline){mode="instructions";add(inline[1]);continue;}
-      if(componentHeading.test(stripped)){
-        mode=/^\[DECORATION/i.test(stripped)?"instructions":"ingredients";
+      const layer=stripped.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
+      if(layer){
+        activeSection=layer[1].trim();
+        mode="ingredients";
+        currentBlock=null;
         continue;
       }
-      if(methodHeading.test(label)){mode="instructions";continue;}
-      if(ingredientHeading.test(label)){mode="ingredients";continue;}
-      if(stopHeading.test(label)){mode="notes";continue;}
+      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(stripped)){
+        activeSection="Decoration & Assembly";
+        mode="instructions";
+        currentBlock=null;
+        continue;
+      }
+      const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
+      if(inline){
+        mode="instructions";
+        add(inline[1]);
+        continue;
+      }
+      if(componentHeading.test(stripped)){
+        const explicit=stripped.match(/^(?:layer|component|part|day)\s*\d*\s*[:：.-]\s*(.+)$/i);
+        activeSection=explicit?explicit[1].trim():stripped.replace(/^\[|\]$/g,"").trim();
+        mode=/decoration|assembly/i.test(activeSection)?"instructions":"ingredients";
+        currentBlock=null;
+        continue;
+      }
+      const knownTitle=knownTitles.find(title=>normalize(title)===normalize(label));
+      if(knownTitle){
+        activeSection=knownTitle;
+        mode=/decoration|assembly/i.test(knownTitle)?"instructions":"ingredients";
+        currentBlock=null;
+        continue;
+      }
+      if(methodHeading.test(label)){
+        mode="instructions";
+        currentBlock=null;
+        continue;
+      }
+      if(ingredientHeading.test(label)){
+        mode="ingredients";
+        currentBlock=null;
+        continue;
+      }
+      if(stopHeading.test(label)){
+        mode="notes";
+        currentBlock=null;
+        continue;
+      }
       if(mode==="notes")continue;
-      if(mode==="instructions"){add(line);continue;}
-      if(isMethodLine(stripped)){
+      if(mode==="instructions"){
+        add(line);
+        continue;
+      }
+      if(isMethodLine(stripped)||durationAction.test(stripped)){
         add(line);
         mode="instructions";
       }
@@ -170,10 +217,19 @@
           if(Array.isArray(component.ingredients))component.ingredients=component.ingredients.filter(item=>!isMethodIngredient(item));
         });
       }
-      const existing=String(result.instructions||"").trim();
-      const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
-      const missing=methods.filter(line=>!existingKeys.has(normalize(line)));
-      result.instructions=[existing,...missing].filter(Boolean).join("\n");
+      const sourceInstructions=methodBlocks.map(block=>{
+        const heading=block.title&&block.title!=="Method"?block.title+"\n":"";
+        return heading+block.lines.join("\n");
+      }).join("\n");
+      const represented=new Set(methodBlocks.flatMap(block=>
+        [normalize(block.title),...block.lines.map(normalize)]
+      ).filter(Boolean));
+      const existingExtras=String(result.instructions||"").split(/\r?\n/)
+        .map(clean).filter(line=>{
+          const key=normalize(line);
+          return key&&!represented.has(key)&&!/^method$/i.test(key);
+        });
+      result.instructions=[sourceInstructions,...existingExtras].filter(Boolean).join("\n\n");
     }
     result.rawSource=original;
     return result;
@@ -247,9 +303,8 @@
         if(Array.isArray(component.ingredients))component.ingredients=component.ingredients.filter(item=>!isMethodIngredient(item));
       });
     }
-    const existing=String(result.instructions||"").trim();
-    const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
-    result.instructions=[existing,...methods.filter(line=>!existingKeys.has(normalize(line)))].filter(Boolean).join("\n");
+    // Method order is reconstructed from source by the previous parser pass.
+    // Do not append a second unordered pass of action-like lines at the end.
     result.rawSource=original;
     return result;
   };
