@@ -198,18 +198,18 @@
         const directSourceLines=[sourceOriginal,sourceText].filter(Boolean);
         const amount=used!==""&&used!=null&&Number.isFinite(Number(used));
         const unit=clean(item&&item.usageUnit||item&&item.unit).toLowerCase();
-        const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\\.?|ชั่วโมง|ชม\\.?|วัน)$/i.test(unit);
-        const stripSource=line=>clean(line).replace(/^\\s*(?:[-*•]+|\\d+[.)])\\s*/,"");
-        const measuredNoun=/^(?:cream(?:\\s+cheese)?|glaze)\\s+\\d+(?:[.,]\\d+)?\\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\\b/i;
-        const actionPrefix=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด)(?:\\b|\\s|$)/i;
+        const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\.?|ชั่วโมง|ชม\.?|วัน)$/i.test(unit);
+        const stripSource=line=>clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"");
+        const measuredNoun=/^(?:cream(?:\s+cheese)?|glaze)\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b/i;
+        const actionPrefix=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด)(?:\b|\s|$)/i;
         const sourceStartsAction=directSourceLines.some(line=>actionPrefix.test(stripSource(line))&&!measuredNoun.test(stripSource(line)));
-        const timedSource=directSourceLines.some(line=>/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(line));
+        const timedSource=directSourceLines.some(line=>/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(line));
         // Preserve measured ingredients before broad verb matching, except a genuine timed action.
         if(amount&&!timeUnit&&!sourceStartsAction)return false;
         if(amount&&timeUnit&&!timedSource)return false;
         if([sourceOriginal,sourceText,sourceGroup].some(line=>
-          /^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]/i.test(line)))return true;
-        if(/^cream(?:\\s+cheese)?$/.test(name))return false;
+          /^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(line)))return true;
+        if(/^cream(?:\s+cheese)?$/.test(name))return false;
         if(directSourceLines.some(isMethodLine))return true;
         if(sourceGroup&&isMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
         if(isMethodLine(name))return true;
@@ -300,11 +300,11 @@
       const directSources=[item&&item.sourceOriginalText,item&&item.sourceText].filter(Boolean);
       const amount=item&&item.used!==""&&item.used!=null&&Number.isFinite(Number(item.used));
       const unit=clean(item&&item.usageUnit||item&&item.unit).toLowerCase();
-      const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\\.?|ชั่วโมง|ชม\\.?|วัน)$/i.test(unit);
-      const measuredNoun=directSources.some(source=>/^(?:cream(?:\\s+cheese)?|glaze)\\s+\\d+(?:[.,]\\d+)?\\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\\b/i.test(clean(source)));
-      const actionPrefix=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด)(?:\\b|\\s|$)/i;
+      const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\.?|ชั่วโมง|ชม\.?|วัน)$/i.test(unit);
+      const measuredNoun=directSources.some(source=>/^(?:cream(?:\s+cheese)?|glaze)\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b/i.test(clean(source)));
+      const actionPrefix=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด)(?:\b|\s|$)/i;
       const sourceStartsAction=directSources.some(source=>actionPrefix.test(clean(source))&&!/^(?:cream(?:\\s+cheese)?|glaze)\\s+\\d/i.test(clean(source)));
-      const timedSource=directSources.some(source=>/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
+      const timedSource=directSources.some(source=>/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
       if(amount&&!timeUnit&&!sourceStartsAction)return false;
       if(amount&&timeUnit&&!timedSource)return false;
       if(measuredNoun||directSources.some(source=>/^(?:cream(?:\\s+cheese)?|glaze)$/i.test(clean(source))))return false;
