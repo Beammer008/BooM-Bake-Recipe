@@ -1672,8 +1672,11 @@ console.log("PASS: measured Cream Cheese in both quantity orders survives top-le
 
 const creamOfTartarMeasured=fixedMethodParser([
   "Test Cake",
+  "1. First Component",
   "Ingredients",
   "Cream of Tartar 2 g",
+  "2. Second Component",
+  "Ingredients",
   "2 g Cream of Tartar",
   "Method",
   "Cream the butter until smooth."
