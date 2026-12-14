@@ -2621,6 +2621,9 @@ function rebelIngredientMatchVariants(name) {
   // Explicit aliases only: never strip identity-defining forms generically.
   const explicitAliases = {
     "lemon juice":"lemon",
+    "วิปปิ้งครีมแช่แข็ง":"วิปปิ้งครีม",
+    "frozen whipping cream":"whipping cream",
+    "whipping cream frozen":"whipping cream",
     "fine sea salt":"sea salt",
     "gelatin powder":"gelatin",
     "powdered gelatin":"gelatin",
