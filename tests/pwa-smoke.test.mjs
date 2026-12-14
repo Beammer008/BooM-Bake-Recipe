@@ -1746,17 +1746,21 @@ Storage
     row.querySelector(".used-unit").value="g";
   });
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Cancelled Create Test\nIngredients\n23 g rare pandan flour");
+  await page.locator("#smartImportText").fill("Cancelled Create Test\nIngredients\n23 g rare pandan flour\n20 g Honey");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("create");
+  await page.locator('#smartImportReviewList select[data-smart-index="1"]').selectOption("matched");
   await page.evaluate(() => {
+    if(pendingSmartIngredients[1])pendingSmartIngredients[1].originalName="Synthetic Honey Alias";
     const original=window.confirm;
     window.confirm=()=>false;
     try{applySmartImportReview();}finally{window.confirm=original;}
   });
   assert.ok(await page.evaluate(()=>!db.ingredients.some(item=>String(item.name||"").toLowerCase()==="rare pandan flour")),
     "Cancelling replacement must not leave a newly created Library ingredient behind.");
+  assert.ok(await page.evaluate(()=>!db.ingredients.find(item=>item.nameEn==="Honey").aliases.includes("Synthetic Honey Alias")),
+    "Cancelling replacement must not persist a pending alias on an existing Library item.");
   assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"Water",
     "Cancelling replacement must preserve the existing recipe ingredient rows.");
   await page.evaluate(()=>{closeSmartImport();showPage("dashboard");clearRecipeDraft();});
