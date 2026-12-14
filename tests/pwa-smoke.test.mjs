@@ -958,7 +958,32 @@ Storage
   await page.locator("#recipeList .draft-item").filter({
     hasText: "Playwright Draft Resume"
   }).waitFor();
-  await page.locator("#recipeList .draft-item .recipe-open-name").click();
+
+  // A saved draft can be deleted directly from the Recipe collection.
+  await page.locator("#recipes button.primary").click();
+  await page.locator("#rName").fill("Playwright Draft Delete");
+  await page.locator("#rInstructions").fill("This draft should be removable.");
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const deletableDraft = page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Delete"
+  });
+  await deletableDraft.waitFor();
+  assert.equal(await deletableDraft.locator(".recipe-delete-draft").count(), 1,
+    "Every draft in the Recipe collection must expose a Delete action.");
+  page.once("dialog", dialog => dialog.accept());
+  await deletableDraft.locator(".recipe-delete-draft").click();
+  assert.equal(await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Delete"
+  }).count(), 0, "Deleting a draft must remove it from the Recipe collection.");
+  assert.equal(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft") || "[]")
+      .some(draft => draft.name === "Playwright Draft Delete")
+  ), false, "Deleting a draft must remove its saved local draft data.");
+
+  await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Resume"
+  }).locator(".recipe-open-name").click();
   await page.locator("#rName").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "Playwright Draft Resume");
   assert.equal(await page.locator("#rInstructions").inputValue(), "Draft method survives navigation.");
