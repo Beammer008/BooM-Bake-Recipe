@@ -1,11 +1,17 @@
-# REBEL BAKER 10.5.10
+# REBEL BAKER 10.5.11
+
+## 10.5.11 · Smart Import review search and ordered timeline
+- Restored a compact, inline Library search for unmatched or uncertain ingredients. Search results are limited to the detected ingredient category.
+- Automatic matches remain editable in the same review row; the original source wording remains visible beside the normalized ingredient.
+- Classified “Master execution timeline” as Method content, retaining timeline headings and every step in source order rather than importing them as ingredients.
+- Rebuilt Method output from source order while preserving inline Method directives, nested component headings, Assembly headings, Thai verb-first steps and English continuation/result sentences.
+- Added mobile end-to-end coverage for “วิปปิ้งครีมตี” auto-matching to Whipping Cream, changing an automatic match, searching same-category alternatives, changing a manual choice, and preserving recipe-only unmatched rows.
+- Smart Import parser, Library matching, mobile browser and iOS WebKit regression suites pass.
 
 ## 10.5.10 · Smart Import review recovery
-- Restored the verified lossless parser sequence, preserving component headings and method order while keeping Thai preparation instructions out of ingredient rows.
-- Removed the extra Library search field and the 10.5.4 review override; the original compact review layout is retained.
+- Restored the verified lossless parser sequence and compact review layout.
 - Automatic Library matches remain editable. Manual alternatives are limited to the detected ingredient category.
 - Added the Thai alias “วิปปิ้งครีมตี” → Whipping Cream.
-- Smart Import regression, Library matching, mobile browser and iOS WebKit scroll tests pass.
 
 Live app: https://beammer008.github.io/BooM-Bake-Recipe/
 
