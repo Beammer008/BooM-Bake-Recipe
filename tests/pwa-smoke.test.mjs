@@ -1432,7 +1432,7 @@ Storage
   assert.match(methodText, /Fold the whipping cream into the mousse/);
 
   const timelineCheck = await page.evaluate(() => {
-    const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\\n");
+    const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
     const parsed = window.parseSmartRecipeContent(source);
     return {names:parsed.ingredients.map(item=>item.name),groups:parsed.ingredients.map(item=>item.groupName),instructions:parsed.instructions};
   });
