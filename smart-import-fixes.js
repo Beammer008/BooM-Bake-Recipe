@@ -414,7 +414,8 @@
           continue;
         }
 
-        if(actionStart.test(stripped)||continuation.test(stripped)||duration.test(stripped)){
+        const actionText=stripped.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").trim();
+        if(actionStart.test(actionText)||continuation.test(actionText)||duration.test(actionText)){
           mode="instructions";
           if(pendingComponent){add(pendingComponent);pendingComponent="";}
           add(line);
