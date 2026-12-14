@@ -1478,6 +1478,46 @@ assert.ok(thaiActionRecovery.instructions.includes("ตีมะนาวเข�
 assert.ok(!thaiActionRecovery.ingredients.some(x=>/ข้าวต้มอุ่น|ตีมะนาว/.test(x.name)));
 console.log("PASS: Thai duration and verb-first method lines are recovered without dropping real ingredients.");
 
+// 10.5.5 regression: Method must be complete and remain in exact source order.
+const orderedMethod=fixedMethodParser([
+  "Layered Honey Cake","Ingredients","200 g flour","100 g sugar","2 eggs",
+  "Method",
+  "1. Prepare the pan and preheat the oven.",
+  "2. Cream the butter and sugar until pale.",
+  "3. Add the eggs one at a time.",
+  "4. Fold in the flour gently.",
+  "5. Pour the batter into the pan.",
+  "6. Bake for 35 minutes.",
+  "7. Cool completely before decorating.",
+  "Storage","Keep refrigerated."
+].join("\\n"));
+const expectedOrdered=[
+  "1. Prepare the pan and preheat the oven.",
+  "2. Cream the butter and sugar until pale.",
+  "3. Add the eggs one at a time.",
+  "4. Fold in the flour gently.",
+  "5. Pour the batter into the pan.",
+  "6. Bake for 35 minutes.",
+  "7. Cool completely before decorating."
+];
+assert.deepEqual(orderedMethod.instructions.split("\\n"),expectedOrdered,
+  "Every Method step must be preserved exactly once and in the same order as the source.");
+assert.ok(!orderedMethod.instructions.includes("Keep refrigerated."),
+  "Storage notes must not leak into Method.");
+const interleaved=parse([
+  "Multi Component Cake",
+  "Component 1: Sponge","Ingredients","100 g flour","2 eggs",
+  "Method","1. Whisk the eggs.","2. Fold in flour.",
+  "Component 2: Cream","Ingredients","200 g whipping cream","30 g sugar",
+  "Method","1. Whip the cream.","2. Spread over the sponge."
+].join("\\n"));
+assert.deepEqual(interleaved.instructions.split("\\n"),[
+  "1. Whisk the eggs.","2. Fold in flour.",
+  "1. Whip the cream.","2. Spread over the sponge."
+],"Method steps from multiple components must remain in source order.");
+console.log("PASS: complete Method reconstruction preserves exact source order across steps and components.");
+
+
 
 // 10.5.4 regressions: real-world Thai method phrases stay in Method,
 // and automatically matched Library rows must remain editable in review.
