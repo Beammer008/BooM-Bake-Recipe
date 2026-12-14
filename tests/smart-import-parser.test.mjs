@@ -1638,11 +1638,11 @@ console.log("PASS: numbered Thai Opera component headings stay with their ordere
 // 10.5.14: source-line verb homographs must not erase measured ingredients.
 const creamCheeseMeasured=fixedMethodParser([
   "Cream Cheese Cake",
-  "Component 1: Filling",
+  "1. Filling",
   "Ingredients",
   "Cream Cheese 100 g",
   "100 g flour",
-  "Component 2: Cheesecake",
+  "2. Cheesecake",
   "Ingredients",
   "100 g Cream Cheese",
   "100 g sugar",
