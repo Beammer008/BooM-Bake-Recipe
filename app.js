@@ -6883,7 +6883,8 @@ if(!confirm("Load this previous version into the editor? It will not replace the
 const r=version.snapshot;
 if(String(r.id)!==String(version.recipeId)){alert("Recipe version ownership is invalid. Restore was cancelled.");return;}
 const ownerId=String(version.recipeId);
-editing=ownerId;activeDraftDeleted=false;activeDraftId="recipe:"+ownerId+":"+uid();recipeImageData=r.imageData||"";
+const existingEditDraft=readRecipeDrafts().filter(function(draft){return draft.editing&&String(draft.editing)===ownerId;}).slice(-1)[0];
+editing=ownerId;activeDraftDeleted=false;activeDraftId=existingEditDraft?existingEditDraft.draftId:"recipe:"+ownerId+":"+uid();recipeImageData=r.imageData||"";
 $("editorTitle").innerHTML="Restore previous version<span class='dot'>.</span>";
 $("rName").value=r.name||"";$("rCategory").value=r.category||"Other";$("rYield").value=r.yield||1;
 $("sellingPrice").value=r.sellingPrice||0;$("rInstructions").value=r.instructions||"";
