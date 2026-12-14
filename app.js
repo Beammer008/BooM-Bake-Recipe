@@ -2632,6 +2632,9 @@ function rebelIngredientMatchVariants(name) {
     "lemon juice":"lemon",
     "วิปปิ้งครีมแช่แข็ง":"วิปปิ้งครีม",
     "วิปปิ้งครีมตี":"วิปปิ้งครีม",
+    "น้ำผึ้งป่า":"น้ำผึ้ง",
+    "wild honey":"honey",
+    "forest honey":"honey",
     "frozen whipping cream":"whipping cream",
     "whipping cream frozen":"whipping cream",
     "fine sea salt":"sea salt",
@@ -4650,7 +4653,16 @@ function applySmartImportReview() {
     if(typeof refresh==="function")refresh();
     renderRecipes();
    };
-   window.viewRecipe=function(id){
+   window.deleteRecipeDraftById=function(id){
+    const target=String(id||"");
+    const draft=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target&&!item.editing;});
+    if(!draft)return;
+    const title=clean(draft.name)||"Untitled recipe";
+    if(!confirm("ต้องการลบฉบับร่าง \""+title+"\" ใช่หรือไม่?"))return;
+    clearRecipeDraft(target);
+    renderRecipes();
+  };
+  window.viewRecipe=function(id){
   const r=db.recipes.find(x=>String(x.id)===String(id));if(!r)return;
   const groups=[];(r.ingredients||[]).forEach(x=>{let g=groups.find(y=>y.name===(x.groupName||""));if(!g){g={name:x.groupName||"",items:[]};groups.push(g)}g.items.push(x)});
   const rows=groups.map(g=>(g.name?'<h3 class="recipe-view-group">'+esc(g.name)+'</h3>':"")+'<div>'+g.items.map(x=>'<div class="recipe-view-ingredient"><b>'+esc(x.name)+'</b><span>'+(Number(x.used)>0?esc(x.used)+' '+esc(x.usageUnit||"g"):"ไม่ระบุ")+'</span>'+(x.subRecipeName?'<small class="recipe-prep-note">'+esc(x.subRecipeName)+'</small>':"")+(x.preparationNote?'<small class="recipe-prep-note">'+esc(x.preparationNote)+'</small>':"")+(x.quantityNote?'<small class="recipe-prep-note">'+esc((localStorage.getItem("rb_ingredient_display_language")==="en"?"Amount note: ":"หมายเหตุปริมาณ: ")+x.quantityNote)+'</small>':"")+'</div>').join("")+'</div>').join("");
@@ -4662,7 +4674,7 @@ function applySmartImportReview() {
   const cats=Array.from(new Set(["Bread","Cookies","Cake","Pastry","Other",...db.recipes.map(r=>r.category||"Other")]));
   const sel=$("recipeCategoryFilter");if(sel){const keep=sel.value||"all";sel.innerHTML='<option value="all">All categories</option>'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");sel.value=cats.includes(keep)?keep:"all"}
   const matches=r=>(!term||[r.name,r.category,r.instructions,r.notes].some(v=>norm(v).includes(term)))&&(filter==="all"||(r.category||"Other")===filter);
-  const drafts=readRecipeDrafts().filter(d=>!d.editing&&matches(d)).reverse().map(d=>'<div class="recipe-item draft-item"><button class="recipe-open-name" onclick="resumeRecipeDraft(\''+String(d.draftId).replace(/'/g,"\\'")+'\')"><b>'+esc(clean(d.name)||"Untitled recipe")+'</b><small>'+esc(d.category||"Cookies")+' · Draft</small></button><em class="recipe-status status-draft">DRAFT</em></div>').join("");
+  const drafts=readRecipeDrafts().filter(d=>!d.editing&&matches(d)).reverse().map(d=>'<div class="recipe-item draft-item"><button class="recipe-open-name" onclick="resumeRecipeDraft(\''+String(d.draftId).replace(/'/g,"\\'")+'\')"><b>'+esc(clean(d.name)||"Untitled recipe")+'</b><small>'+esc(d.category||"Cookies")+' · Draft</small></button><div class="recipe-list-actions"><em class="recipe-status status-draft">DRAFT</em><button type="button" class="recipe-delete-action recipe-delete-draft" data-draft-id="'+esc(d.draftId)+'" onclick="deleteRecipeDraftById(this.dataset.draftId)">DELETE</button></div></div>').join("");
   const saved=db.recipes.slice().reverse().filter(matches).map(r=>'<div class="recipe-item"><button class="recipe-open-name" onclick="viewRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')"><b>'+esc(r.name)+'</b><small>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</small></button><div class="recipe-list-actions"><button class="recipe-open-action" onclick="viewRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">OPEN ↗</button><button class="recipe-delete-action" onclick="deleteRecipeById(\''+String(r.id).replace(/'/g,"\\'")+'\')">DELETE</button></div></div>').join("");
   list.innerHTML=(drafts+saved)||(term?"ไม่พบสูตรที่ค้นหา":"ยังไม่มีสูตรในหมวดนี้");list.classList.toggle("empty",!(drafts+saved));
  };
