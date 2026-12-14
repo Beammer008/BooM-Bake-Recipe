@@ -1585,7 +1585,7 @@ Storage
   await page.locator("#smartImportText").fill("Previous Batch\nIngredients\nHeavy Cream 80 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
-  await page.evaluate(() => closeSmartImport());
+  await page.evaluate(() => backToSmartImport());
 
   const hiddenDairyState = await page.evaluate(() => {
     const category=window.rbIngredientClassify("Heavy Cream");
@@ -1597,7 +1597,6 @@ Storage
   });
   assert.equal(hiddenDairyState.category, "dairy",
     "The test ingredient must be classified into Dairy before testing the empty-category case.");
-  await page.locator(".smart-import-launch button").click();
   const noIngredientSource="A short paragraph about a cake with no ingredient list or quantities."; 
   assert.equal(await page.evaluate(source=>window.parseSmartRecipeContent(source).ingredients.length,noIngredientSource),0,
     "The stale-batch test source must genuinely parse to zero ingredients.");
