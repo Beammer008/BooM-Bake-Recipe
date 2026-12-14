@@ -1408,6 +1408,8 @@ assertSingleMatch("Almond", "almond-th");
 assertSingleMatch("วิปปิ้งครีม", "whipping-th");
 assertSingleMatch("Whipping Cream", "whipping-th");
 assertSingleMatch("Whipping Cream 35%", "whipping-th");
+assertSingleMatch("Whipping Cream Frozen", "whipping-th");
+assertSingleMatch("วิปปิ้งครีมแช่แข็ง", "whipping-th");
 assertSingleMatch("Glucose Powder", "glucose-powder-th");
 assertSingleMatch("ไวน์ขาวหวาน", "sweet-wine-th");
 assertSingleMatch("น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider) (Sweet Wine / Cider)", "apple-cider-th");
