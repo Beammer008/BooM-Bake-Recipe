@@ -1678,7 +1678,7 @@ Storage
     row.querySelector(".used-unit").value="g";
   });
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Cancelled Create Test\\nIngredients\\n23 g rare pandan flour");
+  await page.locator("#smartImportText").fill("Cancelled Create Test\nIngredients\n23 g rare pandan flour");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("create");
