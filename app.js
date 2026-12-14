@@ -1260,7 +1260,7 @@ function parseSmartRecipeContent(raw){
     if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode='references';previousBlank=false;continue;}
     if(mode==='instructions'){
       if(/^(?:notes?|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ|storage(?:\s*&\s*service)?)\s*[:：]?$/i.test(label)){mode='notes';previousBlank=false;continue;}
-      if(!parseIngredientPart(clean,group)&&!/^cream\s+cheese(?:\s|$)/i.test(clean)&&/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean)){
+      if(!parseIngredientPart(clean,group)&&!/^cream(?:\s+(?:cheese|of\s+[a-z][a-z -]*?))?\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|grams?|milliliters?|millilitres?|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b/i.test(clean)&&/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean)){
         result.instructions+=(result.instructions?'\n':'')+line;previousBlank=false;continue;
       }
       const resumedIngredient=parseIngredientPart(clean,group);
@@ -1294,7 +1294,7 @@ function parseSmartRecipeContent(raw){
     if((groupWords.test(label)&&!/\b(?:for|to)\s+(?:garnish|topping|decoration)\b/i.test(label)&&label.length<=90&&!/[.!?]$/.test(label)&&! /^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean))||(previousBlank&&nextHasMeasure&&label.length<=90&&!/[.!?]$/.test(label))){
       group=label;mode='ingredients';previousBlank=false;continue;
     }
-    if(group&&(/[.!?]$/.test(clean)||(!parseIngredientPart(clean,group)&&!/^cream\s+cheese(?:\s|$)/i.test(clean)&&/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean)))){
+    if(group&&(/[.!?]$/.test(clean)||(!parseIngredientPart(clean,group)&&!/^cream(?:\s+(?:cheese|of\s+[a-z][a-z -]*?))?\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|grams?|milliliters?|millilitres?|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b/i.test(clean)&&/^(?:mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|cream|knead|ferment|cool|freeze|unmould|unmold|spray|glaze|decorate|assemble)\b/i.test(clean)))){
       mode='instructions';result.instructions+=(result.instructions?'\n':'')+line;previousBlank=false;continue;
     }
     if(group){addUnquantifiedIngredient(clean);previousBlank=false;continue;}
