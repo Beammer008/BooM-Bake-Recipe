@@ -1720,7 +1720,7 @@ Storage
     };
   });
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Unknown Category\\nIngredients\\nMystery Powder 10 g");
+  await page.locator("#smartImportText").fill("Unknown Category\nIngredients\nMystery Powder 10 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const unknownCategoryRow=page.locator("#smartImportReviewList .smart-review-item").first();
