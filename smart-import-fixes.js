@@ -491,7 +491,7 @@
       const status=row.querySelector("small:not(.smart-review-group):not(.smart-review-source):not(.smart-review-choice)");
       if(status&&status.parentNode===row)status.insertAdjacentElement("afterend",select);
       else row.appendChild(select);
-      if(!matched){
+      {
         const wrap=document.createElement("div");
         wrap.className="rb-smart-library-search";
         wrap.innerHTML=
@@ -520,9 +520,9 @@
           if(!matchedOption){
             matchedOption=document.createElement("option");
             matchedOption.value="matched";
-            matchedOption.textContent="จับคู่จาก Library: "+(option?option.textContent:libraryId);
             select.insertBefore(matchedOption,select.firstChild);
           }
+          matchedOption.textContent="จับคู่จาก Library: "+(option?option.textContent:libraryId);
           select.value="matched";
           select.dispatchEvent(new Event("change",{bubbles:true}));
           wrap.remove();
