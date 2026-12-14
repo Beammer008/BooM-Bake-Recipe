@@ -479,11 +479,14 @@ Storage
 
   const sheepRow = smartReview.nth(1);
   const sheepSelect = sheepRow.locator("select[data-smart-index]");
-  const librarySearch = sheepRow.locator("input.rb-smart-library-search");
+  const searchButton = sheepRow.locator(".rb-smart-library-search-toggle");
   assert.equal(await sheepSelect.inputValue(), "recipe",
     "An unmatched ingredient must remain recipe-only until the user chooses a Library item.");
-  assert.equal(await librarySearch.count(), 1,
-    "An unmatched ingredient must have its own inline Library search field.");
+  assert.equal(await searchButton.count(), 1,
+    "An unmatched ingredient must expose a visible Library search button.");
+  await searchButton.click();
+  const librarySearch = sheepRow.locator("input.rb-smart-library-search");
+  await librarySearch.waitFor({state:"visible"});
   await librarySearch.fill("whipping");
   const whippingOption = sheepSelect.locator("option").filter({hasText:"Whipping Cream"}).first();
   assert.equal(await whippingOption.evaluate(option=>option.hidden), false,
