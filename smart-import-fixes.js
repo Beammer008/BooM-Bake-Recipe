@@ -479,6 +479,10 @@
       const layer=text.match(/^\[LAYER\s*\d+\s*:\s*(.+)\]$/i);
       if(layer)return layer[1].trim();
       if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(text))return "Decoration & Assembly";
+      const numbered=text.match(/^\d+[.)]\s+(.+)$/);
+      if(numbered)return numbered[1].trim();
+      const prefixed=text.match(/^(?:COMPONENT|PART|LAYER|DAY)\s*\d*\s*[:：.-]\s*(.+)$/i);
+      if(prefixed)return prefixed[1].trim();
       return "";
     };
     const push=line=>{
@@ -492,16 +496,19 @@
     const flushComponentTitle=()=>{
       if(pendingComponentTitle){push(pendingComponentTitle);pendingComponentTitle="";}
     };
-    for(const rawLine of source){
+    for(let sourceIndex=0;sourceIndex<source.length;sourceIndex++){
+      const rawLine=source[sourceIndex];
       const line=clean(rawLine);
       if(!line)continue;
       const heading=line.replace(/^#{1,6}\s*/,"").replace(/^\s*[-*•]+\s*/,"").replace(/[:：]\s*$/,"").trim();
+      const nextHeading=clean(source[sourceIndex+1]).replace(/^#{1,6}\s*/,"").replace(/^\s*[-*•]+\s*/,"").replace(/[:：]\s*$/,"").trim();
+      const numberedComponent=/^\d+[.)]\s+.+$/.test(heading)&&ingredientHeading.test(nextHeading);
       const inline=line.match(/^\s*>>\s*(?:method|directions?|instructions?|วิธีทำ)\s*[:：]\s*(.*)$/i);
       if(inline){flushComponentTitle();mode="method";push(inline[1]);continue;}
       if(methodHeading.test(heading)){flushComponentTitle();mode="method";continue;}
       if(ingredientHeading.test(heading)){mode="ingredients";continue;}
       if(notesHeading.test(heading)){mode="notes";continue;}
-      if(componentHeading.test(heading)){mode="ingredients";pendingComponentTitle=componentTitle(heading);continue;}
+      if(componentHeading.test(heading)||numberedComponent){mode="ingredients";pendingComponentTitle=componentTitle(heading);continue;}
       if(mode==="notes")continue;
       if(mode==="method"){push(line);continue;}
       if(isMethod(line)){flushComponentTitle();mode="method";push(line);}
