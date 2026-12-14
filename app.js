@@ -5574,7 +5574,8 @@ function applySmartImportReview() {
     }
   };
   applySmartImportReview=function(){
-    const selects=[...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")],chosen=[];
+    const selects=[...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")],chosen=[],pendingAliases=[],stagedLibraryItems=[];
+    let invalidLibraryChoice=false;
     function createLibraryItem(name,item){
       const cleanName=String(name||"").trim();
       let lib=recipeNameMatch(cleanName);
@@ -5584,7 +5585,7 @@ function applySmartImportReview() {
         type:cat,categoryId:cat,source:"user",systemDefault:false,brand:"",
         aliases:[],packQty:0,packUnit:(item.usageUnit==="ml"||item.usageUnit==="L")?"ml":(item.usageUnit==="pcs"?"pcs":"g"),packPrice:0,
         density:0,tspGrams:0,densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
-      db.ingredients.push(lib);return lib;
+      stagedLibraryItems.push(lib);return lib;
     }
     selects.forEach(function(select){
       const item=pendingSmartIngredients[Number(select.dataset.smartIndex)],choice=select.value;if(!item||choice==="skip")return;
@@ -5603,8 +5604,7 @@ function applySmartImportReview() {
         if(create)lib=createLibraryItem(detail.name||detail.source,item);
         const sourceName=detail.source||detail.name||"";
         if(lib&&sourceName&&norm(sourceName)!==norm(lib.name)){
-          lib.aliases=Array.isArray(lib.aliases)?lib.aliases:[];
-          if(!lib.aliases.some(function(v){return norm(v)===norm(sourceName);}))lib.aliases.push(sourceName);
+          pendingAliases.push({ingredientId:String(lib.id),alias:sourceName});
         }
         chosen.push(Object.assign({},item,{
           name:lib?displayName(lib):(detail.name||detail.source||item.name),
@@ -5617,19 +5617,37 @@ function applySmartImportReview() {
         return;
       }
       let lib=null;
-      if(choice==="matched")lib=db.ingredients.find(function(x){return x.id===item.matchId&&!x.hidden;})||null;
-      else if(choice.indexOf("lib:")===0)lib=db.ingredients.find(function(x){return x.id===choice.slice(4)&&!x.hidden;})||null;
-      else if(choice==="create")lib=createLibraryItem(item.name,item);
+      if(choice==="matched"){
+        lib=db.ingredients.find(function(x){return x.id===item.matchId&&!x.hidden;})||null;
+        if(!lib){invalidLibraryChoice=true;return;}
+      }else if(choice.indexOf("lib:")===0){
+        lib=db.ingredients.find(function(x){return x.id===choice.slice(4)&&!x.hidden;})||null;
+        const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+        if(!lib||(category&&String(lib.categoryId||lib.type||"").toLowerCase()!==String(category).toLowerCase())){
+          invalidLibraryChoice=true;return;
+        }
+      }else if(choice==="create")lib=createLibraryItem(item.name,item);
       const rowItem=Object.assign({},item,{name:lib?displayName(lib):item.name,ingredientId:lib?lib.id:""});
       if(lib&&item.originalName&&norm(item.originalName)!==norm(lib.name)){
-        lib.aliases=Array.isArray(lib.aliases)?lib.aliases:[];
-        if(!lib.aliases.some(function(v){return norm(v)===norm(item.originalName);}))lib.aliases.push(item.originalName);
+        pendingAliases.push({ingredientId:String(lib.id),alias:item.originalName});
       }
       chosen.push(rowItem);
     });
+    if(invalidLibraryChoice){
+      alert("ตัวเลือกใน Library เปลี่ยนแปลงหรือไม่อยู่ในหมวดวัตถุดิบนี้แล้ว กรุณาตรวจสอบและเลือกใหม่");
+      return;
+    }
     if(!chosen.length){alert("ไม่มีรายการที่เลือกให้นำเข้า");return;}
     const hasRows=[...$("ingredientRows").rows].filter(function(row){return row.classList.contains("ingredient-data-row");}).some(function(row){return row.querySelector(".name-input").value.trim()||row.querySelector(".used-qty").value.trim();});
     if(hasRows&&!confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"))return;
+    // Commit Library creations and learned aliases only after the user confirms replacement.
+    stagedLibraryItems.forEach(function(item){db.ingredients.push(item);});
+    pendingAliases.forEach(function(change){
+      const item=db.ingredients.find(function(record){return String(record.id)===change.ingredientId;});
+      if(!item)return;
+      item.aliases=Array.isArray(item.aliases)?item.aliases:[];
+      if(!item.aliases.some(function(alias){return norm(alias)===norm(change.alias);}))item.aliases.push(change.alias);
+    });
     $("ingredientRows").innerHTML="";
     chosen.forEach(function(item){addIngredientRow(item);});
     addIngredientRow();
