@@ -378,6 +378,10 @@
     if(!methods.length)return result;
     const isMethodIngredient=item=>{
       if(item&&item.used!==""&&item.used!=null&&Number.isFinite(Number(item.used)))return false;
+      // Decoration rows are real, intentionally unquantified ingredients.
+      // Their source sentences often begin with action verbs such as ตกแต่ง,
+      // so method recovery must never delete them from the ingredient review.
+      if(/^decoration$/i.test(clean(item&&item.groupName)))return false;
       const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText];
       return sources.some(source=>source&&isMethod(source));
     };
