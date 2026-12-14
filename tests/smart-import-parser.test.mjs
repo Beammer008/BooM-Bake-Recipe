@@ -1507,3 +1507,42 @@ assert.match(editableMatchSource,/document\.createElement\("select"\)/);
 assert.match(editableMatchSource,/add\("lib:"\+String\(lib\.id\)/);
 assert.match(editableMatchSource,/add\("matched"/);
 console.log("PASS: Thai method stress cases and editable automatic Library matches.");
+
+
+// Execute the actual final review-renderer wrapper with a minimal DOM fixture.
+let baseRenderCalled=false;
+const fakeRow={children:[],querySelectorAll:()=>[],querySelector:()=>null,appendChild(node){this.children.push(node);}};
+const fakeList={querySelectorAll:()=>[fakeRow]};
+const fakeDocument={
+  getElementById:()=>fakeList,
+  createElement(tag){
+    if(tag==="select")return {
+      tagName:"SELECT",dataset:{},children:[],attributes:{},
+      setAttribute(k,v){this.attributes[k]=v;},
+      appendChild(option){this.children.push(option);if(option.selected)this._value=option.value;},
+      get value(){return this._value||"";},
+      set value(v){this._value=v;}
+    };
+    return {value:"",textContent:"",selected:false};
+  },
+  head:{appendChild(){}}
+};
+const fakeWindow={renderSmartImportReview(){baseRenderCalled=true;}};
+const fakeDb={ingredients:[
+  {id:"cream-1",name:"Whipping Cream"},
+  {id:"cream-2",name:"Heavy Cream"},
+  {id:"hidden-cream",name:"Hidden Cream",hidden:true}
+]};
+new Function("window","document","pendingSmartIngredients","db",editableMatchSource)(
+  fakeWindow,fakeDocument,[{name:"Whipping Cream",matchId:"cream-1"}],fakeDb
+);
+fakeWindow.renderSmartImportReview();
+assert.ok(baseRenderCalled,"The existing review renderer must still run.");
+const editableSelect=fakeRow.children.find(node=>node.tagName==="SELECT");
+assert.ok(editableSelect,"An editable select must replace the locked automatic-match label.");
+assert.deepEqual(editableSelect.children.map(option=>option.value),
+  ["matched","lib:cream-1","lib:cream-2","new","skip"]);
+assert.equal(editableSelect.value,"matched","The automatic Library match must remain selected by default.");
+editableSelect.value="lib:cream-2";
+assert.equal(editableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
+console.log("PASS: automatic Library matches render as editable selectors and can be changed.");
