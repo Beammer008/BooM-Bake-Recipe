@@ -1055,9 +1055,29 @@ Storage
   }).locator(".recipe-open-name").click();
   await secondPage.locator("#rInstructions").fill("A stale tab must not restore this deleted draft.");
   await secondPage.waitForTimeout(350);
+  const staleDraftSnapshot=await secondPage.evaluate(name=>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft")||"[]")
+      .find(draft=>draft.name===name), "Playwright Cross Tab Draft");
+  assert.ok(staleDraftSnapshot,"The second tab must have a real saved draft before deletion.");
   await crossTabRow.locator(".recipe-delete-draft").click();
   await secondPage.waitForFunction(() =>
     typeof activeDraftDeleted !== "undefined" && activeDraftDeleted === true
+  );
+  // Simulate a tab on the previous app release that ignores tombstones and
+  // writes its stale local draft back after the new app has deleted it.
+  await page.evaluate(snapshot=>{
+    const frame=document.createElement("iframe");
+    frame.src="about:blank";
+    document.body.appendChild(frame);
+    const key="rebel_baker_v10_recipe_draft";
+    const records=JSON.parse(frame.contentWindow.localStorage.getItem(key)||"[]");
+    records.push(snapshot);
+    frame.contentWindow.localStorage.setItem(key,JSON.stringify(records));
+    frame.remove();
+  },staleDraftSnapshot);
+  await page.waitForFunction(()=>
+    !JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft")||"[]")
+      .some(draft=>draft.name==="Playwright Cross Tab Draft")
   );
   await secondPage.locator("#rInstructions").fill("Attempted autosave after deletion.");
   await secondPage.locator('.bottom-nav button[data-page="recipes"]').click();
