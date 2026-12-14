@@ -1312,6 +1312,8 @@ Storage
   const almondRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Almond$/ }) });
   const almondPicker = almondRow.locator("select[data-smart-index]");
   await almondPicker.waitFor({ state: "visible" });
+  assert.equal(await almondPicker.inputValue(), "matched",
+    "An automatic match must remain selected but editable.");
   const almondOptions = await almondPicker.locator("option").allTextContents();
   assert.ok(almondOptions.some(label => label.includes("Roasted Almond")),
     "Manual choices must include alternatives from the same ingredient category.");
