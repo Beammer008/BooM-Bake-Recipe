@@ -4802,7 +4802,7 @@ function applySmartImportReview() {
     ["evaporated_milk","นมข้นจืด","Evaporated Milk","dairy"],
     ["cream","ครีม","Cream","dairy",[]],
     ["heavy_cream","เฮฟวี่ครีม","Heavy Cream","dairy",["double cream"]],
-    ["whipping_cream","วิปปิ้งครีม","Whipping Cream","dairy"],
+    ["whipping_cream","วิปปิ้งครีม","Whipping Cream","dairy",["วิปปิ้งครีมแช่แข็ง","frozen whipping cream","whipping cream frozen"]],
     ["buttermilk","บัตเตอร์มิลค์","Buttermilk","dairy"],
     ["yogurt","โยเกิร์ต","Yogurt","dairy",["plain yogurt","plain unsweetened yogurt","unsweetened yogurt","greek yogurt","โยเกิร์ตรสธรรมชาติ"]],
     ["sour_cream","ซาวร์ครีม","Sour Cream","dairy"],
