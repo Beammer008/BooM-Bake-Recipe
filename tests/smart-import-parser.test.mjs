@@ -1410,6 +1410,7 @@ assertSingleMatch("Whipping Cream", "whipping-th");
 assertSingleMatch("Whipping Cream 35%", "whipping-th");
 assertSingleMatch("Whipping Cream Frozen", "whipping-th");
 assertSingleMatch("วิปปิ้งครีมแช่แข็ง", "whipping-th");
+assertSingleMatch("วิปปิ้งครีมตี", "whipping-th");
 assertSingleMatch("Glucose Powder", "glucose-powder-th");
 assertSingleMatch("ไวน์ขาวหวาน", "sweet-wine-th");
 assertSingleMatch("น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider) (Sweet Wine / Cider)", "apple-cider-th");
@@ -1477,3 +1478,21 @@ assert.ok(thaiActionRecovery.instructions.includes("ตีมะนาวเข�
   "A Thai action sentence must be preserved in Method.");
 assert.ok(!thaiActionRecovery.ingredients.some(x=>/ข้าวต้มอุ่น|ตีมะนาว/.test(x.name)));
 console.log("PASS: Thai duration and verb-first method lines are recovered without dropping real ingredients.");
+
+// 10.5.5 regression: whipped-cream preparation belongs in Method, while
+// measured whipping cream remains an ingredient and maps to the Library base.
+const whippedCreamMethod=fixedMethodParser([
+  "Whipped Cream Cake","ส่วนผสม",
+  "วิปปิ้งครีม 200 กรัม","น้ำตาลไอซิ่ง 20 กรัม",
+  "ตีวิปปิ้งครีมจนตั้งยอด",
+  "พักในตู้เย็น 3 ชั่วโมง",
+  "บีบตกแต่งหน้าเค้ก"
+].join("\n"));
+assert.equal(whippedCreamMethod.ingredients.length,2,
+  "Measured whipping cream and icing sugar must remain ingredients.");
+for(const step of ["ตีวิปปิ้งครีมจนตั้งยอด","พักในตู้เย็น 3 ชั่วโมง","บีบตกแต่งหน้าเค้ก"]){
+  assert.ok(whippedCreamMethod.instructions.includes(step),
+    "Whipped-cream preparation must remain in Method: "+step);
+}
+assert.ok(!whippedCreamMethod.ingredients.some(x=>/ตีวิปปิ้งครีม|พักในตู้เย็น|บีบตกแต่ง/.test(x.name)));
+console.log("PASS: whipping-cream ingredient matching and Thai preparation steps remain separated.");
