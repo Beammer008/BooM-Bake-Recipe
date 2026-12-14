@@ -1385,6 +1385,7 @@ const mockLibrary = { ingredients: [
   { id: "almond-th", name: "อัลมอนด์", nameTh: "อัลมอนด์", nameEn: "" },
   { id: "cream-th", name: "ครีม", nameTh: "ครีม", nameEn: "" },
   { id: "whipping-th", name: "วิปปิ้งครีม", nameTh: "วิปปิ้งครีม", nameEn: "" },
+  { id: "honey-th", name: "น้ำผึ้ง", nameTh: "น้ำผึ้ง", nameEn: "Honey" },
   { id: "glucose-powder-th", name: "กลูโคสผง", nameTh: "กลูโคสผง", nameEn: "" },
   { id: "glucose-syrup-th", name: "กลูโคสไซรัป", nameTh: "กลูโคสไซรัป", nameEn: "" },
   { id: "sweet-wine-th", name: "ไวน์ขาวหวาน", nameTh: "ไวน์ขาวหวาน", nameEn: "" },
@@ -1402,7 +1403,7 @@ const testMatcher = new Function(
   normalizeMatch,
   value => ["butter", "เนย", "เนยสด"].includes(normalizeMatch(value)),
   value => /butter/.test(normalizeMatch(value)) || normalizeMatch(value).includes("เนย"),
-  value => { const normalized = normalizeMatch(value); return [normalized, normalized.replace(/\b\d{1,3}\s*%/g, "").trim(), normalized === "วิปปิ้งครีมตี" ? "วิปปิ้งครีม" : ""].filter(Boolean); }
+  value => { const normalized = normalizeMatch(value); const aliases = { "วิปปิ้งครีมตี":"วิปปิ้งครีม", "น้ำผึ้งป่า":"น้ำผึ้ง", "wild honey":"honey", "forest honey":"honey" }; return [normalized, normalized.replace(/\b\d{1,3}\s*%/g, "").trim(), aliases[normalized] || ""].filter(Boolean); }
 );
 const assertSingleMatch = (query, id) => assert.deepEqual(testMatcher(query).map(item => item.id), [id], "Expected exact Library match for " + query);
 assertSingleMatch("Almond", "almond-th");
@@ -1412,6 +1413,9 @@ assertSingleMatch("Whipping Cream 35%", "whipping-th");
 assertSingleMatch("Whipping Cream Frozen", "whipping-th");
 assertSingleMatch("วิปปิ้งครีมแช่แข็ง", "whipping-th");
 assertSingleMatch("วิปปิ้งครีมตี", "whipping-th");
+assertSingleMatch("น้ำผึ้งป่า", "honey-th");
+assertSingleMatch("Wild Honey", "honey-th");
+assertSingleMatch("Forest Honey", "honey-th");
 assertSingleMatch("Glucose Powder", "glucose-powder-th");
 assertSingleMatch("ไวน์ขาวหวาน", "sweet-wine-th");
 assertSingleMatch("น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider) (Sweet Wine / Cider)", "apple-cider-th");
