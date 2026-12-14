@@ -1387,7 +1387,7 @@ Storage
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  const creamRow = page.locator("#smartImportReviewList .smart-review-item").nth(0);
+  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({hasText:"วิปปิ้งครีมตี"});
   const creamPicker = creamRow.locator("select[data-smart-index]");
   await creamPicker.waitFor({ state: "visible" });
   assert.equal(await creamPicker.inputValue(), "matched",
