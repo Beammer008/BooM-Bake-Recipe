@@ -1640,7 +1640,7 @@ Storage
     newRecipe();
   });
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Wild Honey Test\\nIngredients\\nน้ำผึ้งป่า 20 g");
+  await page.locator("#smartImportText").fill("Wild Honey Test\nIngredients\nน้ำผึ้งป่า 20 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const wildHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
