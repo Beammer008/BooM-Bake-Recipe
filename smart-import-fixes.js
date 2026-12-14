@@ -493,7 +493,7 @@
   function getCandidates(item){
     const ids=Array.isArray(item.candidateIds)?item.candidateIds:[];
     const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
-    const sameCategory=lib=>String(lib.categoryId||lib.type||"").toLowerCase()===String(category||"").toLowerCase();
+    const sameCategory=lib=>[lib.categoryId,lib.type].filter(Boolean).some(value=>String(value).toLowerCase()===String(category||"").toLowerCase());
     const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden))
       .filter(lib=>lib&&(!category||sameCategory(lib)));
     if(category){
