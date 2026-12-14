@@ -554,9 +554,12 @@
           else options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
         }
         options+='<option value="skip">ไม่ใส่รายการนี้</option>';
+        const classifiedCategory=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+        const searchPlaceholder=classifiedCategory?"ค้นหาใน Library หมวดนี้...":"ค้นหาใน Library ทั้งหมด...";
+        const searchAria=classifiedCategory?"ค้นหาวัตถุดิบในหมวดเดียวกัน":"ค้นหาวัตถุดิบทั้งหมดใน Library";
         const searchNeeded=item.choiceType!=="one-of";
         const search=searchNeeded
-          ?'<button type="button" class="rb-smart-library-search-toggle" aria-expanded="false" onclick="rbSmartToggleLibrarySearch(this)">ค้นหา Library</button><input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="ค้นหาใน Library หมวดนี้..." oninput="rbSmartFilterLibraryOptions(this)" aria-label="ค้นหาวัตถุดิบในหมวดเดียวกัน" hidden>'
+          ?'<button type="button" class="rb-smart-library-search-toggle" aria-expanded="false" onclick="rbSmartToggleLibrarySearch(this)">ค้นหา Library</button><input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="'+searchPlaceholder+'" oninput="rbSmartFilterLibraryOptions(this)" aria-label="'+searchAria+'" hidden>'
           :"";
         const groupLabels=[item.groupName,item.subRecipeName].filter(Boolean)
           .map(value=>'<small class="smart-review-group">'+escape(value)+'</small>').join("");
@@ -564,7 +567,7 @@
         const sourceHtml=source?'<small class="smart-review-source">ต้นฉบับ: '+escape(source)+'</small>':"";
         const alternatives=item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)
           ?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escape(x.source||x.name||"")).join(" / ")+'</small>':"";
-        const classified=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
+        const status=matched?"พบชื่อหลักใน Library":(candidates.length?(classifiedCategory?"พบรายการในหมวดเดียวกัน":"พบรายการใน Library"):(classifiedCategory?"ยังไม่พบรายการในหมวดนี้":"ยังไม่พบรายการใน Library"));
         const status=matched?"พบชื่อหลักใน Library":(candidates.length?(classified?"พบรายการในหมวดเดียวกัน":"พบรายการใน Library"):(classified?"ยังไม่พบรายการในหมวดนี้":"ยังไม่พบรายการใน Library"));
         const quantity=Number(item.used)>0?item.used+" "+escape(item.usageUnit):"ยังไม่ระบุปริมาณ";
         return '<div class="smart-review-item">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
