@@ -1377,25 +1377,32 @@ Storage
     ">> วิธีทำ: Mix the almond flour into the joconde batter.",
     "[LAYER 2: Almond Crunch]",
     "Ingredients",
-    "- Whipping Cream 50g",
+    "- วิปปิ้งครีมตี 50g",
     ">> Method: Fold the whipping cream into the mousse.",
     "[DECORATION & ASSEMBLY]",
     "- Assemble the layers and freeze overnight."
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Whipping Cream$/ }) });
+  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^วิปปิ้งครีมตี$/ }) });
   const creamPicker = creamRow.locator("select[data-smart-index]");
   await creamPicker.waitFor({ state: "visible" });
   assert.equal(await creamPicker.inputValue(), "matched",
-    "An automatic match must remain selected but editable.");
+    "Thai whipped whipping cream must auto-match the canonical Whipping Cream record.");
   const creamOptionValues = await creamPicker.locator("option").evaluateAll(options => options.map(option => option.value));
   assert.ok(creamOptionValues.includes("lib:smoke-heavy-cream"),
     "Manual choices must include alternatives from the same ingredient category.");
   assert.ok(!creamOptionValues.includes("lib:smoke-almond-flour"),
     "Manual choices must not include ingredients from unrelated categories.");
-  assert.equal(await creamRow.locator('input[type="search"]').count(), 0,
-    "Smart Import must not add a separate Library search field.");
+  const searchButton = creamRow.locator(".rb-smart-library-search-toggle");
+  assert.equal(await searchButton.count(), 1,
+    "Every ingredient row must expose a visible Library search button, including automatic matches.");
+  await searchButton.click();
+  const searchInput = creamRow.locator('input.rb-smart-library-search');
+  await searchInput.waitFor({ state: "visible" });
+  await searchInput.fill("Heavy Cream");
+  assert.ok(await creamPicker.locator('option[value="lib:smoke-heavy-cream"]').isVisible(),
+    "Library search must filter to a selectable same-category match.");
   await creamPicker.selectOption("lib:smoke-heavy-cream");
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
@@ -1423,6 +1430,18 @@ Storage
   assert.match(methodText, /Almond Crunch/);
   assert.match(methodText, /Assemble the layers and freeze overnight/);
   assert.match(methodText, /Fold the whipping cream into the mousse/);
+
+  const timelineCheck = await page.evaluate(() => {
+    const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\\n");
+    const parsed = window.parseSmartRecipeContent(source);
+    return {names:parsed.ingredients.map(item=>item.name),groups:parsed.ingredients.map(item=>item.groupName),instructions:parsed.instructions};
+  });
+  assert.ok(!timelineCheck.names.some(name => /master execution timeline/i.test(name)), "Master Execution timeline must never appear as an ingredient.");
+  assert.ok(!timelineCheck.groups.some(group => /master execution timeline/i.test(group)), "Master Execution timeline must never be stored as an ingredient group.");
+  assert.match(timelineCheck.instructions, /Master execution timeline/i, "Master Execution timeline heading must be retained in Method.");
+  assert.match(timelineCheck.instructions, /Day 1: Prepare the sponge/);
+  assert.match(timelineCheck.instructions, /Day 2: Whip the cream/);
+  assert.ok(timelineCheck.instructions.indexOf("Day 1:") < timelineCheck.instructions.indexOf("Day 2:"), "Execution timeline steps must preserve source order.");
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {
