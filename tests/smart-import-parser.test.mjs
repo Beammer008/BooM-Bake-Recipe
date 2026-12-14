@@ -1632,3 +1632,53 @@ assert.ok(numberedOpera.instructions.includes("Coffee Syrup\n1. ต้มน้�
 assert.equal((numberedOpera.instructions.match(/1\. ตีอัลมอนด์/g)||[]).length,1,
   "Numbered Method steps must not be reclassified as component titles.");
 console.log("PASS: numbered Thai Opera component headings stay with their ordered Method steps.");
+
+// 10.5.14: source-line verb homographs must not erase measured ingredients.
+const creamCheeseMeasured=fixedMethodParser([
+  "Cream Cheese Cake",
+  "Component 1: Filling",
+  "Ingredients",
+  "Cream Cheese 100 g",
+  "100 g Cream Cheese",
+  "100 g flour",
+  "Method",
+  "Mix until smooth."
+].join("\\n"));
+const creamCheeseNames=creamCheeseMeasured.ingredients.map(item=>String(item.name||"").toLowerCase());
+assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
+  "Name-first Cream Cheese 100 g must remain an ingredient despite the verb homograph.");
+assert.ok(creamCheeseNames.filter(name=>/cream cheese/.test(name)).length>=2,
+  "Both name-first and quantity-first Cream Cheese rows must be preserved.");
+assert.ok(creamCheeseMeasured.ingredients.some(item=>/flour/i.test(item.name)),
+  "Measured flour must remain an ingredient.");
+const fillingComponent=creamCheeseMeasured.components.find(item=>/filling/i.test(item.title));
+assert.ok(fillingComponent&&fillingComponent.ingredients.filter(item=>/cream cheese/i.test(item.name)).length>=2,
+  "Both Cream Cheese source rows must also survive in the component ingredient list.");
+assert.match(creamCheeseMeasured.instructions,/Mix until smooth/);
+console.log("PASS: measured Cream Cheese in both quantity orders survives top-level and component ingredient filtering.");
+
+// Timeline cleanup must never treat component/group labels as source lines.
+const timelineGroupSafety=fixedMethodParser([
+  "Sponge Layer Cake",
+  "Ingredients",
+  "100 g flour",
+  "2 eggs",
+  "Master Execution timeline",
+  "Sponge",
+  "Ingredients",
+  "100 g flour",
+  "2 eggs",
+  "Day 1: Mix and bake the sponge.",
+  "Method",
+  "Fold the sponge into the mousse."
+].join("\\n"));
+assert.ok(timelineGroupSafety.ingredients.some(item=>/flour/i.test(item.name)),
+  "A measured ingredient in a Sponge group must not be removed because the timeline mentions Sponge.");
+assert.ok(timelineGroupSafety.ingredients.some(item=>/egg/i.test(item.name)),
+  "A measured egg row must remain after timeline cleanup.");
+assert.ok(timelineGroupSafety.ingredients.every(item=>!/^master execution timeline$/i.test(item.name)),
+  "The timeline heading itself must still be excluded from Ingredients.");
+assert.match(timelineGroupSafety.instructions,/Day 1: Mix and bake the sponge/);
+assert.match(timelineGroupSafety.instructions,/Fold the sponge into the mousse/);
+console.log("PASS: timeline/group-name collisions do not delete measured ingredients.");
+
