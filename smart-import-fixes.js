@@ -474,10 +474,13 @@
     const seen=new Set();
     let mode="ingredients";
     let pendingComponentTitle="";
-    const componentTitle=value=>clean(value)
-      .replace(/^\[LAYER\s*\d+\s*:\s*(.+)\]$/i,"$1")
-      .replace(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i,"Decoration & Assembly")
-      .replace(/^(?:component|part|layer|day)\s*\d*\s*[:：.-]\s*/i,"").trim();
+    const componentTitle=value=>{
+      const text=clean(value);
+      const layer=text.match(/^\[LAYER\s*\d+\s*:\s*(.+)\]$/i);
+      if(layer)return layer[1].trim();
+      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(text))return "Decoration & Assembly";
+      return "";
+    };
     const push=line=>{
       const value=clean(line);
       if(!value)return;
