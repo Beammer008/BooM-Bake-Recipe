@@ -1670,6 +1670,20 @@ assert.ok(cheesecakeComponent&&cheesecakeComponent.ingredients.some(item=>/cream
 assert.match(creamCheeseMeasured.instructions,/Mix until smooth/);
 console.log("PASS: measured Cream Cheese in both quantity orders survives top-level and component ingredient filtering.");
 
+const creamOfTartarMeasured=fixedMethodParser([
+  "Test Cake",
+  "Ingredients",
+  "Cream of Tartar 2 g",
+  "2 g Cream of Tartar",
+  "Method",
+  "Cream the butter until smooth."
+].join("\n"));
+assert.equal(creamOfTartarMeasured.ingredients.filter(item=>/cream of tartar/i.test(item.name)).length,2,
+  "Cream of Tartar must survive as a measured ingredient in both quantity orders.");
+assert.match(creamOfTartarMeasured.instructions,/Cream the butter until smooth/,
+  "Cream used as a verb must remain a Method instruction.");
+console.log("PASS: Cream of Tartar noun rows are preserved while Cream-the-butter remains Method.");
+
 // Timeline cleanup must never treat component/group labels as source lines.
 const timelineGroupSafety=fixedMethodParser([
   "Sponge Layer Cake",
@@ -1677,18 +1691,25 @@ const timelineGroupSafety=fixedMethodParser([
   "100 g flour",
   "2 eggs",
   "Master Execution timeline",
+  "100 g Cake Flour",
   "Day 1: Mix and bake the sponge.",
   "Sponge",
   "Ingredients",
   "100 g flour",
   "2 eggs",
+  "100 g Cake Flour",
   "Method",
   "Fold the sponge into the mousse."
 ].join("\n"));
-assert.ok(timelineGroupSafety.ingredients.some(item=>/flour/i.test(item.name)),
-  "A measured ingredient in a Sponge group must not be removed because the timeline mentions Sponge.");
-assert.ok(timelineGroupSafety.ingredients.some(item=>/egg/i.test(item.name)),
-  "A measured egg row must remain after timeline cleanup.");
+assert.ok(timelineGroupSafety.ingredients.some(item=>/flour/i.test(item.name)&&item.groupName==="Sponge"),
+  "The later measured flour row in the Sponge group must survive timeline cleanup.");
+assert.ok(timelineGroupSafety.ingredients.some(item=>/egg/i.test(item.name)&&item.groupName==="Sponge"),
+  "The later measured egg row in the Sponge group must survive timeline cleanup.");
+assert.ok(timelineGroupSafety.ingredients.some(item=>/cake flour/i.test(item.name)&&item.groupName==="Sponge"),
+  "A measured Cake Flour line duplicated inside the timeline must still survive as a later Sponge ingredient.");
+const spongeComponent=timelineGroupSafety.components.find(item=>/sponge/i.test(item.title));
+assert.ok(spongeComponent&&spongeComponent.ingredients.some(item=>/flour/i.test(item.name)),
+  "The Sponge component ingredient list must retain its measured flour row.");
 assert.ok(timelineGroupSafety.ingredients.every(item=>!/^master execution timeline$/i.test(item.name)),
   "The timeline heading itself must still be excluded from Ingredients.");
 assert.match(timelineGroupSafety.instructions,/Day 1: Mix and bake the sponge/);
