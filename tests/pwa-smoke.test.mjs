@@ -1264,17 +1264,30 @@ Storage
   // Layer headings must survive the real Import -> Recipe save -> Recipe read flow.
   await page.evaluate(() => showPage("dashboard"));
   await page.evaluate(() => {
-    db.ingredients.push({
-      id: "smoke-almond-flour",
-      name: "Almond Flour",
-      nameEn: "Almond Flour",
-      nameTh: "แป้งอัลมอนด์",
-      aliases: ["Fine almond flour"],
-      type: "flour_grains",
-      categoryId: "flour_grains",
-      packQty: 0, packUnit: "g", packPrice: 0,
-      hidden: false
-    });
+    db.ingredients.push(
+      {
+        id: "smoke-heavy-cream",
+        name: "Heavy Cream",
+        nameEn: "Heavy Cream",
+        nameTh: "เฮฟวี่ครีม",
+        aliases: ["Heavy whipping cream"],
+        type: "dairy",
+        categoryId: "dairy",
+        packQty: 0, packUnit: "g", packPrice: 0,
+        hidden: false
+      },
+      {
+        id: "smoke-almond-flour",
+        name: "Almond Flour",
+        nameEn: "Almond Flour",
+        nameTh: "แป้งอัลมอนด์",
+        aliases: ["Fine almond flour"],
+        type: "flour_grains",
+        categoryId: "flour_grains",
+        packQty: 0, packUnit: "g", packPrice: 0,
+        hidden: false
+      }
+    );
     persist();
     renderLibrary();
   });
@@ -1282,26 +1295,33 @@ Storage
   await page.locator("#editor").waitFor({ state: "visible" });
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill([
-    "Emerald Layer Search Acceptance",
+    "Emerald Layer Category Acceptance",
     "[LAYER 1: Pandan Joconde Biscuit]",
     "Ingredients",
     "- Fine almond flour 90g",
     ">> วิธีทำ: Mix the almond flour into the joconde batter.",
     "[LAYER 2: Almond Crunch]",
     "Ingredients",
-    "- Almond 50g",
-    ">> Method: Fold the almonds into the praline crunch.",
+    "- Whipping Cream 50g",
+    ">> Method: Fold the whipping cream into the mousse.",
     "[DECORATION & ASSEMBLY]",
     "- Assemble the layers and freeze overnight."
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  const almondRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Almond$/ }) });
-  await almondRow.locator('input[type="search"]').fill("almond");
-  await almondRow.locator("button").click();
-  const almondResult = almondRow.locator("select[aria-label='ผลการค้นหา Library']");
-  await almondResult.waitFor({ state: "visible" });
-  await almondResult.selectOption("lib:smoke-almond-flour");
+  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Whipping Cream$/ }) });
+  const creamPicker = creamRow.locator("select[data-smart-index]");
+  await creamPicker.waitFor({ state: "visible" });
+  assert.equal(await creamPicker.inputValue(), "matched",
+    "An automatic match must remain selected but editable.");
+  const creamOptionValues = await creamPicker.locator("option").evaluateAll(options => options.map(option => option.value));
+  assert.ok(creamOptionValues.includes("lib:smoke-heavy-cream"),
+    "Manual choices must include alternatives from the same ingredient category.");
+  assert.ok(!creamOptionValues.includes("lib:smoke-almond-flour"),
+    "Manual choices must not include ingredients from unrelated categories.");
+  assert.equal(await creamRow.locator('input[type="search"]').count(), 0,
+    "Smart Import must not add a separate Library search field.");
+  await creamPicker.selectOption("lib:smoke-heavy-cream");
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
     groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")].map(x => x.value),
@@ -1312,13 +1332,13 @@ Storage
   }));
   assert.ok(layerEditorState.groups.includes("Pandan Joconde Biscuit"), "Layer 1 heading must be visible in the Recipe editor.");
   assert.ok(layerEditorState.groups.includes("Almond Crunch"), "Layer 2 heading must be visible in the Recipe editor.");
-  assert.ok(layerEditorState.rows.some(row => row.libraryId === "smoke-almond-flour"),
+  assert.ok(layerEditorState.rows.some(row => row.libraryId === "smoke-heavy-cream"),
     "Manual Library search must link the chosen existing Almond Flour record.");
-  assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-almond-flour").length), 1,
+  assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-heavy-cream").length), 1,
     "Choosing an existing Library result must not create a duplicate ingredient.");
   await page.locator("#editor .recipe-actions button.primary").click();
   await page.locator("#recipes").waitFor({ state: "visible" });
-  await page.locator("#recipeList .recipe-open-name").filter({ hasText: "Emerald Layer Search Acceptance" }).click();
+  await page.locator("#recipeList .recipe-open-name").filter({ hasText: "Emerald Layer Category Acceptance" }).click();
   await page.locator("#recipeView").waitFor({ state: "visible" });
   const recipeHeadings = await page.locator("#recipeViewContent .recipe-view-group").allTextContents();
   assert.ok(recipeHeadings.includes("Pandan Joconde Biscuit"), "Layer 1 heading must remain visible in the saved Recipe.");
@@ -1327,6 +1347,7 @@ Storage
   assert.match(methodText, /Pandan Joconde Biscuit/);
   assert.match(methodText, /Almond Crunch/);
   assert.match(methodText, /Assemble the layers and freeze overnight/);
+  assert.match(methodText, /Fold the whipping cream into the mousse/);
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {

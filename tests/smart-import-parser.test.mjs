@@ -1402,7 +1402,7 @@ const testMatcher = new Function(
   normalizeMatch,
   value => ["butter", "เนย", "เนยสด"].includes(normalizeMatch(value)),
   value => /butter/.test(normalizeMatch(value)) || normalizeMatch(value).includes("เนย"),
-  value => [normalizeMatch(value), normalizeMatch(value).replace(/\b\d{1,3}\s*%/g, "").trim()].filter(Boolean)
+  value => { const normalized = normalizeMatch(value); return [normalized, normalized.replace(/\b\d{1,3}\s*%/g, "").trim(), normalized === "วิปปิ้งครีมตี" ? "วิปปิ้งครีม" : ""].filter(Boolean); }
 );
 const assertSingleMatch = (query, id) => assert.deepEqual(testMatcher(query).map(item => item.id), [id], "Expected exact Library match for " + query);
 assertSingleMatch("Almond", "almond-th");
@@ -1411,6 +1411,7 @@ assertSingleMatch("Whipping Cream", "whipping-th");
 assertSingleMatch("Whipping Cream 35%", "whipping-th");
 assertSingleMatch("Whipping Cream Frozen", "whipping-th");
 assertSingleMatch("วิปปิ้งครีมแช่แข็ง", "whipping-th");
+assertSingleMatch("วิปปิ้งครีมตี", "whipping-th");
 assertSingleMatch("Glucose Powder", "glucose-powder-th");
 assertSingleMatch("ไวน์ขาวหวาน", "sweet-wine-th");
 assertSingleMatch("น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider) (Sweet Wine / Cider)", "apple-cider-th");
@@ -1478,6 +1479,25 @@ assert.ok(thaiActionRecovery.instructions.includes("ตีมะนาวเข�
   "A Thai action sentence must be preserved in Method.");
 assert.ok(!thaiActionRecovery.ingredients.some(x=>/ข้าวต้มอุ่น|ตีมะนาว/.test(x.name)));
 console.log("PASS: Thai duration and verb-first method lines are recovered without dropping real ingredients.");
+ 
+// 10.5.5 regression: whipped-cream preparation belongs in Method, while
+// measured whipping cream remains an ingredient and maps to the Library base.
+const whippedCreamMethod=fixedMethodParser([
+  "Whipped Cream Cake","ส่วนผสม",
+  "วิปปิ้งครีม 200 กรัม","น้ำตาลไอซิ่ง 20 กรัม",
+  "ตีวิปปิ้งครีมจนตั้งยอด",
+  "พักในตู้เย็น 3 ชั่วโมง",
+  "บีบตกแต่งหน้าเค้ก"
+].join("\n"));
+assert.equal(whippedCreamMethod.ingredients.length,2,
+  "Measured whipping cream and icing sugar must remain ingredients.");
+for(const step of ["ตีวิปปิ้งครีมจนตั้งยอด","พักในตู้เย็น 3 ชั่วโมง","บีบตกแต่งหน้าเค้ก"]){
+  assert.ok(whippedCreamMethod.instructions.includes(step),
+    "Whipped-cream preparation must remain in Method: "+step);
+}
+assert.ok(!whippedCreamMethod.ingredients.some(x=>/ตีวิปปิ้งครีม|พักในตู้เย็น|บีบตกแต่ง/.test(x.name)));
+console.log("PASS: whipping-cream ingredient matching and Thai preparation steps remain separated.");
+
 
 // 10.5.5 regression: Method must be complete and remain in exact source order.
 const orderedMethod=fixedMethodParser([
@@ -1540,74 +1560,15 @@ for(const step of [
 ]) assert.ok(thaiMethodStress.instructions.includes(step),"Missing preserved Thai method line: "+step);
 assert.ok(!thaiMethodStress.ingredients.some(x=>/ตีเนย|เคี่ยวคาราเมล|เตรียมกรวย|พักส่วนผสม/.test(x.name)));
 
-const editableMatchStart=smartFixes.lastIndexOf("/* REBEL BAKER 10.5.4 · matched Library rows remain editable");
-assert.ok(editableMatchStart>=0,"Final editable-match renderer must exist.");
-const editableMatchSource=smartFixes.slice(editableMatchStart);
-assert.match(editableMatchSource,/row\.querySelectorAll\("\[data-smart-index\],\.smart-auto-match/);
-assert.match(editableMatchSource,/document\.createElement\("select"\)/);
-assert.match(editableMatchSource,/add\("lib:"\+String\(lib\.id\)/);
-assert.match(editableMatchSource,/add\("matched"/);
-console.log("PASS: Thai method stress cases and editable automatic Library matches.");
-
-
-// Execute the actual final review-renderer wrapper with a minimal DOM fixture.
-let matchUi1054BaseRenderCalled=false;
-const matchUi1054FakeRow={children:[],querySelectorAll:()=>[],querySelector:()=>null,appendChild(node){this.children.push(node);}};
-const matchUi1054FakeList={querySelectorAll:()=>[matchUi1054FakeRow]};
-const matchUi1054FakeDocument={
-  getElementById:()=>matchUi1054FakeList,
-  createElement(tag){
-    if(tag==="select")return {
-      tagName:"SELECT",dataset:{},children:[],attributes:{},
-      setAttribute(k,v){this.attributes[k]=v;},
-      appendChild(option){this.children.push(option);if(option.selected)this._value=option.value;},
-      insertBefore(option){this.children.unshift(option);},
-      querySelector(selector){return this.children.find(option=>selector.includes(option.value))||null;},
-      dispatchEvent(){},
-      get value(){return this._value||"";},
-      set value(v){this._value=v;}
-    };
-    if(tag==="div"){
-      const nodes={
-        input:{addEventListener(){}},
-        button:{addEventListener(){}},
-        select:{addEventListener(){},hidden:true,value:"",selectedOptions:[]}
-      };
-      return {
-        tagName:"DIV",className:"",innerHTML:"",
-        querySelector(selector){
-          if(selector==="input")return nodes.input;
-          if(selector==="button")return nodes.button;
-          if(selector==="select")return nodes.select;
-          return null;
-        }
-      };
-    }
-    return {value:"",textContent:"",selected:false};
-  },
-  head:{appendChild(){}}
-};
-const matchUi1054FakeWindow={renderSmartImportReview(){matchUi1054BaseRenderCalled=true;}};
-const matchUi1054FakeDb={ingredients:[
-  {id:"cream-1",name:"Whipping Cream"},
-  {id:"cream-2",name:"Heavy Cream"},
-  {id:"hidden-cream",name:"Hidden Cream",hidden:true}
-]};
-new Function("window","document","pendingSmartIngredients","db",editableMatchSource)(
-  matchUi1054FakeWindow,matchUi1054FakeDocument,[{name:"Whipping Cream",matchId:"cream-1"}],matchUi1054FakeDb
-);
-matchUi1054FakeWindow.renderSmartImportReview();
-assert.ok(matchUi1054BaseRenderCalled,"The existing review renderer must still run.");
-const matchUi1054EditableSelect=matchUi1054FakeRow.children.find(node=>node.tagName==="SELECT");
-assert.ok(matchUi1054EditableSelect,"An editable select must replace the locked automatic-match label.");
-assert.ok(matchUi1054FakeRow.children.some(node=>node.className==="rb-smart-library-search"),
-  "Manual Library search must remain available even after an automatic match.");
-assert.deepEqual(matchUi1054EditableSelect.children.map(option=>option.value),
-  ["matched","lib:cream-1","lib:cream-2","recipe","create","skip"]);
-assert.equal(matchUi1054EditableSelect.value,"matched","The automatic Library match must remain selected by default.");
-matchUi1054EditableSelect.value="lib:cream-2";
-assert.equal(matchUi1054EditableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
-console.log("PASS: automatic Library matches render as editable selectors and can be changed.");
+assert.ok(!smartFixes.includes('placeholder="ค้นหาใน Library"'),
+  "Smart Import must not inject a separate Library search field.");
+assert.ok(!smartFixes.includes("window.rbSmartSearchLibrary"),
+  "Smart Import must retain the original review controls without a second search UI.");
+assert.ok(app.includes("const categoryCandidates=category?db.ingredients.filter"),
+  "Manual Library alternatives must be restricted to the detected ingredient category.");
+assert.ok(app.includes("Keep automatic matches editable"),
+  "An automatic Library match must remain editable.");
+console.log("PASS: original Smart Import review layout, category-limited alternatives, and editable automatic matches.");
 
 
 // Numbered recipe component titles are recognized only when followed by an

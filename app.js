@@ -1256,10 +1256,20 @@ function importSmartIngredients(){
 
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const candidates=isChoice?[]:rebelSmartCandidates(item.name);
+    const exactCandidates=isChoice?[]:rebelSmartCandidates(item.name).filter(x=>!x.hidden);
+    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
+    const category=!isChoice&&typeof window.rbIngredientClassify==="function"
+      ?window.rbIngredientClassify(item.name):"";
+    const categoryCandidates=category?db.ingredients.filter(lib=>
+      !lib.hidden&&String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase()
+    ):[];
+    // Automatic matching remains strict; manual alternatives are limited to the
+    // ingredient's own Library category instead of exposing the whole Library.
+    const candidates=recognition&&recognition.brand?exactCandidates:
+      Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId))
-      :(candidates.length===1&&!rebelIsGenericButter(item.name)?candidates[0]:null);
+      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null);
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)):rebelSmartCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
@@ -1268,7 +1278,6 @@ function importSmartIngredients(){
         :[];
       return Object.assign({},detail,{ingredientId:found?found.id:"",matchedName:found?found.name:"",candidateIds:flourCandidates});
     }):(item.alternativeDetails||[]);
-    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
     return {
       ...item,
       alternativeDetails,
@@ -2622,6 +2631,7 @@ function rebelIngredientMatchVariants(name) {
   const explicitAliases = {
     "lemon juice":"lemon",
     "วิปปิ้งครีมแช่แข็ง":"วิปปิ้งครีม",
+    "วิปปิ้งครีมตี":"วิปปิ้งครีม",
     "frozen whipping cream":"whipping cream",
     "whipping cream frozen":"whipping cream",
     "fine sea salt":"sea salt",
@@ -5425,8 +5435,15 @@ function applySmartImportReview() {
         });
         choiceStatus='ตัวเลือกแยกตรวจแล้ว: '+labels.join(' / ');
       }else{
-        if(matched)options='<option value="matched" selected>ใช้ '+esc(displayName(matched))+' จากคลัง</option>';
-        else{
+        if(matched){
+          // Keep automatic matches editable; show the canonical name without a status prefix.
+          options='<option value="matched" selected>'+esc(displayName(matched))+'</option>';
+          candidates.forEach(function(candidate){
+            if(String(candidate.id)!==String(matched.id))
+              options+='<option value="lib:'+esc(candidate.id)+'">ใช้ '+esc(displayName(candidate))+' แทน</option>';
+          });
+          options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
+        }else{
           options='<option value="recipe" selected>ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
           candidates.forEach(function(candidate){options+='<option value="lib:'+esc(candidate.id)+'">ใช้ '+esc(displayName(candidate))+' แทน</option>';});
         }
@@ -7630,6 +7647,7 @@ renderLibrary=function(){
     const hasAlternative=/หรือ|\bor\b/i.test(source);
     if(!hasAlternative)prepWords.forEach(([rx,label])=>source=source.replace(rx,function(){note.push(label);return " ";}));
     let base=source.replace(/\s+/g," ").replace(/^[\s,;:]+|[\s,;:]+$/g,"").trim();
+    if(/^วิปปิ้งครีมตี$/i.test(base)){note.push("Whipped");base="วิปปิ้งครีม";}
     if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
     if(/^(?:lime\s+zest|zest\s+of\s+lime|grated\s+lime\s+zest)$/i.test(base)){note.push("Zest");base="Lime";}
     const sugarPart=base.match(/^(sugar)\s+n\s*([12])$/i);
