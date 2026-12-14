@@ -443,6 +443,81 @@ Storage
   assert.match(nestedMethod, /Mix almond cream and set/);
   assert.match(nestedMethod, /Assemble the layers and freeze/);
 
+
+  // Smart Import review: Thai "whipped" preparation auto-matches Whipping Cream,
+  // while an unmatched dairy ingredient gets an inline, category-scoped search.
+  await page.evaluate(() => {
+    if (draftSaveTimer) clearTimeout(draftSaveTimer);
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportModal").waitFor({ state: "visible" });
+  await page.locator("#smartImportText").fill([
+    "Whipping Cream Review",
+    "Ingredients",
+    "วิปปิ้งครีมตี 100 กรัม",
+    "Sheep Milk 80 ml"
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const smartReview = page.locator("#smartImportReviewList .smart-review-item");
+  assert.equal(await smartReview.count(), 2, "Both source ingredients must remain visible in review.");
+  const whippedRow = smartReview.nth(0);
+  const whippedSelect = whippedRow.locator("select[data-smart-index]");
+  assert.equal(await whippedSelect.inputValue(), "matched",
+    "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item.");
+  assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
+    "The original Thai preparation wording must remain visible in review.");
+  const heavyAlternative = await whippedSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
+  assert.ok(heavyAlternative?.startsWith("lib:"), "An automatic match must still offer editable same-category alternatives.");
+  await whippedSelect.selectOption(heavyAlternative);
+  assert.equal(await whippedSelect.inputValue(), heavyAlternative, "The automatic match must be changeable.");
+  await whippedSelect.selectOption("matched");
+  assert.equal(await whippedSelect.inputValue(), "matched", "The automatic match must be restorable after changing it.");
+
+  const sheepRow = smartReview.nth(1);
+  const sheepSelect = sheepRow.locator("select[data-smart-index]");
+  const librarySearch = sheepRow.locator("input.rb-smart-library-search");
+  assert.equal(await sheepSelect.inputValue(), "recipe",
+    "An unmatched ingredient must remain recipe-only until the user chooses a Library item.");
+  assert.equal(await librarySearch.count(), 1,
+    "An unmatched ingredient must have its own inline Library search field.");
+  await librarySearch.fill("whipping");
+  const whippingOption = sheepSelect.locator("option").filter({hasText:"Whipping Cream"}).first();
+  assert.equal(await whippingOption.evaluate(option=>option.hidden), false,
+    "Searching within the dairy category must show Whipping Cream.");
+  const hiddenAlternatives = await sheepSelect.locator("option[data-search-name]").evaluateAll(options =>
+    options.filter(option=>option.hidden).map(option=>option.textContent.trim())
+  );
+  assert.ok(hiddenAlternatives.every(label=>!label.toLowerCase().includes("whipping")),
+    "Nonmatching options must be filtered while searching.");
+  const whippingChoice = await whippingOption.getAttribute("value");
+  await sheepSelect.selectOption(whippingChoice);
+  assert.equal(await sheepSelect.inputValue(), whippingChoice, "A manual Library choice must be selectable.");
+  await librarySearch.fill("heavy");
+  const heavyChoice = await sheepSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
+  await sheepSelect.selectOption(heavyChoice);
+  assert.equal(await sheepSelect.inputValue(), heavyChoice, "A manual choice must remain changeable after selection.");
+  assert.equal(await sheepSelect.locator("option").filter({hasText:"Almond Flour"}).count(), 0,
+    "Manual search options must stay within the ingredient's detected category.");
+  await sheepSelect.selectOption("recipe");
+
+  await page.locator("#smartImportReview button.primary").click();
+  const whippedImportRows = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
+    nodes.filter(node=>node.querySelector(".name-input")?.value.trim()).map(node=>({
+      name:node.querySelector(".name-input")?.value,
+      libraryId:node.dataset.libraryId||""
+    }))
+  );
+  assert.equal(whippedImportRows.length, 2, "Neither the auto-matched nor unmatched source ingredient may disappear.");
+  assert.equal(whippedImportRows[0].libraryId, "sys_whipping_cream",
+    "วิปปิ้งครีมตี must import linked to the canonical Whipping Cream Library record.");
+  assert.equal(whippedImportRows[1].libraryId, "",
+    "An unmatched ingredient left as recipe-only must not silently create a Library record.");
+
+
   await page.evaluate(() => {
     if (draftSaveTimer) clearTimeout(draftSaveTimer);
     showPage("dashboard");
