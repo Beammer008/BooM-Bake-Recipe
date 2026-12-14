@@ -363,7 +363,7 @@
       const sourceInstructions=methodBlocks.map(block=>{
         const heading=block.title&&block.title!=="Method"?block.title+"\n":"";
         return heading+block.lines.join("\n");
-      }).join("\n\n");
+      }).join("\n");
       const represented=new Set(methodBlocks.flatMap(block=>
         [normalize(block.title),...block.lines.map(normalize)]
       ).filter(Boolean));
