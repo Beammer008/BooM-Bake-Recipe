@@ -1580,21 +1580,26 @@ console.log("PASS: Master execution timeline is retained as ordered Method conte
 // and automatically matched Library rows must remain editable in review.
 const thaiMethodStress=fixedMethodParser([
   "สูตรทดสอบวิธีทำภาษาไทย","ส่วนผสม",
-  "เนย 100 กรัม","น้ำตาลทรายแดง 80 กรัม","แป้ง 120 กรัม",
+  "เนย 100 กรัม","น้ำตาลทรายแดง 80 กรัม","แป้ง 120 กรัม","วิปปิ้งครีมแช่แข็ง 100 กรัม",
   "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
   "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
   "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
-  "พักส่วนผสมไว้ 3 ชั่วโมง"
+  "พักส่วนผสมไว้ 3 ชั่วโมง",
+  "ข้าวต้มอุ่น 3 ชั่วโมง",
+  "ตีมะนาวเข้าไป"
 ].join("\n"));
-assert.equal(thaiMethodStress.ingredients.length,3,
+assert.equal(thaiMethodStress.ingredients.length,4,
   "Thai action sentences and preparation instructions must never become ingredient rows.");
 for(const step of [
   "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
   "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
   "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
-  "พักส่วนผสมไว้ 3 ชั่วโมง"
+  "พักส่วนผสมไว้ 3 ชั่วโมง",
+  "ข้าวต้มอุ่น 3 ชั่วโมง",
+  "ตีมะนาวเข้าไป"
 ]) assert.ok(thaiMethodStress.instructions.includes(step),"Missing preserved Thai method line: "+step);
 assert.ok(!thaiMethodStress.ingredients.some(x=>/ตีเนย|เคี่ยวคาราเมล|เตรียมกรวย|พักส่วนผสม/.test(x.name)));
+assert.ok(thaiMethodStress.ingredients.some(x=>/วิปปิ้งครีมแช่แข็ง/.test(x.name)), "Frozen whipping cream must remain an ingredient, not a method step.");
 
 assert.ok(smartFixes.includes('class="rb-smart-library-search"'),
   "Unmatched or uncertain review rows must provide an inline Library search field.");
