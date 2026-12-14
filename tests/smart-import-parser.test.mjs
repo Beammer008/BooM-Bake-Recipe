@@ -1681,6 +1681,7 @@ const creamOfTartarMeasured=fixedMethodParser([
   "Method",
   "Cream the butter until smooth."
 ].join("\n"));
+console.log("DIAG Cream of Tartar",JSON.stringify({ingredients:creamOfTartarMeasured.ingredients,components:creamOfTartarMeasured.components,instructions:creamOfTartarMeasured.instructions},null,2));
 assert.equal(creamOfTartarMeasured.ingredients.filter(item=>/cream of tartar/i.test(item.name)).length,2,
   "Cream of Tartar must survive as a measured ingredient in both quantity orders.");
 assert.match(creamOfTartarMeasured.instructions,/Cream the butter until smooth/,
