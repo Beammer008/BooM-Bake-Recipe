@@ -492,9 +492,10 @@
       const byCategory=(db.ingredients||[]).filter(lib=>!lib.hidden&&sameCategory(lib));
       return Array.from(new Map([...fromIds,...byCategory].map(lib=>[String(lib.id),lib])).values());
     }
-    if(fromIds.length)return Array.from(new Map(fromIds.map(lib=>[String(lib.id),lib])).values());
-    // Only an unavailable classifier permits searching the entire visible Library.
-    return (db.ingredients||[]).filter(lib=>!lib.hidden);
+    // If classification is unavailable, preserve known candidates first but
+    // keep the full visible Library searchable rather than silently narrowing it.
+    const allVisible=(db.ingredients||[]).filter(lib=>!lib.hidden);
+    return Array.from(new Map([...fromIds,...allVisible].map(lib=>[String(lib.id),lib])).values());
   }
 
   window.rbSmartToggleLibrarySearch=function(button){
