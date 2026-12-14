@@ -1510,11 +1510,11 @@ console.log("PASS: Thai method stress cases and editable automatic Library match
 
 
 // Execute the actual final review-renderer wrapper with a minimal DOM fixture.
-let rbUiBaseRenderCalled=false;
-const rbUiFakeRow={children:[],querySelectorAll:()=>[],querySelector:()=>null,appendChild(node){this.children.push(node);}};
-const rbUiFakeList={querySelectorAll:()=>[rbUiFakeRow]};
-const rbUiFakeDocument={
-  getElementById:()=>rbUiFakeList,
+let matchUi1054BaseRenderCalled=false;
+const matchUi1054FakeRow={children:[],querySelectorAll:()=>[],querySelector:()=>null,appendChild(node){this.children.push(node);}};
+const matchUi1054FakeList={querySelectorAll:()=>[matchUi1054FakeRow]};
+const matchUi1054FakeDocument={
+  getElementById:()=>matchUi1054FakeList,
   createElement(tag){
     if(tag==="select")return {
       tagName:"SELECT",dataset:{},children:[],attributes:{},
@@ -1527,22 +1527,22 @@ const rbUiFakeDocument={
   },
   head:{appendChild(){}}
 };
-const rbUiFakeWindow={renderSmartImportReview(){rbUiBaseRenderCalled=true;}};
-const rbUiFakeDb={ingredients:[
+const matchUi1054FakeWindow={renderSmartImportReview(){matchUi1054BaseRenderCalled=true;}};
+const matchUi1054FakeDb={ingredients:[
   {id:"cream-1",name:"Whipping Cream"},
   {id:"cream-2",name:"Heavy Cream"},
   {id:"hidden-cream",name:"Hidden Cream",hidden:true}
 ]};
 new Function("window","document","pendingSmartIngredients","db",editableMatchSource)(
-  rbUiFakeWindow,rbUiFakeDocument,[{name:"Whipping Cream",matchId:"cream-1"}],rbUiFakeDb
+  matchUi1054FakeWindow,matchUi1054FakeDocument,[{name:"Whipping Cream",matchId:"cream-1"}],matchUi1054FakeDb
 );
-rbUiFakeWindow.renderSmartImportReview();
-assert.ok(rbUiBaseRenderCalled,"The existing review renderer must still run.");
-const rbUiEditableSelect=rbUiFakeRow.children.find(node=>node.tagName==="SELECT");
-assert.ok(rbUiEditableSelect,"An editable select must replace the locked automatic-match label.");
-assert.deepEqual(rbUiEditableSelect.children.map(option=>option.value),
+matchUi1054FakeWindow.renderSmartImportReview();
+assert.ok(matchUi1054BaseRenderCalled,"The existing review renderer must still run.");
+const matchUi1054EditableSelect=matchUi1054FakeRow.children.find(node=>node.tagName==="SELECT");
+assert.ok(matchUi1054EditableSelect,"An editable select must replace the locked automatic-match label.");
+assert.deepEqual(matchUi1054EditableSelect.children.map(option=>option.value),
   ["matched","lib:cream-1","lib:cream-2","new","skip"]);
-assert.equal(rbUiEditableSelect.value,"matched","The automatic Library match must remain selected by default.");
-rbUiEditableSelect.value="lib:cream-2";
-assert.equal(rbUiEditableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
+assert.equal(matchUi1054EditableSelect.value,"matched","The automatic Library match must remain selected by default.");
+matchUi1054EditableSelect.value="lib:cream-2";
+assert.equal(matchUi1054EditableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
 console.log("PASS: automatic Library matches render as editable selectors and can be changed.");
