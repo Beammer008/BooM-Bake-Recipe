@@ -2622,6 +2622,7 @@ function rebelIngredientMatchVariants(name) {
   const explicitAliases = {
     "lemon juice":"lemon",
     "วิปปิ้งครีมแช่แข็ง":"วิปปิ้งครีม",
+    "วิปปิ้งครีมตี":"วิปปิ้งครีม",
     "frozen whipping cream":"whipping cream",
     "whipping cream frozen":"whipping cream",
     "fine sea salt":"sea salt",
