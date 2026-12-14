@@ -380,7 +380,7 @@
         if(inlineMethod){
           mode="instructions";
           if(pendingComponent){add(pendingComponent);pendingComponent="";}
-          add(line);
+          add(inlineMethod[1]||line);
           continue;
         }
         if(methodHeading.test(label)){
@@ -398,10 +398,10 @@
         const known=knownTitles.find(title=>normLine(title)===label);
         const componentMatch=stripped.match(componentHeading);
         if(known||componentMatch){
-          const title=known||(
-            stripped.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i)?.[1]||
-            stripped.replace(/^\[|\]$/g,"")
-          );
+          const bracketLayer=stripped.match(/^\[LAYER\s*\d+\s*[:：.-]\s*(.+?)\]$/i);
+          const explicitTitle=stripped.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
+          const title=known||(bracketLayer&&bracketLayer[1])||(explicitTitle&&explicitTitle[1])||
+            stripped.replace(/^\[|\]$/g,"");
           activeComponent=clean(title);
           pendingComponent=activeComponent;
           mode="ingredients";
