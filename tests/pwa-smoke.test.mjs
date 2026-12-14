@@ -1657,6 +1657,17 @@ Storage
     "When no visible Dairy item exists, manual choices must not fall back to unrelated categories.");
   assert.match(await emptyCategoryRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/หมวดนี้/,
     "Search should remain category-scoped when classification is available.");
+  await page.evaluate(()=>{
+    const select=document.querySelector('#smartImportReviewList select[data-smart-index]');
+    const option=document.createElement("option");
+    option.value="lib:smoke-almond-flour";
+    option.textContent="Almond Flour (injected stale/out-of-category option)";
+    select.appendChild(option);
+    select.value=option.value;
+  });
+  await page.locator("#smartImportReview button.primary").click();
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"",
+    "The final import handler must reject a stale or injected Library choice from another category.");
   const stillHidden=await page.evaluate(()=>db.ingredients.filter(item=>String(item.categoryId||item.type||"").toLowerCase()==="dairy"&&!item.hidden).map(item=>item.id));
   assert.deepEqual(stillHidden,[],
     "Smart Import must not unhide hidden Dairy records while attempting an automatic match.");
