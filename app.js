@@ -24,20 +24,44 @@ function persist(){localStorage.setItem(KEY,JSON.stringify(db));refresh()}
 
 
 const RECIPE_DRAFT_KEY='rebel_baker_v10_recipe_draft';
+const RECIPE_DRAFT_DELETED_KEY='rebel_baker_v10_recipe_draft_deleted';
 let draftSaveTimer=null;
 let activeDraftId=null;
+let activeDraftDeleted=false;
+let deletedActiveDraftId=null;
 let suppressRecipeDraftSave=false;
+
+function readDeletedRecipeDrafts(){
+  try{
+    const value=JSON.parse(localStorage.getItem(RECIPE_DRAFT_DELETED_KEY)||'{}');
+    return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+  }catch(e){return {};}
+}
+function isRecipeDraftDeleted(id){
+  return !!(id&&readDeletedRecipeDrafts()[String(id)]);
+}
+function markRecipeDraftDeleted(id){
+  const records=readDeletedRecipeDrafts();
+  records[String(id)]={deletedAt:Date.now()};
+  localStorage.setItem(RECIPE_DRAFT_DELETED_KEY,JSON.stringify(records));
+}
+function unmarkRecipeDraftDeleted(id){
+  const records=readDeletedRecipeDrafts();
+  delete records[String(id)];
+  if(Object.keys(records).length)localStorage.setItem(RECIPE_DRAFT_DELETED_KEY,JSON.stringify(records));
+  else localStorage.removeItem(RECIPE_DRAFT_DELETED_KEY);
+}
 
 function readRecipeDrafts(){
   try{
     const raw=localStorage.getItem(RECIPE_DRAFT_KEY);
     if(!raw)return [];
     const data=JSON.parse(raw);
-    if(Array.isArray(data))return data;
+    if(Array.isArray(data))return data.filter(item=>item&&!isRecipeDraftDeleted(item.draftId));
     if(data&&typeof data==='object'){
       data.draftId=data.draftId||
         (data.editing?'recipe:'+data.editing:'new:legacy');
-      return [data];
+      return isRecipeDraftDeleted(data.draftId)?[]:[data];
     }
   }catch(e){
     console.warn('Draft read error',e);
@@ -186,9 +210,14 @@ function recipeDraftHasChanges(d){
 }
 
 function saveRecipeDraft(){
-  if(!$('editor')?.classList.contains('active'))return;
+  if(activeDraftDeleted||!$('editor')?.classList.contains('active'))return;
 
   const d=getRecipeDraftData();
+  if(isRecipeDraftDeleted(d.draftId)){
+    activeDraftDeleted=true;
+    activeDraftId=null;
+    return;
+  }
 
   if(d.editing&&!db.recipes.some(x=>
     String(x.id)===String(d.editing)
@@ -210,10 +239,16 @@ function queueRecipeDraftSave(){
 }
 
 function restoreRecipeDraft(draftId){
+  if(isRecipeDraftDeleted(draftId)){
+    alert('ฉบับร่างนี้ถูกลบไปแล้ว');
+    return false;
+  }
   const d=readRecipeDrafts().find(x=>
     x.draftId===draftId
   );
   if(!d)return false;
+  activeDraftDeleted=false;
+  deletedActiveDraftId=null;
 
   if(d.editing&&!db.recipes.some(x=>
     String(x.id)===String(d.editing)
@@ -268,12 +303,36 @@ function clearRecipeDraft(draftId){
     target?list.filter(x=>x.draftId!==target):[]
   );
 
-  if(!target||activeDraftId===target)activeDraftId=null;
+  if(!target||activeDraftId===target){
+    activeDraftId=null;
+    activeDraftDeleted=false;
+    deletedActiveDraftId=null;
+  }
 }
 
 function resumeRecipeDraft(draftId){
   restoreRecipeDraft(draftId);
 }
+
+window.addEventListener('storage',function(event){
+  if(event.key!==RECIPE_DRAFT_DELETED_KEY)return;
+  if(activeDraftId&&isRecipeDraftDeleted(activeDraftId)){
+    clearTimeout(draftSaveTimer);
+    deletedActiveDraftId=activeDraftId;
+    activeDraftId=null;
+    activeDraftDeleted=true;
+    if($('editor')?.classList.contains('active')){
+      alert('ฉบับร่างนี้ถูกลบจากอีกหน้าต่างแล้ว ระบบหยุดบันทึกอัตโนมัติเพื่อไม่ให้ฉบับร่างกลับมาอีก');
+    }
+  }else if(activeDraftDeleted&&deletedActiveDraftId&&!isRecipeDraftDeleted(deletedActiveDraftId)){
+    const stillExists=readRecipeDrafts().some(item=>String(item.draftId)===String(deletedActiveDraftId));
+    if(stillExists){
+      activeDraftId=deletedActiveDraftId;
+      activeDraftDeleted=false;
+      deletedActiveDraftId=null;
+    }
+  }
+});
 
 
 
@@ -314,6 +373,8 @@ function newRecipe(){
   closeSmartImport();
 
   editing=null;
+  activeDraftDeleted=false;
+  deletedActiveDraftId=null;
   activeDraftId='new:'+uid();
   recipeImageData='';
 
@@ -884,6 +945,8 @@ function editRecipe(id){
   const r=db.recipes.find(x=>String(x.id)===String(id));
   if(!r)return;
 
+  activeDraftDeleted=false;
+  deletedActiveDraftId=null;
   activeDraftId='recipe:'+id;
   editing=id;
   recipeImageData=r.imageData||'';
@@ -1030,6 +1093,7 @@ function openRecipeReference(type){
 }
 
 function openSmartImport(){
+  pendingSmartIngredients=[];
   pendingSmartRecipeContent=null;
   $('smartImportText').value='';
   $('smartImportEntry').hidden=false;
@@ -1040,6 +1104,8 @@ function openSmartImport(){
 
 function closeSmartImport(){
   $('smartImportModal').hidden=true;
+  pendingSmartIngredients=[];
+  pendingSmartRecipeContent=null;
 }
 
 function backToSmartImport(){
@@ -1579,7 +1645,7 @@ const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br>
 let brand={...brandDefaults};
 try{const storedBrand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null');if(storedBrand&&typeof storedBrand==='object'&&!Array.isArray(storedBrand))brand={...brandDefaults,...storedBrand};}catch(e){brand={...brandDefaults};}
 function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.4.12';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.5.14';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -4661,9 +4727,36 @@ function applySmartImportReview() {
     const target=String(id||"");
     const draft=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target&&!item.editing;});
     if(!draft)return;
+    const snapshot=JSON.stringify(draft);
     const title=clean(draft.name)||"Untitled recipe";
     if(!confirm("ต้องการลบฉบับร่าง \""+title+"\" ใช่หรือไม่?"))return;
-    clearRecipeDraft(target);
+    const latest=readRecipeDrafts().find(function(item){return String(item.draftId||"")===target&&!item.editing;});
+    if(!latest||JSON.stringify(latest)!==snapshot){
+      alert("ฉบับร่างมีการเปลี่ยนแปลงจากอีกหน้าต่าง จึงยกเลิกการลบเพื่อป้องกันข้อมูลใหม่สูญหาย");
+      renderRecipes();
+      return;
+    }
+    // Tombstone first so another open tab running this release cannot autosave
+    // the deleted draft back after the Recipe collection has removed it.
+    markRecipeDraftDeleted(target);
+    let rawLatest=null;
+    try{
+      const stored=JSON.parse(localStorage.getItem(RECIPE_DRAFT_KEY)||"[]");
+      rawLatest=Array.isArray(stored)?stored.find(function(item){return String(item.draftId||"")===target;}):stored;
+    }catch(e){}
+    if(!rawLatest||JSON.stringify(rawLatest)!==snapshot){
+      unmarkRecipeDraftDeleted(target);
+      alert("ฉบับร่างมีการเปลี่ยนแปลงระหว่างยืนยัน จึงยกเลิกการลบเพื่อรักษาข้อมูลล่าสุด");
+      renderRecipes();
+      return;
+    }
+    if(activeDraftId===target){
+      clearTimeout(draftSaveTimer);
+      activeDraftDeleted=true;
+      activeDraftId=null;
+      deletedActiveDraftId=target;
+    }
+    writeRecipeDrafts(readRecipeDrafts().filter(function(item){return String(item.draftId||"")!==target;}));
     renderRecipes();
   };
   window.viewRecipe=function(id){
@@ -4678,7 +4771,7 @@ function applySmartImportReview() {
   const cats=Array.from(new Set(["Bread","Cookies","Cake","Pastry","Other",...db.recipes.map(r=>r.category||"Other")]));
   const sel=$("recipeCategoryFilter");if(sel){const keep=sel.value||"all";sel.innerHTML='<option value="all">All categories</option>'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");sel.value=cats.includes(keep)?keep:"all"}
   const matches=r=>(!term||[r.name,r.category,r.instructions,r.notes].some(v=>norm(v).includes(term)))&&(filter==="all"||(r.category||"Other")===filter);
-  const drafts=readRecipeDrafts().filter(d=>!d.editing&&matches(d)).reverse().map(d=>'<div class="recipe-item draft-item"><button class="recipe-open-name" onclick="resumeRecipeDraft(\''+String(d.draftId).replace(/'/g,"\\'")+'\')"><b>'+esc(clean(d.name)||"Untitled recipe")+'</b><small>'+esc(d.category||"Cookies")+' · Draft</small></button><div class="recipe-list-actions"><em class="recipe-status status-draft">DRAFT</em><button type="button" class="recipe-delete-action recipe-delete-draft" data-draft-id="'+esc(d.draftId)+'" onclick="deleteRecipeDraftById(this.dataset.draftId)">DELETE</button></div></div>').join("");
+  const drafts=readRecipeDrafts().filter(d=>!d.editing&&!isRecipeDraftDeleted(d.draftId)&&matches(d)).reverse().map(d=>'<div class="recipe-item draft-item"><button class="recipe-open-name" onclick="resumeRecipeDraft(\''+String(d.draftId).replace(/'/g,"\\'")+'\')"><b>'+esc(clean(d.name)||"Untitled recipe")+'</b><small>'+esc(d.category||"Cookies")+' · Draft</small></button><div class="recipe-list-actions"><em class="recipe-status status-draft">DRAFT</em><button type="button" class="recipe-delete-action recipe-delete-draft" data-draft-id="'+esc(d.draftId)+'" onclick="deleteRecipeDraftById(this.dataset.draftId)">DELETE</button></div></div>').join("");
   const saved=db.recipes.slice().reverse().filter(matches).map(r=>'<div class="recipe-item"><button class="recipe-open-name" onclick="viewRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')"><b>'+esc(r.name)+'</b><small>'+esc(r.category||"Other")+' · Yield '+esc(r.yield||"–")+'</small></button><div class="recipe-list-actions"><button class="recipe-open-action" onclick="viewRecipe(\''+String(r.id).replace(/'/g,"\\'")+'\')">OPEN ↗</button><button class="recipe-delete-action" onclick="deleteRecipeById(\''+String(r.id).replace(/'/g,"\\'")+'\')">DELETE</button></div></div>').join("");
   list.innerHTML=(drafts+saved)||(term?"ไม่พบสูตรที่ค้นหา":"ยังไม่มีสูตรในหมวดนี้");list.classList.toggle("empty",!(drafts+saved));
  };
@@ -5637,7 +5730,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.4.12";
+  const APP_VERSION = "10.5.14";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
