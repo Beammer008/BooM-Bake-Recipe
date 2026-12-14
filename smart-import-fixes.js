@@ -344,31 +344,32 @@
 })();
 
 
-/* REBEL BAKER 10.5.1 · Thai action phrases and duration-based method recovery. */
+/* REBEL BAKER 10.5.2 · repair escaped regexes in Thai action/duration recovery. */
 (function(){
   "use strict";
   const previous=window.parseSmartRecipeContent;
   if(typeof previous!=="function")return;
   const clean=value=>String(value==null?"":value).trim();
   const normalize=value=>clean(value).normalize("NFKC").toLocaleLowerCase()
-    .replace(/^\\s*(?:[-*•]+|\\d+[.)])\\s*/,"")
-    .replace(/[：:]+$/,"").replace(/[.!?]+$/,"").replace(/\\s+/g," ").trim();
+    .replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"")
+    .replace(/[：:]+$/,"").replace(/[.!?]+$/,"").replace(/\s+/g," ").trim();
   const thaiAction=/^(?:ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|พักให้|ตีจน|ผสมจน|คนจน|นวดจน|อบจน|แช่จน)/;
   const durationAction=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/;
-  const englishAction=/^(?:preheat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|press|drain|rinse|cover|wrap|reduce|fill|insert|finish|serve)\\b/i;
+  const englishAction=/^(?:preheat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|press|drain|rinse|cover|wrap|reduce|fill|insert|finish|serve)\b/i;
+  const thaiContinuation=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย))/;
+  const englishContinuation=/^(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally)\b/i;
   const isMethod=line=>{
-    const value=clean(line).replace(/^\\s*(?:[-*•]+|\\d+[.)])\\s*/,"");
+    const value=clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"");
     if(!value)return false;
-    if(thaiAction.test(value)||durationAction.test(value)||englishAction.test(value))return true;
-    if(/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย))/.test(value))return true;
-    return /^(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally)\\b/i.test(value);
+    return thaiAction.test(value)||durationAction.test(value)||englishAction.test(value)
+      ||thaiContinuation.test(value)||englishContinuation.test(value);
   };
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const result=previous(original)||{};
     const methods=[];
     const keys=new Set();
-    original.replace(/\\r/g,"").split("\\n").forEach(line=>{
+    original.replace(/\r/g,"").split("\n").forEach(line=>{
       if(!isMethod(line))return;
       const value=clean(line);
       const key=normalize(value);
@@ -387,8 +388,8 @@
       });
     }
     const existing=String(result.instructions||"").trim();
-    const existingKeys=new Set(existing.split("\\n").map(normalize).filter(Boolean));
-    result.instructions=[existing,...methods.filter(line=>!existingKeys.has(normalize(line)))].filter(Boolean).join("\\n");
+    const existingKeys=new Set(existing.split("\n").map(normalize).filter(Boolean));
+    result.instructions=[existing,...methods.filter(line=>!existingKeys.has(normalize(line)))].filter(Boolean).join("\n");
     result.rawSource=original;
     return result;
   };
