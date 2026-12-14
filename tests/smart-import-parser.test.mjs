@@ -1491,7 +1491,7 @@ const orderedMethod=fixedMethodParser([
   "6. Bake for 35 minutes.",
   "7. Cool completely before decorating.",
   "Storage","Keep refrigerated."
-].join("\\n"));
+].join("\n"));
 const expectedOrdered=[
   "1. Prepare the pan and preheat the oven.",
   "2. Cream the butter and sugar until pale.",
@@ -1501,7 +1501,7 @@ const expectedOrdered=[
   "6. Bake for 35 minutes.",
   "7. Cool completely before decorating."
 ];
-assert.deepEqual(orderedMethod.instructions.split("\\n"),expectedOrdered,
+assert.deepEqual(orderedMethod.instructions.split("\n"),expectedOrdered,
   "Every Method step must be preserved exactly once and in the same order as the source.");
 assert.ok(!orderedMethod.instructions.includes("Keep refrigerated."),
   "Storage notes must not leak into Method.");
@@ -1511,8 +1511,8 @@ const interleaved=parse([
   "Method","1. Whisk the eggs.","2. Fold in flour.",
   "Component 2: Cream","Ingredients","200 g whipping cream","30 g sugar",
   "Method","1. Whip the cream.","2. Spread over the sponge."
-].join("\\n"));
-assert.deepEqual(interleaved.instructions.split("\\n"),[
+].join("\n"));
+assert.deepEqual(interleaved.instructions.split("\n"),[
   "1. Whisk the eggs.","2. Fold in flour.",
   "1. Whip the cream.","2. Spread over the sponge."
 ],"Method steps from multiple components must remain in source order.");
