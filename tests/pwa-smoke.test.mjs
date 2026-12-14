@@ -1134,6 +1134,34 @@ Storage
 
 
 
+  const restoredDraftState=await page.evaluate(()=>{
+    const recipe=db.recipes.find(item=>item.name==="Playwright Recipe Persistence");
+    const version=db.recipeVersions.find(item=>item.recipeName==="Playwright Recipe Persistence"&&item.changeNote==="Lifecycle regression test");
+    editRecipe(recipe.id);
+    $("rInstructions").value="Unsaved edits before restoring history.";
+    saveRecipeDraft();
+    const originalDraftId=activeDraftId;
+    const originalConfirm=window.confirm;
+    window.confirm=()=>true;
+    try{rbRestoreRecipeVersion(version.id);}finally{window.confirm=originalConfirm;}
+    saveRecipeDraft();
+    const drafts=readRecipeDrafts().filter(item=>String(item.editing)===String(recipe.id));
+    const result={originalDraftId,activeDraftId,instructions:$("rInstructions").value,draftCount:drafts.length,draftId:drafts[0]?.draftId,draftInstructions:drafts[0]?.instructions};
+    clearRecipeDraft();
+    showPage("dashboard");
+    return result;
+  });
+  assert.equal(restoredDraftState.activeDraftId,restoredDraftState.originalDraftId,
+    "Restoring a previous version must reuse the existing recipe edit draft ID.");
+  assert.equal(restoredDraftState.draftId,restoredDraftState.originalDraftId,
+    "The restored version must replace the existing draft rather than creating an unreachable second draft.");
+  assert.equal(restoredDraftState.draftCount,1,
+    "A recipe must have only one active edit draft after restoring a historical version.");
+  assert.equal(restoredDraftState.instructions,"",
+    "The historical version must load its original Method into the editor.");
+  assert.equal(restoredDraftState.draftInstructions,"",
+    "The restored Method must be saved back into the existing draft record.");
+
   // Recipe history must provide a true side-by-side comparison of prior and current saves.
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
