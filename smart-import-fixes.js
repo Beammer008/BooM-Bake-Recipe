@@ -460,10 +460,11 @@
   const thaiAction=/^(?:ตี|ผสม|นวด|ตะล่อม|คน|เท|ร่อน|อบ|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ละลาย|อุ่น|เตรียม|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น|กรอง|ตั้งไฟ|เคาะ|ทา|ทิ้งไว้|คลุม|ห่อ|ตัด|ทยอย|ค่อย\s*ๆ)/;
   const englishAction=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|roll|cut|shape|rest|proof|brush|sprinkle|layer|press|drain|rinse|cover|wrap|reduce|fill|insert|finish|serve)\b/i;
   const continuation=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|once\b|when\b|while\b|until\b|after\b|before\b|continue\b|repeat\b|allow\b|leave\b|let\b|keep\b|ensure\b|meanwhile\b|next\b|then\b|finally\b)/i;
+  const englishResult=/^the (?:mixture|dough|batter|custard|caramel|ganache|cream|meringue|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|until|then|before|after|is|are|has|have|will|can|must|be|becomes|reaches|looks|turns)\b/i;
   const isMethod=line=>{
     const value=clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"");
     if(!value||/^(?:cream|glaze)$/i.test(value))return false;
-    return thaiAction.test(value)||englishAction.test(value)||continuation.test(value)
+    return thaiAction.test(value)||englishAction.test(value)||continuation.test(value)||englishResult.test(value)
       ||/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน)/.test(value);
   };
   window.parseSmartRecipeContent=function(raw){
