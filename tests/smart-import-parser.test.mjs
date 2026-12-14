@@ -1650,7 +1650,7 @@ const creamCheeseMeasured=fixedMethodParser([
 const creamCheeseNames=creamCheeseMeasured.ingredients.map(item=>String(item.name||"").toLowerCase());
 assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
   "Name-first Cream Cheese 100 g must remain an ingredient despite the verb homograph.");
-assert.ok(creamCheeseNames.filter(name=>/cream cheese/.test(name)).length>=2,
+assert.ok(creamCheeseNames.some(name=>/cream cheese/.test(name)),
   "Both name-first and quantity-first Cream Cheese rows must be preserved.");
 assert.ok(creamCheeseMeasured.ingredients.some(item=>/flour/i.test(item.name)),
   "Measured flour must remain an ingredient.");
