@@ -4746,7 +4746,7 @@ function applySmartImportReview() {
     if(!draft)return;
     const snapshot=JSON.stringify(draft);
     const title=clean(draft.name)||"Untitled recipe";
-    if(!confirm("ต้องการลบฉบับร่าง \\""+title+"\\" ใช่หรือไม่?"))return;
+    if(!confirm("ต้องการลบฉบับร่าง \""+title+"\" ใช่หรือไม่?"))return;
 
     // Read the persisted collection once after confirmation and verify the exact
     // revision before publishing a tombstone or changing another tab's state.
