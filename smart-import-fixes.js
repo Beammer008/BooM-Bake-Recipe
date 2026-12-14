@@ -396,9 +396,14 @@
           continue;
         }
 
+        const actionText=stripped.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").trim();
+        const actionLine=actionStart.test(actionText)||thaiActionStart.test(actionText)||
+          continuation.test(actionText)||duration.test(actionText);
         const known=knownTitles.find(title=>normLine(title)===label);
         const componentMatch=stripped.match(componentHeading);
-        if(known||componentMatch){
+        // A verb-first sentence is always Method, even if the base parser guessed
+        // that sentence was a component title.
+        if((known||componentMatch)&&!actionLine){
           const bracketLayer=stripped.match(/^\[LAYER\s*\d+\s*[:：.-]\s*(.+?)\]$/i);
           const explicitTitle=stripped.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
           const title=known||(bracketLayer&&bracketLayer[1])||(explicitTitle&&explicitTitle[1])||
@@ -415,8 +420,7 @@
           continue;
         }
 
-        const actionText=stripped.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").trim();
-        if(actionStart.test(actionText)||thaiActionStart.test(actionText)||continuation.test(actionText)||duration.test(actionText)){
+        if(actionLine){
           mode="instructions";
           if(pendingComponent){add(pendingComponent);pendingComponent="";}
           add(line);
