@@ -44,6 +44,12 @@ function markRecipeDraftDeleted(id){
   records[String(id)]={deletedAt:Date.now()};
   localStorage.setItem(RECIPE_DRAFT_DELETED_KEY,JSON.stringify(records));
 }
+function unmarkRecipeDraftDeleted(id){
+  const records=readDeletedRecipeDrafts();
+  delete records[String(id)];
+  if(Object.keys(records).length)localStorage.setItem(RECIPE_DRAFT_DELETED_KEY,JSON.stringify(records));
+  else localStorage.removeItem(RECIPE_DRAFT_DELETED_KEY);
+}
 function readRecipeDrafts(){
   try{
     const raw=localStorage.getItem(RECIPE_DRAFT_KEY);
