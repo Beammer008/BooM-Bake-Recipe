@@ -1338,7 +1338,7 @@ Storage
     "Choosing an existing Library result must not create a duplicate ingredient.");
   await page.locator("#editor .recipe-actions button.primary").click();
   await page.locator("#recipes").waitFor({ state: "visible" });
-  await page.locator("#recipeList .recipe-open-name").filter({ hasText: "Emerald Layer Search Acceptance" }).click();
+  await page.locator("#recipeList .recipe-open-name").filter({ hasText: "Emerald Layer Category Acceptance" }).click();
   await page.locator("#recipeView").waitFor({ state: "visible" });
   const recipeHeadings = await page.locator("#recipeViewContent .recipe-view-group").allTextContents();
   assert.ok(recipeHeadings.includes("Pandan Joconde Biscuit"), "Layer 1 heading must remain visible in the saved Recipe.");
