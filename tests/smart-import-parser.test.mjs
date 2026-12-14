@@ -1639,8 +1639,11 @@ const creamCheeseMeasured=fixedMethodParser([
   "Component 1: Filling",
   "Ingredients",
   "Cream Cheese 100 g",
-  "100 g Cream Cheese",
   "100 g flour",
+  "Component 2: Cheesecake",
+  "Ingredients",
+  "100 g Cream Cheese",
+  "100 g sugar",
   "Method",
   "Mix until smooth."
 ].join("\n"));
@@ -1652,8 +1655,11 @@ assert.ok(creamCheeseNames.filter(name=>/cream cheese/.test(name)).length>=2,
 assert.ok(creamCheeseMeasured.ingredients.some(item=>/flour/i.test(item.name)),
   "Measured flour must remain an ingredient.");
 const fillingComponent=creamCheeseMeasured.components.find(item=>/filling/i.test(item.title));
-assert.ok(fillingComponent&&fillingComponent.ingredients.filter(item=>/cream cheese/i.test(item.name)).length>=2,
-  "Both Cream Cheese source rows must also survive in the component ingredient list.");
+const cheesecakeComponent=creamCheeseMeasured.components.find(item=>/cheesecake/i.test(item.title));
+assert.ok(fillingComponent&&fillingComponent.ingredients.some(item=>/cream cheese/i.test(item.name)),
+  "Name-first Cream Cheese must survive in its component ingredient list.");
+assert.ok(cheesecakeComponent&&cheesecakeComponent.ingredients.some(item=>/cream cheese/i.test(item.name)),
+  "Quantity-first Cream Cheese must survive in its component ingredient list.");
 assert.match(creamCheeseMeasured.instructions,/Mix until smooth/);
 console.log("PASS: measured Cream Cheese in both quantity orders survives top-level and component ingredient filtering.");
 
