@@ -56,20 +56,14 @@ function readRecipeDrafts(){
     if(!raw)return [];
     const data=JSON.parse(raw);
     if(Array.isArray(data)){
-      const filtered=data.filter(item=>item&&!isRecipeDraftDeleted(item.draftId));
-      // Also prune stale writes from an older open app tab that does not know
-      // about deletion tombstones.
-      if(filtered.length!==data.length)writeRecipeDrafts(filtered);
-      return filtered;
+      // Reads are side-effect free; never rewrite the shared collection from a stale snapshot.
+      return data.filter(item=>item&&!isRecipeDraftDeleted(item.draftId));
     }
     if(data&&typeof data==='object'){
-      data.draftId=data.draftId||
-        (data.editing?'recipe:'+data.editing:'new:legacy');
-      if(isRecipeDraftDeleted(data.draftId)){
-        writeRecipeDrafts([]);
-        return [];
-      }
+      data.draftId=data.draftId||(data.editing?'recipe:'+data.editing:'new:legacy');
+      if(isRecipeDraftDeleted(data.draftId))return [];
       return [data];
+    }
     }
   }catch(e){
     console.warn('Draft read error',e);
@@ -321,14 +315,11 @@ function resumeRecipeDraft(draftId){
 }
 
 window.addEventListener('storage',function(event){
-  if(event.key===RECIPE_DRAFT_KEY){
-    // An older tab may still write the deleted draft without checking the
-    // tombstone. readRecipeDrafts prunes that record from persistent storage.
-    readRecipeDrafts();
-    if($('recipes')?.classList.contains('active')&&typeof renderRecipes==="function")renderRecipes();
+  if(event.key===RECIPE_DRAFT_DELETED_KEY){
+    // Wait for the draft-collection write before changing another tab's active editor.
     return;
   }
-  if(event.key!==RECIPE_DRAFT_DELETED_KEY)return;
+  if(event.key!==RECIPE_DRAFT_KEY)return;
   readRecipeDrafts();
   if($('recipes')?.classList.contains('active')&&typeof renderRecipes==="function")renderRecipes();
   if(activeDraftId&&isRecipeDraftDeleted(activeDraftId)){
