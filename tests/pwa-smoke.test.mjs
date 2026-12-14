@@ -978,6 +978,27 @@ Storage
   await deletableDraft.waitFor();
   assert.equal(await deletableDraft.locator(".recipe-delete-draft").count(), 1,
     "Every draft in the Recipe collection must expose a Delete action.");
+  const revisionDraftId=await deletableDraft.locator(".recipe-delete-draft").getAttribute("data-draft-id");
+  await page.evaluate(id=>{
+    const original=window.confirm;
+    window.confirm=()=>{
+      const key="rebel_baker_v10_recipe_draft";
+      const records=JSON.parse(localStorage.getItem(key)||"[]");
+      const draft=records.find(item=>String(item.draftId)===String(id));
+      draft.instructions="Newer revision written while delete confirmation was open.";
+      localStorage.setItem(key,JSON.stringify(records));
+      return true;
+    };
+    try{deleteRecipeDraftById(id);}finally{window.confirm=original;}
+  },revisionDraftId);
+  assert.equal(await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Delete"
+  }).count(), 1, "A draft updated while confirmation is open must not be deleted.");
+  assert.ok(await page.evaluate(id=>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft")||"[]")
+      .some(draft=>String(draft.draftId)===String(id)&&
+        draft.instructions==="Newer revision written while delete confirmation was open."),revisionDraftId),
+    "The newer revision must remain intact when deletion detects a concurrent edit.");
   await deletableDraft.locator(".recipe-delete-draft").click();
   assert.equal(await page.locator("#recipeList .draft-item").filter({
     hasText: "Playwright Draft Delete"
