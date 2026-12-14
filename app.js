@@ -1307,6 +1307,10 @@ function parseSmartRecipeIngredients(raw){
 }
 function importSmartIngredients(){
   const raw=$('smartImportText').value.trim();
+  // Every Import attempt starts a fresh batch. A failed parse must never leave
+  // an earlier review batch available for matching or accidental application.
+  pendingSmartIngredients=[];
+  pendingSmartRecipeContent=null;
   if(!raw){
     alert('กรุณาวางสูตรที่ต้องการนำเข้าก่อน');
     return;
@@ -1321,6 +1325,8 @@ function importSmartIngredients(){
   const parsed=content.ingredients;
   pendingSmartRecipeContent=content;
   if(!parsed.length){
+    $('smartImportReview').hidden=true;
+    $('smartImportEntry').hidden=false;
     alert('ยังไม่พบรายการวัตถุดิบที่อ่านได้\\nรองรับสูตรภาษาไทยและอังกฤษ เช่น ไข่แดง 4 ฟอง, น้ำตาล 80 กรัม, 225 g butter');
     return;
   }
