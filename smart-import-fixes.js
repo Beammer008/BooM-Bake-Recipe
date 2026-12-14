@@ -70,6 +70,8 @@
     };
   }
 
+})();
+
 /* REBEL BAKER 10.4.86 · lossless method recovery.
    Only remove an ingredient row when its complete original source line is a method line.
    Never match a short ingredient name against a longer method sentence. */
