@@ -325,10 +325,12 @@ window.addEventListener('storage',function(event){
     // An older tab may still write the deleted draft without checking the
     // tombstone. readRecipeDrafts prunes that record from persistent storage.
     readRecipeDrafts();
+    if($('recipes')?.classList.contains('active')&&typeof renderRecipes==="function")renderRecipes();
     return;
   }
   if(event.key!==RECIPE_DRAFT_DELETED_KEY)return;
   readRecipeDrafts();
+  if($('recipes')?.classList.contains('active')&&typeof renderRecipes==="function")renderRecipes();
   if(activeDraftId&&isRecipeDraftDeleted(activeDraftId)){
     clearTimeout(draftSaveTimer);
     activeDraftId=null;
