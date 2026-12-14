@@ -1,4 +1,4 @@
-/* REBEL BAKER 10.5.13 */
+/* REBEL BAKER 10.5.14 */
 /* Timed Method classification regression guard */
 /* Draft deletion smoke test follows the shared dialog handler */
 /* Cream Cheese measured-ingredient regression guard */
@@ -4744,6 +4744,9 @@ function applySmartImportReview() {
     try{
       const stored=JSON.parse(localStorage.getItem(RECIPE_DRAFT_KEY)||"[]");
       rawLatest=Array.isArray(stored)?stored.find(function(item){return String(item.draftId||"")===target;}):stored;
+      if(rawLatest&&!Array.isArray(stored)&&!rawLatest.draftId){
+        rawLatest.draftId=rawLatest.editing?'recipe:'+rawLatest.editing:'new:legacy';
+      }
     }catch(e){}
     if(!rawLatest||JSON.stringify(rawLatest)!==snapshot){
       unmarkRecipeDraftDeleted(target);
