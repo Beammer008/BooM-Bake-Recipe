@@ -1597,7 +1597,8 @@ Storage
     "Manual Library search must link the chosen existing Almond Flour record.");
   assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-heavy-cream").length), 1,
     "Choosing an existing Library result must not create a duplicate ingredient.");
-  assert.ok(await page.evaluate(() => !db.ingredients.find(x=>x.id==="smoke-heavy-cream").aliases.includes("วิปปิ้งครีมตี")),
+  assert.deepEqual(await page.evaluate(() => db.ingredients.find(x=>x.id==="smoke-heavy-cream").aliases),
+    ["Heavy whipping cream"],
     "A manual substitution must not teach the Library that Whipping Cream and Heavy Cream are synonyms.");
   await page.locator("#editor .recipe-actions button.primary").click();
   await page.locator("#recipes").waitFor({ state: "visible" });
