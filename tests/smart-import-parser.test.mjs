@@ -1488,7 +1488,7 @@ const thaiMethodStress=fixedMethodParser([
   "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
   "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
   "พักส่วนผสมไว้ 3 ชั่วโมง"
-].join("\\n"));
+].join("\n"));
 assert.equal(thaiMethodStress.ingredients.length,3,
   "Thai action sentences and preparation instructions must never become ingredient rows.");
 for(const step of [
