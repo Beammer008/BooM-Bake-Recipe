@@ -209,6 +209,7 @@
         if(amount&&timeUnit&&!timedSource)return false;
         if([sourceOriginal,sourceText,sourceGroup].some(line=>
           /^>>\\s*(?:วิธีทำ|method|directions?|instructions?)\\s*[:：]/i.test(line)))return true;
+        if(/^cream(?:\\s+cheese)?$/.test(name))return false;
         if(directSourceLines.some(isMethodLine))return true;
         if(sourceGroup&&isMethodLine(sourceGroup)&&methodKeys.has(normalize(sourceGroup)))return true;
         if(isMethodLine(name))return true;
@@ -306,7 +307,7 @@
       const timedSource=directSources.some(source=>/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\\d+(?:[.,]\\d+)?\\s*(?:ชั่วโมง|ชม\\.?|นาที|น\\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i.test(source));
       if(amount&&!timeUnit&&!sourceStartsAction)return false;
       if(amount&&timeUnit&&!timedSource)return false;
-      if(measuredNoun)return false;
+      if(measuredNoun||directSources.some(source=>/^(?:cream(?:\\s+cheese)?|glaze)$/i.test(clean(source))))return false;
       return sources.some(source=>isMethod(source));
     };
     result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isMethodIngredient(item));
