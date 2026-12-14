@@ -400,7 +400,8 @@
         const actionText=stripped.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").trim();
         const actionLine=actionStart.test(actionText)||thaiActionStart.test(actionText)||
           continuation.test(actionText)||duration.test(actionText);
-        const known=knownTitles.find(title=>normLine(title)===label);
+        const known=knownTitles.find(title=>normLine(title)===label)||
+          knownTitles.find(title=>normLine(title)===normLine(stripped.replace(/^\[|\]$/g,"")));
         const componentMatch=stripped.match(componentHeading);
         // A verb-first sentence is always Method, even if the base parser guessed
         // that sentence was a component title.
