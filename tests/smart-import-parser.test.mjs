@@ -558,13 +558,13 @@ function runAlternativeApply(selection){
     rName:{value:""},rYield:{value:"12"},rInstructions:{value:""},rNotes:{value:""},
     rProductionDetails:{value:""},rWebsite:{value:""},rYoutube:{value:""}
   };
-  const fakeDb={ingredients:reviewDb.ingredients.map(x=>({...x}))};
-  const fakeWindow={rbIngredientClassify:()=>"dairy"};
+  const rbUiFakeDb={ingredients:reviewDb.ingredients.map(x=>({...x}))};
+  const rbUiFakeWindow={rbIngredientClassify:()=>"dairy"};
   const applyFn=new Function("$","pendingSmartIngredients","db","displayName","norm","recipeNameMatch","uid","window",
     "addIngredientRow","persist","renderLibrary","calculate","closeSmartImport","queueRecipeDraftSave","alert","confirm",
     "let pendingSmartRecipeContent={};"+app.slice(applyStart,applyEnd)+";return applySmartImportReview;")(
-      id=>elements[id]||null,reviewPending,fakeDb,reviewDisplayName,normCore,
-      name=>fakeDb.ingredients.find(x=>normCore(x.name)===normCore(name)),()=>"test-new-id",fakeWindow,
+      id=>elements[id]||null,reviewPending,rbUiFakeDb,reviewDisplayName,normCore,
+      name=>rbUiFakeDb.ingredients.find(x=>normCore(x.name)===normCore(name)),()=>"test-new-id",rbUiFakeWindow,
       item=>{if(item&&item.name)added.push(item);},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>true);
   applyFn();
   return added[0];
@@ -1276,8 +1276,8 @@ assert.ok(app.includes("x.subRecipeName?'<small class=\"recipe-prep-note\">"),"N
 
 // Exercise the final browser-loaded Smart Import layer, not only the legacy parser.
 const fixes = await readFile("smart-import-fixes.js", "utf8");
-const fakeDocument = { createElement: () => ({ textContent: "" }), head: { appendChild() {} } };
-new Function("window", "document", "db", "pendingSmartIngredients", fixes)(window, fakeDocument, { ingredients: [] }, []);
+const rbUiFakeDocument = { createElement: () => ({ textContent: "" }), head: { appendChild() {} } };
+new Function("window", "document", "db", "pendingSmartIngredients", fixes)(window, rbUiFakeDocument, { ingredients: [] }, []);
 parse = window.parseSmartRecipeContent;
 const proceduralStress = parse([
   "Seven Layer Citrus Entremet",
@@ -1510,11 +1510,11 @@ console.log("PASS: Thai method stress cases and editable automatic Library match
 
 
 // Execute the actual final review-renderer wrapper with a minimal DOM fixture.
-let baseRenderCalled=false;
-const fakeRow={children:[],querySelectorAll:()=>[],querySelector:()=>null,appendChild(node){this.children.push(node);}};
-const fakeList={querySelectorAll:()=>[fakeRow]};
-const fakeDocument={
-  getElementById:()=>fakeList,
+let rbUiBaseRenderCalled=false;
+const rbUiFakeRow={children:[],querySelectorAll:()=>[],querySelector:()=>null,appendChild(node){this.children.push(node);}};
+const rbUiFakeList={querySelectorAll:()=>[rbUiFakeRow]};
+const rbUiFakeDocument={
+  getElementById:()=>rbUiFakeList,
   createElement(tag){
     if(tag==="select")return {
       tagName:"SELECT",dataset:{},children:[],attributes:{},
@@ -1527,22 +1527,22 @@ const fakeDocument={
   },
   head:{appendChild(){}}
 };
-const fakeWindow={renderSmartImportReview(){baseRenderCalled=true;}};
-const fakeDb={ingredients:[
+const rbUiFakeWindow={renderSmartImportReview(){rbUiBaseRenderCalled=true;}};
+const rbUiFakeDb={ingredients:[
   {id:"cream-1",name:"Whipping Cream"},
   {id:"cream-2",name:"Heavy Cream"},
   {id:"hidden-cream",name:"Hidden Cream",hidden:true}
 ]};
 new Function("window","document","pendingSmartIngredients","db",editableMatchSource)(
-  fakeWindow,fakeDocument,[{name:"Whipping Cream",matchId:"cream-1"}],fakeDb
+  rbUiFakeWindow,rbUiFakeDocument,[{name:"Whipping Cream",matchId:"cream-1"}],rbUiFakeDb
 );
-fakeWindow.renderSmartImportReview();
-assert.ok(baseRenderCalled,"The existing review renderer must still run.");
-const editableSelect=fakeRow.children.find(node=>node.tagName==="SELECT");
-assert.ok(editableSelect,"An editable select must replace the locked automatic-match label.");
-assert.deepEqual(editableSelect.children.map(option=>option.value),
+rbUiFakeWindow.renderSmartImportReview();
+assert.ok(rbUiBaseRenderCalled,"The existing review renderer must still run.");
+const rbUiEditableSelect=rbUiFakeRow.children.find(node=>node.tagName==="SELECT");
+assert.ok(rbUiEditableSelect,"An editable select must replace the locked automatic-match label.");
+assert.deepEqual(rbUiEditableSelect.children.map(option=>option.value),
   ["matched","lib:cream-1","lib:cream-2","new","skip"]);
-assert.equal(editableSelect.value,"matched","The automatic Library match must remain selected by default.");
-editableSelect.value="lib:cream-2";
-assert.equal(editableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
+assert.equal(rbUiEditableSelect.value,"matched","The automatic Library match must remain selected by default.");
+rbUiEditableSelect.value="lib:cream-2";
+assert.equal(rbUiEditableSelect.value,"lib:cream-2","The user must be able to change an automatic match to another Library item.");
 console.log("PASS: automatic Library matches render as editable selectors and can be changed.");
