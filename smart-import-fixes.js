@@ -420,7 +420,6 @@
         const actionText=stripped.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").trim();
         const actionLine=!measuredIngredientStart.test(actionText)&&(actionStart.test(actionText)||thaiActionStart.test(actionText)||
           continuation.test(actionText)||duration.test(actionText));
-          continuation.test(actionText)||duration.test(actionText);
         const known=knownTitles.find(title=>normLine(title)===label)||
           knownTitles.find(title=>normLine(title)===normLine(stripped.replace(/^\[|\]$/g,"")));
         const componentMatch=stripped.match(componentHeading);
