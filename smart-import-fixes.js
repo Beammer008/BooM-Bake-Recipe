@@ -783,7 +783,7 @@
       if(matched){
         return '<div class="smart-review-item">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+brand+quantityNote+'<small>'+qty+'</small>'+
           '<select data-smart-index="'+index+'" hidden><option value="matched" selected>matched</option></select>'+
-          '<div class="rb-smart-auto-match">✓ จับคู่อัตโนมัติ: <strong>'+escValue(shown(matched))+'</strong></div></div>';
+          '<div class="rb-smart-auto-match"><small>พบชื่อหลักใน Library</small>✓ จับคู่อัตโนมัติ: <strong>'+escValue(shown(matched))+'</strong></div></div>';
       }
 
       return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+brand+quantityNote+
