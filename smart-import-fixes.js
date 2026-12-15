@@ -909,7 +909,38 @@
       if(insertAt<0)ordered.push(line);else ordered.splice(insertAt,0,line);
       seen.add(key);
     });
-    result.instructions=ordered.join("\n");
+    // Reconcile every retained Method line against its original source occurrence.
+    // Earlier parser layers can discover different subsets; appending the later subset
+    // creates a valid-looking but incorrectly ordered Method. Source position is final.
+    const sourceOccurrences=new Map();
+    lines.forEach((rawLine,index)=>{
+      const key=normalize(stripMarker(rawLine));
+      if(!key)return;
+      if(!sourceOccurrences.has(key))sourceOccurrences.set(key,[]);
+      sourceOccurrences.get(key).push(index);
+    });
+    const consumedOccurrences=new Map();
+    const orderedRecords=ordered.map((line,order)=>{
+      const key=normalize(stripMarker(line));
+      const matches=sourceOccurrences.get(key)||[];
+      const cursor=consumedOccurrences.get(key)||0;
+      const sourceIndex=matches[cursor]===undefined?-1:matches[cursor];
+      if(sourceIndex>=0)consumedOccurrences.set(key,cursor+1);
+      return {line,order,sourceIndex};
+    });
+    orderedRecords.sort((a,b)=>{
+      if(a.sourceIndex>=0&&b.sourceIndex>=0)return a.sourceIndex-b.sourceIndex||a.order-b.order;
+      if(a.sourceIndex>=0)return -1;
+      if(b.sourceIndex>=0)return 1;
+      return a.order-b.order;
+    });
+    const finalSeen=new Set();
+    const sourceOrdered=orderedRecords.filter(item=>{
+      const key=item.sourceIndex>=0?item.sourceIndex+"|"+normalize(item.line):"extra|"+normalize(item.line);
+      if(!normalize(item.line)||finalSeen.has(key))return false;
+      finalSeen.add(key);return true;
+    }).map(item=>item.line);
+    result.instructions=sourceOrdered.join("\n");
     result.rawSource=original;
     return result;
   };
