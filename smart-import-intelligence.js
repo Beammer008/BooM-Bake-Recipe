@@ -44,7 +44,7 @@
     return Number(value);
   }
   function quantity(segment){
-    const source=clean(segment);
+    const source=clean(segment).replace(/^(?:remaining|the|some|additional|extra)\\s+/i,"");
     const eggPart=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*eggs?\s+(yolks?|whites?)$/i);
     if(eggPart)return {text:"egg "+eggPart[2].replace(/s$/i,""),used:numericAmount(eggPart[1]),unit:"pcs"};
     const countable=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?)$/i);
@@ -129,13 +129,16 @@
     chocolate:["chocolate","ช็อกโกแลต"],egg:["egg","ไข่"]
   };
   function genericFamily(source){
-    const key=norm(quantity(source).text);
+    let key=norm(quantity(source).text);
+    key=key.replace(/^(?:remaining|the|some|additional|extra|warm|cold|hot|melted|softened)\s+/i,"");
+    key=key.replace(/^\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?)\s+/i,"");
+    key=key.replace(/^(?:remaining|the|some|additional|extra)\s+/i,"");
     for(const [family,words] of Object.entries(genericFamilies)){
       for(const word of words){
         if(key===word)return family;
         if(key.startsWith(word+" ")){
           const rest=key.slice(word.length).trim();
-          if(/^(?:together(?: in (?:a|the) [a-z]+)?|in (?:a|the) [a-z]+|gradually|slowly|well)$/i.test(rest))return family;
+          if(/^(?:together(?: in (?:a|the) [a-z]+)?|in (?:a|the) [a-z]+|gradually|slowly|well|to taste|at room temperature|melted|softened)$/i.test(rest))return family;
         }
       }
     }
