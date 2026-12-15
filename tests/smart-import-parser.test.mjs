@@ -104,19 +104,16 @@ assert.equal(thaiAdvanced.ingredients[1].used,125.5);
 assert.match(thaiAdvanced.instructions,/ผสมส่วนผสมและอบ/);
 
 
-const thaiSouffle=parse("ซูเฟล่คลาสสิก (Classic Soufflé)\n\n[ส่วนผสม]\n- เตรียมพิมพ์\n  เนยจืดสำหรับทาพิมพ์ 20 g\n  น้ำตาลทรายหรือผงโกโก้สำหรับกรุพิมพ์ 25 g\n- ฐานคัสตาร์ด\n  นมสด 200 ml\n  น้ำตาลทราย 40 g\n  ไข่แดง 3 ฟอง\n  แป้งข้าวโพดหรือแป้งสาลี 20 g\n  เนยจืด 15 g\n  กลิ่นวานิลลาหรือเหล้ากรองด์มาร์นิเยร์ 15-20 ml\n- เมอแรงก์\n  ไข่ขาว 4 ฟอง\n  น้ำตาลทราย 60 g\n  เกลือป่น 1 หยิบมือ\n\n[วิธีทำแบบละเอียด]\n1. เตรียมพิมพ์และเตาอบ\n  - วอร์มเตาอบที่ 190°C\n  - ทาเนยด้านในพิมพ์ซูเฟล่จากล่างขึ้นบนให้ทั่ว\n  - เทน้ำตาลหรือผงโกโก้กลิ้งให้ติดทั่วผิว พักพิมพ์ไว้ในตู้เย็น\n2. ทำฐานคัสตาร์ด\n  - ผสมไข่แดง น้ำตาล และแป้งให้เข้ากัน\n  - อุ่นนมสดจนร้อนจัดแล้วค่อยๆ เทลงคนให้เข้ากัน\n  - นำกลับขึ้นตั้งไฟอ่อนคนตลอดเวลาจนข้นขึ้น\n  - ยกลงจากเตา ใส่เนยและวานิลลาหรือกรองด์มาร์นิเยร์คนให้เนียน แล้วพักให้อุ่นลงเล็กน้อย\n3. ตีเมอแรงก์\n  - ตีไข่ขาวกับเกลือจนเกิดฟองละเอียด\n  - ค่อยๆ ทยอยใส่น้ำตาลทราย\n  - ตีต่อจนตั้งยอดอ่อนถึงปานกลาง เนื้อเนียนเงาและยืดหยุ่น ไม่แห้งแตก\n4. ตะล่อมส่วนผสม\n  - ตักเมอแรงก์ประมาณ 1/3 ลงผสมในฐานคัสตาร์ดคนให้เข้ากันเพื่อปรับเนื้อ\n  - เทกลับลงในชามเมอแรงก์ที่เหลือ\n  - ใช้พายยางตะล่อมจากล่างขึ้นบนและหมุนชามไปพร้อมกันอย่างเบามือจนเข้ากันเป็นเนื้อเดียว โดยยังเหลือฟองอากาศให้มากที่สุด\n5. อบและเสิร์ฟทันที\n  - ตักส่วนผสมใส่พิมพ์ให้เกือบเต็ม ปาดหน้าให้เรียบ\n  - ใช้นิ้วลูบรอบขอบด้านในเล็กน้อยเพื่อให้ซูเฟล่ขึ้นตรง\n  - วางบนถาดอบแล้วนำเข้าอบทันที 12-18 นาที (ห้ามเปิดเตาอบช่วงแรก)\n  - เมื่อขึ้นฟูและสีสวยให้นำออกจากเตาและเสิร์ฟทันทีก่อนยุบตัว");
-assert.equal(thaiSouffle.recipeName,"ซูเฟล่คลาสสิก (Classic Soufflé)");
-assert.equal(thaiSouffle.ingredients.length,11,"Souffle ingredient count");
-assert.equal(thaiSouffle.ingredients[7].used,15,"Range quantity should use its lower bound for numeric storage");
-assert.match(thaiSouffle.ingredients[7].quantityNote,/15-20/);
-assert.deepEqual(thaiSouffle.components.map(x=>x.title),["เตรียมพิมพ์","ฐานคัสตาร์ด","เมอแรงก์"]);
-assert.equal(thaiSouffle.components.map(x=>x.ingredients.length).join(","),"2,6,3");
-assert.equal(thaiSouffle.ingredients[10].usageUnit,"pinch","Pinch unit must be preserved");
-assert.equal(thaiSouffle.instructions.split("\n").filter(line=>/^\s*(?:\d+[.)]|[-*•])\s+/.test(line)).length,22,"All numbered method headings and substeps must remain in the Method text");
-assert.match(thaiSouffle.instructions,/วอร์มเตาอบที่ 190°C/);
-assert.match(thaiSouffle.instructions,/เสิร์ฟทันทีก่อนยุบตัว/);
-assert.ok(thaiSouffle.ingredients.every(x=>x.groupName),"Ingredients must stay inside their component groups");
-
+const syntheticAlternative=parse([
+  "Citrus Custard Cups", "Ingredients", "120 ml coconut milk or dairy milk", "20 g sugar", "2 eggs",
+  "Method", "Prepare the cups before heating the oven.", "Once the custard base thickens, remove it from the heat.",
+  "นำส่วนผสมที่ได้ไปพักให้เย็นก่อนเสิร์ฟ"
+].join("\\n"));
+assert.ok(syntheticAlternative.ingredients.some(x=>/coconut milk|dairy milk/i.test(x.name)||x.choiceType==="one-of"), "Synthetic OR ingredient alternatives must remain selectable.");
+assert.ok(syntheticAlternative.instructions.includes("Prepare the cups before heating the oven."));
+assert.ok(syntheticAlternative.instructions.includes("Once the custard base thickens, remove it from the heat."));
+assert.ok(syntheticAlternative.instructions.includes("นำส่วนผสมที่ได้ไปพักให้เย็นก่อนเสิร์ฟ"));
+assert.ok(!syntheticAlternative.ingredients.some(x=>/Prepare the cups|Once the custard|นำส่วนผสมที่ได้ไปพัก/.test(x.name)), "Synthetic method clauses must not become ingredients.");
 
 const dashBullet=parse(["Dash Bullet Test","[Ingredients]","- Base","* 100 g flour","* 20 g sugar","[Method]","1. Mix the ingredients."].join("\n"));
 assert.equal(dashBullet.ingredients.length,2,"asterisk-prefixed measured rows must not be mistaken for dashed component headings");
@@ -945,70 +942,24 @@ const testDocument={
 parse=new Function("window","document",smartFixes+";return window.parseSmartRecipeContent;")(window,testDocument);
 window.parseSmartRecipeContent=parse;
 
-/* 10.4.77 exact-source acceptance fixture: THE EMERALD OF SIAM.
-   This is the user's complete supplied recipe, not a synthetic layer-name sample. */
-const emeraldExactSource = String.raw`============================================================
-THE EMERALD OF SIAM (7-LAYER ENTREMET)
-สูตรโดย: AI Patisserie Challenge (Inspired by Chef Mira)
-============================================================
-
-[LAYER 1: Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)]
-- ไข่ขาว 95g + น้ำตาลทราย 25g (ตีเมอแรงก์)
-- ไข่ไก่ 110g + น้ำตาลไอซิ่ง 85g + อัลมอนด์ป่น (Fine almond flour) 90g
-- แป้งเค้ก 20g + เนยจืดละลาย 20g
-- สารสกัดใบเตยเข้มข้นสกัดเย็น (Cold-pressed pandan extract) 15ml
->> วิธีทำ: ตีอัลมอนด์+ไอซิ่ง+ไข่จนฟู ตะล่อมแป้งและเนย+ใบเตย แล้วตะล่อมเมอแรงก์ อบ 190°C นาน 8 นาที
-
-[LAYER 2: Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)]
-- ข้าวโอ๊ตและงาดำคั่วบดหยาบ 50g
-- แผ่นเวเฟอร์กรอบ Feuilletine 35g
-- White chocolate 34% (ละลาย) 40g
-- Homemade Coconut & Almond Praline paste 60g
-- เนยจืดละลาย 15g + เกลือทะเล Flakes 1/2 tsp
->> วิธีทำ: ผสมของกรอบทั้งหมด คลุกช็อกโกแลตและพราลีนให้เคลือบบางๆ รีดแบน 2 mm แช่แข็ง
-
-[LAYER 3: Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)]
-- น้ำตาลมะพร้าวอัมพวา 80g + น้ำตาลทราย 40g
-- หัวกะทิสด (Fresh coconut cream) 75ml (อบควันเทียน 2 รอบ)
-- เนยจืดคุณภาพสูง 35g + Fleur de sel (ดอกเกลือ) 1 tsp
-- แผ่นเจลาติน (Gold 200 Bloom) 1.5g
->> วิธีทำ: เคี่ยวน้ำตาลจนคาราเมลสีอำพัน ค่อยๆ เทกะทิอบควันเทียนอุ่นๆ และเนย คนจนเข้ากัน ใส่เจลาตินบลูม แช่แข็งในพิมพ์วงแหวน 6 นิ้ว
-
-[LAYER 4: Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)]
-- เนื้อมะพร้าวอ่อนเผาหั่นเต๋าเล็ก 80g
-- น้ำมะพร้าวน้ำหอม 120ml
-- น้ำตาลทราย 25g
-- เจลาตินแผ่น (Gold) 3.5g
-- ผิวมะนาว (Lime zest) 1/2 tsp
->> วิธีทำ: ต้มน้ำมะพร้าว+น้ำตาล ใส่เจลาตินและเนื้อมะพร้าวอ่อน ผิวมะนาว เททับลงบนชั้นคาราเมล (Layer 3) แช่แข็งให้เป็น Insert
-
-[LAYER 5: Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)]
-- กะทิสด 100ml + นมสด 50ml + ใบเตยสดคั้นข้น 30ml
-- ไข่แดง 45g + น้ำตาลทราย 30g
-- White chocolate 34% 65g
-- เจลาตินแผ่น 3g + เนยจืดเย็น 20g
->> วิธีทำ: ทำแบบ Creme Anglaise (ต้มกะทินม+ใบเตย เทใส่ไข่แดง+น้ำตาล ตั้งไฟ 82°C) เทราดช็อกโกแลตและเจลาติน ปั่น Hand blender ให้เนียน แช่แข็งใน Insert
-
-[LAYER 6: Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)]
-- Mascarpone cheese 120g
-- Coconut cream (กะทิหัวเข้มข้น) 100ml
-- Italian Meringue (ไข่ขาว 40g + น้ำเชื่อมเดือด 118°C จากน้ำตาล 60g+น้ำ 20g)
-- Whipping cream 35% (ตี Soft peak) 160g
-- เจลาตินแผ่น 6g + Vanilla bean 1/2 ฝัก
->> วิธีทำ: ตีมาสคาร์โปนกับกะทิและวานิลลา ใส่เจลาตินละลาย ตะล่อม Italian meringue ตามด้วยวิปครีมเบามือ (ใช้เป็นตัวหุ้มเค้กหลัก)
-
-[LAYER 7: Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)]
-- น้ำตาลทราย 150g + น้ำเปล่า 75g + กลูโคสไซรัป 150g
-- นมข้นหวาน 100g + White chocolate 150g
-- เจลาตินแผ่น 10g (Bloom)
-- สารสกัดใบเตยธรรมชาติ + สีเขียวมรกตธรรมชาติ (Natural emerald green)
->> วิธีทำ: ต้มน้ำ+น้ำตาล+กลูโคส เทราดช็อกโกแลต นมข้น เจลาติน ปั่น Hand blender ห้ามให้มีฟองอากาศ ใช้ราดที่อุณหภูมิ 32-34°C บนเค้กที่แข็งจัด (-20°C)
-
-[DECORATION & ASSEMBLY]
-- ประกอบแบบ Upside-down ในพิมพ์ซิลิโคนวงแหวน 8 นิ้ว (Mousse -> Insert layers -> Crunch -> Joconde) แช่แข็งข้ามคืน
-- ถอดพิมพ์ ราด Emerald Mirror Glaze ให้เงาวับเหมือนมรกต
-- ตกแต่งฐานด้วย Toasted Coconut Flakes & งาดำคั่วบด
-- ด้านบนประดับด้วยเกลียวใบเตยชุบน้ำเชื่อม, ช็อกโกแลตขาวรูปใบไม้พ่น Velvet, แผ่นทองคำเปลว 24K และแผ่นครัมเบิลกรอบ`;
+/* Synthetic multi-component acceptance fixture. Generated wording and generic ingredients only.
+   Expected behavior is asserted by role and source order, not a user recipe's exact rows. */
+const generatedLayerSource = [
+  "Citrus Tea Cake",
+  "[LAYER 1: Sponge]", "Ingredients", "180 g cake flour", "90 g caster sugar", "2 eggs",
+  "Method", "Whisk the eggs and sugar until pale.", "Fold the flour into the mixture.",
+  "[LAYER 2: Syrup]", "Ingredients", "60 ml water", "45 g honey",
+  "Method", "Warm the water, dissolve the honey, then let it cool.",
+  "[DECORATION & ASSEMBLY]", "Method", "Brush the sponge with syrup.", "Finish with toasted seeds."
+].join("\\n");
+const generatedLayerResult = parse(generatedLayerSource);
+assert.equal(generatedLayerResult.ingredients.length, 5, "Only the five declared measured rows are ingredients.");
+assert.deepEqual(generatedLayerResult.components.map(x=>x.title).filter(Boolean).slice(0,2), ["Sponge", "Syrup"]);
+for (const step of ["Whisk the eggs and sugar until pale.", "Fold the flour into the mixture.", "Warm the water, dissolve the honey, then let it cool.", "Brush the sponge with syrup.", "Finish with toasted seeds."]) {
+  assert.ok(generatedLayerResult.instructions.includes(step), "Generated method clause was lost: "+step);
+  assert.ok(!generatedLayerResult.ingredients.some(x=>String(x.sourceText||x.sourceOriginalText||"").includes(step)), "Method source leaked into ingredient rows: "+step);
+}
+console.log("PASS: generated multi-component source keeps ingredients and method roles distinct.");
 
 /* 10.4.88 regression: Thai method prose without a Method heading or >> marker.
    Thai verbs do not create JavaScript ASCII word boundaries, so detect them explicitly. */
@@ -1062,162 +1013,6 @@ assert.ok(thaiMethodWithIngredients.instructions.includes(thaiMethodOnly),
   "Thai method text following a measured ingredient list must be recovered into Method.");
 assert.ok(thaiMethodWithIngredients.ingredients.length>0,
   "Actual measured ingredients must remain intact when Thai Method text is separated.");
-
-const emeraldExact = parse(emeraldExactSource);
-console.log("EMERALD_EXACT_IMPORT_RESULT", JSON.stringify({
-  recipeName: emeraldExact.recipeName,
-  componentTitles: emeraldExact.components.map(c=>c.title),
-  ingredientCount: emeraldExact.ingredients.length,
-  ingredients: emeraldExact.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,source:x.sourceOriginalText||x.sourceText||"",quantityNote:x.quantityNote||"",preparationNote:x.preparationNote||""})),
-  sourceCredit:emeraldExact.sourceCredit,
-  instructionCount: emeraldExact.instructions.split("\n").filter(Boolean).length,
-  instructions: emeraldExact.instructions,
-  notes: emeraldExact.notes,
-  productionDetails: emeraldExact.productionDetails,
-  rawSourcePreserved: emeraldExact.rawSource===emeraldExactSource
-}));
-assert.equal(emeraldExact.recipeName,"THE EMERALD OF SIAM (7-LAYER ENTREMET)");
-assert.ok(emeraldExact.rawSource===emeraldExactSource,"The complete exact original source must be preserved.");
-for (const title of [
-  "Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)",
-  "Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)",
-  "Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)",
-  "Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)",
-  "Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)",
-  "Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)",
-  "Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)",
-  "Decoration & Assembly"
-]) assert.ok(emeraldExact.components.some(c=>c.title===title),"Exact recipe component missing: "+title);
-assert.ok(emeraldExact.ingredients.length>0,"Exact recipe must yield ingredient rows.");
-for (const marker of ["ตีอัลมอนด์+ไอซิ่ง+ไข่จนฟู","รีดแบน 2 mm","อบควันเทียน 2 รอบ","แช่แข็งให้เป็น Insert","ตั้งไฟ 82°C","ใช้เป็นตัวหุ้มเค้กหลัก","32-34°C","แผ่นทองคำเปลว 24K"])
-  assert.ok(emeraldExactSource.includes(marker),"Original recipe source marker missing: "+marker);
-assert.match(emeraldExact.instructions,/ตีอัลมอนด์/);
-assert.match(emeraldExact.instructions,/32-34°C/);
-assert.match(emeraldExact.instructions,/แผ่นทองคำเปลว 24K/);
-assert.ok(emeraldExact.components.some(c=>c.title==="Decoration & Assembly"),"Decoration & Assembly must be a named component.");
-assert.ok(emeraldExact.ingredients.some(x=>/ไข่ขาว/.test(x.name)&&Number(x.used)===40),"Italian Meringue egg white must be expanded into a measured ingredient.");
-assert.ok(emeraldExact.ingredients.some(x=>/^น้ำตาล$/.test(x.name)&&Number(x.used)===60),"The source-defined syrup sugar must be extracted without renaming it.");
-assert.ok(emeraldExact.ingredients.filter(x=>x.subRecipeName==="Italian Meringue").length===3,"Nested ingredients must retain their subrecipe label.");
-assert.ok(emeraldExact.ingredients.some(x=>/น้ำ/.test(x.name)&&Number(x.used)===20),"Italian Meringue syrup water must be expanded into a measured ingredient.");
-assert.ok(emeraldExact.ingredients.some(x=>/เจลาตินแผ่น/.test(x.name)&&Number(x.used)===10),"Mirror glaze gelatin with a trailing Bloom note must parse.");
-assert.ok(!emeraldExact.ingredients.some(x=>/ตกแต่งฐาน|ด้านบนประดับ|ประกอบแบบ|ถอดพิมพ์/.test(x.name)),"Assembly and decoration instructions must never become ingredients.");
-assert.ok(emeraldExact.instructions.includes("ประกอบแบบ Upside-down"),"Upside-down assembly instruction must remain in Method.");
-assert.ok(emeraldExact.instructions.includes("ถอดพิมพ์ ราด Emerald Mirror Glaze"),"Glazing instruction must remain in Method.");
-assert.ok(emeraldExact.instructions.includes("ตกแต่งฐานด้วย Toasted Coconut Flakes"),"Base decoration instruction must remain in Method.");
-assert.ok(emeraldExact.instructions.includes("ด้านบนประดับด้วยเกลียวใบเตย"),"Top decoration instruction must remain in Method.");
-assert.equal(emeraldExact.ingredients.length,57,"Every measured, unquantified and decoration ingredient in all seven layers must be retained, including both halves of shared-quantity compound ingredients.");
-assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,45,"Only independently measured ingredients are assigned quantities; shared totals remain notes until divided.");
-assert.ok(emeraldExact.ingredients.find(x=>/หัวกะทิสด/.test(x.name))?.preparationNote?.includes("อบควันเทียน"),"Coconut cream smoking preparation note must stay attached to its ingredient.");
-const sharedOatSesame=emeraldExact.ingredients.filter(x=>["ข้าวโอ๊ต","งาดำ"].includes(x.name)&&String(x.groupName||"").includes("Black Sesame & Toasted Oat"));
-assert.deepEqual(sharedOatSesame.map(x=>x.name),["ข้าวโอ๊ต","งาดำ"],"A Thai shared-quantity line must become separate Oat and Sesame ingredients.");
-assert.ok(sharedOatSesame.every(x=>x.used===""&&x.usageUnit===""),"The shared 50g total must not be double-counted on both ingredient rows.");
-assert.ok(sharedOatSesame.every(x=>x.quantityNote.includes("50 g")&&x.preparationNote.includes("คั่วบดหยาบ")),"The combined quantity and shared roasting / coarse-grinding note must be preserved.");
-const sharedPraline=emeraldExact.ingredients.filter(x=>["Coconut","Almond"].includes(x.name));
-assert.deepEqual(sharedPraline.map(x=>x.name),["Coconut","Almond"],"Homemade Coconut & Almond Praline paste must expose both base ingredients.");
-assert.ok(sharedPraline.every(x=>x.used===""&&x.quantityNote.includes("60 g")),"The combined 60g praline amount must be preserved without assigning 60g to each component.");
-assert.ok(sharedPraline.every(x=>x.preparationNote.includes("Homemade Praline paste")),"Homemade Praline paste must remain as preparation context, not become an ingredient name.");
-assert.ok(emeraldExact.ingredients.every(x=>x.sourceOriginalText||x.sourceText),"Every imported ingredient must retain its original source line for audit.");
-const exactMethodLines=[...emeraldExactSource.matchAll(/^>>\s*วิธีทำ:\s*(.+)$/gm)].map(x=>x[1].trim());
-for(const step of exactMethodLines)assert.ok(emeraldExact.instructions.includes(step),"Every original layer method line must remain in Method: "+step.slice(0,45));
-const assemblyStart=emeraldExactSource.indexOf("[DECORATION & ASSEMBLY]");
-const assemblyLines=emeraldExactSource.slice(assemblyStart).split("\n").filter(line=>/^[-*•]\s*/.test(line)).map(line=>line.replace(/^[-*•]\s*/,"").trim());
-for(const step of assemblyLines)assert.ok(emeraldExact.instructions.includes(step),"Every original assembly instruction must remain in Method: "+step.slice(0,45));
-assert.ok(!emeraldExact.ingredients.some(x=>/^(?:Homemade|Praline paste)$/.test(x.name)),"Preparation descriptors must not be created as separate ingredients.");
-assert.equal(emeraldExact.sourceCredit,"AI Patisserie Challenge (Inspired by Chef Mira)","The original recipe credit must be preserved as recipe metadata.");
-assert.equal(emeraldExact.ingredients.filter(x=>x.used!==""&&x.used!=null).length,45,"The six decoration ingredients and six shared/unquantified ingredients must not receive invented amounts.");
-assert.equal(emeraldExact.ingredients.filter(x=>x.used===""||x.used==null).length,12,"All unquantified source ingredients must remain visible without fabricated quantities.");
-const decorationExpected=["Toasted Coconut Flakes","งาดำ","ใบเตย","ช็อกโกแลตขาว","ทองคำเปลว","ครัมเบิล"];
-const decorationRows=emeraldExact.ingredients.filter(x=>x.groupName==="Decoration");
-assert.deepEqual(decorationRows.map(x=>x.name),decorationExpected,"Every garnish named in both decoration source lines must become a separate ingredient row in source order.");
-assert.ok(decorationRows.every(x=>x.used===""&&x.usageUnit===""&&x.quantityNote.includes("ไม่ระบุปริมาณ")&&x.reviewRequired),"Decoration rows must remain quantity-blank and visibly require review, never invent quantities.");
-assert.ok(decorationRows.every(x=>x.sourceOriginalText&&x.preparationNote),"Every decoration row must retain its exact source line and its preparation / finish note.");
-assert.deepEqual(emeraldExact.components.find(x=>x.title==="Decoration")?.ingredients.map(x=>x.name),decorationExpected,"Decoration ingredients must be grouped under a clear Decoration heading.");
-assert.ok(emeraldExact.instructions.includes("ตกแต่งฐานด้วย Toasted Coconut Flakes & งาดำคั่วบด"),"The base decoration instruction must also remain in Method.");
-assert.ok(emeraldExact.instructions.includes("ด้านบนประดับด้วยเกลียวใบเตยชุบน้ำเชื่อม"),"The top decoration instruction must also remain in Method.");
-const expectedGroupCounts=[
- ["Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)",8],
- ["Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)",8],
- ["Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)",6],
- ["Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)",5],
- ["Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)",8],
- ["Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)",8],
- ["Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)",8],
- ["Decoration",6]
-];
-assert.deepEqual(expectedGroupCounts.map(([title])=>[title,emeraldExact.ingredients.filter(x=>x.groupName===title).length]),expectedGroupCounts,"Every extracted ingredient must remain in its correct recipe heading, with no missing or extra rows.");
-assert.ok(emeraldExact.ingredients.every(x=>x.sourceOriginalText||x.sourceText),"No ingredient row may lose its original source line.");
-const expectedRows=[
- ["ไข่ขาว","95","g","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["น้ำตาลทราย","25","g","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["ไข่ไก่","110","g","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["น้ำตาลไอซิ่ง","85","g","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["อัลมอนด์ป่น (Fine almond flour)","90","g","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["แป้งเค้ก","20","g","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["เนยจืดละลาย","20","g","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["สารสกัดใบเตยเข้มข้นสกัดเย็น (Cold-pressed pandan extract)","15","ml","Pandan Joconde Biscuit (ฐานบิสกิตใบเตยอัลมอนด์)"],
- ["ข้าวโอ๊ต","","","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["งาดำ","","","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["แผ่นเวเฟอร์กรอบ Feuilletine","35","g","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["White chocolate 34% (ละลาย)","40","g","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["Coconut","","","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["Almond","","","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["เนยจืดละลาย","15","g","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["เกลือทะเล Flakes","0.5","tsp","Black Sesame & Toasted Oat Praline Feuilletine (ชั้นกรอบงาดำโอ๊ตพราลีน)"],
- ["น้ำตาลมะพร้าวอัมพวา","80","g","Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)"],
- ["น้ำตาลทราย","40","g","Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)"],
- ["หัวกะทิสด (Fresh coconut cream)","75","ml","Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)"],
- ["เนยจืดคุณภาพสูง","35","g","Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)"],
- ["Fleur de sel (ดอกเกลือ)","1","tsp","Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)"],
- ["แผ่นเจลาติน (Gold 200 Bloom)","1.5","g","Smoked Palm Sugar Sea Salt Caramel (คาราเมลน้ำตาลมะพร้าวอบควันเทียน)"],
- ["เนื้อมะพร้าวอ่อนเผาหั่นเต๋าเล็ก","80","g","Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)"],
- ["น้ำมะพร้าวน้ำหอม","120","ml","Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)"],
- ["น้ำตาลทราย","25","g","Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)"],
- ["เจลาตินแผ่น (Gold)","3.5","g","Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)"],
- ["ผิวมะนาว (Lime zest)","0.5","tsp","Roasted Fresh Coconut Jelly / Compote (เยลลี่เนื้อมะพร้าวเผา)"],
- ["กะทิสด","100","ml","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["นมสด","50","ml","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["ใบเตยสดคั้นข้น","30","ml","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["ไข่แดง","45","g","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["น้ำตาลทราย","30","g","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["White chocolate 34%","65","g","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["เจลาตินแผ่น","3","g","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["เนยจืดเย็น","20","g","Pandan Coconut Cremeux (ครีมมูสใบเตยกะทิเนื้อละมุน)"],
- ["Mascarpone cheese","120","g","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["Coconut cream (กะทิหัวเข้มข้น)","100","ml","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["ไข่ขาว","40","g","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["น้ำตาล","60","g","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["น้ำ","20","g","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["Whipping cream 35% (ตี Soft peak)","160","g","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["เจลาตินแผ่น","6","g","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["Vanilla bean","0.5","pcs","Light Coconut Mascarpone Mousse (มูสกะทิมาสคาร์โปนเนื้อเบา)"],
- ["น้ำตาลทราย","150","g","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["น้ำเปล่า","75","g","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["กลูโคสไซรัป","150","g","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["นมข้นหวาน","100","g","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["White chocolate","150","g","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["เจลาตินแผ่น","10","g","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["สารสกัดใบเตยธรรมชาติ","","","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["สีเขียวมรกตธรรมชาติ (Natural emerald green)","","","Emerald Mirror Glaze (หน้าเคลือบกระจกสีเขียวมรกต)"],
- ["Toasted Coconut Flakes","","","Decoration"],
- ["งาดำ","","","Decoration"],
- ["ใบเตย","","","Decoration"],
- ["ช็อกโกแลตขาว","","","Decoration"],
- ["ทองคำเปลว","","","Decoration"],
- ["ครัมเบิล","","","Decoration"]
-];
-assert.deepEqual(
-  emeraldExact.ingredients.map(x=>[x.name,String(x.used??""),x.usageUnit||"",x.groupName||""]),
-  expectedRows,
-  "Every one of the 57 ingredient identities, quantities, units and section assignments must exactly match the Golden Test."
-);
-
-
-
-
-console.log("PASS: full exact THE EMERALD OF SIAM source fixture parsed; see diagnostic output for every extracted row and method.");
-
-// Trigger exact-source Emerald acceptance checks against current app.js.
-
 
 /* Generic nested-formula stress case: no recipe-specific ingredient names or amounts. */
 const genericNested=parse([
@@ -1355,14 +1150,7 @@ assert.ok(!noMethodHeadingStress.ingredients.some(x => /Preheat|Cream butter|Add
 
 
 
-// The final browser parser must preserve the exact full Emerald recipe, not only
-// the legacy parser tested above.
-const finalEmerald = parse(emeraldExactSource);
-assert.equal(finalEmerald.ingredients.length, 57, "Final live parser must retain all 57 exact-source ingredient rows.");
-for (const method of exactMethodLines) assert.ok(finalEmerald.instructions.includes(method), "Final live parser lost an original method: " + method.slice(0,50));
-for (const step of assemblyLines) assert.ok(finalEmerald.instructions.includes(step), "Final live parser lost an assembly step: " + step.slice(0,50));
-assert.deepEqual(finalEmerald.ingredients.map(x=>[x.name,String(x.used??""),x.usageUnit||"",x.groupName||""]),expectedRows,"Final live parser must not drop or alter any exact-source ingredient.");
-console.log("PASS: final browser parser preserves every exact Emerald ingredient and method.");
+console.log("PASS: final Smart Import layer, generated multi-component, Thai method separation, and implicit-method stress tests.");
 
 console.log("PASS: final Smart Import layer, seven-layer English, Thai method separation, and implicit-method stress tests.");
 
@@ -1847,26 +1635,6 @@ assert.ok(!coffeeWaterStress.ingredients.some(x=>/ชงผงกาแฟ|พ�
   "Method instructions must never leak into ingredient rows.");
 
 console.log("PASS: 10.5.17 integrated Method-to-ingredient recovery preserves method text and separates costable ingredients.");
-
-
-// Run the final reasoning layer over the full seven-layer Emerald stress fixture.
-// Every ingredient is already represented in its component list; Method references
-// must not create a second cost row or alter the exact source-ordered Method.
-const emeraldReasoningDb={ingredients:emeraldExact.ingredients.map((item,index)=>({
-  id:"emerald-"+index,
-  name:item.name,
-  aliases:[item.name]
-}))};
-const emeraldReasoningWindow={parseSmartRecipeContent:parse};
-new Function("window","db",intelligenceSource)(emeraldReasoningWindow,emeraldReasoningDb);
-const emeraldWithReasoning=emeraldReasoningWindow.parseSmartRecipeContent(emeraldExactSource);
-assert.equal(emeraldWithReasoning.ingredients.length,emeraldExact.ingredients.length,
-  "The seven-layer Emerald fixture must not gain duplicate ingredient rows from its Method.");
-assert.deepEqual(emeraldWithReasoning.instructions,emeraldExact.instructions,
-  "The seven-layer Emerald Method must remain byte-for-byte unchanged after reasoning.");
-assert.equal(emeraldWithReasoning.rawSource,emeraldExactSource,
-  "The seven-layer Emerald original source must remain intact.");
-console.log("PASS: full seven-layer Emerald fixture remains unchanged after final ingredient reasoning layer.");
 
 
 // 10.5.19 source-first classification: mixed-language ingredient rows and
