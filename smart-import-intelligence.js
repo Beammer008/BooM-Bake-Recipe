@@ -45,6 +45,8 @@
   }
   function quantity(segment){
     const source=clean(segment);
+    const eggPart=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*eggs?\s+(yolks?|whites?)$/i);
+    if(eggPart)return {text:"egg "+eggPart[2].replace(/s$/i,""),used:numericAmount(eggPart[1]),unit:"pcs"};
     const countable=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?)$/i);
     if(countable){
       const plural=countable[2].toLowerCase(),singular={eggs:"egg",bananas:"banana",apples:"apple",oranges:"orange",lemons:"lemon",limes:"lime",cloves:"clove",slices:"slice",sheets:"sheet",leaves:"leaf",sprigs:"sprig",sticks:"stick",pods:"pod"};
