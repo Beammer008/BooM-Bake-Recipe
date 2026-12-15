@@ -1,4 +1,4 @@
-/* REBEL BAKER 10.5.20 · Smart Import reasoning layer */
+/* REBEL BAKER 10.5.21 · Smart Import ingredient normalization */
 /* Timed Method classification regression guard */
 /* Draft deletion smoke test follows the shared dialog handler */
 /* Cream Cheese measured-ingredient regression guard */
