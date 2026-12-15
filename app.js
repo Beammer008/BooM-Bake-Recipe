@@ -1139,7 +1139,7 @@ function parseSmartRecipeContent(raw){
     'ml':'ml','มล.':'ml','มล':'ml','milliliter':'ml','milliliters':'ml','มิลลิลิตร':'ml','l':'L','liter':'L','liters':'L','ลิตร':'L',
     'tsp':'tsp','teaspoon':'tsp','teaspoons':'tsp','ช้อนชา':'tsp','tbsp':'tbsp','tablespoon':'tbsp','tablespoons':'tbsp','ช้อนโต๊ะ':'tbsp',
     'cup':'cup','cups':'cup','ถ้วย':'cup','oz':'oz','ounce':'oz','ounces':'oz','lb':'lb','lbs':'lb','pound':'lb','pounds':'lb',
-    'pcs':'pcs','pc':'pcs','piece':'pcs','pieces':'pcs','dozen':'dozen','%':'%','percent':'%','percentage':'%','fl oz':'fl oz',
+    'pcs':'pcs','pc':'pcs','piece':'pcs','pieces':'pcs','each':'pcs','ea':'pcs','dozen':'dozen','%':'%','percent':'%','percentage':'%','fl oz':'fl oz',
     'ฟอง':'pcs','ชิ้น':'pcs','เม็ด':'pcs','ลูก':'pcs','แผ่น':'pcs','แท่ง':'pcs'
   };
   const unitNames=Object.keys(unitMap).sort((a,b)=>b.length-a.length);
