@@ -12,7 +12,9 @@ const db = { ingredients: [
   {id:"coconut",name:"Coconut",aliases:["coconut","มะพร้าว"]},
   {id:"almond",name:"Almond",aliases:["almond","อัลมอนด์"]},
   {id:"butter",name:"Butter",aliases:["butter","เนย"]},
-  {id:"sugar",name:"Sugar",aliases:["sugar","น้ำตาล"]}
+  {id:"sugar",name:"Sugar",aliases:["sugar","น้ำตาล"]},
+  {id:"egg",name:"Egg",aliases:["egg","eggs","ไข่"]},
+  {id:"cream",name:"Cream",aliases:["cream","ครีม"]}
 ] };
 
 function makeParser(existingIngredients = []) {
@@ -72,6 +74,12 @@ assert.match(english.instructions,/Mix milk with flour 20 g/);
 const andPair = parse("[LAYER 1: Sponge]\nMix oats and black sesame");
 assert.deepEqual(andPair.ingredients.map(x=>x.name),["Oat","Black Sesame"]);
 assert.ok(andPair.ingredients.every(x=>x.used===""),"Missing quantities must stay blank.");
+
+const countablePair = parse("[LAYER 1: Sponge]\nMix 2 eggs and 1 tbsp cream");
+assert.deepEqual(countablePair.ingredients.map(x=>x.name),["Egg","Cream"]);
+assert.deepEqual(countablePair.ingredients.map(x=>x.used),[2,1]);
+assert.deepEqual(countablePair.ingredients.map(x=>x.usageUnit),["pcs","tbsp"],
+  "Quantity-first countable and measured ingredients must retain their own units.");
 
 const plusPair = parse("[LAYER 1: Sponge]\nFold coconut + almond");
 assert.deepEqual(plusPair.ingredients.map(x=>x.name),["Coconut","Almond"]);
