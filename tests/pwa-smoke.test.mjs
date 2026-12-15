@@ -1856,8 +1856,15 @@ Storage
     "Unknown category search must clearly indicate that it covers the whole Library.");
   await unknownCategorySelect.selectOption("lib:smoke-almond-flour");
   await page.locator("#smartImportReview button.primary").click();
-  assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"Almond Flour",
+  const appliedUnknownCategory=await page.locator("#ingredientRows .ingredient-data-row").first().evaluate(row=>({
+    name:row.querySelector(".name-input").value,
+    libraryId:row.dataset.libraryId||""
+  }));
+  assert.equal(appliedUnknownCategory.libraryId,"smoke-almond-flour",
     "Apply must accept a valid manual Library choice when the classifier returns its unknown Others fallback.");
+  assert.equal(appliedUnknownCategory.name,await page.evaluate(()=>
+    localStorage.getItem("rb_ingredient_display_language")==="en"?"Almond Flour":"แป้งอัลมอนด์"),
+    "The selected Library item must display in the user's chosen language.");
   await page.evaluate(()=>{
     window.rbIngredientClassify=window.__rbOriginalClassifyForTest;
     delete window.__rbOriginalClassifyForTest;
