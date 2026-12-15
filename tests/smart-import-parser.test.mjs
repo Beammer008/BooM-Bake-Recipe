@@ -1810,6 +1810,15 @@ const methodAlternative=reasoningParser([
 assert.ok(methodAlternative.ingredients.some(x=>x.choiceType==="one-of"&&
   x.alternatives.includes("Pandan Juice")&&x.alternatives.includes("Food Coloring")),
   "OR alternatives in Method must remain a one-of choice, never become two simultaneous ingredients.");
+const thaiMethodChoice=reasoningParser([
+  "[LAYER 1: Sponge]",
+  "Method",
+  "ใช้ น้ำใบเตยหรือสีผสมอาหาร"
+].join("\n"));
+assert.ok(thaiMethodChoice.ingredients.some(x=>x.choiceType==="one-of"&&
+  x.alternatives.includes("Pandan Juice")&&x.alternatives.includes("Food Coloring")),
+  "The production parser must classify Thai ใช้ as Method before resolving its OR alternatives.");
+
 console.log("PASS: 10.5.17 integrated Method-to-ingredient recovery preserves method text and separates costable ingredients.");
 
 
