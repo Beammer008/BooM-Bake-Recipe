@@ -54,6 +54,8 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:4173/ >/dev/null
+      - name: Run live Smart Import runtime test
+        run: node tests/smart-import-runtime.test.mjs
       - name: Run mobile browser smoke test
         run: node tests/pwa-smoke.test.mjs
       - name: Run iOS WebKit scroll regression test
