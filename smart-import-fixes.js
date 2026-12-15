@@ -977,7 +977,8 @@
       const value=clean(line).replace(/^#{1,6}\s*/,"").trim();
       const bracket=value.match(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+?)\s*\]$/i);
       const explicit=value.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
-      const title=(bracket&&bracket[1])||(explicit&&explicit[1])||value;
+      const unwrapped=value.match(/^\\[(.*)\\]$/);
+      const title=(bracket&&bracket[1])||(explicit&&explicit[1])||(unwrapped&&unwrapped[1])||value;
       const component=(Array.isArray(result.components)?result.components:[])
         .find(item=>normalize(item&&item.title)===normalize(title));
       return component?normalize(component.title):"";
