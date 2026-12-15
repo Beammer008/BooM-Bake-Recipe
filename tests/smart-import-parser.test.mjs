@@ -1682,6 +1682,10 @@ const creamOfTartarMeasured=fixedMethodParser([
 ].join("\n"));
 assert.equal(creamOfTartarMeasured.ingredients.filter(item=>/cream of tartar/i.test(item.name)).length,2,
   "Cream of Tartar must survive as a measured ingredient in both quantity orders.");
+assert.ok(creamOfTartarMeasured.components.find(item=>item.title==="First Component")?.ingredients.some(item=>/cream of tartar/i.test(item.name)),
+  "Name-first Cream of Tartar must remain in its component ingredient list.");
+assert.ok(creamOfTartarMeasured.components.find(item=>item.title==="Second Component")?.ingredients.some(item=>/cream of tartar/i.test(item.name)),
+  "Quantity-first Cream of Tartar must remain in its component ingredient list.");
 assert.match(creamOfTartarMeasured.instructions,/Cream the butter until smooth/,
   "Cream used as a verb must remain a Method instruction.");
 console.log("PASS: Cream of Tartar noun rows are preserved while Cream-the-butter remains Method.");
