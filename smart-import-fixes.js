@@ -155,7 +155,7 @@
       const knownTitle=knownTitles.find(title=>normalize(title)===normalize(label));
       // Action-first Thai method lines can be misread by the base parser as
       // component titles. Method classification must win for those lines.
-      if(knownTitle&&!isMethodLine(stripped)&&!/(?:^|\\s)(?:\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*(?:g|kg|ml|l|tsp|tbsp|cup|cups|oz|lb|lbs|grams?|milliliters?|millilitres?|liters?|litres?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ)\\b/i.test(stripped)){
+      if(knownTitle&&!isMethodLine(stripped)&&!/(?:^|\s)(?:\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝])\s*(?:g|kg|ml|l|tsp|tbsp|cup|cups|oz|lb|lbs|grams?|milliliters?|millilitres?|liters?|litres?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ)\b/i.test(stripped)){
         activeSection=knownTitle;
         mode=/decoration|assembly/i.test(knownTitle)?"instructions":"ingredients";
         currentBlock=null;
