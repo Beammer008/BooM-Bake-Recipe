@@ -714,6 +714,9 @@
   };
   const componentLine=(line,titles)=>{
     const value=clean(line).replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/[：:]\s*$/,"").trim();
+    // A measured source line is an ingredient, even if a previous parser
+    // accidentally promoted the same text into a component title.
+    if(measured.test(value))return "";
     if(/^\[LAYER\s*\d+\s*[:：.-]\s*.+\]$/i.test(value)||/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*.+$/i.test(value)||/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(value))return value;
     return titles.find(title=>norm(title)===norm(value))||"";
   };
@@ -721,6 +724,7 @@
     const original=String(raw||""),result=previous(original)||{};
     if(!Array.isArray(result.ingredients))result.ingredients=[];
     if(!Array.isArray(result.components))result.components=[];
+    result.components=result.components.filter(c=>!measured.test(clean(c&&c.title)));
     const lines=original.replace(/\r/g,"").split("\n");
     const titles=result.components.map(c=>clean(c&&c.title)).filter(Boolean);
     let mode="ingredients",group="",methodLines=[],ingredientRows=[],methodGroupSet=new Set(),timelineActive=false,timelineSourceIndexes=new Set();
