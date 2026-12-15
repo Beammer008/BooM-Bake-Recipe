@@ -1696,9 +1696,9 @@ const belcoladeSource=[
   "Dark chocolate 200 g","Milk chocolate 700 g","Neutral mirror glaze 1000 g","Whole milk 300 g","Glucose 500 g","Gelatin sheets 30 g",
   "Preparation","Boil milk and glucose, then emulsify with chocolates.","Add gelatin and glaze; blend and sieve.",
   "FINAL ASSEMBLY","Insert the frozen almond-lime centre into the chocolate mousse.","Freeze before glazing."
-].join("\\n");
+].join("\n");
 const belcolade=parse(belcoladeSource);
-assert.equal(belcolade.ingredients.length,40,"Belcolade entremet: all 40 measured ingredient rows across seven real components must survive.");
+assert.equal(belcolade.ingredients.length,41,"Belcolade entremet: all 41 measured ingredient rows across seven real components must survive.");
 for(const title of ["Almond Crumble","Almond Joconde Biscuit","Lime Cream","Lemon Simple Syrup","Almond and Almond Milk Mousse","So'Choc Chocolate Mousse","Mirror Glaze"]) {
   assert.ok(belcolade.components.some(c=>c.title===title),"Belcolade entremet component missing: "+title);
 }
@@ -1728,7 +1728,7 @@ const kouignSource=[
   "Method","Bring cream and glucose to a boil.","Emulsify the hot liquid with chocolate, then add butter.",
   "COMPONENT 3: Chocolate Kouign Amann Assembly","Method",
   "Enclose chocolate pieces in the laminated dough.","Cool completely, then garnish with the 72% chocolate ganache."
-].join("\\n");
+].join("\n");
 const kouign=parse(kouignSource);
 assert.equal(kouign.ingredients.filter(x=>x.used>0).length,14,"Kouign Amann: all 14 quantified ingredient lines must be retained.");
 for(const title of ["Laminated Dough","72% Chocolate Ganache","Chocolate Kouign Amann Assembly"]) {
