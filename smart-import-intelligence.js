@@ -113,7 +113,8 @@
       if(isAlternative&&!joins.every(j=>j.value==="or"||j.value==="หรือ"))return;
       const source=clean(line),group=activeGroup(lines,index,result.components);
       const existing=result.ingredients.filter(item=>clean(item.sourceOriginalText||item.sourceText||item.sourceGroupText)===source);
-      const alreadyNames=new Set(existing.map(item=>norm(item.name)));
+      const existingInGroup=result.ingredients.filter(item=>!group||!clean(item.groupName)||norm(item.groupName)===norm(group));
+      const alreadyNames=new Set([...existing,...existingInGroup].map(item=>norm(item.name)));
       const makeItem=(p,idx)=>{
         const item={name:p.term.canonical,originalName:p.part,used:p.qty.used,usageUnit:p.qty.unit,groupName:group,
           quantityNote:"",preparationNote:"",sourceText:source,sourceOriginalText:source,sourceGroupText:source,
