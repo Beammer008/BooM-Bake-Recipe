@@ -4953,7 +4953,7 @@ function applySmartImportReview() {
     ["rye_flour","แป้งไรย์","Rye Flour","flour_grains",[]],
     ["oat_flour","แป้งข้าวโอ๊ต","Oat Flour","flour_grains",[]],
     ["oats","ข้าวโอ๊ต","Oat","flour_grains",["rolled oats","whole oats"]],
-    ["almond_flour","แป้งอัลมอนด์","Almond Flour","flour_grains",["almond meal","almond flour","fine almond flour","ground almond","ground almonds","almond powder","อัลมอนด์ป่น","ผงอัลมอนด์","แป้งอัลมอนด์"]],
+    ["almond_flour","แป้งอัลมอนด์","Almond Flour","flour_grains",["almond meal","almond flour","fine almond flour","ground almond","ground almonds","almond powder","white almond powder","อัลมอนด์ป่น","ผงอัลมอนด์","แป้งอัลมอนด์"]],
     ["rice_flour","แป้งข้าวเจ้า","Rice Flour","flour_grains",[]],
     ["semolina","แป้งเซโมลินา","Semolina","flour_grains",[]],
     ["cornstarch","แป้งข้าวโพด","Cornstarch","starches",["corn starch","แป้งคอร์นสตาร์ช"]],
@@ -7840,7 +7840,7 @@ renderLibrary=function(){
     "matcha":"matcha powder","matcha powder":"matcha powder","green tea powder":"matcha powder","ผงมัทฉะ":"matcha powder","ผงชาเขียว":"matcha powder",
     "lady finger":"ladyfinger","lady fingers":"ladyfinger","savoiardi":"ladyfinger","sponge fingers":"ladyfinger","เลดี้ฟิงเกอร์":"ladyfinger",
     "almond flour":"almond flour","fine almond flour":"almond flour","almond meal":"almond flour","ground almond":"almond flour",
-    "ground almonds":"almond flour","almond powder":"almond flour",
+    "ground almonds":"almond flour","almond powder":"almond flour","white almond powder":"almond flour","plain flour":"all-purpose flour",
     "อัลมอนด์ป่น":"almond flour","ผงอัลมอนด์":"almond flour",
     "bakery sugar":"caster sugar","น้ำตาลเบเกอรี่":"caster sugar",
     "plain unsweetened yogurt":"yogurt","unsweetened yogurt":"yogurt",
@@ -8005,7 +8005,7 @@ renderLibrary=function(){
     if(direct.length>1)return null;
     /* A trailing brand/variant label should not prevent matching the canonical ingredient. */
     const identityWords=target.split(" ").filter(Boolean);
-    if(identityWords.length>1&&!/[0-9%]/.test(identityWords.slice(1).join(" "))&&!/(?:\b(?:or|and)\b|หรือ|&|\+)/i.test(source)){
+    if(recognition&&recognition.brand&&identityWords.length>1&&!/[0-9%]/.test(identityWords.slice(1).join(" "))&&!/(?:\b(?:or|and)\b|หรือ|&|\+)/i.test(source)){
       for(let cut=identityWords.length-1;cut>=1;cut--){
         const prefix=identityWords.slice(0,cut).join(" ");
         const prefixHits=all.filter(item=>terms(item).includes(prefix));
