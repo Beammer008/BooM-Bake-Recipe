@@ -108,7 +108,7 @@ const syntheticAlternative=parse([
   "Citrus Custard Cups", "Ingredients", "120 ml coconut milk or dairy milk", "20 g sugar", "2 eggs",
   "Method", "Prepare the cups before heating the oven.", "Once the custard base thickens, remove it from the heat.",
   "นำส่วนผสมที่ได้ไปพักให้เย็นก่อนเสิร์ฟ"
-].join("\\n"));
+].join("\n"));
 assert.ok(syntheticAlternative.ingredients.some(x=>/coconut milk|dairy milk/i.test(x.name)||x.choiceType==="one-of"), "Synthetic OR ingredient alternatives must remain selectable.");
 assert.ok(syntheticAlternative.instructions.includes("Prepare the cups before heating the oven."));
 assert.ok(syntheticAlternative.instructions.includes("Once the custard base thickens, remove it from the heat."));
@@ -844,7 +844,7 @@ console.log("PASS: chocolate strength percentages stay in ingredient identity wh
 /* 10.4.76 regression: component titles are identified by the following Ingredients section,
    including names absent from a fixed pastry-vocabulary list. */
 const sevenLayer=parse([
-  "THE EMERALD OF SIAM (7-LAYER ENTREMET)",
+  "Seven Layer Citrus Entremet",
   "สูตรโดย: AI Patisserie Challenge",
   "Composition",
   "Seven distinct layers assembled into one entremet.",
@@ -951,7 +951,7 @@ const generatedLayerSource = [
   "[LAYER 2: Syrup]", "Ingredients", "60 ml water", "45 g honey",
   "Method", "Warm the water, dissolve the honey, then let it cool.",
   "[DECORATION & ASSEMBLY]", "Method", "Brush the sponge with syrup.", "Finish with toasted seeds."
-].join("\\n");
+].join("\n");
 const generatedLayerResult = parse(generatedLayerSource);
 assert.equal(generatedLayerResult.ingredients.length, 5, "Only the five declared measured rows are ingredients.");
 assert.deepEqual(generatedLayerResult.components.map(x=>x.title).filter(Boolean).slice(0,2), ["Sponge", "Syrup"]);
@@ -1152,7 +1152,6 @@ assert.ok(!noMethodHeadingStress.ingredients.some(x => /Preheat|Cream butter|Add
 
 console.log("PASS: final Smart Import layer, generated multi-component, Thai method separation, and implicit-method stress tests.");
 
-console.log("PASS: final Smart Import layer, seven-layer English, Thai method separation, and implicit-method stress tests.");
 
 
 // Smart Import Library matching: bilingual-only records, exact ingredient forms,
