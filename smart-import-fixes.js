@@ -478,7 +478,15 @@
             sourceCursor=sourceIndex+1;
           }
         });
-        const isTimelineItem=item=>{
+        const timelineIndexesByText=new Map();
+        timelineSourceIndexes.forEach(index=>{
+          const value=normLine(lines[index]);
+          if(!value)return;
+          const indexes=timelineIndexesByText.get(value)||[];
+          indexes.push(index);
+          timelineIndexesByText.set(value,indexes);
+        });
+        const isTimelineItem=(item,usedIndexes)=>{
           if(timelineItems.has(item))return true;
           const labels=[item&&item.name,item&&item.groupName,item&&item.subRecipeName,
             item&&item.sourceGroupText].map(normLine).filter(Boolean);
@@ -486,14 +494,27 @@
           if(labels.some(value=>timelineHeading.test(value)))return true;
           const directSources=[item&&item.sourceOriginalText,item&&item.sourceText]
             .map(normLine).filter(Boolean);
-          return directSources.some(value=>timelineHeading.test(value));
+          if(directSources.some(value=>timelineHeading.test(value)))return true;
+          // Component ingredient objects can be clones of top-level rows. Match
+          // their source occurrence against timeline indexes, not object identity.
+          for(const source of directSources){
+            const indexes=timelineIndexesByText.get(source)||[];
+            const match=indexes.find(index=>!usedIndexes.has(index));
+            if(match!==undefined){usedIndexes.add(match);return true;}
+          }
+          return false;
         };
-        result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isTimelineItem(item));
+        const topLevelTimelineIndexes=new Set();
+        result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[])
+          .filter(item=>!isTimelineItem(item,topLevelTimelineIndexes));
         if(Array.isArray(result.components)){
           result.components=result.components
             .filter(item=>!timelineHeading.test(normLine(item&&item.title)))
             .map(component=>{
-              if(Array.isArray(component.ingredients))component.ingredients=component.ingredients.filter(item=>!isTimelineItem(item));
+              if(Array.isArray(component.ingredients)){
+                const componentTimelineIndexes=new Set();
+                component.ingredients=component.ingredients.filter(item=>!isTimelineItem(item,componentTimelineIndexes));
+              }
               return component;
             });
         }
