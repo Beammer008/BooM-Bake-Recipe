@@ -1192,16 +1192,21 @@ Storage
 
   // Production must consume the earliest-expiring lots first and preserve cost traceability.
   // Seed an inventory fixture directly; Smart Import no longer exposes a global Create action.
-  const createdIngredient=await page.evaluate(()=>{
+  const createdIngredient=await page.evaluate(recipeId=>{
     const item={
       id:"smoke-stock-ingredient",name:"Black Garlic Powder",nameEn:"Black Garlic Powder",nameTh:"",
       type:"others",categoryId:"others",source:"user",hidden:false,aliases:[],
-      packQty:0,packUnit:"g",packPrice:0
+      packQty:100,packUnit:"g",packPrice:100
     };
     db.ingredients.push(item);
+    const recipe=db.recipes.find(x=>String(x.id)===String(recipeId));
+    if(!recipe||!recipe.ingredients?.length)throw new Error("Saved test recipe needs an ingredient row for FEFO.");
+    recipe.ingredients[0]={...recipe.ingredients[0],name:item.name,ingredientId:item.id,used:8,unit:"g",usageUnit:"g",buyUnit:"g"};
+    recipe.cost=8;
+    recipe.costStatus="complete";
     persist();
     return item;
-  });
+  },savedRecipe.id);
   await page.locator('.bottom-nav button[data-page="studio"]').click();
   await page.locator('[data-studio-tab="stock"]').click();
   await page.locator("#rbStockIngredient").selectOption(createdIngredient.id);
