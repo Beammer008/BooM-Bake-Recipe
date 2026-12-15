@@ -1109,6 +1109,35 @@ Storage
   ), false, "Cross-tab autosave must respect the deletion tombstone without rewriting a stale shared snapshot.");
   await secondPage.close();
 
+  // Deleting a saved recipe must also block an edit session in another tab
+  // even when that tab had not created a draft record before deletion.
+  await page.locator("#recipes button.primary").click();
+  await page.locator("#rName").fill("Playwright Saved Recipe Cross Tab Delete");
+  await page.locator("#rInstructions").fill("Original saved method.");
+  await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+  const savedCrossTabRow=page.locator("#recipeList .recipe-item").filter({
+    hasText:"Playwright Saved Recipe Cross Tab Delete"
+  });
+  await savedCrossTabRow.waitFor();
+  const savedCrossTabId=await savedCrossTabRow.locator(".recipe-delete-action[data-recipe-id]").getAttribute("data-recipe-id");
+  const savedEditPage=await context.newPage();
+  savedEditPage.on("dialog",dialog=>dialog.accept());
+  await savedEditPage.setViewportSize({width:390,height:844});
+  await savedEditPage.goto("http://127.0.0.1:4173/",{waitUntil:"networkidle"});
+  await savedEditPage.locator("#rbStartupGate").waitFor({state:"hidden",timeout:15000});
+  await savedEditPage.locator('.bottom-nav button[data-page="recipes"]').click();
+  await savedEditPage.locator("#recipeList .recipe-item").filter({
+    hasText:"Playwright Saved Recipe Cross Tab Delete"
+  }).locator(".recipe-open-name").click();
+  await savedEditPage.locator("#recipeViewContent button.primary").click();
+  await savedCrossTabRow.locator(".recipe-delete-action[data-recipe-id]").click();
+  await savedEditPage.locator("#rInstructions").fill("A stale editor must not recreate a deleted recipe draft.");
+  await savedEditPage.evaluate(()=>saveRecipeDraft());
+  assert.equal(await savedEditPage.evaluate(id=>
+    readRecipeDrafts().some(draft=>String(draft.editing)===String(id)),savedCrossTabId),false,
+    "A stale edit session with no pre-existing draft must not recreate a draft after its saved recipe is deleted.");
+  await savedEditPage.close();
+
   // Editing a saved recipe must preserve a prior version before replacing it.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
   await page.locator("#recipeList .recipe-item").filter({
