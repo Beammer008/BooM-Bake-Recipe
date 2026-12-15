@@ -56,6 +56,10 @@
       .replace(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"");
     return actionPrefix.test(value)||/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(clean(line));
   }
+  function methodEvidence(line){
+    return norm(clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"")
+      .replace(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,""));
+  }
   function libraryTerms(){
     const out=[],add=(term,canonical,lib)=>{const key=norm(term);if(key&&key.length>=2)out.push({key,canonical,lib});};
     const library=typeof db!=="undefined"&&db&&Array.isArray(db.ingredients)?db.ingredients:[];
@@ -102,8 +106,9 @@
     if(!Array.isArray(result.components))result.components=[];
     const lines=original.replace(/\r/g,"").split("\n"),terms=libraryTerms();
     if(!terms.length){result.rawSource=original;return result;}
+    const methodKeys=new Set(String(result.instructions||"").split(/\r?\n/).map(methodEvidence).filter(Boolean));
     lines.forEach((line,index)=>{
-      if(!isActionLine(line))return;
+      if(!isActionLine(line)||!methodKeys.has(methodEvidence(line)))return;
       const body=methodBody(line),joins=connectors(body);
       if(!joins.length)return;
       const parts=split(body,joins);if(parts.length<2||parts.some(p=>!p))return;
