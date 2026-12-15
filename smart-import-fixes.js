@@ -361,7 +361,7 @@
       const knownTitles=(Array.isArray(result.components)?result.components:[])
         .map(item=>clean(item&&item.title)).filter(Boolean);
       const methods=[];
-      const timelineSourceLines=new Set();
+      const timelineSourceIndexes=new Set();
       let mode="ingredients";
       let timelineMode=false;
       let activeComponent="";
@@ -384,7 +384,7 @@
           timelineMode=true;
           mode="instructions";
           add("Master execution timeline");
-          timelineSourceLines.add(normLine(line));
+          timelineSourceIndexes.add(index);
           continue;
         }
         if(ingredientHeading.test(label)){
@@ -413,7 +413,7 @@
 
         if(timelineMode){
           add(line);
-          timelineSourceLines.add(normLine(line));
+          timelineSourceIndexes.add(index);
           continue;
         }
 
@@ -453,21 +453,40 @@
         result.instructions=methods.join("\n");
       }
       if(timelineSeen){
+        // Map each parsed ingredient to its actual source-line occurrence. The
+        // same measured text may legitimately appear in a timeline and later
+        // under Ingredients, so text-only Set membership is unsafe.
+        const timelineItems=new Set();
+        let sourceCursor=0;
+        (Array.isArray(result.ingredients)?result.ingredients:[]).forEach(item=>{
+          const sourceCandidates=[item&&item.sourceOriginalText,item&&item.sourceText]
+            .map(normLine).filter(Boolean);
+          let sourceIndex=-1;
+          for(const source of sourceCandidates){
+            for(let i=sourceCursor;i<lines.length;i++){
+              if(normLine(lines[i])===source){sourceIndex=i;break;}
+            }
+            if(sourceIndex<0){
+              for(let i=0;i<sourceCursor;i++){
+                if(normLine(lines[i])===source){sourceIndex=i;break;}
+              }
+            }
+            if(sourceIndex>=0)break;
+          }
+          if(sourceIndex>=0){
+            if(timelineSourceIndexes.has(sourceIndex))timelineItems.add(item);
+            sourceCursor=sourceIndex+1;
+          }
+        });
         const isTimelineItem=item=>{
+          if(timelineItems.has(item))return true;
           const labels=[item&&item.name,item&&item.groupName,item&&item.subRecipeName,
             item&&item.sourceGroupText].map(normLine).filter(Boolean);
-          // Group/sub-recipe labels are context, not source lines. A component named
-          // "Sponge" must not be removed just because the timeline mentions Sponge.
+          // Group/sub-recipe labels are context, never source-line evidence.
           if(labels.some(value=>timelineHeading.test(value)))return true;
           const directSources=[item&&item.sourceOriginalText,item&&item.sourceText]
             .map(normLine).filter(Boolean);
-          const used=item&&item.used;
-          const unit=clean(item&&item.usageUnit||item&&item.unit).toLowerCase();
-          const timeUnit=/^(?:s|sec|secs|second|seconds|min|mins|minute|minutes|m|h|hr|hrs|hour|hours|d|day|days|วินาที|นาที|น\.?|ชั่วโมง|ชม\.?|วัน)$/i.test(unit);
-          // A measured row is ingredient data, even when identical text also
-          // appears inside a timeline. Text-only matching must not delete it.
-          if(used!==""&&used!=null&&Number.isFinite(Number(used))&&!timeUnit)return false;
-          return directSources.some(value=>timelineHeading.test(value)||timelineSourceLines.has(value));
+          return directSources.some(value=>timelineHeading.test(value));
         };
         result.ingredients=(Array.isArray(result.ingredients)?result.ingredients:[]).filter(item=>!isTimelineItem(item));
         if(Array.isArray(result.components)){
