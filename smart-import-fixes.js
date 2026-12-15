@@ -777,7 +777,17 @@
         candidate.sourceText=candidate.sourceText||row.line;
         candidate.sourceOriginalText=candidate.sourceOriginalText||row.line;
         const identity=rowIdentity(candidate);
-        if(result.ingredients.some(existing=>rowIdentity(existing)===identity))return;
+        const sourceKey=norm(candidate.sourceOriginalText||candidate.sourceText);
+        const alreadyFromSameSource=result.ingredients.some(existing=>{
+          const existingSource=norm(existing&& (existing.sourceOriginalText||existing.sourceText));
+          const sameCore=norm(existing&&existing.name)===norm(candidate.name)
+            &&String(existing&&existing.used==null?"":existing.used)===String(candidate.used==null?"":candidate.used)
+            &&norm(existing&& (existing.usageUnit||existing.unit))===norm(candidate.usageUnit||candidate.unit);
+          const existingGroup=norm(existing&&existing.groupName),candidateGroup=norm(candidate.groupName);
+          return sourceKey&&existingSource===sourceKey&&sameCore
+            &&(!existingGroup||!candidateGroup||existingGroup===candidateGroup);
+        });
+        if(alreadyFromSameSource||result.ingredients.some(existing=>rowIdentity(existing)===identity))return;
         result.ingredients.push(candidate);
         if(candidate.groupName){
           let component=result.components.find(c=>norm(c.title)===norm(candidate.groupName));
