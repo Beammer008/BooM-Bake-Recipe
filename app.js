@@ -57,11 +57,12 @@ function readRecipeDrafts(){
     const data=JSON.parse(raw);
     if(Array.isArray(data)){
       // Reads are side-effect free; never rewrite the shared collection from a stale snapshot.
-      return data.filter(item=>item&&!isRecipeDraftDeleted(item.draftId));
+      return data.filter(item=>item&&!isRecipeDraftDeleted(item.draftId)&&
+        !(item.editing&&isRecipeDraftDeleted("recipe:"+item.editing)));
     }
     if(data&&typeof data==='object'){
       data.draftId=data.draftId||(data.editing?'recipe:'+data.editing:'new:legacy');
-      if(isRecipeDraftDeleted(data.draftId))return [];
+      if(isRecipeDraftDeleted(data.draftId)||(data.editing&&isRecipeDraftDeleted("recipe:"+data.editing)))return [];
       return [data];
     }
   }catch(e){
@@ -214,7 +215,7 @@ function saveRecipeDraft(){
   if(activeDraftDeleted||!$('editor')?.classList.contains('active'))return;
 
   const d=getRecipeDraftData();
-  if(isRecipeDraftDeleted(d.draftId)){
+  if(isRecipeDraftDeleted(d.draftId)||(d.editing&&isRecipeDraftDeleted("recipe:"+d.editing))){
     activeDraftDeleted=true;
     activeDraftId=null;
     return;
@@ -248,6 +249,10 @@ function restoreRecipeDraft(draftId){
     x.draftId===draftId
   );
   if(!d)return false;
+  if(d.editing&&isRecipeDraftDeleted("recipe:"+d.editing)){
+    alert("สูตรต้นฉบับนี้ถูกลบไปแล้ว ฉบับร่างจึงไม่สามารถกู้คืนได้");
+    return false;
+  }
   activeDraftDeleted=false;
 
   if(d.editing&&!db.recipes.some(x=>
@@ -321,7 +326,7 @@ window.addEventListener('storage',function(event){
   if(event.key!==RECIPE_DRAFT_KEY)return;
   readRecipeDrafts();
   if($('recipes')?.classList.contains('active')&&typeof renderRecipes==="function")renderRecipes();
-  if(activeDraftId&&isRecipeDraftDeleted(activeDraftId)){
+  if(activeDraftId&&(isRecipeDraftDeleted(activeDraftId)||(editing&&isRecipeDraftDeleted("recipe:"+editing)))){
     clearTimeout(draftSaveTimer);
     activeDraftId=null;
     activeDraftDeleted=true;
@@ -1043,6 +1048,7 @@ function deleteRecipe(){
 
   if(draftSaveTimer)clearTimeout(draftSaveTimer);
   relatedDrafts.forEach(d=>markRecipeDraftDeleted(d.draftId));
+  markRecipeDraftDeleted("recipe:"+deletedId);
   const activeDeleted=activeDraftId&&(String(activeDraftId).startsWith('recipe:'+deletedId+':')||
     relatedDrafts.some(d=>String(d.draftId)===String(activeDraftId)));
   if(activeDeleted){
@@ -4740,6 +4746,7 @@ function applySmartImportReview() {
       return;
     }
     relatedDrafts.forEach(function(draft){markRecipeDraftDeleted(draft.draftId);});
+    markRecipeDraftDeleted("recipe:"+id);
     const activeDeleted=activeDraftId&&(String(activeDraftId).startsWith("recipe:"+id+":")||relatedDrafts.some(function(draft){return String(draft.draftId)===String(activeDraftId);}));
     if(activeDeleted){
       clearTimeout(draftSaveTimer);
