@@ -164,8 +164,6 @@ assert.ok(choppedCoconut.note.includes("Chopped"),"Thai chopped preparation must
 // Exercise the actual Smart Import candidate resolver, not only the legacy resolver.
 const activeDb={ingredients:db.ingredients.slice()};
 activeDb.ingredients.push(
-  {name:"Whipping Cream",nameTh:"วิปปิ้งครีม",nameEn:"Whipping Cream",aliases:[]},
-  {id:"active-honey",name:"Honey",nameTh:"น้ำผึ้ง",nameEn:"Honey",aliases:[]},
   {name:"Flaky Sea Salt",nameTh:"เกลือทะเลเกล็ด",nameEn:"Flaky Sea Salt",aliases:["sea salt flakes","flaky salt","sea salt flake","เกลือทะเลflake"]},
   {name:"Mascarpone",nameTh:"มาสคาร์โปเน",nameEn:"Mascarpone",aliases:["mascarpone cheese"]},
   {name:"Lime",nameTh:"ไลม์",nameEn:"Lime",aliases:["lime zest","zest of lime"]},
