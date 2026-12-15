@@ -127,7 +127,7 @@
     sugar:["sugar","น้ำตาล"],butter:["butter","เนย"],milk:["milk","นม"],
     flour:["flour","แป้ง"],salt:["salt","เกลือ"],cream:["cream","ครีม"],
     chocolate:["chocolate","ช็อกโกแลต"],egg:["egg","ไข่"],honey:["honey","น้ำผึ้ง"],
-    caramel:["caramel","คาราเมล"],water:["water","น้ำ"],oil:["oil","น้ำมัน"],
+    caramel:["caramel","คาราเมล"],water:["water","น้ำ","น้ำเปล่า"],oil:["oil","น้ำมัน"],
     vanilla:["vanilla","วานิลลา"],cocoa:["cocoa","โกโก้"],coffee:["coffee","กาแฟ"]
   };
   function genericFamily(source){
