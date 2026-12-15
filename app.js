@@ -1178,6 +1178,15 @@ function parseSmartRecipeContent(raw){
         name=match[1].trim().replace(/[,:;]+$/,'');
         amount=parseRecipeAmount(match[2]);
         unit=unitMap[(match[3]||'').toLowerCase()]||null;
+      }else{
+        // Some professional formulas write countable items as "Lemon zest 1 each".
+        // Keep that suffix form costable just like the quantity-first "1 each lemon zest".
+        const eachSuffix=source.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(?:each|ea)$/i);
+        if(eachSuffix){
+          name=eachSuffix[1].trim().replace(/[,:;]+$/,'');
+          amount=parseRecipeAmount(eachSuffix[2]);
+          unit='pcs';
+        }
       }
     }
     const nameQualifier=name.match(/\s+(slightly less than|a little less than|just under|less than|about|approximately|approx\.?|น้อยกว่า|มากกว่า|ประมาณ)$/i);
