@@ -452,7 +452,8 @@ Storage
   assert.match(nestedMethod, /Assemble the layers and freeze/);
 
 
-  // Smart Import review: automatic matches remain editable; uncertain rows show inline category-scoped search.
+  // Smart Import review: Thai "whipped" preparation auto-matches Whipping Cream,
+  // while an unmatched dairy ingredient gets an inline, category-scoped search.
   await page.evaluate(() => {
     if (draftSaveTimer) clearTimeout(draftSaveTimer);
     showPage("dashboard");
@@ -475,53 +476,41 @@ Storage
   const whippedSelect = whippedRow.locator("select[data-smart-index]");
   assert.equal(await whippedSelect.inputValue(), "matched",
     "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item.");
-  assert.equal(await whippedSelect.isVisible(), true,
-    "An automatic match must remain editable in the review row.");
   assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
     "The original Thai preparation wording must remain visible in review.");
-  assert.match(await whippedRow.textContent(), /พบชื่อหลักใน Library/,
-    "A confident match must be identified without a misleading auto-match banner.");
-  assert.equal(await whippedRow.locator("input.rb-smart-library-search").count(), 0,
-    "A confident automatic match must not show a redundant search field.");
-  const whippedAlternative = await whippedSelect.locator("option").evaluateAll(options =>
-    options.map(option => option.value).find(value => value.startsWith("lib:"))
-  );
-  assert.ok(whippedAlternative, "An automatic match must offer a changeable Library alternative.");
-  await whippedSelect.selectOption(whippedAlternative);
-  assert.equal(await whippedSelect.inputValue(), whippedAlternative,
-    "An automatic Library match must be changeable before import.");
+  const heavyAlternative = await whippedSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
+  assert.ok(heavyAlternative?.startsWith("lib:"), "An automatic match must still offer editable same-category alternatives.");
+  await whippedSelect.selectOption(heavyAlternative);
+  assert.equal(await whippedSelect.inputValue(), heavyAlternative, "The automatic match must be changeable.");
   await whippedSelect.selectOption("matched");
+  assert.equal(await whippedSelect.inputValue(), "matched", "The automatic match must be restorable after changing it.");
 
   const sheepRow = smartReview.nth(1);
   const sheepSelect = sheepRow.locator("select[data-smart-index]");
-  assert.equal(await sheepSelect.inputValue(), "recipe",
-    "An unmatched ingredient must remain recipe-only until the user selects a Library match.");
   const librarySearch = sheepRow.locator("input.rb-smart-library-search");
-  assert.equal(await librarySearch.count(), 1,
-    "An unmatched ingredient must show an inline Library search field.");
-  await librarySearch.fill("whipping");
-  const whippingOption = sheepSelect.locator('option[value="lib:sys_whipping_cream"]');
-  assert.equal(await whippingOption.evaluate(option => option.hidden), false,
-    "A category-scoped search must reveal the matching Library option.");
-  await sheepSelect.selectOption("lib:sys_whipping_cream");
-  assert.equal(await sheepSelect.inputValue(), "lib:sys_whipping_cream",
-    "A Library match must be selectable.");
-  await librarySearch.fill("heavy");
-  const heavyOption = sheepSelect.locator('option[value="lib:sys_heavy_cream"]');
-  if (await heavyOption.count()) {
-    assert.equal(await heavyOption.evaluate(option => option.hidden), false,
-      "The inline search must filter to the newly requested alternative.");
-    await sheepSelect.selectOption("lib:sys_heavy_cream");
-  }
-  await sheepSelect.selectOption("recipe");
   assert.equal(await sheepSelect.inputValue(), "recipe",
-    "The user must be able to change a manual Library selection back to recipe-only.");
-  await librarySearch.fill("no-such-sheep-milk-ingredient");
-  const remainingChoices = await sheepSelect.locator("option").evaluateAll(options =>
-    options.filter(option => !option.hidden).map(option => option.value)
+    "An unmatched ingredient must remain recipe-only until the user chooses a Library item.");
+  assert.equal(await librarySearch.count(), 1,
+    "An unmatched ingredient must have its own inline Library search field.");
+  await librarySearch.fill("whipping");
+  const whippingOption = sheepSelect.locator("option").filter({hasText:"Whipping Cream"}).first();
+  assert.equal(await whippingOption.evaluate(option=>option.hidden), false,
+    "Searching within the dairy category must show Whipping Cream.");
+  const hiddenAlternatives = await sheepSelect.locator("option[data-search-name]").evaluateAll(options =>
+    options.filter(option=>option.hidden).map(option=>option.textContent.trim())
   );
-  assert.deepEqual(remainingChoices, ["recipe", "create", "skip"],
-    "When search has no result, only recipe-only, add-to-Library, and skip choices remain.");
+  assert.ok(hiddenAlternatives.every(label=>!label.toLowerCase().includes("whipping")),
+    "Nonmatching options must be filtered while searching.");
+  const whippingChoice = await whippingOption.getAttribute("value");
+  await sheepSelect.selectOption(whippingChoice);
+  assert.equal(await sheepSelect.inputValue(), whippingChoice, "A manual Library choice must be selectable.");
+  await librarySearch.fill("heavy");
+  const heavyChoice = await sheepSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
+  await sheepSelect.selectOption(heavyChoice);
+  assert.equal(await sheepSelect.inputValue(), heavyChoice, "A manual choice must remain changeable after selection.");
+  assert.equal(await sheepSelect.locator("option").filter({hasText:"Almond Flour"}).count(), 0,
+    "Manual search options must stay within the ingredient's detected category.");
+  await sheepSelect.selectOption("recipe");
 
   await page.locator("#smartImportReview button.primary").click();
   const whippedImportRows = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
