@@ -1021,47 +1021,44 @@ function clearRecipeImage(){
 function deleteRecipe(){
   if(!editing)return;
 
-  const recipe=db.recipes.find(x=>
-    String(x.id)===String(editing)
-  );
+  const recipe=db.recipes.find(x=>String(x.id)===String(editing));
   if(!recipe)return;
-
-  if(!confirm('ต้องการลบสูตร "'+recipe.name+
-    '" ใช่หรือไม่? การลบนี้ไม่สามารถย้อนกลับได้'))return;
+  if(!confirm('ต้องการลบสูตร "'+recipe.name+'" ใช่หรือไม่? การลบนี้ไม่สามารถย้อนกลับได้'))return;
 
   const deletedId=editing;
+  const previousRecipes=db.recipes;
+  const previousVersions=db.recipeVersions;
+  const relatedDrafts=readRecipeDrafts().filter(d=>String(d.editing||"")===String(deletedId));
 
-  db.recipes=db.recipes.filter(x=>
-    String(x.id)!==String(deletedId)
-  );
+  db.recipes=db.recipes.filter(x=>String(x.id)!==String(deletedId));
+  try{
+    // Commit the saved recipe deletion before revoking its recoverable drafts.
+    localStorage.setItem(KEY,JSON.stringify(db));
+  }catch(error){
+    db.recipes=previousRecipes;
+    db.recipeVersions=previousVersions;
+    alert('ยังลบสูตรไม่ได้ เนื่องจากบันทึกข้อมูลไม่สำเร็จ ฉบับร่างเดิมยังอยู่ครบ');
+    return;
+  }
 
   if(draftSaveTimer)clearTimeout(draftSaveTimer);
-
-  const relatedDrafts=readRecipeDrafts().filter(d=>String(d.editing||"")===String(deletedId));
   relatedDrafts.forEach(d=>markRecipeDraftDeleted(d.draftId));
-  const activeDeleted=activeDraftId&&(String(activeDraftId).startsWith('recipe:'+deletedId+':')||relatedDrafts.some(d=>String(d.draftId)===String(activeDraftId)));
-  if(activeDeleted)markRecipeDraftDeleted(activeDraftId);
-  writeRecipeDrafts(readRecipeDrafts().filter(d=>String(d.editing||"")!==String(deletedId)));
+  const activeDeleted=activeDraftId&&(String(activeDraftId).startsWith('recipe:'+deletedId+':')||
+    relatedDrafts.some(d=>String(d.draftId)===String(activeDraftId)));
   if(activeDeleted){
+    markRecipeDraftDeleted(activeDraftId);
     activeDraftDeleted=true;
   }
+  writeRecipeDrafts(readRecipeDrafts().filter(d=>String(d.editing||"")!==String(deletedId)));
   activeDraftId=null;
-
   editing=null;
 
-  persist();
-
+  refresh();
   suppressRecipeDraftSave=true;
   showPage('recipes');
   suppressRecipeDraftSave=false;
-
   alert('ลบสูตรเรียบร้อยแล้ว');
 }
-
-
-let pendingSmartIngredients=[];
-let pendingSmartRecipeContent=null;
-
 function openRecipeReference(type){
   const field=type==='youtube'?'rYoutube':'rWebsite';
   const raw=$(field).value.trim();
@@ -4728,19 +4725,29 @@ function applySmartImportReview() {
     const recipe=db.recipes.find(function(item){return String(item.id)===String(id);});
     if(!recipe)return;
     if(!confirm('ลบสูตร "'+recipe.name+'" ใช่หรือไม่? การลบสูตรและประวัติสูตรที่เกี่ยวข้องไม่สามารถย้อนกลับได้'))return;
+    const previousRecipes=db.recipes;
+    const previousVersions=db.recipeVersions;
+    const relatedDrafts=readRecipeDrafts().filter(function(draft){return String(draft.editing||"")===String(id);});
     db.recipes=db.recipes.filter(function(item){return String(item.id)!==String(id);});
     if(Array.isArray(db.recipeVersions))db.recipeVersions=db.recipeVersions.filter(function(version){return String(version.recipeId)!==String(id);});
-    const relatedDrafts=readRecipeDrafts().filter(function(draft){return String(draft.editing||"")===String(id);});
+    try{
+      // Commit the saved recipe deletion before revoking its recoverable drafts.
+      localStorage.setItem(KEY,JSON.stringify(db));
+    }catch(error){
+      db.recipes=previousRecipes;
+      db.recipeVersions=previousVersions;
+      alert("ยังลบสูตรไม่ได้ เนื่องจากบันทึกข้อมูลไม่สำเร็จ ฉบับร่างเดิมยังอยู่ครบ");
+      return;
+    }
     relatedDrafts.forEach(function(draft){markRecipeDraftDeleted(draft.draftId);});
     const activeDeleted=activeDraftId&&(String(activeDraftId).startsWith("recipe:"+id+":")||relatedDrafts.some(function(draft){return String(draft.draftId)===String(activeDraftId);}));
     if(activeDeleted){
-      markRecipeDraftDeleted(activeDraftId);
       clearTimeout(draftSaveTimer);
+      markRecipeDraftDeleted(activeDraftId);
       activeDraftDeleted=true;
       activeDraftId=null;
     }
     writeRecipeDrafts(readRecipeDrafts().filter(function(draft){return String(draft.editing||"")!==String(id);}));
-    if(typeof persist==="function")persist();
     if(typeof refresh==="function")refresh();
     renderRecipes();
    };
