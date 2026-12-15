@@ -1703,7 +1703,6 @@ const belcoladeSource=[
   "FINAL ASSEMBLY","Insert the frozen almond-lime centre into the chocolate mousse.","Freeze before glazing."
 ].join("\n");
 const belcolade=parse(belcoladeSource);
-console.log("ZEST DEBUG",belcolade.ingredients.filter(x=>/zest/i.test(x.name)),parse(["Zest Unit Probe","Ingredients","Lemon zest 1 each","1 each lemon zest","1 lemon zest"].join("\n")).ingredients);
 assert.equal(belcolade.ingredients.length,41,"Belcolade entremet: all 41 measured ingredient rows across seven real components must survive.");
 assert.equal(belcolade.ingredients.find(x=>x.name==="Lemon zest")?.used,1,"each must parse as a countable quantity for lemon zest.");
 assert.equal(belcolade.ingredients.find(x=>x.name==="Lemon zest")?.usageUnit,"pcs","each must normalize to pcs.");
