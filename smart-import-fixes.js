@@ -611,7 +611,10 @@
           }
           candidates.forEach(candidate=>{
             if(matched&&String(candidate.id)===String(matched.id))return;
-            options+='<option value="lib:'+escape(candidate.id)+'" data-search-name="'+escape(display(candidate).toLocaleLowerCase())+'">'+escape(display(candidate))+'</option>';
+            const searchName=[candidate.name,candidate.nameTh,candidate.nameEn]
+              .concat(Array.isArray(candidate.aliases)?candidate.aliases:[])
+              .filter(Boolean).map(value=>clean(value).normalize("NFKC").toLocaleLowerCase()).join(" ");
+            options+='<option value="lib:'+escape(candidate.id)+'" data-search-name="'+escape(searchName)+'">'+escape(display(candidate))+'</option>';
           });
           if(!matched)options+='<option value="create">เพิ่มเข้า My Ingredients</option>';
           else options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
