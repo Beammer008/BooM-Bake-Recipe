@@ -26,7 +26,7 @@ function makeParser(existingIngredients = []) {
       return {
         recipeName:"Reasoning test",
         ingredients:existingIngredients.map(x=>({...x})),
-        instructions:lines.filter(line=>/^(?:>>|Mix|Fold|ผสม|ตะล่อม)/i.test(line.trim().replace(/^\d+[.)]\s*/,""))).join("\n"),
+        instructions:lines.filter(line=>/^(?:>>|Mix|Fold|ผสม|ตะล่อม|เลือก|ใช้)/i.test(line.trim().replace(/^\d+[.)]\s*/,""))).join("\n"),
         components:[{title:"Sponge",ingredients:[],instructions:[]}]
       };
     }
