@@ -913,11 +913,20 @@
     // Earlier parser layers can discover different subsets; appending the later subset
     // creates a valid-looking but incorrectly ordered Method. Source position is final.
     const sourceOccurrences=new Map();
-    lines.forEach((rawLine,index)=>{
-      const key=normalize(stripMarker(rawLine));
+    const addSourceOccurrence=(key,index)=>{
       if(!key)return;
       if(!sourceOccurrences.has(key))sourceOccurrences.set(key,[]);
       sourceOccurrences.get(key).push(index);
+    };
+    lines.forEach((rawLine,index)=>{
+      const stripped=stripMarker(rawLine).replace(/^#{1,6}\\s*/,"").trim();
+      addSourceOccurrence(normalize(stripped),index);
+      const heading=stripped
+        .replace(/^\\[\\s*(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
+        .replace(/^\\[|\\]$/g,"")
+        .replace(/^(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
+        .replace(/[:：]\\s*$/,"").trim();
+      if(normalize(heading)!==normalize(stripped))addSourceOccurrence(normalize(heading),index);
     });
     const consumedOccurrences=new Map();
     const orderedRecords=ordered.map((line,order)=>{
