@@ -53,8 +53,8 @@ try {
     assert.ok(layerResult.method.includes(step),"Live parser lost Method step "+step);
   assert.equal(layerResult.raw,true);
   for(const title of ["Vanilla Sponge","Almond Crunch","Berry Insert","Citrus Jelly","Chocolate Cremeux","Vanilla Mousse","Neutral Glaze"]){
-    const lines=layerResult.method.split(/\\r?\\n/).map(x=>x.trim());
-    const count=lines.filter(line=>line===title||new RegExp("^Layer\\\\s+\\\\d+\\\\s*[:：.-]\\\\s*"+title+"$","i").test(line)).length;
+    const lines=layerResult.method.split(/\r?\n/).map(x=>x.trim());
+    const count=lines.filter(line=>line===title||line.replace(/^Layer\s+\d+\s*[:：.-]\s*/i,"")===title).length;
     assert.equal(count,1,"Method must show the source component heading exactly once: "+title);
   }
 
