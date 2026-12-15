@@ -115,6 +115,12 @@ assert.equal(alternatives.ingredients[0].choiceType,"one-of");
 assert.deepEqual(alternatives.ingredients[0].alternatives,["Pandan Juice","Food Coloring"]);
 assert.match(alternatives.instructions,/pandan juice or food coloring/);
 
+const commaAlternatives = parse("[LAYER 1: Sponge]\nFold in pandan juice, food coloring or cream");
+assert.equal(commaAlternatives.ingredients.length,1);
+assert.equal(commaAlternatives.ingredients[0].choiceType,"one-of");
+assert.deepEqual(commaAlternatives.ingredients[0].alternatives,["Pandan Juice","Food Coloring","Cream"],
+  "Comma-separated OR alternatives must remain a single one-of choice.");
+
 const noFalsePositive = parse("[LAYER 1: Sponge]\nMix until the batter is smooth");
 assert.equal(noFalsePositive.ingredients.length,0,
   "An action sentence without two confidently recognized ingredient entities must not create rows.");
