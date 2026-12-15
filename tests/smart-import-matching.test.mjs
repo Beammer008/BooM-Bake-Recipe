@@ -11,7 +11,8 @@ const norm = value => String(value || "").normalize("NFKC").toLowerCase()
   .trim().replace(/\s+/g, " ");
 const db = { ingredients: [
   {name:"Unsalted Butter",nameTh:"เนยจืด",nameEn:"Unsalted Butter",aliases:["butter","เนยสด"]},
-  {name:"Water",nameTh:"น้ำเปล่า",nameEn:"Water",aliases:["น้ำ"]},
+  {name:"Water",nameTh:"น้ำเปล่า",nameEn:"Water",aliases:["น้ำ","น้ำอุ่น","น้ำร้อน"]},
+  {name:"Coffee",nameTh:"กาแฟ",nameEn:"Coffee",aliases:["กาแฟผง","ผงกาแฟ","instant coffee","espresso"]},
   {name:"Milk",nameTh:"นมสด",nameEn:"Milk",aliases:["นม","นมสด"]},
   {name:"Granulated Sugar",nameTh:"น้ำตาลทราย",nameEn:"Granulated Sugar",aliases:["น้ำตาลทรายขาว"]},
   {name:"All-Purpose Flour",nameTh:"แป้งอเนกประสงค์",nameEn:"All-Purpose Flour",aliases:["all purpose flour","plain flour"]},
@@ -65,6 +66,11 @@ const {parseName,resolve} = new Function("norm","db","REBEL_INGREDIENT_DICTIONAR
 const cases = [
   ["เนยจืดละลาย","Unsalted Butter","Melted"],
   ["น้ำเย็น","Water","Cold"],
+  ["น้ำอุ่น","Water","Warm"],
+  ["น้ำร้อน","Water","Hot"],
+  ["ผงกาแฟ","Coffee","Powder"],
+  ["กาแฟผง","Coffee","Powder"],
+  ["Coffee Powder","Coffee","Powder"],
   ["เจลาตินผง","Gelatin","Powder"],
   ["Hazelnut คั่วสับ","Hazelnut","Roasted"],
   ["Raspberry สด","Raspberry","Fresh"],
@@ -122,6 +128,8 @@ const thaiCases=[
   ["สีผสมอาหาร","Food Coloring"],
   ["นมเย็นจัด","Milk"],
   ["น้ำเย็นจัด","Water"],
+  ["น้ำอุ่น","Water"],
+  ["ผงกาแฟ","Coffee"],
   ["เนยจืดนิ่ม","Unsalted Butter"],
   ["เนยจืดสำหรับรีด","Unsalted Butter"]
 ];
