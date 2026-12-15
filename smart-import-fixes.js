@@ -723,16 +723,16 @@
     if(!Array.isArray(result.components))result.components=[];
     const lines=original.replace(/\r/g,"").split("\n");
     const titles=result.components.map(c=>clean(c&&c.title)).filter(Boolean);
-    let mode="ingredients",group="",methodLines=[],ingredientRows=[],methodGroupSet=new Set();
+    let mode="ingredients",group="",methodLines=[],ingredientRows=[],methodGroupSet=new Set(),timelineActive=false,timelineSourceIndexes=new Set();
     const pushMethod=value=>{if(clean(value))methodLines.push(clean(value));};
     for(let index=0;index<lines.length;index++){
       const line=clean(lines[index]);if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").trim();
       const label=norm(stripped.replace(/^\[|\]$/g,""));
-      if(timelineHeading.test(label)){mode="instructions";pushMethod("Master execution timeline");continue;}
+      if(timelineHeading.test(label)){mode="instructions";timelineActive=true;timelineSourceIndexes.add(index);pushMethod("Master execution timeline");continue;}
       if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}mode="instructions";continue;}
-      if(ingredientHeading.test(label)){mode="ingredients";continue;}
-      if(stopHeading.test(label)){mode="notes";continue;}
+      if(ingredientHeading.test(label)){timelineActive=false;mode="ingredients";continue;}
+      if(stopHeading.test(label)){timelineActive=false;mode="notes";continue;}
       const groupHeading=componentLine(stripped,titles);
       if(groupHeading){
         const explicit=groupHeading.match(/^(?:\[LAYER\s*\d+\s*[:：.-]\s*(.+?)\]|(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+))$/i);
@@ -742,9 +742,27 @@
         continue;
       }
       if(mode==="notes")continue;
-      if(mode==="instructions"){pushMethod(line);continue;}
+      if(mode==="instructions"){pushMethod(line);if(timelineActive)timelineSourceIndexes.add(index);continue;}
       if(isAction(line)){mode="instructions";pushMethod(line);continue;}
       ingredientRows.push({line,index,group});
+    }
+    const removeTimelineRows=items=>{
+      let cursor=0;
+      return (Array.isArray(items)?items:[]).filter(item=>{
+        const sources=[item&&item.sourceOriginalText,item&&item.sourceText].map(norm).filter(Boolean);
+        let found=-1;
+        for(const source of sources){
+          for(let i=cursor;i<lines.length;i++)if(norm(lines[i])===source){found=i;break;}
+          if(found<0)for(let i=0;i<cursor;i++)if(norm(lines[i])===source){found=i;break;}
+          if(found>=0)break;
+        }
+        if(found>=0){cursor=found+1;return !timelineSourceIndexes.has(found);}
+        return !timelineHeading.test(norm(item&&item.name));
+      });
+    };
+    if(timelineSourceIndexes.size){
+      result.ingredients=removeTimelineRows(result.ingredients);
+      result.components.forEach(component=>{component.ingredients=removeTimelineRows(component.ingredients);});
     }
     const rowIdentity=item=>[norm(item&&item.name),String(item&&item.used==null?"":item.used),
       norm(item&&item.usageUnit||item&&item.unit),norm(item&&item.groupName)].join("|");
