@@ -123,6 +123,36 @@
     const longest=matches[0].key.length,best=matches.filter(t=>t.key.length===longest),groups=new Map();
     best.forEach(t=>groups.set(norm(t.canonical),t));return groups.size===1?Array.from(groups.values())[0]:null;
   }
+  const genericFamilies={
+    sugar:["sugar","น้ำตาล"],butter:["butter","เนย"],milk:["milk","นม"],
+    flour:["flour","แป้ง"],salt:["salt","เกลือ"],cream:["cream","ครีม"],
+    chocolate:["chocolate","ช็อกโกแลต"],egg:["egg","ไข่"]
+  };
+  function genericFamily(source){
+    const key=norm(quantity(source).text);
+    for(const [family,words] of Object.entries(genericFamilies)){
+      for(const word of words){
+        if(key===word)return family;
+        if(key.startsWith(word+" ")){
+          const rest=key.slice(word.length).trim();
+          if(/^(?:together(?: in (?:a|the) [a-z]+)?|in (?:a|the) [a-z]+|gradually|slowly|well)$/i.test(rest))return family;
+        }
+      }
+    }
+    return "";
+  }
+  function hasFamilyName(name,family){
+    const key=norm(name);
+    return (genericFamilies[family]||[]).some(word=>{
+      if(/[\u0E00-\u0E7F]/.test(word))return key.includes(word);
+      return new RegExp("(^|\\\\s)"+word+"(\\\\s|$)","i").test(key);
+    });
+  }
+  function isAlreadyRepresented(part,canonical,existingNames,existingItems){
+    if(existingNames.has(norm(canonical)))return true;
+    const family=genericFamily(part);
+    return !!family&&existingItems.some(item=>hasFamilyName(item.name,family));
+  }
   function activeGroup(lines,index,components){
     let current="";
     for(let i=0;i<=index;i++){
@@ -178,7 +208,7 @@
         return;
       }
       parsed.forEach((p,i)=>{
-        const item=makeItem(p,i);if(alreadyNames.has(norm(item.name)))return;
+        const item=makeItem(p,i);if(isAlreadyRepresented(p.part,item.name,alreadyNames,existingInGroup))return;
         if(!item.used&&!item.usageUnit)item.quantityNote="ไม่ระบุปริมาณแยกในข้อความต้นฉบับ";
         result.ingredients.push(item);alreadyNames.add(norm(item.name));
         if(group){
