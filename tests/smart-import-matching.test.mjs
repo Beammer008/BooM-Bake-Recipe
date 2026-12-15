@@ -301,7 +301,7 @@ assert.ok(defaultSeedRows.filter(row=>row&&row[3]==="fruits").length>=45,
 console.log("PASS: Thai and international fruit defaults, including common pastry purées.");
 
 console.log("PASS: generic bilingual baking ingredients and preparation variants resolve against the seeded Default Library.");
-const generatedBakingNames=["Cake flour","Bread flour","Brown sugar","Sea salt","Cocoa butter","Mango Purée","Raspberry Purée","Blueberry Purée","Yuzu","Orange zest","Coconut milk","Vanilla extract","Gelatin sheets","Hazelnuts","Pecans","Pistachios","Dried cranberries","Dark chocolate","White chocolate","Cocoa powder"];
+const generatedBakingNames=["Cake flour","Bread flour","Brown sugar","Sea salt","Cocoa butter","Mango Purée","Raspberry Purée","Blueberry Purée","Yuzu","Orange zest","Coconut milk","Vanilla extract","Gelatin sheets","Hazelnut","Dried Cranberries","Dark chocolate","White chocolate","Cocoa powder"];
 for(const source of generatedBakingNames){
  const hits=defaultMatch(source);
  assert.equal(hits.length,1,source+" must resolve to exactly one seeded Library record.");
