@@ -1347,10 +1347,10 @@ function importSmartIngredients(){
     const candidates=recognition&&recognition.brand?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.ingredientId
-      ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId))
+      ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&!x.hidden)
       :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null);
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
-      const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)):pureCandidates(detail.name||detail.source)[0];
+      const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)&&!x.hidden):pureCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
       const flourCandidates=!found&&/แป้งสาลี|wheat flour/i.test(raw)
         ?db.ingredients.filter(x=>!x.hidden&&["flour_grains","flour & starch","flour and starch"].includes(String(x.categoryId||x.type||"").toLowerCase())).map(x=>x.id)
