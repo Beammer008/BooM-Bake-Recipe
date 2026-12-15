@@ -175,7 +175,6 @@
           component.ingredients.push(item);
         }
       });
-      if(!String(result.instructions||"").includes(source))result.instructions=[String(result.instructions||"").trim(),source].filter(Boolean).join("\n");
     });
     result.rawSource=original;return result;
   };
