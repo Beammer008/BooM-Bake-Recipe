@@ -7986,6 +7986,10 @@ renderLibrary=function(){
     }
     const parsed=parseName(value),target=norm(parsed.base);
     const all=(db.ingredients||[]);
+    // An exact canonical Library name outranks broad aliases or dictionary guesses.
+    const exactCanonical=all.filter(item=>norm(item.name)===target);
+    if(exactCanonical.length===1)return restoreIfHidden(exactCanonical[0]);
+    if(exactCanonical.length>1)return null;
     /* Identity-defining chocolate types must resolve only by their exact identity.
        Do this before broader dictionary aliases can map them to generic Chocolate. */
     if(/^(dark|milk|white) chocolate(?: \d{1,3}%)?$/.test(target)){
