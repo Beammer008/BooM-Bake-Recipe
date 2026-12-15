@@ -786,11 +786,13 @@
           '<div class="rb-smart-auto-match"><small>พบชื่อหลักใน Library</small>✓ จับคู่อัตโนมัติ: <strong>'+escValue(shown(matched))+'</strong></div></div>';
       }
 
+      const searchCategory=categoryFor(item);
+      const searchPlaceholder=searchCategory?"ค้นหาใน Library หมวดนี้...":"ค้นหาใน Library ทั้งหมด...";
       return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+brand+quantityNote+
         '<small>'+qty+' · รอเลือกจาก Library</small>'+
         '<select data-smart-index="'+index+'" hidden><option value="" selected></option><option value="recipe">recipe</option><option value="skip">skip</option></select>'+
         '<button type="button" class="rb-smart-library-search-toggle" data-smart-action="search-toggle" aria-expanded="false">ค้นหาใน Library</button>'+
-        '<div class="rb-smart-search-panel" hidden><input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="พิมพ์ชื่อวัตถุดิบเพื่อค้นหา..." aria-label="ค้นหาวัตถุดิบใน Library">'+
+        '<div class="rb-smart-search-panel" hidden><input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="'+searchPlaceholder+'" aria-label="ค้นหาวัตถุดิบใน Library">'+
         '<div class="rb-smart-search-results" aria-live="polite"></div>'+
         '<div class="rb-smart-no-result-actions" hidden><small>ไม่พบรายการใน Library</small>'+
         '<button type="button" class="rb-smart-choice-button" data-smart-action="recipe">ใช้เฉพาะสูตรนี้</button>'+
