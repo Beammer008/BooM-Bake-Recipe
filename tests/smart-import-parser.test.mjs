@@ -1741,8 +1741,9 @@ const kouignSource=[
   "Enclose chocolate pieces in the laminated dough.","Cool completely, then garnish with the 72% chocolate ganache."
 ].join("\n");
 const kouign=parse(kouignSource);
-console.log("KOUIGN DEBUG",kouign.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,source:x.sourceText})),kouign.components.map(x=>x.title),kouign.instructions);
 assert.equal(kouign.ingredients.filter(x=>x.used>0).length,14,"Kouign Amann: all 14 quantified ingredient lines must be retained.");
+assert.ok(!kouign.ingredients.some(x=>/total d[eé]trempe weight/i.test(x.name)),
+  "French total détrempe weight metadata must not be imported as a costable ingredient.");
 for(const title of ["Laminated Dough","72% Chocolate Ganache","Chocolate Kouign Amann Assembly"]) {
   assert.ok(kouign.components.some(c=>c.title===title),"Kouign Amann component missing: "+title);
 }
