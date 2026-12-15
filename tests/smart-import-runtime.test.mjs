@@ -62,6 +62,81 @@ try {
     assert.equal(count,1,"Method must show the source component heading exactly once: "+title);
   }
 
+  const parisBrestSource = [
+    "Paris Brest Entremets",
+    "Original recipe: Julien Alvarez",
+    "MAIN RECIPE",
+    "FOR 12 SERVINGS",
+    "ASSEMBLY",
+    "Spread the crunchy base to a thickness of 5 mm.",
+    "Place the choux pastry sponge on top and freeze.",
+    "CRUNCHY BASE",
+    "Melt the cocoa fat. Add the hazelnut paste and praline to obtain a uniform emulsion.",
+    "400 g hazelnut sablé",
+    "75 g homemade hazelnut praline",
+    "75 g roasted hazelnut paste",
+    "200 g hazelnut praline 60%",
+    "2.5 g sea salt",
+    "25 g deodorized coconut fat",
+    "HAZELNUT SABLÉ",
+    "Mix the sugar with the other powdered ingredients.",
+    "190 g brown sugar",
+    "170 g T55 flour",
+    "95 g almond flour",
+    "CHOUX PASTRY SPONGE",
+    "Prepare the choux pastry dough with butter, milk, flour and egg.",
+    "45 g unsalted butter",
+    "35 g whole milk",
+    "45 g T55 flour",
+    "30 g T45 flour",
+    "90 g whole egg",
+    "75 g egg yolk",
+    "HAZELNUT CRÉMEUX",
+    "Mix the sugar with inulin and pectin. Heat the almond drink and hazelnut paste.",
+    "20 g muscovado sugar",
+    "4 g inulin",
+    "1 g acid-free pectin",
+    "115 g almond drink",
+    "115 g hazelnut paste",
+    "LIGHT HAZELNUT PRALINE MOUSSE",
+    "Heat the water and gelatin mass. Add praline and emulsify.",
+    "135 g water",
+    "30 g gelatin mass",
+    "160 g hazelnut praline",
+    "100 g cream",
+    "50 g egg white",
+    "CARAMELIA AZELIA GLAZE",
+    "Melt the couvertures and cocoa butter at 40°C. Emulsify with oil.",
+    "430 g Azelia 35% couverture",
+    "430 g Caramelia 36% couverture",
+    "43 g cocoa butter",
+    "87 g grape seed oil",
+    "DECORATION",
+    "50 g raw hazelnut",
+    "STORAGE",
+    "2 days at 4°C."
+  ].join("\n");
+  const parisResult = await page.evaluate(source => {
+    const parsed=window.parseSmartRecipeContent(source);
+    return {
+      sourceCredit:parsed.sourceCredit,
+      ingredients:(parsed.ingredients||[]).map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName})),
+      instructions:parsed.instructions,
+      notes:parsed.notes
+    };
+  },parisBrestSource);
+  console.log("LIVE_RUNTIME_PARIS_BREST",JSON.stringify(parisResult));
+  assert.equal(parisResult.sourceCredit,"Julien Alvarez");
+  assert.ok(parisResult.ingredients.length>=25,
+    "The live parser must retain the professional Paris Brest component ingredient list.");
+  assert.ok(!parisResult.ingredients.some(x=>/^(?:Melt|Mix|Prepare|Spread|Place|Heat)\\b/i.test(x.name)),
+    "Paris Brest method paragraphs must never become ingredient names.");
+  assert.equal(parisResult.ingredients.filter(x=>/^HAZELNUT SABLÉ$/i.test(x.name)&&!(Number(x.used)>0)).length,0,
+    "Paris Brest component headings must not become unquantified ingredients.");
+  for(const step of ["Melt the cocoa fat","Prepare the choux pastry dough","Emulsify with oil"])
+    assert.ok(parisResult.instructions.includes(step),"Paris Brest Method text was lost: "+step);
+  assert.match(parisResult.notes,/2 days at 4°C/);
+
   const basicResult=await page.evaluate(source=>{
     const parsed=window.parseSmartRecipeContent(source);
     const terms=["Baking Soda","น้ำตาลทรายแดงสำหรับเบเกอรี่","ผงกาแฟ","น้ำอุ่น"];
