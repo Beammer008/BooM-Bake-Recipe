@@ -16,7 +16,8 @@ const db = { ingredients: [
   {id:"egg",name:"Egg",aliases:["egg","eggs","ไข่"]},
   {id:"yolk",name:"Egg Yolk",aliases:["egg yolk","yolk","ไข่แดง"]},
   {id:"white",name:"Egg White",aliases:["egg white","white","ไข่ขาว"]},
-  {id:"cream",name:"Cream",aliases:["cream","ครีม"]}
+  {id:"cream",name:"Cream",aliases:["cream","ครีม"]},
+  {id:"honey",name:"Honey",aliases:["honey","น้ำผึ้ง"]}
 ] };
 
 function makeParser(existingIngredients = []) {
@@ -26,7 +27,7 @@ function makeParser(existingIngredients = []) {
       return {
         recipeName:"Reasoning test",
         ingredients:existingIngredients.map(x=>({...x})),
-        instructions:lines.filter(line=>/^(?:>>|Mix|Fold|ผสม|ตะล่อม|เลือก|ใช้)/i.test(line.trim().replace(/^\d+[.)]\s*/,""))).join("\n"),
+        instructions:lines.filter(line=>/^(?:>>|Mix|Melt|Fold|ผสม|ตะล่อม|เลือก|ใช้)/i.test(line.trim().replace(/^\d+[.)]\s*/,""))).join("\n"),
         components:[{title:"Sponge",ingredients:[],instructions:[]}]
       };
     }
@@ -82,6 +83,14 @@ assert.deepEqual(countablePair.ingredients.map(x=>x.name),["Egg","Cream"]);
 assert.deepEqual(countablePair.ingredients.map(x=>x.used),[2,1]);
 assert.deepEqual(countablePair.ingredients.map(x=>x.usageUnit),["pcs","tbsp"],
   "Quantity-first countable and measured ingredients must retain their own units.");
+
+const genericReference = makeParser([
+  {name:"Bakery Sugar",used:96,usageUnit:"g",groupName:"Sponge"},
+  {name:"Salted Butter",used:96,usageUnit:"g",groupName:"Sponge"},
+  {name:"Honey",used:10,usageUnit:"g",groupName:"Sponge"}
+])("[LAYER 1: Sponge]\nMelt sugar and butter together in a pot");
+assert.deepEqual(genericReference.ingredients.map(x=>x.name),["Bakery Sugar","Salted Butter","Honey"],
+  "Generic Method mentions of sugar and butter must refer to the specific listed variants, not create duplicate cost rows.");
 
 const yolkPair = parse("[LAYER 1: Sponge]\nMix 4 egg yolks with 1 tbsp cream");
 assert.deepEqual(yolkPair.ingredients.map(x=>x.name),["Egg Yolk","Cream"]);
