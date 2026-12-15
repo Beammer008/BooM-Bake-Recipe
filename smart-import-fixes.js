@@ -919,13 +919,13 @@
       sourceOccurrences.get(key).push(index);
     };
     lines.forEach((rawLine,index)=>{
-      const stripped=stripMarker(rawLine).replace(/^#{1,6}\\s*/,"").trim();
+      const stripped=stripMarker(rawLine).replace(/^#{1,6}\s*/,"").trim();
       addSourceOccurrence(normalize(stripped),index);
       const heading=stripped
-        .replace(/^\\[\\s*(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
-        .replace(/^\\[|\\]$/g,"")
-        .replace(/^(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
-        .replace(/[:：]\\s*$/,"").trim();
+        .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+        .replace(/^\[|\]$/g,"")
+        .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+        .replace(/[:：]\s*$/,"").trim();
       if(normalize(heading)!==normalize(stripped))addSourceOccurrence(normalize(heading),index);
     });
     const consumedOccurrences=new Map();
