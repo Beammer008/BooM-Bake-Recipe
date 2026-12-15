@@ -911,10 +911,10 @@ Storage
     recipe.name === "Playwright Recipe Persistence"
   );
   assert.ok(savedRecipe, "Recipe must be saved to the local database");
-  assert.ok(savedRecipe.ingredients[0].ingredientId,
-    "The saved recipe must retain its automatic Library link.");
-  assert.ok(savedState.ingredients.some(item=>String(item.id)===String(savedRecipe.ingredients[0].ingredientId)),
-    "The saved recipe's ingredient link must point to an existing Library record.");
+  const savedRecipeOnly=savedRecipe.ingredients.find(item=>String(item.name||"").toLowerCase()==="dragonfruit powder");
+  assert.ok(savedRecipeOnly,"The recipe-only ingredient must persist with the saved recipe.");
+  assert.equal(savedRecipeOnly.ingredientId||"","",
+    "The recipe-only ingredient must remain unlinked from the Ingredient Library.");
 
   await page.reload({ waitUntil: "networkidle" });
   await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
