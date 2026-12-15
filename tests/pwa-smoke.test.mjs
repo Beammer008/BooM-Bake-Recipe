@@ -1866,7 +1866,7 @@ Storage
   assert.equal(await unknownCategorySelect.inputValue(),"lib:smoke-almond-flour",
     "A search result must become the selected Library match.");
   await page.locator("#smartImportReview button.primary").click();
-  const appliedUnknownCategory=await page.locator("#ingredientRows .ingredient-data-row").first().evaluate(row=>({
+  const appliedUnknownCategory=await page.locator("#ingredientRows .ingredient-data-row").nth(1).evaluate(row=>({
     name:row.querySelector(".name-input").value,
     libraryId:row.dataset.libraryId||""
   }));
