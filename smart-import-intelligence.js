@@ -46,7 +46,10 @@
   function quantity(segment){
     const source=clean(segment);
     const countable=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?)$/i);
-    if(countable)return {text:countable[2],used:numericAmount(countable[1]),unit:"pcs"};
+    if(countable){
+      const plural=countable[2].toLowerCase(),singular={eggs:"egg",bananas:"banana",apples:"apple",oranges:"orange",lemons:"lemon",limes:"lime",cloves:"clove",slices:"slice",sheets:"sheet",leaves:"leaf",sprigs:"sprig",sticks:"stick",pods:"pod"};
+      return {text:singular[plural]||plural,used:numericAmount(countable[1]),unit:"pcs"};
+    }
     const leading=source.match(new RegExp("^(\\\\d+\\\\s+\\\\d+\\\\/\\\\d+|\\\\d+\\\\/\\\\d+|\\\\d+(?:[.,]\\\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\\\s*("+units+")\\\\s+(.+)$","i"));
     if(leading)return {text:clean(leading[3]),used:numericAmount(leading[1]),unit:unitMap[leading[2].toLowerCase()]||leading[2].toLowerCase()};
     const m=source.match(amountTail);
