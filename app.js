@@ -5686,7 +5686,7 @@ function applySmartImportReview() {
         if(!lib){invalidLibraryChoice=true;return;}
       }else if(choice.indexOf("lib:")===0){
         lib=db.ingredients.find(function(x){return String(x.id)===String(choice.slice(4))&&!x.hidden;})||null;
-        const category=typeof window.rbSmartImportCategory==="function"?window.rbSmartImportCategory(item.name):(typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"");
+        const category=typeof window.rbSmartImportCategory==="function"?window.rbSmartImportCategory(item.name,item):(typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"");
         const libraryCategories=lib?[lib.categoryId,lib.type].filter(Boolean).map(value=>String(value).toLowerCase()):[];
         if(!lib||(category&&!libraryCategories.includes(String(category).toLowerCase()))){
           invalidLibraryChoice=true;return;
