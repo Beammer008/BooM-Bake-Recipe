@@ -1752,4 +1752,53 @@ for(const phrase of ["Mix to moderate gluten development","Laminate with three s
 }
 assert.ok(!kouign.ingredients.some(x=>/^(?:Total dough weight|Total détrempe weight|Yield)$/i.test(x.name)),
   "Kouign Amann production metadata must not enter the ingredient list.");
-console.log("PASS: independent professional Belcolade entremet (40 measured rows/7 components) and Starter Bakery Kouign Amann stress fixtures.");
+console.log("PASS: independent professional Belcolade entremet (41 measured rows/7 components) and Starter Bakery Kouign Amann stress fixtures.");
+
+
+// Royal Collection Trust Gâteau Opéra: a separate UK source with four
+// sub-recipes, repeated egg/sugar/butter roles, equipment metadata and assembly.
+const operaRoyalSource=[
+  "Royal Recipe: Gâteau Opéra",
+  "Yield: one rectangular cake",
+  "Joconde Sponge Sheets","Ingredients",
+  "2 free-range eggs","60 g icing sugar","60 g ground almonds","25 g plain flour",
+  "20 g unsalted butter, melted","175 g free-range egg whites","40 g unrefined caster sugar",
+  "Chocolate Ganache","Ingredients",
+  "350 g dark chocolate 54% cocoa solids","350 ml whipping cream",
+  "Coffee Buttercream","Ingredients",
+  "3 free-range eggs","325 g unrefined caster sugar","500 g unsalted butter, diced and softened",
+  "6.5 tbsp water","Coffee extract to flavour",
+  "Coffee Soaking Syrup","Ingredients",
+  "150 ml fresh coffee","75 g unrefined caster sugar","75 ml water",
+  "Equipment","Electric mixer","Two Swiss roll baking trays","Palette knife","Thermometer",
+  "Method",
+  "Preheat the oven to 200°C.",
+  "Joconde Sponge Sheets",
+  "Beat eggs, icing sugar, almonds and flour until pale and aerated.",
+  "Whisk egg whites with caster sugar to stiff peaks, fold into the batter and bake.",
+  "Chocolate Ganache",
+  "Boil the cream and whisk it into the chocolate until smooth.",
+  "Coffee Buttercream",
+  "Boil sugar and water to 120°C, pour into whisking eggs, cool, then incorporate butter.",
+  "Coffee Soaking Syrup",
+  "Mix coffee with water and sugar, then allow it to cool.",
+  "Assembly",
+  "Cut the sponge into even strips, soak with syrup and alternate ganache with buttercream.",
+  "Chill until firm, release the frame and finish with a thin ganache layer.",
+  "Portion and Present",
+  "Trim with a hot dry knife and decorate with gold leaf."
+].join("\\n");
+const operaRoyal=parse(operaRoyalSource);
+assert.equal(operaRoyal.ingredients.filter(x=>x.used>0).length,16,
+  "Royal Gâteau Opéra: all 16 measured ingredient rows across four sub-recipes must survive.");
+for(const title of ["Joconde Sponge Sheets","Chocolate Ganache","Coffee Buttercream","Coffee Soaking Syrup"]) {
+  assert.ok(operaRoyal.components.some(c=>c.title===title),"Royal Opéra component missing: "+title);
+}
+assert.ok(operaRoyal.ingredients.some(x=>/coffee extract/i.test(x.name)),
+  "Unquantified coffee extract must remain visible as an ingredient requiring quantity review.");
+assert.ok(!operaRoyal.ingredients.some(x=>/^(?:electric mixer|two swiss roll|palette knife|thermometer)$/i.test(x.name)),
+  "Equipment must not become costable ingredients.");
+for(const phrase of ["Preheat the oven","Beat eggs, icing sugar","Boil the cream","Boil sugar and water","Mix coffee with water","alternate ganache with buttercream","Trim with a hot dry knife"]) {
+  assert.ok(operaRoyal.instructions.includes(phrase),"Royal Opéra method/assembly text lost: "+phrase);
+}
+console.log("PASS: independent Royal Collection Trust Gâteau Opéra stress fixture (16 measured rows/4 components).");
