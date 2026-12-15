@@ -4778,16 +4778,22 @@ function applySmartImportReview() {
       return;
     }
 
-    // No asynchronous work occurs between the revision check, tombstone and
-    // collection write, so other tabs only react after deletion is committed.
+    // Remove the exact verified revision first. The storage event is queued
+    // until this synchronous handler finishes, by which time the tombstone is
+    // also present. If writing fails, the original draft remains recoverable.
+    try{
+      if(!Array.isArray(stored))next=[];
+      writeRecipeDrafts(next);
+    }catch(error){
+      alert("ยังลบฉบับร่างไม่ได้ เนื่องจากบันทึกการเปลี่ยนแปลงไม่สำเร็จ");
+      return;
+    }
     markRecipeDraftDeleted(target);
-    if(!Array.isArray(stored))next=[];
     if(activeDraftId===target){
       clearTimeout(draftSaveTimer);
       activeDraftDeleted=true;
       activeDraftId=null;
     }
-    writeRecipeDrafts(next);
     renderRecipes();
   };
   window.viewRecipe=function(id){
