@@ -5,6 +5,7 @@ on:
     paths:
       - "app.js"
       - "smart-import-fixes.js"
+      - "smart-import-intelligence.js"
       - "tests/**"
       - ".github/workflows/smart-import-tests.yml"
   pull_request:
@@ -27,3 +28,5 @@ jobs:
           node-version: 22
       - name: Run Smart Import regression suite
         run: node tests/smart-import-parser.test.mjs
+      - name: Run Smart Import reasoning tests
+        run: node tests/smart-import-intelligence.test.mjs
