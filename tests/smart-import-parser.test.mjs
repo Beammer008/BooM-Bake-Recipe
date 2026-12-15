@@ -1811,3 +1811,23 @@ assert.ok(methodAlternative.ingredients.some(x=>x.choiceType==="one-of"&&
   x.alternatives.includes("Pandan Juice")&&x.alternatives.includes("Food Coloring")),
   "OR alternatives in Method must remain a one-of choice, never become two simultaneous ingredients.");
 console.log("PASS: 10.5.17 integrated Method-to-ingredient recovery preserves method text and separates costable ingredients.");
+
+
+// Run the final reasoning layer over the full seven-layer Emerald stress fixture.
+// Every ingredient is already represented in its component list; Method references
+// must not create a second cost row or alter the exact source-ordered Method.
+const emeraldReasoningDb={ingredients:emeraldExact.ingredients.map((item,index)=>({
+  id:"emerald-"+index,
+  name:item.name,
+  aliases:[item.name]
+}))};
+const emeraldReasoningWindow={parseSmartRecipeContent:parse};
+new Function("window","db",intelligenceSource)(emeraldReasoningWindow,emeraldReasoningDb);
+const emeraldWithReasoning=emeraldReasoningWindow.parseSmartRecipeContent(emeraldExactSource);
+assert.equal(emeraldWithReasoning.ingredients.length,emeraldExact.ingredients.length,
+  "The seven-layer Emerald fixture must not gain duplicate ingredient rows from its Method.");
+assert.deepEqual(emeraldWithReasoning.instructions,emeraldExact.instructions,
+  "The seven-layer Emerald Method must remain byte-for-byte unchanged after reasoning.");
+assert.equal(emeraldWithReasoning.rawSource,emeraldExactSource,
+  "The seven-layer Emerald original source must remain intact.");
+console.log("PASS: full seven-layer Emerald fixture remains unchanged after final ingredient reasoning layer.");
