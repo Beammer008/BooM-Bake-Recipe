@@ -700,6 +700,7 @@
     .replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"")
     .replace(/[：:]+$/,"").replace(/[.!?]+$/,"").replace(/\s+/g," ").trim();
   const methodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
+  const timelineHeading=/^(?:master\s+execution\s+timeline|execution\s+timeline|production\s+timeline|master\s+timeline|ลำดับเวลาการทำงาน|ไทม์ไลน์การทำงาน)$/i;
   const ingredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
   const stopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา|references?|sources?|yield|equipment|composition|original recipe|สูตรโดย)/i;
   const action=/^(?:preheat|pre-heat|prepare|mix|combine|cream|whisk|melt|whip|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|brew|steep|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|พัก|เตรียม|วอร์ม|อุ่น|ชง|ตี|ผสม|นวด|ตะล่อม|ร่อน|คน|เท|ใส่|นำไป|นำเข้า|นำออก|แช่เย็น|แช่แข็ง|อบ|นึ่ง|ต้ม|เคี่ยว|กรอง|ปาด|เกลี่ย|หยอด|บีบ|ตัด|แบ่ง|ขึ้นรูป|คลึง|พับ|หมัก|ทาหน้า|โรย|ประกอบ|ตกแต่ง|ละลาย|ยกลง|ปั่น|ตั้งไฟ|เคาะ|ทิ้งไว้|คลุม|ห่อ|ตัก|เติม|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)(?:\b|\s|$)/i;
@@ -728,6 +729,7 @@
       const line=clean(lines[index]);if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").trim();
       const label=norm(stripped.replace(/^\[|\]$/g,""));
+      if(timelineHeading.test(label)){mode="instructions";pushMethod("Master execution timeline");continue;}
       if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}mode="instructions";continue;}
       if(ingredientHeading.test(label)){mode="ingredients";continue;}
       if(stopHeading.test(label)){mode="notes";continue;}
