@@ -740,6 +740,7 @@
    Never render the whole Library as a dropdown. */
 (function(){
   "use strict";
+  if(typeof document==="undefined"||typeof document.getElementById!=="function")return;
   const list=document.getElementById("smartImportReviewList");
   if(!list)return;
   const clean=value=>String(value==null?"":value).trim();
