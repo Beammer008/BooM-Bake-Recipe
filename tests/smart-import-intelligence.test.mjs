@@ -88,6 +88,15 @@ assert.deepEqual(yolkPair.ingredients.map(x=>x.name),["Egg Yolk","Cream"]);
 assert.deepEqual(yolkPair.ingredients.map(x=>x.used),[4,1]);
 assert.deepEqual(yolkPair.ingredients.map(x=>x.usageUnit),["pcs","tbsp"]);
 
+const commaList = parse("[LAYER 1: Sponge]\nMix eggs, sugar and butter");
+assert.deepEqual(commaList.ingredients.map(x=>x.name),["Egg","Sugar","Butter"],
+  "A comma-separated ingredient list before AND must preserve every ingredient.");
+
+const decimalComma = parse("[LAYER 1: Sponge]\nMix 1,5 g flour and 2 eggs");
+assert.deepEqual(decimalComma.ingredients.map(x=>x.name),["All-Purpose Flour","Egg"]);
+assert.deepEqual(decimalComma.ingredients.map(x=>x.used),[1.5,2],
+  "A decimal comma must not be mistaken for a separator between ingredients.");
+
 const plusPair = parse("[LAYER 1: Sponge]\nFold coconut + almond");
 assert.deepEqual(plusPair.ingredients.map(x=>x.name),["Coconut","Almond"]);
 
