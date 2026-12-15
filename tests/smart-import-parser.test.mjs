@@ -1772,3 +1772,42 @@ assert.match(timelineGroupSafety.instructions,/Day 1: Mix and bake the sponge/);
 assert.match(timelineGroupSafety.instructions,/Fold the sponge into the mousse/);
 console.log("PASS: timeline/group-name collisions do not delete measured ingredients.");
 
+
+
+// 10.5.17 integration: recover separately costable ingredients from Method clauses
+// only after the established multilingual parser and final runtime fix bundle.
+const intelligenceSource = await readFile("smart-import-intelligence.js", "utf8");
+const reasoningDb = {ingredients:[
+  {id:"milk",name:"Milk",nameTh:"นม",nameEn:"Milk",aliases:["นม","นมสด"]},
+  {id:"flour",name:"All-Purpose Flour",nameTh:"แป้งอเนกประสงค์",nameEn:"All-Purpose Flour",aliases:["flour","แป้ง"]},
+  {id:"oat",name:"Oat",aliases:["oats","ข้าวโอ๊ต"]},
+  {id:"sesame",name:"Black Sesame",aliases:["black sesame","งาดำ"]},
+  {id:"pandan",name:"Pandan Juice",aliases:["pandan juice","น้ำใบเตย"]},
+  {id:"color",name:"Food Coloring",aliases:["food coloring","สีผสมอาหาร"]}
+]};
+const reasoningWindow={parseSmartRecipeContent:parse};
+const reasoningParser=new Function("window","db",
+  intelligenceSource+";return window.parseSmartRecipeContent;"
+)(reasoningWindow,reasoningDb);
+const methodCompound=reasoningParser([
+  "[LAYER 1: Sponge]",
+  "Ingredients",
+  "100 g milk",
+  "Method",
+  "ผสมนมกับแป้ง 20 กรัม"
+].join("\n"));
+assert.ok(methodCompound.ingredients.some(x=>/milk/i.test(x.name)),
+  "Method recovery must not duplicate or remove an ingredient already listed.");
+assert.ok(methodCompound.ingredients.some(x=>/flour/i.test(x.name)&&Number(x.used)===20&&x.usageUnit==="g"),
+  "A distinct flour mention and its adjacent quantity must be recovered from the Thai Method clause.");
+assert.match(methodCompound.instructions,/ผสมนมกับแป้ง 20 กรัม/,
+  "The complete original mixing relation must remain in Method.");
+const methodAlternative=reasoningParser([
+  "[LAYER 1: Sponge]",
+  "Method",
+  "Fold in pandan juice or food coloring."
+].join("\n"));
+assert.ok(methodAlternative.ingredients.some(x=>x.choiceType==="one-of"&&
+  x.alternatives.includes("Pandan Juice")&&x.alternatives.includes("Food Coloring")),
+  "OR alternatives in Method must remain a one-of choice, never become two simultaneous ingredients.");
+console.log("PASS: 10.5.17 integrated Method-to-ingredient recovery preserves method text and separates costable ingredients.");
