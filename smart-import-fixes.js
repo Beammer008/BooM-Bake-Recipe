@@ -557,69 +557,61 @@
       .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
       .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
-  function getDetectedCategory(name,item){
-    // An explicit, unambiguous automatic Library match is the strongest
-    // category evidence. Do not let a weaker name classifier override it.
-    const matchedId=item&&item.matchId;
-    if(matchedId){
-      const matched=(db.ingredients||[]).find(lib=>String(lib.id)===String(matchedId)&&!lib.hidden);
-      if(matched){
-        const matchedCategory=matched.categoryId||matched.type||"";
-        if(matchedCategory)return matchedCategory;
-      }
-    }
-    const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(name):"";
-    if(!category)return "";
-    // The classifier's "others" value is its unknown fallback. If there is no
-    // visible Library match, let the user search all categories instead.
-    if(String(category).toLowerCase()==="others"){
-      const matches=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates(name):[];
-      const visible=(Array.isArray(matches)?matches:[]).filter(item=>item&&!item.hidden);
-      if(!visible.length)return "";
-      const categories=Array.from(new Set(visible.map(item=>item.categoryId||item.type).filter(Boolean).map(value=>String(value).toLowerCase())));
-      if(categories.length===1)return categories[0];
-      return "";
-    }
-    return category;
-  }
-  window.rbSmartImportCategory=getDetectedCategory;
-
   function getCandidates(item){
     const ids=Array.isArray(item.candidateIds)?item.candidateIds:[];
-    const category=getDetectedCategory(item.name,item);
-    const sameCategory=lib=>[lib.categoryId,lib.type].filter(Boolean).some(value=>String(value).toLowerCase()===String(category||"").toLowerCase());
-    const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden))
-      .filter(lib=>lib&&(!category||sameCategory(lib)));
+    const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden)).filter(Boolean);
+    const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
     if(category){
-      const byCategory=(db.ingredients||[]).filter(lib=>!lib.hidden&&sameCategory(lib));
-      return Array.from(new Map([...fromIds,...byCategory].map(lib=>[String(lib.id),lib])).values());
+      // Keep manual alternatives inside the detected category even when the
+      // exact matcher supplied a narrower or brand-specific candidate list.
+      return (db.ingredients||[]).filter(lib=>!lib.hidden&&
+        String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase());
     }
-    // If classification is unavailable, preserve known candidates first but
-    // keep the full visible Library searchable rather than silently narrowing it.
-    const allVisible=(db.ingredients||[]).filter(lib=>!lib.hidden);
-    return Array.from(new Map([...fromIds,...allVisible].map(lib=>[String(lib.id),lib])).values());
+    return fromIds;
   }
 
-  window.rbSmartToggleLibrarySearch=function(button){
-    const row=button&&button.closest?button.closest(".smart-review-item"):null;
-    const input=row&&row.querySelector(".rb-smart-library-search");
-    if(!input)return;
-    input.hidden=!input.hidden;
-    button.setAttribute("aria-expanded",String(!input.hidden));
-    input.value="";
-    window.rbSmartFilterLibraryOptions(input);
-    if(!input.hidden)input.focus();
-  };
   window.rbSmartFilterLibraryOptions=function(input){
     const row=input&&input.closest?input.closest(".smart-review-item"):null;
     const select=row&&row.querySelector('select[data-smart-index]');
     if(!select)return;
-    const query=clean(input.value).toLocaleLowerCase();
+    const index=Number(select.dataset.smartIndex);
+    const item=Array.isArray(pendingSmartIngredients)?pendingSmartIngredients[index]:null;
+    const query=clean(input.value).normalize("NFKC").toLocaleLowerCase();
+
+    // Remove stale dynamic results when the search changes, but keep the
+    // currently selected Library item available until the user changes it.
+    Array.from(select.querySelectorAll('option[data-search-dynamic="true"]')).forEach(option=>{
+      if(option.value!==select.value)option.remove();
+    });
+
+    if(query&&item){
+      const category=typeof window.rbIngredientClassify==="function"
+        ?window.rbIngredientClassify(item.name):"";
+      const broadSearch=!category||String(category).toLowerCase()==="others";
+      const pool=broadSearch?(db.ingredients||[]).filter(lib=>!lib.hidden):getCandidates(item);
+      const existing=new Set(Array.from(select.options).map(option=>option.value));
+      pool.forEach(lib=>{
+        const names=[lib.name,lib.nameTh,lib.nameEn]
+          .concat(Array.isArray(lib.aliases)?lib.aliases:[])
+          .filter(Boolean).map(value=>clean(value).normalize("NFKC").toLocaleLowerCase()).join(" ");
+        if(!names.includes(query))return;
+        const value="lib:"+lib.id;
+        if(existing.has(value))return;
+        const option=document.createElement("option");
+        option.value=value;
+        option.textContent=display(lib);
+        option.dataset.searchName=names;
+        option.dataset.searchDynamic="true";
+        select.appendChild(option);
+        existing.add(value);
+      });
+    }
+
     Array.from(select.options).forEach(option=>{
       if(!option.dataset.searchName)return;
-      option.hidden=!!query&&!option.dataset.searchName.includes(query);
+      const matches=option.dataset.searchName.includes(query);
+      option.hidden=!!query&&!matches&&option.value!==select.value;
     });
-    select.size=query?Math.min(6,Math.max(2,Array.from(select.options).filter(option=>!option.hidden).length)):1;
   };
 
   const oldRender=window.renderSmartImportReview;
@@ -652,18 +644,18 @@
           }
           candidates.forEach(candidate=>{
             if(matched&&String(candidate.id)===String(matched.id))return;
-            options+='<option value="lib:'+escape(candidate.id)+'" data-search-name="'+escape(display(candidate).toLocaleLowerCase())+'">'+escape(display(candidate))+'</option>';
+            const searchName=[candidate.name,candidate.nameTh,candidate.nameEn]
+              .concat(Array.isArray(candidate.aliases)?candidate.aliases:[])
+              .filter(Boolean).map(value=>clean(value).normalize("NFKC").toLocaleLowerCase()).join(" ");
+            options+='<option value="lib:'+escape(candidate.id)+'" data-search-name="'+escape(searchName)+'">'+escape(display(candidate))+'</option>';
           });
           if(!matched)options+='<option value="create">เพิ่มเข้า My Ingredients</option>';
           else options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
         }
         options+='<option value="skip">ไม่ใส่รายการนี้</option>';
-        const classifiedCategory=getDetectedCategory(item.name,item);
-        const searchPlaceholder=classifiedCategory?"ค้นหาใน Library หมวดนี้...":"ค้นหาใน Library ทั้งหมด...";
-        const searchAria=classifiedCategory?"ค้นหาวัตถุดิบในหมวดเดียวกัน":"ค้นหาวัตถุดิบทั้งหมดใน Library";
-        const searchNeeded=item.choiceType!=="one-of";
+        const searchNeeded=item.choiceType!=="one-of"&&!matched;
         const search=searchNeeded
-          ?'<button type="button" class="rb-smart-library-search-toggle" aria-expanded="false" onclick="rbSmartToggleLibrarySearch(this)">ค้นหา Library</button><input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="'+searchPlaceholder+'" oninput="rbSmartFilterLibraryOptions(this)" aria-label="'+searchAria+'" hidden>'
+          ?'<input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="ค้นหาใน Library หมวดนี้..." oninput="rbSmartFilterLibraryOptions(this)" aria-label="ค้นหาวัตถุดิบในหมวดเดียวกัน">'
           :"";
         const groupLabels=[item.groupName,item.subRecipeName].filter(Boolean)
           .map(value=>'<small class="smart-review-group">'+escape(value)+'</small>').join("");
@@ -671,10 +663,9 @@
         const sourceHtml=source?'<small class="smart-review-source">ต้นฉบับ: '+escape(source)+'</small>':"";
         const alternatives=item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)
           ?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escape(x.source||x.name||"")).join(" / ")+'</small>':"";
-        const status=matched?"พบชื่อหลักใน Library":(candidates.length?(classifiedCategory?"พบรายการในหมวดเดียวกัน":"พบรายการใน Library"):(classifiedCategory?"ยังไม่พบรายการในหมวดนี้":"ยังไม่พบรายการใน Library"));
-
+        const status=matched?"พบชื่อหลักใน Library":(candidates.length?"พบรายการในหมวดเดียวกัน":"ยังไม่พบรายการในหมวดนี้");
         const quantity=Number(item.used)>0?item.used+" "+escape(item.usageUnit):"ยังไม่ระบุปริมาณ";
-        return '<div class="smart-review-item">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
+        return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
           (item.reviewRequired?'<small class="smart-review-choice">กรุณาตรวจสอบชื่อและปริมาณจากต้นฉบับ</small>':"")+
           '<small>'+quantity+' · '+escape(status)+'</small>'+search+
           '<select data-smart-index="'+index+'">'+options+'</select></div>';
@@ -691,195 +682,6 @@
         preview.innerHTML=sections.join("")||"<small>ไม่มีวิธีทำหรือหมายเหตุในข้อความที่นำเข้า</small>";
         preview.hidden=false;
       }
-    };
-
-  /* Normalize Smart Import matches through the same final recipe resolver.
-     Keep the source label intact, but attach the canonical Library record. */
-  const originalImport=window.importSmartIngredients;
-  if(typeof originalImport==="function"){
-    window.importSmartIngredients=function(){
-      const previousRows=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:null;
-      const previousContent=typeof pendingSmartRecipeContent!=="undefined"?pendingSmartRecipeContent:null;
-      const result=originalImport.apply(this,arguments);
-      const core=window.rbIngredientCore;
-      const rows=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:null;
-      const content=typeof pendingSmartRecipeContent!=="undefined"?pendingSmartRecipeContent:null;
-      // Resolve only rows created by this successful parse. An empty/failed paste
-      // must never reprocess stale rows from a previous import attempt.
-      const freshSuccessfulParse=Array.isArray(rows)&&rows.length>0&&rows!==previousRows&&
-        content&&content!==previousContent&&Array.isArray(content.ingredients)&&content.ingredients.length>0;
-      if(freshSuccessfulParse&&core&&typeof core.parseName==="function"&&typeof window.rbPureSmartCandidates==="function"){
-        rows.forEach(item=>{
-          if(!item||item.choiceType==="one-of")return;
-          const raw=clean(item.name);
-          const parsed=core.parseName(raw);
-          let base=clean(parsed&&parsed.base);
-          if(/^วิปปิ้งครีมตี$/i.test(base)||/^วิปปิ้งครีมตี(?:\\s|$)/i.test(raw))base="วิปปิ้งครีม";
-          // Use visible candidates only. IngredientCore.resolve intentionally unhides
-          // hidden records for recipe restoration, which Smart Import must not do.
-          const candidates=(window.rbPureSmartCandidates(base||raw)||[]).filter(match=>match&&!match.hidden);
-          const match=candidates.length===1?candidates[0]:null;
-          if(match){
-            item.matchId=String(match.id);
-            item.choice="matched";
-            item.candidateIds=Array.from(new Set([...(item.candidateIds||[]),String(match.id)]));
-          }
-        });
-        if(typeof window.renderSmartImportReview==="function")window.renderSmartImportReview();
-      }
-      return result;
-    };
-  }
-  }
-})();
-
-
-
-/* REBEL BAKER 10.5.15 · final Recipe Smart Import popup flow.
-   Certain matches stay automatic; uncertain names require an explicit Library search.
-   Never render the whole Library as a dropdown. */
-(function(){
-  "use strict";
-  if(typeof document==="undefined"||typeof document.getElementById!=="function")return;
-  const list=document.getElementById("smartImportReviewList");
-  if(!list)return;
-  const clean=value=>String(value==null?"":value).trim();
-  const normValue=value=>clean(value).normalize("NFKC").toLocaleLowerCase().replace(/\s+/g," ");
-  const escValue=value=>typeof esc==="function"?esc(value):clean(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-  const visible=()=>Array.isArray(db.ingredients)?db.ingredients.filter(x=>x&&!x.hidden):[];
-  const categoryFor=item=>typeof window.rbSmartImportCategory==="function"?(window.rbSmartImportCategory(item.name,item)||""):(typeof window.rbIngredientClassify==="function"?(window.rbIngredientClassify(item.name)||""):"");
-  const inCategory=(lib,category)=>!category||[lib.categoryId,lib.type].filter(Boolean).some(value=>String(value).toLowerCase()===String(category).toLowerCase());
-  const shown=lib=>typeof displayName==="function"?displayName(lib):String(lib.name||"");
-
-  function renderSmartReview(){
-    const items=Array.isArray(pendingSmartIngredients)?pendingSmartIngredients:[];
-    list.innerHTML=items.map((item,index)=>{
-      const matched=item.matchId&&visible().find(lib=>String(lib.id)===String(item.matchId));
-      const qty=Number(item.used)>0?item.used+" "+escValue(item.usageUnit):"ยังไม่ระบุปริมาณ";
-      const groups=[item.groupName,item.subRecipeName].filter(Boolean).map(value=>'<small class="smart-review-group">'+escValue(value)+'</small>').join("");
-      const source=item.sourceGroupText||item.sourceOriginalText||item.sourceText||"";
-      const sourceHtml=source?'<small class="smart-review-source">ต้นฉบับ: '+escValue(source)+'</small>':"";
-      const review=item.reviewRequired?'<small class="smart-review-choice">กรุณาตรวจสอบชื่อและปริมาณจากต้นฉบับ</small>':"";
-      const brand=item.suggestedBrand?'<small class="smart-review-choice">แบรนด์ที่พบ: '+escValue(item.suggestedBrand)+'</small>':"";
-      const quantityNote=item.quantityNote?'<small class="smart-review-choice">'+escValue(item.quantityNote)+'</small>':"";
-
-      if(item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length>1){
-        let options='<option value="recipe" selected>เก็บตัวเลือกทั้งหมดไว้ในสูตร</option>';
-        item.alternativeDetails.forEach((detail,optionIndex)=>{
-          const lib=detail.ingredientId&&visible().find(x=>String(x.id)===String(detail.ingredientId));
-          const label=detail.source||detail.name||("ตัวเลือก "+(optionIndex+1));
-          options+='<option value="alternative:'+optionIndex+'">เลือก '+escValue(label)+(lib?" → "+escValue(shown(lib)):" · ใช้เฉพาะสูตรนี้")+'</option>';
-          (detail.candidateIds||[]).forEach(id=>{
-            const candidate=visible().find(x=>String(x.id)===String(id));
-            if(candidate)options+='<option value="alternative-lib:'+optionIndex+':'+escValue(candidate.id)+'">เลือก '+escValue(shown(candidate))+'</option>';
-          });
-          if(!lib)options+='<option value="alternative-new:'+optionIndex+'">เลือก '+escValue(label)+' และเพิ่มเข้า My Ingredients</option>';
-        });
-        options+='<option value="skip">ไม่ใช้รายการนี้</option>';
-        const alt='<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escValue(x.source||x.name||"")).join(" / ")+'</small>';
-        return '<div class="smart-review-item">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+alt+review+brand+quantityNote+'<small>'+qty+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
-      }
-
-      if(matched){
-        return '<div class="smart-review-item">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+brand+quantityNote+'<small>'+qty+'</small>'+
-          '<select data-smart-index="'+index+'" hidden><option value="matched" selected>matched</option></select>'+
-          '<div class="rb-smart-auto-match"><small>พบชื่อหลักใน Library</small>✓ จับคู่อัตโนมัติ: <strong>'+escValue(shown(matched))+'</strong></div></div>';
-      }
-
-      const searchCategory=categoryFor(item);
-      const searchPlaceholder=searchCategory?"ค้นหาใน Library หมวดนี้...":"ค้นหาใน Library ทั้งหมด...";
-      return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+brand+quantityNote+
-        '<small>'+qty+' · รอเลือกจาก Library</small>'+
-        '<select data-smart-index="'+index+'" hidden><option value="" selected></option><option value="recipe">recipe</option><option value="skip">skip</option></select>'+
-        '<button type="button" class="rb-smart-library-search-toggle" data-smart-action="search-toggle" aria-expanded="false">ค้นหาใน Library</button>'+
-        '<div class="rb-smart-search-panel" hidden><input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="'+searchPlaceholder+'" aria-label="ค้นหาวัตถุดิบใน Library">'+
-        '<div class="rb-smart-search-results" aria-live="polite"></div>'+
-        '<div class="rb-smart-no-result-actions" hidden><small>ไม่พบรายการใน Library</small>'+
-        '<button type="button" class="rb-smart-choice-button" data-smart-action="recipe">ใช้เฉพาะสูตรนี้</button>'+
-        '<button type="button" class="rb-smart-choice-button rb-smart-skip-button" data-smart-action="skip">ไม่ใช้รายการนี้</button></div></div>'+
-        '<div class="rb-smart-selection" aria-live="polite"></div></div>';
-    }).join("");
-
-    const preview=document.getElementById("smartImportContentPreview");
-    if(preview){
-      const content=pendingSmartRecipeContent||{},sections=[];
-      if(content.recipeName)sections.push("<b>"+escValue(content.recipeName)+"</b>");
-      if(content.sourceCredit)sections.push("<div><strong>Original recipe / Credit</strong><p>"+escValue(content.sourceCredit)+"</p></div>");
-      if(content.composition)sections.push("<div><strong>Composition overview</strong><p>"+escValue(content.composition).replace(/\n/g,"<br>")+"</p></div>");
-      if(content.instructions)sections.push("<div><strong>วิธีทำที่อ่านได้</strong><p>"+escValue(content.instructions).replace(/\n/g,"<br>")+"</p></div>");
-      if(content.notes)sections.push("<div><strong>หมายเหตุ</strong><p>"+escValue(content.notes).replace(/\n/g,"<br>")+"</p></div>");
-      if(content.productionDetails)sections.push("<div><strong>Production Details</strong><p>"+escValue(content.productionDetails).replace(/\n/g,"<br>")+"</p></div>");
-      preview.innerHTML=sections.join("")||"<small>ไม่มีวิธีทำหรือหมายเหตุในข้อความที่นำเข้า</small>";
-      preview.hidden=false;
-    }
-  }
-
-  function updateResults(input){
-    const row=input.closest(".smart-review-item");if(!row)return;
-    const results=row.querySelector(".rb-smart-search-results"),actions=row.querySelector(".rb-smart-no-result-actions");
-    const query=normValue(input.value);results.innerHTML="";actions.hidden=true;
-    if(!query){results.innerHTML='<small class="rb-smart-search-hint">พิมพ์ชื่อวัตถุดิบที่ต้องการค้นหา</small>';return;}
-    const item=pendingSmartIngredients[Number(row.dataset.smartReviewIndex)],category=item?categoryFor(item):"";
-    const names=lib=>[lib.name,lib.nameTh,lib.nameEn].concat(Array.isArray(lib.aliases)?lib.aliases:[]);
-    const found=visible().filter(lib=>inCategory(lib,category)&&names(lib).some(value=>normValue(value).includes(query)))
-      .sort((a,b)=>{
-        const exact=lib=>names(lib).some(value=>normValue(value)===query)?0:1;
-        return exact(a)-exact(b)||shown(a).localeCompare(shown(b),undefined,{sensitivity:"base",numeric:true});
-      }).slice(0,8);
-    if(!found.length){
-      results.innerHTML='<small class="rb-smart-search-hint">ไม่พบชื่อที่ตรงกับคำค้นหา</small>';
-      actions.hidden=false;return;
-    }
-    results.innerHTML=found.map(lib=>'<button type="button" class="rb-smart-search-result" data-smart-action="choose-library" data-library-id="'+escValue(lib.id)+'"><span>'+escValue(shown(lib))+'</span><small>'+escValue(lib.type||lib.categoryId||"")+'</small></button>').join("");
-  }
-
-  if(!list.dataset.rbSmartSearchBound){
-    list.dataset.rbSmartSearchBound="1";
-    list.addEventListener("click",event=>{
-      const button=event.target.closest("button[data-smart-action]");if(!button||!list.contains(button))return;
-      const row=button.closest(".smart-review-item");if(!row)return;
-      const select=row.querySelector('select[data-smart-index]'),selection=row.querySelector(".rb-smart-selection"),panel=row.querySelector(".rb-smart-search-panel"),action=button.dataset.smartAction;
-      if(action==="search-toggle"){
-        const input=row.querySelector(".rb-smart-library-search");panel.hidden=!panel.hidden;
-        button.setAttribute("aria-expanded",String(!panel.hidden));
-        button.textContent=panel.hidden?(select.value.startsWith("lib:")?"เปลี่ยนการจับคู่":"ค้นหาใน Library"):"ปิดการค้นหา";
-        if(!panel.hidden){input.value="";updateResults(input);input.focus();}return;
-      }
-      if(action==="choose-library"){
-        const lib=visible().find(x=>String(x.id)===String(button.dataset.libraryId));if(!lib)return;
-        const value="lib:"+lib.id;
-        let option=[...select.options].find(x=>x.value===value);
-        if(!option){option=document.createElement("option");option.value=value;option.textContent=shown(lib);select.appendChild(option);}
-        select.value=value;
-        selection.innerHTML='<span class="rb-smart-selected-label">เลือกจาก Library: <strong>'+escValue(shown(lib))+'</strong></span>';
-        panel.hidden=true;
-        const toggle=row.querySelector('[data-smart-action="search-toggle"]');toggle.textContent="เปลี่ยนการจับคู่";toggle.setAttribute("aria-expanded","false");return;
-      }
-      if(action==="recipe"||action==="skip"){
-        select.value=action;
-        selection.innerHTML='<span class="rb-smart-selected-label">'+(action==="recipe"?"✓ ใช้เฉพาะสูตรนี้":"รายการนี้จะไม่ถูกนำเข้า")+'</span>';
-        panel.hidden=true;
-        const toggle=row.querySelector('[data-smart-action="search-toggle"]');toggle.textContent="เปลี่ยนการเลือก";toggle.setAttribute("aria-expanded","false");
-      }
-    });
-    list.addEventListener("input",event=>{
-      if(event.target.classList.contains("rb-smart-library-search"))updateResults(event.target);
-    });
-  }
-
-  window.renderSmartImportReview=renderSmartReview;
-  const previousApply=window.applySmartImportReview;
-  if(typeof previousApply==="function"){
-    window.applySmartImportReview=function(){
-      const unresolved=[...list.querySelectorAll('select[data-smart-index]')].find(select=>
-        select.value===""&&pendingSmartIngredients[Number(select.dataset.smartIndex)]?.choiceType!=="one-of"
-      );
-      if(unresolved){
-        alert("กรุณาค้นหาใน Library แล้วเลือกวัตถุดิบ หรือเลือกใช้เฉพาะสูตรนี้ / ไม่ใช้รายการนี้");
-        unresolved.closest(".smart-review-item")?.querySelector('[data-smart-action="search-toggle"]')?.click();
-        return;
-      }
-      return previousApply.apply(this,arguments);
     };
   }
 })();

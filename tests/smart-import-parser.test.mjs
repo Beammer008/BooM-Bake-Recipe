@@ -1657,8 +1657,8 @@ console.log("PASS: timeline source occurrences are removed from top-level and cl
 
 assert.ok(smartFixes.includes('class="rb-smart-library-search"'),
   "Unmatched or uncertain review rows must provide an inline Library search field.");
-assert.ok(smartFixes.includes("ค้นหาใน Library หมวดนี้...")&&smartFixes.includes("ค้นหาใน Library ทั้งหมด..."),
-  "Library search must be shown inside the ingredient row and scoped to its category.");
+assert.ok(smartFixes.includes("ค้นหาใน Library หมวดนี้...")&&!smartFixes.includes("ค้นหาใน Library ทั้งหมด..."),
+  "Library search must stay inline and category-scoped; never fall back to a Library-wide search.");
 assert.ok(smartFixes.includes('value="matched" selected'),
   "Automatic matches must remain editable through the row select.");
 assert.ok(!smartFixes.includes("window.rbSmartSearchLibrary"),
