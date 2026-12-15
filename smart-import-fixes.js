@@ -626,7 +626,7 @@
           ?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escape(x.source||x.name||"")).join(" / ")+'</small>':"";
         const status=matched?"พบชื่อหลักใน Library":(candidates.length?"พบรายการในหมวดเดียวกัน":"ยังไม่พบรายการในหมวดนี้");
         const quantity=Number(item.used)>0?item.used+" "+escape(item.usageUnit):"ยังไม่ระบุปริมาณ";
-        return '<div class="smart-review-item">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
+        return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
           (item.reviewRequired?'<small class="smart-review-choice">กรุณาตรวจสอบชื่อและปริมาณจากต้นฉบับ</small>':"")+
           '<small>'+quantity+' · '+escape(status)+'</small>'+search+
           '<select data-smart-index="'+index+'">'+options+'</select></div>';
