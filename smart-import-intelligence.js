@@ -35,7 +35,7 @@
   const units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก";
   const amountTail=new RegExp("^(.*?)(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s*$","i");
   const unitMap={"gram":"g","grams":"g","กิโลกรัม":"kg","มล":"ml","มล.":"ml","milliliter":"ml","milliliters":"ml","millilitre":"ml","millilitres":"ml","liter":"L","liters":"L","litre":"L","litres":"L","teaspoon":"tsp","teaspoons":"tsp","ช้อนชา":"tsp","tablespoon":"tbsp","tablespoons":"tbsp","ช้อนโต๊ะ":"tbsp","pieces":"pcs","piece":"pcs","egg":"pcs","eggs":"pcs","banana":"pcs","bananas":"pcs","apple":"pcs","apples":"pcs","orange":"pcs","oranges":"pcs","lemon":"pcs","lemons":"pcs","lime":"pcs","limes":"pcs","clove":"pcs","cloves":"pcs","slice":"pcs","slices":"pcs","sheet":"pcs","sheets":"pcs","leaf":"pcs","leaves":"pcs","sprig":"pcs","sprigs":"pcs","stick":"pcs","sticks":"pcs","pod":"pcs","pods":"pcs","ฟอง":"pcs","ชิ้น":"pcs","เม็ด":"pcs","ลูก":"pcs","แผ่น":"pcs","แท่ง":"pcs","ฝัก":"pcs","กรัม":"g","ลิตร":"L"};
-  const actionPrefix=/^(?:mix|combine|whisk|beat|whip|fold|stir|add|use|choose|select|substitute|blend|cream|melt|pour|prepare|heat|cook|knead|emulsify|rub|toss|coat|incorporate|place|transfer|bring|bake|chill|freeze|assemble|sift|sprinkle|pipe|spread|brush|drizzle|press|shape|roll|cut|slice|grate|crush|grind|toast|roast|boil|simmer|reduce|strain|cool|refrigerate|decorate|layer|stack|fill|cover|seal|dip|ตี|ผสม|นำไปผสม|นำส่วนผสม|นำ|คน|ตะล่อม|คลุก|ละลาย|เติม|ใส่|ใช้|เลือก|แทน|ปั่น|นวด|บด|คั่ว|หั่น|เท|ตั้ง|แช่|อบ|พัก|กวน|ร่อน|โรย|ปาด|บีบ|ประกอบ|ทา|พรม|เคลือบ|หยอด|ตัก|ตัด|แยก|สับ|ต้ม|นึ่ง|ลวก|กรอง|คลุกเคล้า)/i;
+  const actionPrefix=/^(?:mix|combine|whisk|beat|whip|fold|stir|add|use|choose|select|substitute|blend|cream|melt|pour|prepare|heat|cook|knead|emulsify|rub|toss|coat|incorporate|place|transfer|bring|bake|chill|freeze|assemble|sift|sprinkle|pipe|spread|brush|drizzle|press|shape|roll|cut|slice|grate|crush|grind|toast|roast|boil|simmer|reduce|strain|cool|refrigerate|decorate|layer|stack|fill|cover|seal|dip|ตี|ผสม|นำไปผสม|นำส่วนผสม|นำ|คน|ตะล่อม|คลุก|ละลาย|เติม|ใส่|ใช้|เลือก|แทน|ปั่น|นวด|บด|คั่ว|หั่น|เท|ตั้ง|แช่|อบ|พัก|กวน|ร่อน|โรย|ปาด|บีบ|ประกอบ|ทา|พรม|เคลือบ|หยอด|ตัก|ตัด|แยก|สับ|ต้ม|นึ่ง|ลวก|กรอง|คลุกเคล้า|ชง)/i;
   function numericAmount(raw){
     const value=String(raw||"").replace(/,/g,".");
     if(/^\d+\s+\d+\/\d+$/.test(value)){const p=value.split(/\s+/),f=p[1].split("/");return Number(p[0])+Number(f[0])/Number(f[1]);}
@@ -127,8 +127,8 @@
     sugar:["sugar","น้ำตาล"],butter:["butter","เนย"],milk:["milk","นม"],
     flour:["flour","แป้ง"],salt:["salt","เกลือ"],cream:["cream","ครีม"],
     chocolate:["chocolate","ช็อกโกแลต"],egg:["egg","ไข่"],honey:["honey","น้ำผึ้ง"],
-    caramel:["caramel","คาราเมล"],water:["water","น้ำ","น้ำเปล่า"],oil:["oil","น้ำมัน"],
-    vanilla:["vanilla","วานิลลา"],cocoa:["cocoa","โกโก้"],coffee:["coffee","กาแฟ"]
+    caramel:["caramel","คาราเมล"],water:["water","น้ำ","น้ำเปล่า","น้ำอุ่น","น้ำร้อน"],oil:["oil","น้ำมัน"],
+    vanilla:["vanilla","วานิลลา"],cocoa:["cocoa","โกโก้"],coffee:["coffee","กาแฟ","ผงกาแฟ","กาแฟผง","coffee powder","instant coffee powder"]
   };
   function genericFamily(source){
     let key=norm(quantity(source).text);
@@ -140,7 +140,7 @@
         if(key===word)return family;
         if(key.startsWith(word+" ")){
           const rest=key.slice(word.length).trim();
-          if(/^(?:together(?: in (?:a|the) [a-z]+)?|in (?:a|the) [a-z]+|gradually|slowly|well|to taste|at room temperature|melted|softened)$/i.test(rest))return family;
+          if(/^(?:together(?: in (?:a|the) [a-z]+)?|in (?:a|the) [a-z]+|gradually|slowly|well|to taste|at room temperature|melted|softened|ให้ละลาย|จนละลาย|ให้เข้ากัน|จนเข้ากัน)$/i.test(rest))return family;
         }
       }
     }
