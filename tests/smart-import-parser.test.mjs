@@ -1778,6 +1778,8 @@ console.log("PASS: timeline/group-name collisions do not delete measured ingredi
 // only after the established multilingual parser and final runtime fix bundle.
 const intelligenceSource = await readFile("smart-import-intelligence.js", "utf8");
 const reasoningDb = {ingredients:[
+  {id:"coffee",name:"Coffee",nameTh:"กาแฟ",nameEn:"Coffee",aliases:["กาแฟผง","ผงกาแฟ","instant coffee"]},
+  {id:"water",name:"Water",nameTh:"น้ำเปล่า",nameEn:"Water",aliases:["น้ำ","น้ำอุ่น","น้ำร้อน"]},
   {id:"milk",name:"Milk",nameTh:"นม",nameEn:"Milk",aliases:["นม","นมสด"]},
   {id:"flour",name:"All-Purpose Flour",nameTh:"แป้งอเนกประสงค์",nameEn:"All-Purpose Flour",aliases:["flour","แป้ง"]},
   {id:"oat",name:"Oat",aliases:["oats","ข้าวโอ๊ต"]},
@@ -1785,7 +1787,7 @@ const reasoningDb = {ingredients:[
   {id:"pandan",name:"Pandan Juice",aliases:["pandan juice","น้ำใบเตย"]},
   {id:"color",name:"Food Coloring",aliases:["food coloring","สีผสมอาหาร"]}
 ]};
-const reasoningWindow={parseSmartRecipeContent:parse};
+const reasoningWindow={parseSmartRecipeContent:fixedMethodParser};
 const reasoningParser=new Function("window","db",
   intelligenceSource+";return window.parseSmartRecipeContent;"
 )(reasoningWindow,reasoningDb);
@@ -1818,6 +1820,31 @@ const thaiMethodChoice=reasoningParser([
 assert.ok(thaiMethodChoice.ingredients.some(x=>x.choiceType==="one-of"&&
   x.alternatives.includes("Pandan Juice")&&x.alternatives.includes("Food Coloring")),
   "The production parser must classify Thai ใช้ as Method before resolving its OR alternatives.");
+
+
+const coffeeWaterStress=reasoningParser([
+  "Coffee Sponge",
+  "Ingredients",
+  "ผงกาแฟ 5 กรัม",
+  "น้ำอุ่น 30 มล.",
+  "Method",
+  "1. ชงผงกาแฟกับน้ำอุ่นให้ละลาย",
+  "2. พักส่วนผสมไว้ให้เย็น",
+  "3. นำกาแฟที่เตรียมไว้ไปใช้ประกอบสูตร"
+].join("\n"));
+assert.equal(coffeeWaterStress.ingredients.length,2,
+  "Coffee powder and warm water mentioned again in Method must not create duplicate cost rows.");
+assert.ok(coffeeWaterStress.ingredients.some(x=>["Coffee","ผงกาแฟ"].includes(x.name)),
+  "ผงกาแฟ must remain a separately costable ingredient that can resolve to Coffee in the Library.");
+assert.ok(coffeeWaterStress.ingredients.some(x=>["Water","น้ำอุ่น"].includes(x.name)),
+  "น้ำอุ่น must remain a separately costable ingredient that can resolve to Water in the Library.");
+assert.deepEqual(coffeeWaterStress.instructions.split("\n"),[
+  "1. ชงผงกาแฟกับน้ำอุ่นให้ละลาย",
+  "2. พักส่วนผสมไว้ให้เย็น",
+  "3. นำกาแฟที่เตรียมไว้ไปใช้ประกอบสูตร"
+],"All three Thai Method steps must remain complete, exact, and in source order.");
+assert.ok(!coffeeWaterStress.ingredients.some(x=>/ชงผงกาแฟ|พักส่วนผสม|นำกาแฟ/.test(x.name)),
+  "Method instructions must never leak into ingredient rows.");
 
 console.log("PASS: 10.5.17 integrated Method-to-ingredient recovery preserves method text and separates costable ingredients.");
 

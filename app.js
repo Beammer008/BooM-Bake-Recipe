@@ -1,4 +1,4 @@
-/* REBEL BAKER 10.5.17 · Smart Import reasoning layer */
+/* REBEL BAKER 10.5.18 · Smart Import reasoning layer */
 /* Timed Method classification regression guard */
 /* Draft deletion smoke test follows the shared dialog handler */
 /* Cream Cheese measured-ingredient regression guard */
@@ -1657,7 +1657,7 @@ const brandDefaults={app:'REBEL BAKER',name:'REBEL BAKER',slogan:'BAKE BOLD.<br>
 let brand={...brandDefaults};
 try{const storedBrand=JSON.parse(localStorage.getItem(BRAND_KEY)||'null');if(storedBrand&&typeof storedBrand==='object'&&!Array.isArray(storedBrand))brand={...brandDefaults,...storedBrand};}catch(e){brand={...brandDefaults};}
 function safeBrandSlogan(value){return esc(value||brandDefaults.slogan).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;em&gt;/gi,'<em>').replace(/&lt;\/em&gt;/gi,'</em>').replace(/\n/g,'<br>');}
-function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.5.17';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
+function applyBrand(){const app=brand.app||brandDefaults.app,name=brand.name||brandDefaults.name;document.title=app+' | '+name;$('brandTopApp').textContent=app.toUpperCase();$('brandTopName').textContent=name.toUpperCase()+' · VERSION 10.5.18';$('dashSlogan').innerHTML=safeBrandSlogan(brand.slogan||brandDefaults.slogan);$('dashSubSlogan').textContent=(brand.sub||brandDefaults.sub).toUpperCase();$('brandAppInput').value=app;$('brandNameInput').value=name;$('brandSloganInput').value=(brand.slogan||brandDefaults.slogan).replace(/<br>/g,' ').replace(/<[^>]*>/g,'');$('brandSubInput').value=brand.sub||brandDefaults.sub}
 function saveBrandSettings(){brand={app:$('brandAppInput').value.trim()||brandDefaults.app,name:$('brandNameInput').value.trim()||brandDefaults.name,slogan:esc($('brandSloganInput').value.trim()||brandDefaults.slogan).replace(/\n/g,'<br>'),sub:$('brandSubInput').value.trim()||brandDefaults.sub};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('บันทึก Brand Settings แล้ว')}
 function restoreBrandDefaults(){brand={...brandDefaults};localStorage.setItem(BRAND_KEY,JSON.stringify(brand));applyBrand();alert('คืนค่าเริ่มต้นแล้ว')}
 document.addEventListener('input',e=>{
@@ -2045,7 +2045,8 @@ const REBEL_INGREDIENT_DICTIONARY = [
   {name:"Lemon Zest",type:"Flavorings",terms:["lemon zest","ผิวเลมอน"]},
   {name:"Orange Zest",type:"Flavorings",terms:["orange zest","ผิวส้ม"]},
   {name:"Almond Extract",type:"Flavorings",terms:["almond extract","กลิ่นอัลมอนด์"]},
-  {name:"Coffee",type:"Flavorings",terms:["coffee","instant coffee","กาแฟ","กาแฟผง"]},
+  {name:"Coffee",type:"Flavorings",terms:["coffee","instant coffee","กาแฟ","กาแฟผง","ผงกาแฟ"]},
+  {name:"Water",type:"Liquids",terms:["water","น้ำ","น้ำเปล่า","น้ำอุ่น","น้ำร้อน"]},
   {name:"Matcha",type:"Flavorings",terms:["matcha","green tea powder","ผงมัทฉะ","ผงชาเขียว"]},
   {name:"Tapioca Starch",type:"Flour & Starch",terms:["tapioca starch","แป้งมัน","แป้งมันสำปะหลัง"]},
   {name:"Potato Starch",type:"Flour & Starch",terms:["potato starch","แป้งมันฝรั่ง"]},
@@ -2084,7 +2085,8 @@ const REBEL_INGREDIENT_DICTIONARY = [
     "Salt":["เกลือป่น","เกลือ"],
     "Yogurt":["โยเกิร์ต","โยเกิร์ตรสธรรมชาติ","โยเกิร์ตรสจืด"],
     "Vegetable Oil":["น้ำมันพืช","น้ำมันรำข้าว","น้ำมันคาโนลา"],
-    "Water":["น้ำเปล่า","น้ำสะอาด","น้ำ"],
+    "Water":["น้ำเปล่า","น้ำสะอาด","น้ำ","น้ำอุ่น","น้ำร้อน"],
+    "Coffee":["กาแฟผง","ผงกาแฟ","instant coffee"],
     "Honey":["น้ำผึ้ง"],
     "Lemon":["เลมอน","มะนาวเหลือง","น้ำเลมอน","น้ำมะนาว"],
     "Orange":["ส้ม","ผิวส้ม","น้ำส้ม"],
@@ -4828,6 +4830,9 @@ function applySmartImportReview() {
  function canonical(raw){
   const n=clean(raw);let note="";
   if(/^bakery\s+sugar$/i.test(n)||/^น้ำตาลเบเกอรี่$/.test(n))return {name:"Caster Sugar",note:""};
+  if(/^(?:ผงกาแฟ|กาแฟผง)$/.test(n))return {name:"Coffee",note:"Powder"};
+  if(/^น้ำอุ่น$/.test(n))return {name:"Water",note:"Warm"};
+  if(/^น้ำร้อน$/.test(n))return {name:"Water",note:"Hot"};
   if(/^(?:(?:cold|melted|softened|room[- ]temperature|unsalted|salted)\s+)*butter$/i.test(n)||/^เนย(?:ละลาย|เย็น|จืด|เค็ม)?$/.test(n)){if(/cold|เย็น/i.test(n))note="Cold";if(/melted|ละลาย/i.test(n))note+=(note?", ":"")+"Melted";if(/softened/i.test(n))note+=(note?", ":"")+"Softened";if(/unsalted|จืด/i.test(n))note+=(note?", ":"")+"Unsalted";if(/(?:^|\\s)salted\\b|เค็ม/i.test(n))note+=(note?", ":"")+"Salted";return {name:/เนย/.test(n)?"เนย":"Butter",note}}
   if(/yogurt|โยเกิร์ต/i.test(n)){if(/greek/i.test(n))note="Greek-style";else if(/0\s*%|non.?fat/i.test(n))note="0% / Nonfat";else if(/low.?fat|less.?fat|reduced.?fat/i.test(n))note="Less fat";else if(/plain|unsweetened/i.test(n))note="Plain / Unsweetened";else if(/โยเกิร์ต/.test(n))note=n.replace("โยเกิร์ต","").trim();return {name:/โยเกิร์ต/.test(n)?"โยเกิร์ต":"Yogurt",note}}
   if(/^(?:(?:neutral[- ]flavou?red|neutral|flavou?rless)\s+)?vegetable\s+oil$/i.test(n)||/^neutral\s+oil$/i.test(n)||/^น้ำมันพืช(?:รสกลาง)?$/.test(n))return {name:/น้ำมัน/.test(n)?"น้ำมันพืช":"Vegetable Oil",note:/neutral|รสกลาง/i.test(n)?"Neutral-flavored":""};
@@ -4995,8 +5000,8 @@ function applySmartImportReview() {
     ["mascarpone","มาสคาร์โปเน","Mascarpone","dairy",["mascarpone cheese"]],
     ["cheddar_cheese","เชดดาร์ชีส","Cheddar Cheese","dairy"],
     ["egg","ไข่","Egg","eggs",["eggs","whole egg","egg yolk","egg white","yolk","white","egg no.2","eggs no.2","ไข่ไก่","ไข่แดง","ไข่ขาว","ไข่ทั้งฟอง","ไข่เบอร์ 2"]],
-    ["water","น้ำเปล่า","Water","water_liquids",["น้ำ"]],
-    ["brewed_coffee","กาแฟ","Coffee","coffee_tea",["coffee","instant coffee","espresso","espresso coffee","กาแฟผง","เอสเพรสโซ","เอสเปรสโซ"]],
+    ["water","น้ำเปล่า","Water","water_liquids",["น้ำ","น้ำอุ่น","น้ำร้อน"]],
+    ["brewed_coffee","กาแฟ","Coffee","coffee_tea",["coffee","instant coffee","espresso","espresso coffee","กาแฟผง","ผงกาแฟ","เอสเพรสโซ","เอสเปรสโซ"]],
     ["brewed_tea","ชาชง","Brewed Tea","coffee_tea",["tea"]],
     ["thai_tea","ชาไทย","Thai Tea","coffee_tea",["thai tea powder","thai tea mix","ผงชาไทย"]],
     ["coconut_water","น้ำมะพร้าว","Coconut Water","water_liquids",["น้ำมะพร้าวน้ำหอม"]],
@@ -5823,7 +5828,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.5.17";
+  const APP_VERSION = "10.5.18";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
@@ -7853,6 +7858,9 @@ renderLibrary=function(){
     if(/^วิปปิ้งครีมตี$/i.test(base)){note.push("Whipped");base="วิปปิ้งครีม";}
     if(/^น้ำผึ้งป่า$/.test(base)||/^(?:wild|forest) honey$/i.test(base)){note.push("Wild honey");base=/น้ำผึ้ง/.test(base)?"น้ำผึ้ง":"Honey";}
     if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
+    if(/^(?:coffee\s+powder|instant\s+coffee\s+powder|ผงกาแฟ|กาแฟผง)$/i.test(base)){note.push("Powder");base="Coffee";}
+    if(/^น้ำอุ่น$/.test(base)){note.push("Warm");base="Water";}
+    if(/^น้ำร้อน$/.test(base)){note.push("Hot");base="Water";}
     if(/^(?:lime\s+zest|zest\s+of\s+lime|grated\s+lime\s+zest)$/i.test(base)){note.push("Zest");base="Lime";}
     const sugarPart=base.match(/^(sugar)\s+n\s*([12])$/i);
     if(sugarPart){base="Sugar";note.push("N"+sugarPart[2]);}
@@ -8405,14 +8413,22 @@ renderLibrary=function(){
   /* Rename the legacy brewed-coffee default to the agreed canonical Coffee record
      without changing its stable ID or any recipe references. */
   const coffeeRecord=(db.ingredients||[]).find(x=>x.systemId==="brewed_coffee"||x.id==="sys_brewed_coffee");
-  if(coffeeRecord&&coffeeRecord.nameEn==="Brewed Coffee"){
-    coffeeRecord.name="Coffee";coffeeRecord.nameEn="Coffee";
-    if(coffeeRecord.nameTh==="กาแฟชง")coffeeRecord.nameTh="กาแฟ";
+  if(coffeeRecord){
+    if(coffeeRecord.nameEn==="Brewed Coffee"){
+      coffeeRecord.name="Coffee";coffeeRecord.nameEn="Coffee";
+      if(coffeeRecord.nameTh==="กาแฟชง")coffeeRecord.nameTh="กาแฟ";
+    }
     coffeeRecord.aliases=Array.isArray(coffeeRecord.aliases)?coffeeRecord.aliases:[];
-    ["espresso","espresso coffee","instant coffee","กาแฟผง","เอสเพรสโซ","เอสเปรสโซ"].forEach(v=>{if(!coffeeRecord.aliases.some(x=>norm(x)===norm(v)))coffeeRecord.aliases.push(v);});
+    ["espresso","espresso coffee","instant coffee","กาแฟผง","ผงกาแฟ","เอสเพรสโซ","เอสเปรสโซ"].forEach(v=>{if(!coffeeRecord.aliases.some(x=>norm(x)===norm(v)))coffeeRecord.aliases.push(v);});
     coffeeRecord.categoryId="coffee_tea";coffeeRecord.type="coffee_tea";
-    try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
   }
+  const waterRecord=(db.ingredients||[]).find(x=>x.systemId==="water"||x.id==="sys_water");
+  if(waterRecord){
+    waterRecord.aliases=Array.isArray(waterRecord.aliases)?waterRecord.aliases:[];
+    ["น้ำ","น้ำเปล่า","น้ำสะอาด","น้ำอุ่น","น้ำร้อน"].forEach(v=>{if(!waterRecord.aliases.some(x=>norm(x)===norm(v)))waterRecord.aliases.push(v);});
+    waterRecord.categoryId="water_liquids";waterRecord.type="water_liquids";
+  }
+  try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
   /* Ingredient library is the single source for recipe picker and costing links. */
   renderOptions();
   sharedRenderLibrary();
