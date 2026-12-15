@@ -1590,9 +1590,9 @@ Storage
   const searchInput = creamRow.locator('input.rb-smart-library-search');
   await searchInput.waitFor({ state: "visible" });
   await searchInput.fill("Heavy Cream");
-  assert.ok(await creamPicker.locator('option[value="lib:smoke-heavy-cream"]').isVisible(),
+  assert.equal(await creamPicker.locator('option[value="lib:smoke-heavy-cream"]').evaluate(option=>option.hidden),false,
     "Library search must filter to a selectable same-category match.");
-  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').isVisible(), false,
+  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').evaluate(option=>option.hidden),true,
     "A search query must hide nonmatching choices.");
   await creamPicker.selectOption("lib:smoke-heavy-cream");
   await searchInput.fill("Whole Milk");
@@ -1605,7 +1605,7 @@ Storage
   await creamPicker.selectOption("lib:smoke-heavy-cream");
   await creamSearchButton.click();
   await searchInput.waitFor({state:"hidden"});
-  assert.ok(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').isVisible(),
+  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').evaluate(option=>option.hidden),false,
     "Closing Library search must restore every same-category option.");
   await creamSearchButton.click();
   await searchInput.waitFor({state:"visible"});
