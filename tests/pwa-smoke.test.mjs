@@ -1586,8 +1586,11 @@ Storage
   const creamSearchButton = creamRow.locator(".rb-smart-library-search-toggle");
   assert.equal(await creamSearchButton.count(), 1,
     "Every ingredient row must expose a visible Library search button, including automatic matches.");
-  await creamSearchButton.click();
+  assert.match(await creamSearchButton.innerText(),/ค้นหา Library/,
+    "The manual search control must be clearly labelled.");
   const searchInput = creamRow.locator('input.rb-smart-library-search');
+  await searchInput.waitFor({state:"hidden"});
+  await creamSearchButton.click();
   await searchInput.waitFor({ state: "visible" });
   await searchInput.fill("Heavy Cream");
   assert.equal(await creamPicker.locator('option[value="lib:smoke-heavy-cream"]').evaluate(option=>option.hidden),false,
