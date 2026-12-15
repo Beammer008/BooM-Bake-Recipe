@@ -1698,8 +1698,13 @@ const belcoladeSource=[
   "FINAL ASSEMBLY","Insert the frozen almond-lime centre into the chocolate mousse.","Freeze before glazing."
 ].join("\n");
 const belcolade=parse(belcoladeSource);
-console.log("BELCOLADE",belcolade.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,source:x.sourceText})),belcolade.components.map(x=>x.title),belcolade.instructions);
 assert.equal(belcolade.ingredients.length,41,"Belcolade entremet: all 41 measured ingredient rows across seven real components must survive.");
+assert.equal(belcolade.ingredients.find(x=>x.name==="Lemon zest")?.used,1,"each must parse as a countable quantity for lemon zest.");
+assert.equal(belcolade.ingredients.find(x=>x.name==="Lemon zest")?.usageUnit,"pcs","each must normalize to pcs.");
+assert.equal(belcolade.ingredients.find(x=>x.name==="Lime zest")?.used,2,"each must preserve the two-lime quantity.");
+assert.ok(!belcolade.components.some(x=>/\\d+\\s*g$/i.test(x.title)),"Measured glaze rows must never remain as fake components.");
+assert.equal(belcolade.ingredients.find(x=>x.name==="Neutral mirror glaze")?.groupName,"Mirror Glaze",
+  "The neutral glaze ingredient must remain in the real Mirror Glaze component, not create a duplicate group.");
 for(const title of ["Almond Crumble","Almond Joconde Biscuit","Lime Cream","Lemon Simple Syrup","Almond and Almond Milk Mousse","So'Choc Chocolate Mousse","Mirror Glaze"]) {
   assert.ok(belcolade.components.some(c=>c.title===title),"Belcolade entremet component missing: "+title);
 }
