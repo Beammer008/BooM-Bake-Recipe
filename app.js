@@ -8000,6 +8000,17 @@ renderLibrary=function(){
     }
     return null;
   }
+  function resolveVisible(value){
+    const all=db.ingredients;
+    try{
+      // Reuse the full canonical resolver without allowing its normal editor
+      // behavior to unhide a Library item during a Smart Import preview.
+      db.ingredients=all.filter(item=>item&&!item.hidden);
+      return resolve(value);
+    }finally{
+      db.ingredients=all;
+    }
+  }
   function shownName(item){
     if(!item)return "";
     return lang()==="en"?(item.nameEn||item.name):(item.nameTh||item.name);
@@ -8335,7 +8346,7 @@ renderLibrary=function(){
       if(item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1){
         item.alternativeDetails=item.alternatives.map(option=>{
           const parsedOption=parseName(option);
-          const optionMatch=resolve(parsedOption.base||option);
+          const optionMatch=resolveVisible(parsedOption.base||option);
           const optionIsThai=isThai(option);
           return {
             source:option,
@@ -8350,7 +8361,7 @@ renderLibrary=function(){
         return;
       }
       const parsed=parseName(item.name);
-      const match=resolve(item.name);
+      const match=resolveVisible(item.name);
       if(match){item.name=sourceWasThai?(match.nameTh||match.name):(match.nameEn||match.name);item.ingredientId=match.id;}
       else item.name=parsed.base||item.name;
       item.preparationNote=[item.preparationNote,...parsed.note].filter(Boolean).join("; ");
