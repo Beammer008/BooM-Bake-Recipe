@@ -149,7 +149,7 @@
   function hasFamilyName(name,family){
     const key=norm(name);
     return (genericFamilies[family]||[]).some(word=>{
-      if(/[\u0E00-\u0E7F]/.test(word))return key.includes(word);
+      if(/[\u0E00-\u0E7F]/.test(word))return word==="น้ำ"?key===word:key.includes(word);
       return new RegExp("(^|\\s)"+word+"(\\s|$)","i").test(key);
     });
   }
