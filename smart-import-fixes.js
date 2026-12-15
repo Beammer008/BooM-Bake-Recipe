@@ -14,6 +14,7 @@
     window.parseSmartRecipeContent=function(raw){
       const original=String(raw||"");
       const result=previousParser(original)||{};
+      if(/Cream of Tartar/i.test(original))console.log("DIAG BEFORE TIMELINE FIX",JSON.stringify({ingredients:result.ingredients,components:result.components,instructions:result.instructions},null,2));
       const lines=original.replace(/\r/g,"").split("\n");
       const lineGroups=[];
       const sections=[];
