@@ -147,5 +147,4 @@
     });
     result.rawSource=original;return result;
   };
-  parseSmartRecipeContent=window.parseSmartRecipeContent;
 })();
