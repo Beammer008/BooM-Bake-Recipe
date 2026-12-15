@@ -5021,7 +5021,7 @@ function applySmartImportReview() {
     ["pandan_extract","สารสกัดใบเตย","Pandan Extract","flavorings",["pandan extract","cold-pressed pandan extract","สารสกัดใบเตยธรรมชาติ","สารสกัดใบเตยเข้มข้นสกัด"]],
     ["pandan_leaves","ใบเตย","Pandan Leaves","flavorings",["pandan leaves","fresh pandan leaves","ใบเตยสด"]],
     ["sparkling_water","น้ำโซดา","Sparkling Water","water_liquids",["soda water"]],
-    ["instant_yeast","ยีสต์แห้งสำเร็จรูป","Instant Yeast","leaveners",["instant dry yeast","ยีสต์"]],
+    ["instant_yeast","ยีสต์แห้งสำเร็จรูป","Instant Yeast","leaveners",["instant yeast","instant dry yeast","osmotolerant instant yeast","ยีสต์"]],
     ["active_dry_yeast","ยีสต์แห้ง","Active Dry Yeast","leaveners"],
     ["fresh_yeast","ยีสต์สด","Fresh Yeast","leaveners",["compressed yeast"]],
     ["baking_powder","ผงฟู","Baking Powder","leaveners"],
@@ -7819,7 +7819,7 @@ renderLibrary=function(){
     .replace(/[‐‑‒–—]/g,"-").replace(/[^\p{L}\p{N}%]+/gu," ").trim().replace(/\s+/g," ");
   const prepWords=[
     [/\b(room temperature|at room temperature|room-temp)\b/gi,"Room temperature"],
-    [/\b(fine)\b/gi,"Fine"],[/คุณภาพสูง/g,"High quality"],[/\b(high[- ]quality|premium)\b/gi,"High quality"],
+    [/\b(fine)\b/gi,"Fine"],[/\b(osmotolerant)\b/gi,"Osmotolerant"],[/คุณภาพสูง/g,"High quality"],[/\b(high[- ]quality|premium)\b/gi,"High quality"],
     [/\b(melted)\b/gi,"Melted"],[/\b(softened)\b/gi,"Softened"],
     [/\b(chopped|roughly chopped|finely chopped)\b/gi,"Chopped"],
     [/\b(fresh)\b/gi,"Fresh"],[/\b(ice[- ]cold)\b/gi,"Ice-cold"],[/\b(cold)\b/gi,"Cold"],
@@ -7840,7 +7840,7 @@ renderLibrary=function(){
     "matcha":"matcha powder","matcha powder":"matcha powder","green tea powder":"matcha powder","ผงมัทฉะ":"matcha powder","ผงชาเขียว":"matcha powder",
     "lady finger":"ladyfinger","lady fingers":"ladyfinger","savoiardi":"ladyfinger","sponge fingers":"ladyfinger","เลดี้ฟิงเกอร์":"ladyfinger",
     "almond flour":"almond flour","fine almond flour":"almond flour","almond meal":"almond flour","ground almond":"almond flour",
-    "ground almonds":"almond flour","almond powder":"almond flour","white almond powder":"almond flour","plain flour":"all-purpose flour",
+    "ground almonds":"almond flour","almond powder":"almond flour","white almond powder":"almond flour","plain flour":"all-purpose flour","lemon zest":"lemon","lime juice":"lime",
     "อัลมอนด์ป่น":"almond flour","ผงอัลมอนด์":"almond flour",
     "bakery sugar":"caster sugar","น้ำตาลเบเกอรี่":"caster sugar",
     "plain unsweetened yogurt":"yogurt","unsweetened yogurt":"yogurt",
@@ -7871,6 +7871,8 @@ renderLibrary=function(){
     if(/^วิปปิ้งครีมตี$/i.test(base)){note.push("Whipped");base="วิปปิ้งครีม";}
     if(/^น้ำผึ้งป่า$/.test(base)||/^(?:wild|forest) honey$/i.test(base)){note.push("Wild honey");base=/น้ำผึ้ง/.test(base)?"น้ำผึ้ง":"Honey";}
     if(/^lemon\s+juice$/i.test(base)){note.push("Juice");base="Lemon";}
+    if(/^lemon\s+zest$/i.test(base)){note.push("Zest");base="Lemon";}
+    if(/^lime\s+juice$/i.test(base)){note.push("Juice");base="Lime";}
     if(/^(?:coffee\s+powder|instant\s+coffee\s+powder|ผงกาแฟ|กาแฟผง)$/i.test(base)){note.push("Powder");base="Coffee";}
     if(/^น้ำอุ่น$/.test(base)){note.push("Warm");base="Water";}
     if(/^น้ำร้อน$/.test(base)){note.push("Hot");base="Water";}
@@ -8015,7 +8017,8 @@ renderLibrary=function(){
     }
     const canonical=forced[target];
     if(canonical){
-      const hits=all.filter(x=>terms(x).includes(canonical));
+      const canonicalKey=norm(canonical);
+      const hits=all.filter(x=>terms(x).includes(canonicalKey));
       if(hits.length===1)return restoreIfHidden(hits[0]);
       if(hits.length>1)return null;
     }
