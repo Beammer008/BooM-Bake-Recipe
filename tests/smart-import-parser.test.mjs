@@ -1787,7 +1787,7 @@ const operaRoyalSource=[
   "Chill until firm, release the frame and finish with a thin ganache layer.",
   "Portion and Present",
   "Trim with a hot dry knife and decorate with gold leaf."
-].join("\\n");
+].join("\n");
 const operaRoyal=parse(operaRoyalSource);
 assert.equal(operaRoyal.ingredients.filter(x=>x.used>0).length,16,
   "Royal Gâteau Opéra: all 16 measured ingredient rows across four sub-recipes must survive.");
