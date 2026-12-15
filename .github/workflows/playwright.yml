@@ -28,11 +28,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright and Chromium + WebKit
-        run: |
-          npm init -y
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium webkit
       - name: Check JavaScript syntax
         run: |
           node --check app.js
@@ -46,6 +41,11 @@ jobs:
         run: node tests/smart-import-intelligence.test.mjs
       - name: Run Smart Import Library matching regression tests
         run: node tests/smart-import-matching.test.mjs
+      - name: Install Playwright and Chromium + WebKit
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium webkit
       - name: Start local PWA server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/rebel-baker-server.log 2>&1 &
