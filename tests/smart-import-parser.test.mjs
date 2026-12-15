@@ -1713,6 +1713,8 @@ assert.ok(timelineGroupSafety.ingredients.some(item=>/egg/i.test(item.name)&&ite
   "The later measured egg row in the Sponge group must survive timeline cleanup.");
 assert.ok(timelineGroupSafety.ingredients.some(item=>/cake flour/i.test(item.name)&&item.groupName==="Sponge"),
   "A measured Cake Flour line duplicated inside the timeline must still survive as a later Sponge ingredient.");
+assert.ok(!timelineGroupSafety.ingredients.some(item=>/cake flour/i.test(item.name)&&!item.groupName),
+  "The timeline-only measured Cake Flour occurrence must not leak into Ingredients.");
 const spongeComponent=timelineGroupSafety.components.find(item=>/sponge/i.test(item.title));
 assert.ok(spongeComponent&&spongeComponent.ingredients.some(item=>/flour/i.test(item.name)),
   "The Sponge component ingredient list must retain its measured flour row.");
