@@ -1782,7 +1782,7 @@ Storage
     newRecipe();
   });
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Numeric ID Test\\nIngredients\\n10 g Numeric Match Test");
+  await page.locator("#smartImportText").fill("Numeric ID Test\nIngredients\n10 g Numeric Match Test");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const numericMatchRow=page.locator("#smartImportReviewList .smart-review-item").first();
