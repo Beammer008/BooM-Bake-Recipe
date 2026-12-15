@@ -1772,3 +1772,71 @@ assert.match(timelineGroupSafety.instructions,/Day 1: Mix and bake the sponge/);
 assert.match(timelineGroupSafety.instructions,/Fold the sponge into the mousse/);
 console.log("PASS: timeline/group-name collisions do not delete measured ingredients.");
 
+
+
+// 10.5.17 integration: recover separately costable ingredients from Method clauses
+// only after the established multilingual parser and final runtime fix bundle.
+const intelligenceSource = await readFile("smart-import-intelligence.js", "utf8");
+const reasoningDb = {ingredients:[
+  {id:"milk",name:"Milk",nameTh:"นม",nameEn:"Milk",aliases:["นม","นมสด"]},
+  {id:"flour",name:"All-Purpose Flour",nameTh:"แป้งอเนกประสงค์",nameEn:"All-Purpose Flour",aliases:["flour","แป้ง"]},
+  {id:"oat",name:"Oat",aliases:["oats","ข้าวโอ๊ต"]},
+  {id:"sesame",name:"Black Sesame",aliases:["black sesame","งาดำ"]},
+  {id:"pandan",name:"Pandan Juice",aliases:["pandan juice","น้ำใบเตย"]},
+  {id:"color",name:"Food Coloring",aliases:["food coloring","สีผสมอาหาร"]}
+]};
+const reasoningWindow={parseSmartRecipeContent:parse};
+const reasoningParser=new Function("window","db",
+  intelligenceSource+";return window.parseSmartRecipeContent;"
+)(reasoningWindow,reasoningDb);
+const methodCompound=reasoningParser([
+  "[LAYER 1: Sponge]",
+  "Ingredients",
+  "100 g milk",
+  "Method",
+  "ผสมนมกับแป้ง 20 กรัม"
+].join("\n"));
+assert.ok(methodCompound.ingredients.some(x=>/milk/i.test(x.name)),
+  "Method recovery must not duplicate or remove an ingredient already listed.");
+assert.ok(methodCompound.ingredients.some(x=>/flour/i.test(x.name)&&Number(x.used)===20&&x.usageUnit==="g"),
+  "A distinct flour mention and its adjacent quantity must be recovered from the Thai Method clause.");
+assert.match(methodCompound.instructions,/ผสมนมกับแป้ง 20 กรัม/,
+  "The complete original mixing relation must remain in Method.");
+const methodAlternative=reasoningParser([
+  "[LAYER 1: Sponge]",
+  "Method",
+  "Fold in pandan juice or food coloring."
+].join("\n"));
+assert.ok(methodAlternative.ingredients.some(x=>x.choiceType==="one-of"&&
+  x.alternatives.includes("Pandan Juice")&&x.alternatives.includes("Food Coloring")),
+  "OR alternatives in Method must remain a one-of choice, never become two simultaneous ingredients.");
+const thaiMethodChoice=reasoningParser([
+  "[LAYER 1: Sponge]",
+  "Method",
+  "ใช้ น้ำใบเตยหรือสีผสมอาหาร"
+].join("\n"));
+assert.ok(thaiMethodChoice.ingredients.some(x=>x.choiceType==="one-of"&&
+  x.alternatives.includes("Pandan Juice")&&x.alternatives.includes("Food Coloring")),
+  "The production parser must classify Thai ใช้ as Method before resolving its OR alternatives.");
+
+console.log("PASS: 10.5.17 integrated Method-to-ingredient recovery preserves method text and separates costable ingredients.");
+
+
+// Run the final reasoning layer over the full seven-layer Emerald stress fixture.
+// Every ingredient is already represented in its component list; Method references
+// must not create a second cost row or alter the exact source-ordered Method.
+const emeraldReasoningDb={ingredients:emeraldExact.ingredients.map((item,index)=>({
+  id:"emerald-"+index,
+  name:item.name,
+  aliases:[item.name]
+}))};
+const emeraldReasoningWindow={parseSmartRecipeContent:parse};
+new Function("window","db",intelligenceSource)(emeraldReasoningWindow,emeraldReasoningDb);
+const emeraldWithReasoning=emeraldReasoningWindow.parseSmartRecipeContent(emeraldExactSource);
+assert.equal(emeraldWithReasoning.ingredients.length,emeraldExact.ingredients.length,
+  "The seven-layer Emerald fixture must not gain duplicate ingredient rows from its Method.");
+assert.deepEqual(emeraldWithReasoning.instructions,emeraldExact.instructions,
+  "The seven-layer Emerald Method must remain byte-for-byte unchanged after reasoning.");
+assert.equal(emeraldWithReasoning.rawSource,emeraldExactSource,
+  "The seven-layer Emerald original source must remain intact.");
+console.log("PASS: full seven-layer Emerald fixture remains unchanged after final ingredient reasoning layer.");
