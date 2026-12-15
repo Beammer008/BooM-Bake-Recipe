@@ -970,7 +970,28 @@
       if(!normalize(item.line)||finalSeen.has(key))return false;
       finalSeen.add(key);return true;
     }).map(item=>item.line);
-    result.instructions=sourceOrdered.join("\n");
+    // A structured component parser may emit a clean title while the source-order
+    // pass also retains the original "Layer N: Title" line. Keep the exact source
+    // heading and drop only the synthetic duplicate; do not rewrite the source.
+    const componentHeadingKey=line=>{
+      const value=clean(line).replace(/^#{1,6}\s*/,"").trim();
+      const bracket=value.match(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+?)\s*\]$/i);
+      const explicit=value.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
+      const title=(bracket&&bracket[1])||(explicit&&explicit[1])||value;
+      const component=(Array.isArray(result.components)?result.components:[])
+        .find(item=>normalize(item&&item.title)===normalize(title));
+      return component?normalize(component.title):"";
+    };
+    const isExactSourceLine=line=>lines.some(raw=>normalize(stripMarker(raw))===normalize(stripMarker(line)));
+    const deduped=[];
+    sourceOrdered.forEach(line=>{
+      const key=componentHeadingKey(line);
+      if(!key){deduped.push(line);return;}
+      const previousIndex=deduped.findIndex(existing=>componentHeadingKey(existing)===key);
+      if(previousIndex<0){deduped.push(line);return;}
+      if(!isExactSourceLine(deduped[previousIndex])&&isExactSourceLine(line))deduped[previousIndex]=line;
+    });
+    result.instructions=deduped.join("\n");
     result.rawSource=original;
     return result;
   };
