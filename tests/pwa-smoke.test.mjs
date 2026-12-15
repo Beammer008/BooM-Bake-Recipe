@@ -1164,6 +1164,7 @@ Storage
     "The restored Method must be saved back into the existing draft record.");
 
   // Recipe history must provide a true side-by-side comparison of prior and current saves.
+  await page.evaluate(()=>showPage("recipes"));
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
   }).locator(".recipe-open-name").click();
