@@ -1732,6 +1732,8 @@ Storage
     "น้ำผึ้งป่า must automatically resolve to the canonical Honey Library record.");
   assert.match(await wildHoneyRow.textContent(),/Honey|น้ำผึ้ง/,
     "The selected Library identity must be Honey, not a new wild-honey ingredient.");
+  assert.match(await wildHoneyRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/หมวดนี้/,
+    "Wild Honey must use the matched Honey Library category rather than the unknown Others fallback.");
   await page.locator("#smartImportReview button.primary").click();
   const honeyRowState=await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(rows=>
     rows.filter(row=>row.querySelector(".name-input")?.value.trim()).map(row=>({
