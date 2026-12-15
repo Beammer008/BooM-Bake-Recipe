@@ -58,7 +58,7 @@ try {
     "Procedural sentences must never be imported as ingredient names.");
   for(const title of ["Vanilla Sponge","Almond Crunch","Berry Insert","Citrus Jelly","Chocolate Cremeux","Vanilla Mousse","Neutral Glaze","Decoration & Assembly"]){
     const lines=layerResult.method.split(/\r?\n/).map(x=>x.trim());
-    const count=lines.filter(line=>line===title||line.replace(/^Layer\s+\d+\s*[:：.-]\s*/i,"")===title).length;
+    const count=lines.filter(line=>line.replace(/^\[(.*)\]$/,"$1").replace(/^Layer\s+\d+\s*[:：.-]\s*/i,"").trim()===title).length;
     assert.equal(count,1,"Method must show the source component heading exactly once: "+title);
   }
 
@@ -129,7 +129,7 @@ try {
   assert.equal(parisResult.sourceCredit,"Julien Alvarez");
   assert.ok(parisResult.ingredients.length>=25,
     "The live parser must retain the professional Paris Brest component ingredient list.");
-  assert.ok(!parisResult.ingredients.some(x=>/^(?:Melt|Mix|Prepare|Spread|Place|Heat)\\b/i.test(x.name)),
+  assert.ok(!parisResult.ingredients.some(x=>/^(?:Melt|Mix|Prepare|Spread|Place|Heat)\b/i.test(x.name)),
     "Paris Brest method paragraphs must never become ingredient names.");
   assert.equal(parisResult.ingredients.filter(x=>/^HAZELNUT SABLÉ$/i.test(x.name)&&!(Number(x.used)>0)).length,0,
     "Paris Brest component headings must not become unquantified ingredients.");
