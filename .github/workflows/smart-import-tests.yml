@@ -12,6 +12,7 @@ on:
     paths:
       - "app.js"
       - "smart-import-fixes.js"
+      - "smart-import-intelligence.js"
       - "tests/**"
       - ".github/workflows/smart-import-tests.yml"
 
