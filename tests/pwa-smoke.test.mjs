@@ -1833,8 +1833,7 @@ Storage
     clearRecipeDraft();
   });
 
-  // If the classifier genuinely cannot determine a category, search the full
-  // visible Library and label the scope honestly.
+  // Uncertain ingredients search on demand; no Library-wide dropdown is shown.
   await page.evaluate(() => {
     newRecipe();
     window.__rbOriginalClassifyForTest=window.rbIngredientClassify;
@@ -1850,11 +1849,17 @@ Storage
   const unknownCategoryRow=page.locator("#smartImportReviewList .smart-review-item").first();
   const unknownCategorySelect=unknownCategoryRow.locator("select[data-smart-index]");
   const unknownCategoryValues=await unknownCategorySelect.locator("option").evaluateAll(options=>options.map(option=>option.value));
-  assert.ok(unknownCategoryValues.includes("lib:smoke-almond-flour")&&unknownCategoryValues.includes("lib:smoke-heavy-cream"),
-    "An unknown category must leave all visible Library categories searchable.");
-  assert.match(await unknownCategoryRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/ทั้งหมด/,
-    "Unknown category search must clearly indicate that it covers the whole Library.");
-  await unknownCategorySelect.selectOption("lib:smoke-almond-flour");
+  assert.deepEqual(unknownCategoryValues,["","recipe","skip"],
+    "An uncertain ingredient must not expose the full Library as dropdown options.");
+  assert.equal(await unknownCategoryRow.locator(".rb-smart-library-search-toggle").count(),1,
+    "An uncertain ingredient must offer an explicit Library search.");
+  await unknownCategoryRow.locator(".rb-smart-library-search-toggle").click();
+  await unknownCategoryRow.locator("input.rb-smart-library-search").fill("almond flour");
+  const almondResult=unknownCategoryRow.locator('[data-smart-action="choose-library"][data-library-id="smoke-almond-flour"]');
+  await almondResult.waitFor({state:"visible"});
+  await almondResult.click();
+  assert.equal(await unknownCategorySelect.inputValue(),"lib:smoke-almond-flour",
+    "A search result must become the selected Library match.");
   await page.locator("#smartImportReview button.primary").click();
   const appliedUnknownCategory=await page.locator("#ingredientRows .ingredient-data-row").first().evaluate(row=>({
     name:row.querySelector(".name-input").value,
@@ -1872,7 +1877,7 @@ Storage
     clearRecipeDraft();
   });
 
-  // Cancelling replacement must not create a Library item or learn aliases.
+  // If Library search returns no result, only the two agreed fallback choices appear.
   await page.evaluate(() => {
     newRecipe();
     const row=document.querySelector("#ingredientRows .ingredient-data-row");
@@ -1884,8 +1889,17 @@ Storage
   await page.locator("#smartImportText").fill("Cancelled Create Test\nIngredients\n23 g rare pandan flour\n20 g Honey");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
-  await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("create");
-  await page.locator('#smartImportReviewList select[data-smart-index="1"]').selectOption("matched");
+  const rareRow=page.locator('#smartImportReviewList .smart-review-item[data-smart-review-index="0"]');
+  const rareSelect=rareRow.locator("select[data-smart-index]");
+  await rareRow.locator(".rb-smart-library-search-toggle").click();
+  await rareRow.locator("input.rb-smart-library-search").fill("rare pandan flour");
+  await rareRow.locator(".rb-smart-no-result-actions").waitFor({state:"visible"});
+  assert.equal(await rareRow.locator(".rb-smart-no-result-actions button").count(),2,
+    "No Library match must show exactly two fallback choices.");
+  assert.equal(await rareRow.locator(".rb-smart-no-result-actions button").nth(0).textContent(),"ใช้เฉพาะสูตรนี้");
+  assert.equal(await rareRow.locator(".rb-smart-no-result-actions button").nth(1).textContent(),"ไม่ใช้รายการนี้");
+  await rareRow.locator('[data-smart-action="recipe"]').click();
+  assert.equal(await rareSelect.inputValue(),"recipe");
   await page.evaluate(() => {
     if(pendingSmartIngredients[1])pendingSmartIngredients[1].originalName="Synthetic Honey Alias";
     const original=window.confirm;
@@ -1893,7 +1907,7 @@ Storage
     try{applySmartImportReview();}finally{window.confirm=original;}
   });
   assert.ok(await page.evaluate(()=>!db.ingredients.some(item=>String(item.name||"").toLowerCase()==="rare pandan flour")),
-    "Cancelling replacement must not leave a newly created Library ingredient behind.");
+    "Using an ingredient only in this recipe must not create a Library item.");
   assert.ok(await page.evaluate(()=>!db.ingredients.find(item=>item.nameEn==="Honey").aliases.includes("Synthetic Honey Alias")),
     "Cancelling replacement must not persist a pending alias on an existing Library item.");
   assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"Water",
