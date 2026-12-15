@@ -52,6 +52,10 @@ try {
   for(const step of ["Whisk the eggs and sugar until ribbon stage.","Fold the toasted nuts through the crisp base.","Cook the berry puree and set the insert.","Heat the juice and set the jelly.","Cook the cremeux and chill.","Fold the whipped cream into the mousse.","Blend the glaze and pour over the frozen dessert.","Finish with toasted hazelnuts."])
     assert.ok(layerResult.method.includes(step),"Live parser lost Method step "+step);
   assert.equal(layerResult.raw,true);
+  assert.equal(layerResult.ingredients.filter(x=>x.name==="Hazelnut").length,1,
+    "A Finish method sentence must not create a duplicate Hazelnut ingredient.");
+  assert.ok(!layerResult.method.includes("Optional Ingredients"),
+    "An ingredient-only section heading must not leak into Method.");
   assert.deepEqual(layerResult.ingredients.filter(x=>x.used===""||x.used==null).map(x=>x.name).sort(),["Egg","Granulated Sugar"],
     "Only the two genuine ingredient entities recovered from Method may be added without quantities.");
   assert.ok(!layerResult.ingredients.some(x=>/Whisk the eggs|Fold the toasted nuts|Cook the berry puree|Heat the juice|Blend the glaze/.test(x.name)),
