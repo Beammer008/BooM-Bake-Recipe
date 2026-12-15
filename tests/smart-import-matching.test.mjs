@@ -81,6 +81,11 @@ const cases = [
   ["fresh raspberries","Raspberry","Fresh"],
   ["Lemon Juice","Lemon","Juice"],
   ["Fine Sea Salt","Sea Salt","Fine"],
+  ["นมพาสเจอไรด์","Milk",""],
+  ["เกลือทะเลป่น","Sea Salt",""],
+  ["น้ำผึ้งป่า","Honey",""],
+  ["วิปปิ้งครีมตี","Whipping Cream",""],
+  ["น้ำส้มยูซุ","Yuzu Juice",""],
   ["Cocoa Butter","Cocoa Butter",""],
   ["Freeze-dried raspberry pieces","Freeze-Dried Raspberry Pieces",""]
 ];
