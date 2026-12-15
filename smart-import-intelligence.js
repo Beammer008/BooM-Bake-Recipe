@@ -165,6 +165,7 @@
       let m=raw.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
       if(m){current=clean(m[1]);continue;}
       const heading=raw.replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/[:：]\s*$/,"").trim();
+      if(/^(?:ingredients?|method)$/i.test(heading))continue;
       m=heading.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
       if(m){current=clean(m[1]);continue;}
       const candidate=(components||[]).find(component=>norm(component.title)===norm(heading));
