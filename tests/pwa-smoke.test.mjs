@@ -1826,12 +1826,12 @@ Storage
     };
   });
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Unknown Category\nIngredients\n100 g Granulated Sugar\nMystery Powder 10 g");
+  await page.locator("#smartImportText").fill("Unknown Category\nIngredients\n100 g Baking Soda\nMystery Powder 10 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const certainMatchRow=page.locator('#smartImportReviewList .smart-review-item[data-smart-review-index="0"]');
   assert.equal(await certainMatchRow.locator(".rb-smart-auto-match").count(),1,
-    "A certain Basic Ingredient match must be applied automatically.");
+    "A certain Basic Ingredient match (Baking Soda) must be applied automatically.");
   assert.equal(await certainMatchRow.locator(".rb-smart-library-search-toggle").count(),0,
     "A certain Basic Ingredient match must not show a Library search button.");
   const unknownCategoryRow=page.locator('#smartImportReviewList .smart-review-item[data-smart-review-index="1"]');
