@@ -44,7 +44,7 @@
     return Number(value);
   }
   function quantity(segment){
-    const source=clean(segment).replace(/^(?:remaining|the|some|additional|extra)\\s+/i,"");
+    const source=clean(segment).replace(/^(?:remaining|the|some|additional|extra)\s+/i,"");
     const eggPart=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*eggs?\s+(yolks?|whites?)$/i);
     if(eggPart)return {text:"egg "+eggPart[2].replace(/s$/i,""),used:numericAmount(eggPart[1]),unit:"pcs"};
     const countable=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?)$/i);
