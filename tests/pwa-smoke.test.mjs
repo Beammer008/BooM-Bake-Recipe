@@ -1191,6 +1191,17 @@ Storage
   await page.locator("[data-rb-close-compare]").click();
 
   // Production must consume the earliest-expiring lots first and preserve cost traceability.
+  // Seed an inventory fixture directly; Smart Import no longer exposes a global Create action.
+  const createdIngredient=await page.evaluate(()=>{
+    const item={
+      id:"smoke-stock-ingredient",name:"Black Garlic Powder",nameEn:"Black Garlic Powder",nameTh:"",
+      type:"others",categoryId:"others",source:"user",hidden:false,aliases:[],
+      packQty:0,packUnit:"g",packPrice:0
+    };
+    db.ingredients.push(item);
+    persist();
+    return item;
+  });
   await page.locator('.bottom-nav button[data-page="studio"]').click();
   await page.locator('[data-studio-tab="stock"]').click();
   await page.locator("#rbStockIngredient").selectOption(createdIngredient.id);
