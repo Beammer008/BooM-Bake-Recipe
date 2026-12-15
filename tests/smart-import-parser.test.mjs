@@ -1867,3 +1867,45 @@ assert.deepEqual(emeraldWithReasoning.instructions,emeraldExact.instructions,
 assert.equal(emeraldWithReasoning.rawSource,emeraldExactSource,
   "The seven-layer Emerald original source must remain intact.");
 console.log("PASS: full seven-layer Emerald fixture remains unchanged after final ingredient reasoning layer.");
+
+
+// 10.5.19 source-first classification: mixed-language ingredient rows and
+// Method blocks are reconciled against the original section order.
+const roleRecovery=fixedMethodParser([
+  "Mixed Source Recovery Cake",
+  "1. Sponge",
+  "Ingredients",
+  "200 g cake flour",
+  "100 g caster sugar",
+  "5 g Coffee Powder",
+  "30 ml warm water",
+  "Method",
+  "Mix coffee powder with warm water until dissolved.",
+  "Fold the mixture into the batter.",
+  "2. Filling",
+  "Ingredients",
+  "100 g whipping cream frozen",
+  "20 g icing sugar",
+  "Method",
+  "ตีวิปปิ้งครีมแช่แข็งกับน้ำตาลไอซิ่งจนตั้งยอดอ่อน",
+  "Storage",
+  "Keep chilled."
+].join("\n"));
+assert.equal(roleRecovery.ingredients.length,6,
+  "All measured ingredients from both component sections must survive source-first reconciliation.");
+assert.deepEqual(roleRecovery.components.map(x=>x.title).filter(x=>["Sponge","Filling"].includes(x)),["Sponge","Filling"],
+  "Component headings must remain intact and ordered.");
+assert.equal(roleRecovery.components.find(x=>x.title==="Sponge")?.ingredients.length,4,
+  "All Sponge ingredients must remain grouped under Sponge.");
+assert.equal(roleRecovery.components.find(x=>x.title==="Filling")?.ingredients.length,2,
+  "All Filling ingredients must remain grouped under Filling.");
+assert.deepEqual(roleRecovery.instructions.split("\n").filter(line=>/Mix coffee|Fold the mixture|ตีวิปปิ้ง/.test(line)),[
+  "Mix coffee powder with warm water until dissolved.",
+  "Fold the mixture into the batter.",
+  "ตีวิปปิ้งครีมแช่แข็งกับน้ำตาลไอซิ่งจนตั้งยอดอ่อน"
+],"Thai/English Method steps must remain complete and in source order.");
+assert.ok(!roleRecovery.ingredients.some(x=>/Mix coffee|Fold the mixture|ตีวิปปิ้ง/.test(x.name)),
+  "Method sentences must never appear as ingredient rows.");
+assert.doesNotMatch(roleRecovery.instructions,/Keep chilled/,
+  "Storage notes must not leak into Method.");
+console.log("PASS: 10.5.19 source-first Thai/English ingredient-versus-Method classification.");
