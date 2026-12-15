@@ -455,3 +455,33 @@ for(const source of [
   assert.equal(productionResolver.resolve(source)?.name,"Brown Sugar",source+" must auto-resolve to Brown Sugar, not prompt for a new ingredient.");
 }
 console.log("PASS: final production resolver against actual seeded Default Library — Thai Baking Soda spelling variants and Brown Sugar baking-purpose descriptors.");
+
+
+// Audit ingredient vocabulary from three independent professional/public recipes
+// against the real seeded Default Library using the final production resolver.
+const independentRecipeTerms=[
+  "Butter","Sugar","White almond powder","Flour","Salt","Lemon zest","Whole eggs","Melted butter","Egg whites",
+  "Glucose","Lime juice","Lemon juice","Lime zest","Almond praline paste","Almond milk","Whole milk",
+  "Gelatin sheets","Whipping cream","Dark chocolate","Fresh cream","Egg yolks","Invert sugar","Milk chocolate",
+  "Neutral mirror glaze","Bread flour","Water","Milk powder","Osmotolerant instant yeast","Granulated sugar",
+  "Salted butter","Prefermented dough","Roll-in salted butter","Roll-in sugar","Spreadable butter",
+  "Heavy cream","Glucose syrup","Guittard Coucher du Soleil 72% Dark Chocolate","Unsalted butter",
+  "Eggs","Icing sugar","Ground almonds","Plain flour","Coffee extract","Caster sugar","Fresh coffee"
+];
+const independentMatchAudit=independentRecipeTerms.map(source=>({
+  source,
+  match:productionResolver.resolve(source)?.name||null
+}));
+const independentMatched=independentMatchAudit.filter(x=>x.match);
+const independentUnmatched=independentMatchAudit.filter(x=>!x.match);
+console.log("INDEPENDENT DEFAULT LIBRARY MATCH AUDIT",JSON.stringify({
+  total:independentMatchAudit.length,
+  matched:independentMatched.length,
+  unmatched:independentUnmatched.length,
+  unmatchedNames:independentUnmatched.map(x=>x.source),
+  matches:independentMatched
+}));
+for(const source of ["Butter","Flour","Water","Salt","Gelatin sheets","Whipping cream","Dark chocolate","Bread flour","Milk powder","Glucose syrup","Ground almonds","Icing sugar"]) {
+  assert.ok(productionResolver.resolve(source),
+    "A basic independent pastry ingredient must resolve against the seeded Default Library: "+source);
+}
