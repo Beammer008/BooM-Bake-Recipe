@@ -1592,6 +1592,12 @@ Storage
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
+  const almondRow=page.locator("#smartImportReviewList .smart-review-item").filter({hasText:"Fine almond flour"});
+  if(await almondRow.locator(".rb-smart-library-search-toggle").count()){
+    await almondRow.locator(".rb-smart-library-search-toggle").click();
+    await almondRow.locator("input.rb-smart-library-search").fill("almond flour");
+    await almondRow.locator('[data-smart-action="choose-library"][data-library-id="smoke-almond-flour"]').click();
+  }
   const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({hasText:"Sheep Milk"});
   const creamPicker = creamRow.locator("select[data-smart-index]");
   assert.equal(await creamPicker.inputValue(),"",
