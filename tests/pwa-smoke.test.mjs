@@ -1818,6 +1818,8 @@ Storage
 
   // Uncertain ingredients search on demand; no Library-wide dropdown is shown.
   await page.evaluate(() => {
+    db.ingredients.push({id:"smoke-basic-ingredient",name:"Basic Ingredient Match",nameEn:"Basic Ingredient Match",nameTh:"",type:"others",categoryId:"others",source:"user",hidden:false,aliases:[],packQty:0,packUnit:"g",packPrice:0});
+    persist();
     newRecipe();
     window.__rbOriginalClassifyForTest=window.rbIngredientClassify;
     window.rbIngredientClassify=function(name){
@@ -1826,12 +1828,12 @@ Storage
     };
   });
   await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("Unknown Category\nIngredients\n100 g Mascarpone Cheese\nMystery Powder 10 g");
+  await page.locator("#smartImportText").fill("Unknown Category\nIngredients\n100 g Basic Ingredient Match\nMystery Powder 10 g");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const certainMatchRow=page.locator('#smartImportReviewList .smart-review-item[data-smart-review-index="0"]');
   assert.equal(await certainMatchRow.locator(".rb-smart-auto-match").count(),1,
-    "A certain Basic Ingredient match (Mascarpone Cheese) must be applied automatically.");
+    "A unique Basic Ingredient Library match must be applied automatically.");
   assert.equal(await certainMatchRow.locator(".rb-smart-library-search-toggle").count(),0,
     "A certain Basic Ingredient match must not show a Library search button.");
   const unknownCategoryRow=page.locator('#smartImportReviewList .smart-review-item[data-smart-review-index="1"]');
@@ -1859,6 +1861,8 @@ Storage
     localStorage.getItem("rb_ingredient_display_language")==="en"?"Almond Flour":"แป้งอัลมอนด์"),
     "The selected Library item must display in the user's chosen language.");
   await page.evaluate(()=>{
+    db.ingredients=db.ingredients.filter(item=>String(item.id)!=="smoke-basic-ingredient");
+    persist();
     window.rbIngredientClassify=window.__rbOriginalClassifyForTest;
     delete window.__rbOriginalClassifyForTest;
     showPage("dashboard");
