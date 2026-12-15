@@ -921,6 +921,8 @@
     lines.forEach((rawLine,index)=>{
       const stripped=stripMarker(rawLine).replace(/^#{1,6}\s*/,"").trim();
       addSourceOccurrence(normalize(stripped),index);
+      const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
+      if(inline)addSourceOccurrence(normalize(inline[1]),index);
       const heading=stripped
         .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
         .replace(/^\[|\]$/g,"")
@@ -935,15 +937,23 @@
       const cursor=consumedOccurrences.get(key)||0;
       const sourceIndex=matches[cursor]===undefined?-1:matches[cursor];
       if(sourceIndex>=0)consumedOccurrences.set(key,cursor+1);
-      return {line,order,sourceIndex};
+      return {line,order,sourceIndex,sortIndex:sourceIndex};
+    });
+    // Synthetic group labels are not always byte-identical to their source
+    // heading. Anchor them immediately before the next source-backed Method
+    // line instead of moving all headings to the end.
+    orderedRecords.forEach((record,index)=>{
+      if(record.sourceIndex>=0)return;
+      const next=orderedRecords.slice(index+1).find(item=>item.sourceIndex>=0);
+      if(next){record.sortIndex=next.sourceIndex-0.5;return;}
+      const previousRecord=orderedRecords.slice(0,index).reverse().find(item=>item.sourceIndex>=0);
+      record.sortIndex=previousRecord?previousRecord.sourceIndex+0.5:Number.POSITIVE_INFINITY;
     });
     orderedRecords.sort((a,b)=>{
-      if(a.sourceIndex>=0&&b.sourceIndex>=0)return a.sourceIndex-b.sourceIndex||a.order-b.order;
-      if(a.sourceIndex>=0)return -1;
-      if(b.sourceIndex>=0)return 1;
+      if(a.sortIndex!==b.sortIndex)return a.sortIndex-b.sortIndex;
       return a.order-b.order;
     });
-    const finalSeen=new Set();
+        const finalSeen=new Set();
     const sourceOrdered=orderedRecords.filter(item=>{
       const key=item.sourceIndex>=0?item.sourceIndex+"|"+normalize(item.line):"extra|"+normalize(item.line);
       if(!normalize(item.line)||finalSeen.has(key))return false;
