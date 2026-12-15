@@ -3,13 +3,14 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ headless: true });
-const pageErrors = [];
-const page = await browser.newPage({
+const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 3,
   isMobile: true,
   hasTouch: true
 });
+const pageErrors = [];
+const page = await context.newPage();
 const consoleErrors = [];
 const failedRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
@@ -45,6 +46,13 @@ try {
   }
 
   assert.match(await page.title(), /REBEL BAKER/, "App title should be branded");
+  const installedManifest=JSON.parse(await readFile("manifest.json","utf8"));
+  assert.equal(installedManifest.version,"10.5.14",
+    "The installed PWA manifest must advertise the same release as the app.");
+  assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.14/,
+    "The visible app version must match the installed PWA version.");
+  assert.match(await readFile("sw.js","utf8"),/10\.5\.14/,
+    "The service worker cache must be versioned with the same release.");
 
   const canonicalIngredients = await page.evaluate(() => ({
     unsaltedButter: window.rbIngredientFind("unsalted butter")?.systemId,
@@ -479,11 +487,14 @@ Storage
 
   const sheepRow = smartReview.nth(1);
   const sheepSelect = sheepRow.locator("select[data-smart-index]");
-  const librarySearch = sheepRow.locator("input.rb-smart-library-search");
+  const searchButton = sheepRow.locator(".rb-smart-library-search-toggle");
   assert.equal(await sheepSelect.inputValue(), "recipe",
     "An unmatched ingredient must remain recipe-only until the user chooses a Library item.");
-  assert.equal(await librarySearch.count(), 1,
-    "An unmatched ingredient must have its own inline Library search field.");
+  assert.equal(await searchButton.count(), 1,
+    "An unmatched ingredient must expose a visible Library search button.");
+  await searchButton.click();
+  const librarySearch = sheepRow.locator("input.rb-smart-library-search");
+  await librarySearch.waitFor({state:"visible"});
   await librarySearch.fill("whipping");
   const whippingOption = sheepSelect.locator("option").filter({hasText:"Whipping Cream"}).first();
   assert.equal(await whippingOption.evaluate(option=>option.hidden), false,
@@ -955,10 +966,177 @@ Storage
   await page.locator("#recipeList .draft-item").filter({
     hasText: "Playwright Draft Resume"
   }).waitFor();
-  await page.locator("#recipeList .draft-item .recipe-open-name").click();
+
+  // A saved draft can be deleted directly from the Recipe collection.
+  await page.locator("#recipes button.primary").click();
+  await page.locator("#rName").fill("Playwright Draft Delete");
+  await page.locator("#rInstructions").fill("This draft should be removable.");
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const deletableDraft = page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Delete"
+  });
+  await deletableDraft.waitFor();
+  assert.equal(await deletableDraft.locator(".recipe-delete-draft").count(), 1,
+    "Every draft in the Recipe collection must expose a Delete action.");
+  const revisionDraftId=await deletableDraft.locator(".recipe-delete-draft").getAttribute("data-draft-id");
+  await page.evaluate(id=>{
+    const original=window.confirm;
+    window.confirm=()=>{
+      const key="rebel_baker_v10_recipe_draft";
+      const records=JSON.parse(localStorage.getItem(key)||"[]");
+      const draft=records.find(item=>String(item.draftId)===String(id));
+      draft.instructions="Newer revision written while delete confirmation was open.";
+      localStorage.setItem(key,JSON.stringify(records));
+      return true;
+    };
+    try{deleteRecipeDraftById(id);}finally{window.confirm=original;}
+  },revisionDraftId);
+  assert.equal(await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Delete"
+  }).count(), 1, "A draft updated while confirmation is open must not be deleted.");
+  assert.ok(await page.evaluate(id=>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft")||"[]")
+      .some(draft=>String(draft.draftId)===String(id)&&
+        draft.instructions==="Newer revision written while delete confirmation was open."),revisionDraftId),
+    "The newer revision must remain intact when deletion detects a concurrent edit.");
+  await deletableDraft.locator(".recipe-delete-draft").click();
+  assert.equal(await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Delete"
+  }).count(), 0, "Deleting a draft must remove it from the Recipe collection.");
+  assert.equal(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft") || "[]")
+      .some(draft => draft.name === "Playwright Draft Delete")
+  ), false, "Deleting a draft must remove its saved local draft data.");
+
+  await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Draft Resume"
+  }).locator(".recipe-open-name").click();
   await page.locator("#rName").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "Playwright Draft Resume");
   assert.equal(await page.locator("#rInstructions").inputValue(), "Draft method survives navigation.");
+
+  // An unsaved edit to an existing recipe is a deletable draft, not the saved recipe.
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const persistenceRow = page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  });
+  await persistenceRow.locator(".recipe-open-name").click();
+  await page.locator("#recipeViewContent button.primary").click();
+  await page.locator("#rInstructions").fill("Temporary unsaved edit to remove.");
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const editDraftRow = page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  });
+  assert.equal(await editDraftRow.locator(".recipe-delete-draft").count(), 1,
+    "A saved recipe with unsaved changes must expose a separate Delete Draft action.");
+  await editDraftRow.locator(".recipe-delete-draft").click();
+  assert.equal(await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).count(), 1, "Deleting an edit draft must not delete its saved recipe.");
+  assert.equal(await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).locator(".recipe-delete-draft").count(), 0,
+    "Deleting an edit draft must remove only the unsaved revision.");
+
+  // A fresh editing session for that saved recipe must be able to autosave again.
+  await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).locator(".recipe-open-name").click();
+  await page.locator("#recipeViewContent button.primary").click();
+  await page.locator("#rInstructions").fill("A new edit after draft deletion.");
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const newEditDraftRow = page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  });
+  assert.equal(await newEditDraftRow.locator(".recipe-delete-draft").count(), 1,
+    "Starting a new edit after deleting a draft must not inherit the old deletion lock.");
+  await newEditDraftRow.locator(".recipe-delete-draft").click();
+  assert.equal(await page.locator("#recipeList .recipe-item").filter({
+    hasText: "Playwright Recipe Persistence"
+  }).count(), 1);
+
+  // Cross-tab deletion must stop another open editor from recreating a deleted draft.
+  await page.locator("#recipes button.primary").click();
+  await page.locator("#rName").fill("Playwright Cross Tab Draft");
+  await page.locator("#rInstructions").fill("Original cross-tab draft.");
+  await page.locator('.bottom-nav button[data-page="ingredients"]').click();
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  const crossTabRow = page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Cross Tab Draft"
+  });
+  await crossTabRow.waitFor();
+  const secondPage = await context.newPage();
+  secondPage.on("dialog", dialog => dialog.accept());
+  await secondPage.setViewportSize({width:390,height:844});
+  await secondPage.goto("http://127.0.0.1:4173/", {waitUntil:"networkidle"});
+  await secondPage.locator("#rbStartupGate").waitFor({state:"hidden",timeout:15000});
+  await secondPage.locator('.bottom-nav button[data-page="recipes"]').click();
+  await secondPage.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Cross Tab Draft"
+  }).locator(".recipe-open-name").click();
+  await secondPage.locator("#rInstructions").fill("A stale tab must not restore this deleted draft.");
+  await secondPage.waitForTimeout(350);
+  const staleDraftSnapshot=await secondPage.evaluate(name=>
+    JSON.parse(localStorage.getItem("rebel_baker_v10_recipe_draft")||"[]")
+      .find(draft=>draft.name===name), "Playwright Cross Tab Draft");
+  assert.ok(staleDraftSnapshot,"The second tab must have a real saved draft before deletion.");
+  await crossTabRow.locator(".recipe-delete-draft").click();
+  await secondPage.evaluate(() => saveRecipeDraft());
+  // Simulate a tab on the previous app release that ignores tombstones and
+  // writes its stale local draft back after the new app has deleted it.
+  await page.evaluate(snapshot=>{
+    const frame=document.createElement("iframe");
+    frame.src="about:blank";
+    document.body.appendChild(frame);
+    const key="rebel_baker_v10_recipe_draft";
+    const records=JSON.parse(frame.contentWindow.localStorage.getItem(key)||"[]");
+    records.push(snapshot);
+    frame.contentWindow.localStorage.setItem(key,JSON.stringify(records));
+    frame.remove();
+  },staleDraftSnapshot);
+  await page.waitForFunction(()=>
+    !readRecipeDrafts().some(draft=>draft.name==="Playwright Cross Tab Draft")
+  );
+  await secondPage.locator("#rInstructions").fill("Attempted autosave after deletion.");
+  await secondPage.locator('.bottom-nav button[data-page="recipes"]').click();
+  await page.locator('.bottom-nav button[data-page="recipes"]').click();
+  assert.equal(await page.locator("#recipeList .draft-item").filter({
+    hasText: "Playwright Cross Tab Draft"
+  }).count(), 0, "A stale open tab must not recreate a deleted draft.");
+  assert.equal(await page.evaluate(() =>
+    readRecipeDrafts().some(draft => draft.name === "Playwright Cross Tab Draft")
+  ), false, "Cross-tab autosave must respect the deletion tombstone without rewriting a stale shared snapshot.");
+  await secondPage.close();
+
+  // Deleting a saved recipe must also block an edit session in another tab
+  // even when that tab had not created a draft record before deletion.
+  await page.locator("#recipes button.primary").click();
+  await page.locator("#rName").fill("Playwright Saved Recipe Cross Tab Delete");
+  await page.locator("#rInstructions").fill("Original saved method.");
+  await page.locator('#editor button.primary[onclick="saveRecipe()"]').click();
+  const savedCrossTabRow=page.locator("#recipeList .recipe-item").filter({
+    hasText:"Playwright Saved Recipe Cross Tab Delete"
+  });
+  await savedCrossTabRow.waitFor();
+  const savedCrossTabId=await savedCrossTabRow.locator(".recipe-delete-action[data-recipe-id]").getAttribute("data-recipe-id");
+  const savedEditPage=await context.newPage();
+  savedEditPage.on("dialog",dialog=>dialog.accept());
+  await savedEditPage.setViewportSize({width:390,height:844});
+  await savedEditPage.goto("http://127.0.0.1:4173/",{waitUntil:"networkidle"});
+  await savedEditPage.locator("#rbStartupGate").waitFor({state:"hidden",timeout:15000});
+  await savedEditPage.locator('.bottom-nav button[data-page="recipes"]').click();
+  await savedEditPage.locator("#recipeList .recipe-item").filter({
+    hasText:"Playwright Saved Recipe Cross Tab Delete"
+  }).locator(".recipe-open-name").click();
+  await savedEditPage.locator("#recipeViewContent button.primary").click();
+  await savedCrossTabRow.locator(".recipe-delete-action[data-recipe-id]").click();
+  await savedEditPage.locator("#rInstructions").fill("A stale editor must not recreate a deleted recipe draft.");
+  await savedEditPage.evaluate(()=>saveRecipeDraft());
+  assert.equal(await savedEditPage.evaluate(id=>
+    readRecipeDrafts().some(draft=>String(draft.editing)===String(id)),savedCrossTabId),false,
+    "A stale edit session with no pre-existing draft must not recreate a draft after its saved recipe is deleted.");
+  await savedEditPage.close();
 
   // Editing a saved recipe must preserve a prior version before replacing it.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
@@ -986,7 +1164,36 @@ Storage
 
 
 
+  const restoredDraftState=await page.evaluate(()=>{
+    const recipe=db.recipes.find(item=>item.name==="Playwright Recipe Persistence");
+    const version=db.recipeVersions.find(item=>item.recipeName==="Playwright Recipe Persistence"&&item.changeNote==="Lifecycle regression test");
+    editRecipe(recipe.id);
+    $("rInstructions").value="Unsaved edits before restoring history.";
+    saveRecipeDraft();
+    const originalDraftId=activeDraftId;
+    const originalConfirm=window.confirm;
+    window.confirm=()=>true;
+    try{rbRestoreRecipeVersion(version.id);}finally{window.confirm=originalConfirm;}
+    saveRecipeDraft();
+    const drafts=readRecipeDrafts().filter(item=>String(item.editing)===String(recipe.id));
+    const result={originalDraftId,activeDraftId,instructions:$("rInstructions").value,draftCount:drafts.length,draftId:drafts[0]?.draftId,draftInstructions:drafts[0]?.instructions};
+    clearRecipeDraft();
+    showPage("dashboard");
+    return result;
+  });
+  assert.equal(restoredDraftState.activeDraftId,restoredDraftState.originalDraftId,
+    "Restoring a previous version must reuse the existing recipe edit draft ID.");
+  assert.equal(restoredDraftState.draftId,restoredDraftState.originalDraftId,
+    "The restored version must replace the existing draft rather than creating an unreachable second draft.");
+  assert.equal(restoredDraftState.draftCount,1,
+    "A recipe must have only one active edit draft after restoring a historical version.");
+  assert.equal(restoredDraftState.instructions,"",
+    "The historical version must load its original Method into the editor.");
+  assert.equal(restoredDraftState.draftInstructions,"",
+    "The restored Method must be saved back into the existing draft record.");
+
   // Recipe history must provide a true side-by-side comparison of prior and current saves.
+  await page.evaluate(()=>showPage("recipes"));
   await page.locator("#recipeList .recipe-item").filter({
     hasText: "Playwright Recipe Persistence"
   }).locator(".recipe-open-name").click();
@@ -1344,11 +1551,22 @@ Storage
         id: "smoke-heavy-cream",
         name: "Heavy Cream",
         nameEn: "Heavy Cream",
-        nameTh: "เฮฟวี่ครีม",
+        nameTh: "",
         aliases: ["Heavy whipping cream"],
         type: "dairy",
         categoryId: "dairy",
         packQty: 0, packUnit: "g", packPrice: 0,
+        hidden: false
+      },
+      {
+        id: "smoke-whole-milk",
+        name: "Whole Milk",
+        nameEn: "Whole Milk",
+        nameTh: "",
+        aliases: [],
+        type: "dairy",
+        categoryId: "dairy",
+        packQty: 0, packUnit: "ml", packPrice: 0,
         hidden: false
       },
       {
@@ -1377,25 +1595,53 @@ Storage
     ">> วิธีทำ: Mix the almond flour into the joconde batter.",
     "[LAYER 2: Almond Crunch]",
     "Ingredients",
-    "- Whipping Cream 50g",
+    "- วิปปิ้งครีมตี 50g",
     ">> Method: Fold the whipping cream into the mousse.",
     "[DECORATION & ASSEMBLY]",
     "- Assemble the layers and freeze overnight."
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({ has: page.locator("b", { hasText: /^Whipping Cream$/ }) });
+  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({hasText:"วิปปิ้งครีมตี"});
   const creamPicker = creamRow.locator("select[data-smart-index]");
   await creamPicker.waitFor({ state: "visible" });
   assert.equal(await creamPicker.inputValue(), "matched",
-    "An automatic match must remain selected but editable.");
+    "Thai whipped whipping cream must auto-match the canonical Whipping Cream record.");
   const creamOptionValues = await creamPicker.locator("option").evaluateAll(options => options.map(option => option.value));
   assert.ok(creamOptionValues.includes("lib:smoke-heavy-cream"),
     "Manual choices must include alternatives from the same ingredient category.");
   assert.ok(!creamOptionValues.includes("lib:smoke-almond-flour"),
     "Manual choices must not include ingredients from unrelated categories.");
-  assert.equal(await creamRow.locator('input[type="search"]').count(), 0,
-    "Smart Import must not add a separate Library search field.");
+  const creamSearchButton = creamRow.locator(".rb-smart-library-search-toggle");
+  assert.equal(await creamSearchButton.count(), 1,
+    "Every ingredient row must expose a visible Library search button, including automatic matches.");
+  assert.match(await creamSearchButton.innerText(),/ค้นหา Library/,
+    "The manual search control must be clearly labelled.");
+  const searchInput = creamRow.locator('input.rb-smart-library-search');
+  await searchInput.waitFor({state:"hidden"});
+  await creamSearchButton.click();
+  await searchInput.waitFor({ state: "visible" });
+  await searchInput.fill("Heavy Cream");
+  assert.equal(await creamPicker.locator('option[value="lib:smoke-heavy-cream"]').evaluate(option=>option.hidden),false,
+    "Library search must filter to a selectable same-category match.");
+  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').evaluate(option=>option.hidden),true,
+    "A search query must hide nonmatching choices.");
+  await creamPicker.selectOption("lib:smoke-heavy-cream");
+  await searchInput.fill("Whole Milk");
+  assert.ok(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').isVisible(),
+    "The same search field must find another item in the same category.");
+  await creamPicker.selectOption("lib:smoke-whole-milk");
+  assert.equal(await creamPicker.inputValue(), "lib:smoke-whole-milk",
+    "A manually changed Library match must remain editable.");
+  await searchInput.fill("Heavy Cream");
+  await creamPicker.selectOption("lib:smoke-heavy-cream");
+  await creamSearchButton.click();
+  await searchInput.waitFor({state:"hidden"});
+  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').evaluate(option=>option.hidden),false,
+    "Closing Library search must restore every same-category option.");
+  await creamSearchButton.click();
+  await searchInput.waitFor({state:"visible"});
+  await searchInput.fill("Heavy Cream");
   await creamPicker.selectOption("lib:smoke-heavy-cream");
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
@@ -1411,6 +1657,9 @@ Storage
     "Manual Library search must link the chosen existing Almond Flour record.");
   assert.equal(await page.evaluate(() => db.ingredients.filter(x => x.id === "smoke-heavy-cream").length), 1,
     "Choosing an existing Library result must not create a duplicate ingredient.");
+  assert.deepEqual(await page.evaluate(() => db.ingredients.find(x=>x.id==="smoke-heavy-cream").aliases),
+    ["Heavy whipping cream"],
+    "A manual substitution must not teach the Library that Whipping Cream and Heavy Cream are synonyms.");
   await page.locator("#editor .recipe-actions button.primary").click();
   await page.locator("#recipes").waitFor({ state: "visible" });
   await page.locator("#recipeList .recipe-open-name").filter({ hasText: "Emerald Layer Category Acceptance" }).click();
@@ -1423,6 +1672,245 @@ Storage
   assert.match(methodText, /Almond Crunch/);
   assert.match(methodText, /Assemble the layers and freeze overnight/);
   assert.match(methodText, /Fold the whipping cream into the mousse/);
+
+  // When the detected category has no visible Library items, never leak options
+  // from another category and never unhide the hidden records to force a match.
+  await page.evaluate(() => {
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  // A previous successful batch must be cleared before a later failed parse.
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Previous Batch\nIngredients\nHeavy Cream 80 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  await page.evaluate(() => backToSmartImport());
+
+  const hiddenDairyState = await page.evaluate(() => {
+    const category=window.rbIngredientClassify("Heavy Cream");
+    const records=db.ingredients.filter(item=>String(item.categoryId||item.type||"").toLowerCase()===String(category).toLowerCase());
+    const previous=records.map(item=>({id:item.id,hidden:!!item.hidden}));
+    records.forEach(item=>item.hidden=true);
+    persist();
+    return {category,previous};
+  });
+  assert.equal(hiddenDairyState.category, "dairy",
+    "The test ingredient must be classified into Dairy before testing the empty-category case.");
+  const noIngredientSource="A short paragraph about a cake with no ingredient list or quantities."; 
+  assert.equal(await page.evaluate(source=>window.parseSmartRecipeContent(source).ingredients.length,noIngredientSource),0,
+    "The stale-batch test source must genuinely parse to zero ingredients.");
+  await page.locator("#smartImportText").fill(noIngredientSource);
+  await page.locator("#smartImportEntry button.primary").click();
+  assert.equal(await page.evaluate(()=>pendingSmartIngredients.length),0,
+    "A failed/empty parse must not reuse the previous import batch.");
+  assert.equal(await page.evaluate(()=>db.ingredients.filter(item=>String(item.categoryId||item.type||"").toLowerCase()==="dairy"&&!item.hidden).length),0,
+    "A failed parse must not unhide or otherwise alter hidden Library records.");
+  await page.locator("#smartImportText").fill("Empty Dairy Category\nIngredients\nHeavy Cream 80 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const emptyCategoryRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  const emptyCategorySelect=emptyCategoryRow.locator("select[data-smart-index]");
+  const emptyCategoryValues=await emptyCategorySelect.locator("option").evaluateAll(options=>options.map(option=>option.value));
+  assert.ok(!emptyCategoryValues.some(value=>value.startsWith("lib:")),
+    "When no visible Dairy item exists, manual choices must not fall back to unrelated categories.");
+  assert.match(await emptyCategoryRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/หมวดนี้/,
+    "Search should remain category-scoped when classification is available.");
+  await page.evaluate(()=>{
+    const select=document.querySelector('#smartImportReviewList select[data-smart-index]');
+    const option=document.createElement("option");
+    option.value="lib:smoke-almond-flour";
+    option.textContent="Almond Flour (injected stale/out-of-category option)";
+    select.appendChild(option);
+    select.value=option.value;
+  });
+  await page.locator("#smartImportReview button.primary").click();
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"",
+    "The final import handler must reject a stale or injected Library choice from another category.");
+  const stillHidden=await page.evaluate(()=>db.ingredients.filter(item=>String(item.categoryId||item.type||"").toLowerCase()==="dairy"&&!item.hidden).map(item=>item.id));
+  assert.deepEqual(stillHidden,[],
+    "Smart Import must not unhide hidden Dairy records while attempting an automatic match.");
+  await page.evaluate((previous)=>{
+    closeSmartImport();
+    showPage("dashboard");
+    clearRecipeDraft();
+    previous.forEach(entry=>{
+      const item=db.ingredients.find(record=>String(record.id)===String(entry.id));
+      if(item)item.hidden=entry.hidden;
+    });
+    persist();
+    renderLibrary();
+  },hiddenDairyState.previous);
+
+  // Wild honey is a descriptor of Honey, not a separate Library ingredient.
+  await page.evaluate(() => {
+    let honey=window.rebelSmartCandidates("Honey").find(item=>!item.hidden&&
+      [item.name,item.nameEn,item.nameTh].some(value=>String(value||"").toLowerCase()==="honey"||String(value||"")==="น้ำผึ้ง"));
+    if(!honey){
+      honey={id:"smoke-honey",name:"Honey",nameEn:"Honey",nameTh:"น้ำผึ้ง",
+        type:"sweeteners",categoryId:"sweeteners",aliases:[],packQty:0,packUnit:"g",packPrice:0,hidden:false};
+      db.ingredients.push(honey);
+    }
+    honey.hidden=false;
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Wild Honey Test\nIngredients\nน้ำผึ้งป่า 20 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const wildHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  assert.equal(await wildHoneyRow.locator("select[data-smart-index]").inputValue(),"matched",
+    "น้ำผึ้งป่า must automatically resolve to the canonical Honey Library record.");
+  assert.match(await wildHoneyRow.textContent(),/Honey|น้ำผึ้ง/,
+    "The selected Library identity must be Honey, not a new wild-honey ingredient.");
+  assert.match(await wildHoneyRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/หมวดนี้/,
+    "Wild Honey must use the matched Honey Library category rather than the unknown Others fallback.");
+  await page.locator("#smartImportReview button.primary").click();
+  const honeyRowState=await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(rows=>
+    rows.filter(row=>row.querySelector(".name-input")?.value.trim()).map(row=>({
+      name:row.querySelector(".name-input").value,
+      libraryId:row.dataset.libraryId||""
+    }))
+  );
+  assert.equal(honeyRowState.length,1);
+  assert.ok(await page.evaluate(id=>db.ingredients.some(item=>String(item.id)===String(id)&&item.nameEn==="Honey"),honeyRowState[0].libraryId),
+    "The imported wild-honey row must link to the canonical Honey record.");
+  await page.evaluate(()=>{showPage("dashboard");clearRecipeDraft();});
+
+  // A Smart Import preview must never unhide or persist a hidden Library item.
+  const hiddenHoneyState=await page.evaluate(id=>{
+    const item=db.ingredients.find(record=>String(record.id)===String(id));
+    if(!item)throw new Error("Canonical Honey Library item missing from hidden-preview test.");
+    const previous=!!item.hidden;
+    item.hidden=true;
+    persist();
+    return {id:item.id,previous};
+  },honeyRowState[0].libraryId);
+  await page.evaluate(()=>newRecipe());
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Hidden Honey Preview\nIngredients\nน้ำผึ้งป่า 20 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const hiddenHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  assert.equal(await hiddenHoneyRow.locator("select[data-smart-index]").inputValue(),"recipe",
+    "A hidden Honey record must not be offered as an automatic Smart Import match.");
+  assert.equal(await page.evaluate(id=>!!db.ingredients.find(item=>String(item.id)===String(id))?.hidden,hiddenHoneyState.id),true,
+    "Opening a Smart Import preview must not unhide the canonical Honey record.");
+  await page.evaluate((state)=>{
+    closeSmartImport();
+    const item=db.ingredients.find(record=>String(record.id)===String(state.id));
+    if(item)item.hidden=state.previous;
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+  },hiddenHoneyState);
+
+  // Numeric Library IDs must survive rematching, review, and Apply unchanged.
+  await page.evaluate(()=>{
+    db.ingredients.push({id:987654321,name:"Numeric Match Test",nameTh:"",nameEn:"Numeric Match Test",categoryId:"others",type:"others",hidden:false});
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Numeric ID Test\nIngredients\n10 g Numeric Match Test");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const numericMatchRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  assert.equal(await numericMatchRow.locator("select[data-smart-index]").inputValue(),"matched",
+    "A numeric-ID Library record must remain automatically matched.");
+  await page.locator("#smartImportReview button.primary").click();
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row").first().getAttribute("data-library-id"),"987654321",
+    "Apply must resolve a string matchId back to the original numeric Library ID.");
+  await page.evaluate(()=>{
+    db.ingredients=db.ingredients.filter(item=>String(item.id)!=="987654321");
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+  });
+
+  // If the classifier genuinely cannot determine a category, search the full
+  // visible Library and label the scope honestly.
+  await page.evaluate(() => {
+    newRecipe();
+    window.__rbOriginalClassifyForTest=window.rbIngredientClassify;
+    window.rbIngredientClassify=function(name){
+      if(/mystery powder/i.test(String(name||"")))return "others";
+      return window.__rbOriginalClassifyForTest(name);
+    };
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Unknown Category\nIngredients\nMystery Powder 10 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const unknownCategoryRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  const unknownCategorySelect=unknownCategoryRow.locator("select[data-smart-index]");
+  const unknownCategoryValues=await unknownCategorySelect.locator("option").evaluateAll(options=>options.map(option=>option.value));
+  assert.ok(unknownCategoryValues.includes("lib:smoke-almond-flour")&&unknownCategoryValues.includes("lib:smoke-heavy-cream"),
+    "An unknown category must leave all visible Library categories searchable.");
+  assert.match(await unknownCategoryRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/ทั้งหมด/,
+    "Unknown category search must clearly indicate that it covers the whole Library.");
+  await unknownCategorySelect.selectOption("lib:smoke-almond-flour");
+  await page.locator("#smartImportReview button.primary").click();
+  const appliedUnknownCategory=await page.locator("#ingredientRows .ingredient-data-row").first().evaluate(row=>({
+    name:row.querySelector(".name-input").value,
+    libraryId:row.dataset.libraryId||""
+  }));
+  assert.equal(appliedUnknownCategory.libraryId,"smoke-almond-flour",
+    "Apply must accept a valid manual Library choice when the classifier returns its unknown Others fallback.");
+  assert.equal(appliedUnknownCategory.name,await page.evaluate(()=>
+    localStorage.getItem("rb_ingredient_display_language")==="en"?"Almond Flour":"แป้งอัลมอนด์"),
+    "The selected Library item must display in the user's chosen language.");
+  await page.evaluate(()=>{
+    window.rbIngredientClassify=window.__rbOriginalClassifyForTest;
+    delete window.__rbOriginalClassifyForTest;
+    showPage("dashboard");
+    clearRecipeDraft();
+  });
+
+  // Cancelling replacement must not create a Library item or learn aliases.
+  await page.evaluate(() => {
+    newRecipe();
+    const row=document.querySelector("#ingredientRows .ingredient-data-row");
+    row.querySelector(".name-input").value="Water";
+    row.querySelector(".used-qty").value="100";
+    row.querySelector(".used-unit").value="g";
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Cancelled Create Test\nIngredients\n23 g rare pandan flour\n20 g Honey");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("create");
+  await page.locator('#smartImportReviewList select[data-smart-index="1"]').selectOption("matched");
+  await page.evaluate(() => {
+    if(pendingSmartIngredients[1])pendingSmartIngredients[1].originalName="Synthetic Honey Alias";
+    const original=window.confirm;
+    window.confirm=()=>false;
+    try{applySmartImportReview();}finally{window.confirm=original;}
+  });
+  assert.ok(await page.evaluate(()=>!db.ingredients.some(item=>String(item.name||"").toLowerCase()==="rare pandan flour")),
+    "Cancelling replacement must not leave a newly created Library ingredient behind.");
+  assert.ok(await page.evaluate(()=>!db.ingredients.find(item=>item.nameEn==="Honey").aliases.includes("Synthetic Honey Alias")),
+    "Cancelling replacement must not persist a pending alias on an existing Library item.");
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row .name-input").first().inputValue(),"Water",
+    "Cancelling replacement must preserve the existing recipe ingredient rows.");
+  await page.evaluate(()=>{closeSmartImport();showPage("dashboard");clearRecipeDraft();});
+
+  const timelineCheck = await page.evaluate(() => {
+    const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
+    const parsed = window.parseSmartRecipeContent(source);
+    return {names:parsed.ingredients.map(item=>item.name),groups:parsed.ingredients.map(item=>item.groupName),instructions:parsed.instructions};
+  });
+  assert.ok(!timelineCheck.names.some(name => /master execution timeline/i.test(name)), "Master Execution timeline must never appear as an ingredient.");
+  assert.ok(!timelineCheck.groups.some(group => /master execution timeline/i.test(group)), "Master Execution timeline must never be stored as an ingredient group.");
+  assert.match(timelineCheck.instructions, /Master execution timeline/i, "Master Execution timeline heading must be retained in Method.");
+  assert.match(timelineCheck.instructions, /Day 1: Prepare the sponge/);
+  assert.match(timelineCheck.instructions, /Day 2: Whip the cream/);
+  assert.ok(timelineCheck.instructions.indexOf("Day 1:") < timelineCheck.instructions.indexOf("Day 2:"), "Execution timeline steps must preserve source order.");
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {

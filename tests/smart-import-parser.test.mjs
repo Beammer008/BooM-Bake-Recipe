@@ -1385,6 +1385,7 @@ const mockLibrary = { ingredients: [
   { id: "almond-th", name: "อัลมอนด์", nameTh: "อัลมอนด์", nameEn: "" },
   { id: "cream-th", name: "ครีม", nameTh: "ครีม", nameEn: "" },
   { id: "whipping-th", name: "วิปปิ้งครีม", nameTh: "วิปปิ้งครีม", nameEn: "" },
+  { id: "honey-th", name: "น้ำผึ้ง", nameTh: "น้ำผึ้ง", nameEn: "Honey" },
   { id: "glucose-powder-th", name: "กลูโคสผง", nameTh: "กลูโคสผง", nameEn: "" },
   { id: "glucose-syrup-th", name: "กลูโคสไซรัป", nameTh: "กลูโคสไซรัป", nameEn: "" },
   { id: "sweet-wine-th", name: "ไวน์ขาวหวาน", nameTh: "ไวน์ขาวหวาน", nameEn: "" },
@@ -1402,7 +1403,7 @@ const testMatcher = new Function(
   normalizeMatch,
   value => ["butter", "เนย", "เนยสด"].includes(normalizeMatch(value)),
   value => /butter/.test(normalizeMatch(value)) || normalizeMatch(value).includes("เนย"),
-  value => { const normalized = normalizeMatch(value); return [normalized, normalized.replace(/\b\d{1,3}\s*%/g, "").trim(), normalized === "วิปปิ้งครีมตี" ? "วิปปิ้งครีม" : ""].filter(Boolean); }
+  value => { const normalized = normalizeMatch(value); const aliases = { "วิปปิ้งครีมตี":"วิปปิ้งครีม", "น้ำผึ้งป่า":"น้ำผึ้ง", "wild honey":"honey", "forest honey":"honey" }; return [normalized, normalized.replace(/\b\d{1,3}\s*%/g, "").trim(), aliases[normalized] || ""].filter(Boolean); }
 );
 const assertSingleMatch = (query, id) => assert.deepEqual(testMatcher(query).map(item => item.id), [id], "Expected exact Library match for " + query);
 assertSingleMatch("Almond", "almond-th");
@@ -1412,6 +1413,9 @@ assertSingleMatch("Whipping Cream 35%", "whipping-th");
 assertSingleMatch("Whipping Cream Frozen", "whipping-th");
 assertSingleMatch("วิปปิ้งครีมแช่แข็ง", "whipping-th");
 assertSingleMatch("วิปปิ้งครีมตี", "whipping-th");
+assertSingleMatch("น้ำผึ้งป่า", "honey-th");
+assertSingleMatch("Wild Honey", "honey-th");
+assertSingleMatch("Forest Honey", "honey-th");
 assertSingleMatch("Glucose Powder", "glucose-powder-th");
 assertSingleMatch("ไวน์ขาวหวาน", "sweet-wine-th");
 assertSingleMatch("น้ำแอปเปิ้ลไซเดอร์ (Sweet Wine / Cider) (Sweet Wine / Cider)", "apple-cider-th");
@@ -1580,25 +1584,80 @@ console.log("PASS: Master execution timeline is retained as ordered Method conte
 // and automatically matched Library rows must remain editable in review.
 const thaiMethodStress=fixedMethodParser([
   "สูตรทดสอบวิธีทำภาษาไทย","ส่วนผสม",
-  "เนย 100 กรัม","น้ำตาลทรายแดง 80 กรัม","แป้ง 120 กรัม",
+  "เนย 100 กรัม","น้ำตาลทรายแดง 80 กรัม","แป้ง 120 กรัม","วิปปิ้งครีมแช่แข็ง 100 กรัม",
+  "ตีเนย 100 กรัมจนเนียน",
   "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
   "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
   "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
-  "พักส่วนผสมไว้ 3 ชั่วโมง"
+  "พักส่วนผสมไว้ 3 ชั่วโมง",
+  "ข้าวต้มอุ่น 3 ชั่วโมง",
+  "ตีมะนาวเข้าไป"
 ].join("\n"));
-assert.equal(thaiMethodStress.ingredients.length,3,
+assert.equal(thaiMethodStress.ingredients.length,4,
   "Thai action sentences and preparation instructions must never become ingredient rows.");
 for(const step of [
+  "ตีเนย 100 กรัมจนเนียน",
   "ตีเนยกับน้ำตาลทรายแดงจนเข้ากัน ใส่แป้งนวดให้เป็นก้อน",
   "เคี่ยวคาราเมลและขึ้นรูปหอคอย",
   "เตรียมกรวยกระดาษแข็งทรงสูง หุ้มด้วยกระดาษไขทาเนยบางๆ",
-  "พักส่วนผสมไว้ 3 ชั่วโมง"
+  "พักส่วนผสมไว้ 3 ชั่วโมง",
+  "ข้าวต้มอุ่น 3 ชั่วโมง",
+  "ตีมะนาวเข้าไป"
 ]) assert.ok(thaiMethodStress.instructions.includes(step),"Missing preserved Thai method line: "+step);
 assert.ok(!thaiMethodStress.ingredients.some(x=>/ตีเนย|เคี่ยวคาราเมล|เตรียมกรวย|พักส่วนผสม/.test(x.name)));
+assert.ok(thaiMethodStress.ingredients.some(x=>/วิปปิ้งครีมแช่แข็ง/.test(x.name)), "Frozen whipping cream must remain an ingredient, not a method step.");
+
+// A timeline plus Production Details must not crash the parser, and duplicate
+// text outside the timeline must survive occurrence-aware cleanup.
+const timelineProductionWindow={parseSmartRecipeContent:()=>({
+  ingredients:[],components:[],instructions:"",
+  productionDetails:"Equipment: 8-inch ring mold\nMaster execution timeline\nDay 1: Mix ingredients\nDay 1: Mix ingredients"
+})};
+const timelineProductionParser=new Function("window","document",
+  smartFixes.slice(methodFixStart)+";return window.parseSmartRecipeContent;"
+)(timelineProductionWindow,methodFixDocument);
+const timelineProduction=timelineProductionParser([
+  "Cake test","Master execution timeline","Day 1: Mix ingredients"
+].join("\n"));
+assert.match(timelineProduction.productionDetails,/Equipment: 8-inch ring mold/,
+  "Production equipment metadata must survive timeline cleanup.");
+assert.equal((timelineProduction.productionDetails.match(/Day 1: Mix ingredients/g)||[]).length,1,
+  "Only the timeline occurrence should be removed from Production Details.");
+assert.doesNotMatch(timelineProduction.productionDetails,/Master execution timeline/,
+  "The timeline heading must not leak into Production Details.");
+console.log("PASS: timeline cleanup preserves Production Details and duplicate non-timeline text.");
+
+// Timeline rows must also be removed from cloned component ingredient arrays,
+// while real component ingredients remain intact.
+const timelineComponentWindow={parseSmartRecipeContent:()=>({
+  ingredients:[
+    {name:"cream cheese",sourceText:"100 g cream cheese"},
+    {name:"flour",sourceText:"1. Add flour 20 g to filling"}
+  ],
+  components:[{title:"Filling",ingredients:[
+    {name:"cream cheese",sourceText:"100 g cream cheese"},
+    {name:"flour",sourceText:"1. Add flour 20 g to filling"}
+  ]}],
+  instructions:"",productionDetails:""
+})};
+const timelineComponentParser=new Function("window","document",
+  smartFixes.slice(methodFixStart)+";return window.parseSmartRecipeContent;"
+)(timelineComponentWindow,methodFixDocument);
+const timelineComponent=timelineComponentParser([
+  "Layered Cake","Component 1: Filling","Ingredients","100 g cream cheese",
+  "Master execution timeline","1. Add flour 20 g to filling"
+].join("\n"));
+assert.equal(timelineComponent.ingredients.length,1,
+  "Timeline ingredient-shaped lines must be removed from the top-level ingredient list.");
+assert.equal(timelineComponent.components[0].ingredients.length,1,
+  "Cloned timeline rows must also be removed from the component ingredient list.");
+assert.equal(timelineComponent.components[0].ingredients[0].name,"cream cheese",
+  "The real measured component ingredient must remain.");
+console.log("PASS: timeline source occurrences are removed from top-level and cloned component ingredient arrays.");
 
 assert.ok(smartFixes.includes('class="rb-smart-library-search"'),
   "Unmatched or uncertain review rows must provide an inline Library search field.");
-assert.ok(smartFixes.includes('placeholder="ค้นหาใน Library หมวดนี้..."'),
+assert.ok(smartFixes.includes("ค้นหาใน Library หมวดนี้...")&&smartFixes.includes("ค้นหาใน Library ทั้งหมด..."),
   "Library search must be shown inside the ingredient row and scoped to its category.");
 assert.ok(smartFixes.includes('value="matched" selected'),
   "Automatic matches must remain editable through the row select.");
@@ -1627,3 +1686,89 @@ assert.ok(numberedOpera.instructions.includes("Coffee Syrup\n1. ต้มน้�
 assert.equal((numberedOpera.instructions.match(/1\. ตีอัลมอนด์/g)||[]).length,1,
   "Numbered Method steps must not be reclassified as component titles.");
 console.log("PASS: numbered Thai Opera component headings stay with their ordered Method steps.");
+
+// 10.5.14: source-line verb homographs must not erase measured ingredients.
+const creamCheeseMeasured=fixedMethodParser([
+  "Cream Cheese Cake",
+  "1. Filling",
+  "Ingredients",
+  "Cream Cheese 100 g",
+  "100 g flour",
+  "2. Cheesecake",
+  "Ingredients",
+  "100 g Cream Cheese",
+  "100 g sugar",
+  "Method",
+  "Mix until smooth."
+].join("\n"));
+const creamCheeseNames=creamCheeseMeasured.ingredients.map(item=>String(item.name||"").toLowerCase());
+assert.ok(creamCheeseMeasured.ingredients.some(item=>/cream cheese/i.test(item.name)&&item.groupName==="Filling"&&item.sourceOriginalText==="Cream Cheese 100 g"),
+  "Name-first Cream Cheese 100 g must remain in the Filling group.");
+assert.ok(creamCheeseMeasured.ingredients.some(item=>/cream cheese/i.test(item.name)&&item.groupName==="Cheesecake"&&item.sourceOriginalText==="100 g Cream Cheese"),
+  "Quantity-first Cream Cheese must remain in the Cheesecake group.");
+assert.ok(creamCheeseMeasured.ingredients.some(item=>/flour/i.test(item.name)),
+  "Measured flour must remain an ingredient.");
+const fillingComponent=creamCheeseMeasured.components.find(item=>/filling/i.test(item.title));
+const cheesecakeComponent=creamCheeseMeasured.components.find(item=>/cheesecake/i.test(item.title));
+assert.ok(fillingComponent&&fillingComponent.ingredients.some(item=>/cream cheese/i.test(item.name)),
+  "Name-first Cream Cheese must survive in its component ingredient list.");
+assert.ok(cheesecakeComponent&&cheesecakeComponent.ingredients.some(item=>/cream cheese/i.test(item.name)),
+  "Quantity-first Cream Cheese must survive in its component ingredient list.");
+assert.match(creamCheeseMeasured.instructions,/Mix until smooth/);
+console.log("PASS: measured Cream Cheese in both quantity orders survives top-level and component ingredient filtering.");
+
+const creamOfTartarMeasured=fixedMethodParser([
+  "Test Cake",
+  "1. First Component",
+  "Ingredients",
+  "Cream of Tartar 2 g",
+  "2. Second Component",
+  "Ingredients",
+  "2 g Cream of Tartar",
+  "Method",
+  "Cream the butter until smooth."
+].join("\n"));
+assert.equal(creamOfTartarMeasured.ingredients.filter(item=>/cream of tartar/i.test(item.name)).length,2,
+  "Cream of Tartar must survive as a measured ingredient in both quantity orders.");
+assert.ok(creamOfTartarMeasured.components.find(item=>item.title==="First Component")?.ingredients.some(item=>/cream of tartar/i.test(item.name)),
+  "Name-first Cream of Tartar must remain in its component ingredient list.");
+assert.ok(creamOfTartarMeasured.components.find(item=>item.title==="Second Component")?.ingredients.some(item=>/cream of tartar/i.test(item.name)),
+  "Quantity-first Cream of Tartar must remain in its component ingredient list.");
+assert.match(creamOfTartarMeasured.instructions,/Cream the butter until smooth/,
+  "Cream used as a verb must remain a Method instruction.");
+console.log("PASS: Cream of Tartar noun rows are preserved while Cream-the-butter remains Method.");
+
+// Timeline cleanup must never treat component/group labels as source lines.
+const timelineGroupSafety=fixedMethodParser([
+  "Sponge Layer Cake",
+  "Ingredients",
+  "100 g flour",
+  "2 eggs",
+  "Master Execution timeline",
+  "100 g Cake Flour",
+  "Day 1: Mix and bake the sponge.",
+  "Sponge",
+  "Ingredients",
+  "100 g flour",
+  "2 eggs",
+  "100 g Cake Flour",
+  "Method",
+  "Fold the sponge into the mousse."
+].join("\n"));
+assert.ok(timelineGroupSafety.ingredients.some(item=>/flour/i.test(item.name)&&item.groupName==="Sponge"),
+  "The later measured flour row in the Sponge group must survive timeline cleanup.");
+assert.ok(timelineGroupSafety.ingredients.some(item=>/egg/i.test(item.name)&&item.groupName==="Sponge"),
+  "The later measured egg row in the Sponge group must survive timeline cleanup.");
+assert.ok(timelineGroupSafety.ingredients.some(item=>/cake flour/i.test(item.name)&&item.groupName==="Sponge"),
+  "A measured Cake Flour line duplicated inside the timeline must still survive as a later Sponge ingredient.");
+assert.ok(!timelineGroupSafety.ingredients.some(item=>/cake flour/i.test(item.name)&&!item.groupName),
+  "The timeline-only measured Cake Flour occurrence must not leak into Ingredients.");
+const spongeComponent=timelineGroupSafety.components.find(item=>/sponge/i.test(item.title));
+assert.ok(spongeComponent&&spongeComponent.ingredients.some(item=>/flour/i.test(item.name)),
+  "The Sponge component ingredient list must retain its measured flour row.");
+assert.ok(timelineGroupSafety.ingredients.every(item=>!/^master execution timeline$/i.test(item.name)),
+  "The timeline heading itself must still be excluded from Ingredients.");
+assert.match(timelineGroupSafety.instructions,/Day 1: Mix and bake the sponge/);
+assert.match(timelineGroupSafety.instructions,/Fold the sponge into the mousse/);
+console.log("PASS: timeline/group-name collisions do not delete measured ingredients.");
+
