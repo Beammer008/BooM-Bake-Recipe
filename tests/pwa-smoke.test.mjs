@@ -490,11 +490,11 @@ Storage
     "An uncertain ingredient must remain unresolved until the user searches or chooses a fallback.");
   await searchButton.click();
   const librarySearch = sheepRow.locator("input.rb-smart-library-search");
-  await librarySearch.fill("heavy");
-  const heavyResult=sheepRow.locator('[data-smart-action="choose-library"][data-library-id="smoke-heavy-cream"]');
+  await librarySearch.fill("whipping");
+  const heavyResult=sheepRow.locator('[data-smart-action="choose-library"][data-library-id="sys_whipping_cream"]');
   await heavyResult.waitFor({state:"visible"});
   await heavyResult.click();
-  assert.equal(await sheepSelect.inputValue(),"lib:smoke-heavy-cream",
+  assert.equal(await sheepSelect.inputValue(),"lib:sys_whipping_cream",
     "A Library search result must become the selected match.");
   await sheepRow.locator(".rb-smart-library-search-toggle").click();
   await librarySearch.fill("no-such-sheep-milk-ingredient");
