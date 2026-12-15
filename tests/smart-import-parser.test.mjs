@@ -1627,6 +1627,34 @@ assert.doesNotMatch(timelineProduction.productionDetails,/Master execution timel
   "The timeline heading must not leak into Production Details.");
 console.log("PASS: timeline cleanup preserves Production Details and duplicate non-timeline text.");
 
+// Timeline rows must also be removed from cloned component ingredient arrays,
+// while real component ingredients remain intact.
+const timelineComponentWindow={parseSmartRecipeContent:()=>({
+  ingredients:[
+    {name:"cream cheese",sourceText:"100 g cream cheese"},
+    {name:"flour",sourceText:"1. Add flour 20 g to filling"}
+  ],
+  components:[{title:"Filling",ingredients:[
+    {name:"cream cheese",sourceText:"100 g cream cheese"},
+    {name:"flour",sourceText:"1. Add flour 20 g to filling"}
+  ]}],
+  instructions:"",productionDetails:""
+})};
+const timelineComponentParser=new Function("window","document",
+  smartFixes.slice(methodFixStart)+";return window.parseSmartRecipeContent;"
+)(timelineComponentWindow,methodFixDocument);
+const timelineComponent=timelineComponentParser([
+  "Layered Cake","Component 1: Filling","Ingredients","100 g cream cheese",
+  "Master execution timeline","1. Add flour 20 g to filling"
+].join("\n"));
+assert.equal(timelineComponent.ingredients.length,1,
+  "Timeline ingredient-shaped lines must be removed from the top-level ingredient list.");
+assert.equal(timelineComponent.components[0].ingredients.length,1,
+  "Cloned timeline rows must also be removed from the component ingredient list.");
+assert.equal(timelineComponent.components[0].ingredients[0].name,"cream cheese",
+  "The real measured component ingredient must remain.");
+console.log("PASS: timeline source occurrences are removed from top-level and cloned component ingredient arrays.");
+
 assert.ok(smartFixes.includes('class="rb-smart-library-search"'),
   "Unmatched or uncertain review rows must provide an inline Library search field.");
 assert.ok(smartFixes.includes("ค้นหาใน Library หมวดนี้...")&&smartFixes.includes("ค้นหาใน Library ทั้งหมด..."),
