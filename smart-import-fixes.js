@@ -574,10 +574,43 @@
     const row=input&&input.closest?input.closest(".smart-review-item"):null;
     const select=row&&row.querySelector('select[data-smart-index]');
     if(!select)return;
-    const query=clean(input.value).toLocaleLowerCase();
+    const index=Number(select.dataset.smartIndex);
+    const item=Array.isArray(pendingSmartIngredients)?pendingSmartIngredients[index]:null;
+    const query=clean(input.value).normalize("NFKC").toLocaleLowerCase();
+
+    // Remove stale dynamic results when the search changes, but keep the
+    // currently selected Library item available until the user changes it.
+    Array.from(select.querySelectorAll('option[data-search-dynamic="true"]')).forEach(option=>{
+      if(option.value!==select.value)option.remove();
+    });
+
+    if(query&&item){
+      const category=typeof window.rbIngredientClassify==="function"
+        ?window.rbIngredientClassify(item.name):"";
+      const broadSearch=!category||String(category).toLowerCase()==="others";
+      const pool=broadSearch?(db.ingredients||[]).filter(lib=>!lib.hidden):getCandidates(item);
+      const existing=new Set(Array.from(select.options).map(option=>option.value));
+      pool.forEach(lib=>{
+        const names=[lib.name,lib.nameTh,lib.nameEn]
+          .concat(Array.isArray(lib.aliases)?lib.aliases:[])
+          .filter(Boolean).map(value=>clean(value).normalize("NFKC").toLocaleLowerCase()).join(" ");
+        if(!names.includes(query))return;
+        const value="lib:"+lib.id;
+        if(existing.has(value))return;
+        const option=document.createElement("option");
+        option.value=value;
+        option.textContent=display(lib);
+        option.dataset.searchName=names;
+        option.dataset.searchDynamic="true";
+        select.appendChild(option);
+        existing.add(value);
+      });
+    }
+
     Array.from(select.options).forEach(option=>{
       if(!option.dataset.searchName)return;
-      option.hidden=!!query&&!option.dataset.searchName.includes(query);
+      const matches=option.dataset.searchName.includes(query);
+      option.hidden=!!query&&!matches&&option.value!==select.value;
     });
   };
 
