@@ -824,6 +824,7 @@
     .replace(/[‐‑‒–—]/g,"-").replace(/[：:]+/g," ")
     .replace(/[.!?]+$/g,"").replace(/\s+/g," ").trim();
   const stripMarker=value=>clean(value).replace(/^\s*(?:[-*•]+|\d+[.)]\s*)/,"").trim();
+  const displayMethodLine=value=>clean(value).replace(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"").replace(/^(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"").trim();
   const methodHeading=/^(?:method|directions?|instructions?|steps?|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
   const stopHeading=/^(?:notes?|tips?|storage|yield|equipment|composition|original recipe|สูตรโดย|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)/i;
   const thaiImperative=/^(?:นำ.{0,70}?(?:ไป|มา)(?:ละลาย|อุ่น|ตี|ผสม|คน|เท|ใส่|ตั้งไฟ|อบ|แช่|พัก|ร่อน|กรอง|ปั่น|นวด|ต้ม|เคี่ยว|คั่ว|บด|หั่น|ตัด|แบ่ง|ปาด|เกลี่ย|บีบ|โรย|ประกอบ|ตกแต่ง)|(?:ตี|ผสม|ละลาย|อุ่น|วอร์ม|ร่อน|คน|เท|ใส่|เติม|ตั้งไฟ|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ปั่น|กรอง|เคาะ|ทา|คลุม|ห่อ|ตัก|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก))/i;
@@ -879,7 +880,7 @@
       if(isMethodClause(rawLine))methodIndexes.add(index);
     });
     if(!methodIndexes.size){result.rawSource=original;return result;}
-    const methodLines=[...methodIndexes].sort((a,b)=>a-b).map(i=>clean(lines[i]));
+    const methodLines=[...methodIndexes].sort((a,b)=>a-b).map(i=>displayMethodLine(lines[i])).filter(Boolean);
     const removeMethodRows=items=>(Array.isArray(items)?items:[]).filter(item=>{
       const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText].filter(Boolean);
       return !sources.some(source=>{
@@ -891,7 +892,7 @@
     if(Array.isArray(result.components))result.components.forEach(component=>{
       component.ingredients=removeMethodRows(component.ingredients);
     });
-    const ordered=String(result.instructions||"").split(/\r?\n/).map(clean).filter(Boolean);
+    const ordered=String(result.instructions||"").split(/\r?\n/).map(displayMethodLine).filter(Boolean);
     const seen=new Set(ordered.map(normalize));
     // Keep headings and already-correct Method order exactly as supplied by the
     // structured parser. Insert only missing source clauses at their source slot.
