@@ -498,9 +498,23 @@
             });
         }
         if(result.productionDetails){
+          // Remove only the matching number of timeline occurrences. Repeated
+          // text elsewhere in Production Details must remain untouched.
+          const timelineOccurrences=new Map();
+          timelineSourceIndexes.forEach(index=>{
+            const value=normLine(lines[index]);
+            if(value)timelineOccurrences.set(value,(timelineOccurrences.get(value)||0)+1);
+          });
           result.productionDetails=String(result.productionDetails).split(/\r?\n/)
-            .filter(line=>!timelineHeading.test(normLine(line))&&!timelineSourceLines.has(normLine(line)))
-            .join("\n").trim();
+            .filter(line=>{
+              const value=normLine(line);
+              if(timelineHeading.test(value))return false;
+              const remaining=timelineOccurrences.get(value)||0;
+              if(!remaining)return true;
+              if(remaining===1)timelineOccurrences.delete(value);
+              else timelineOccurrences.set(value,remaining-1);
+              return false;
+            }).join("\n").trim();
         }
       }
       result.rawSource=original;
@@ -516,7 +530,17 @@
       .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
       .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
-  function getDetectedCategory(name){
+  function getDetectedCategory(name,item){
+    // An explicit, unambiguous automatic Library match is the strongest
+    // category evidence. Do not let a weaker name classifier override it.
+    const matchedId=item&&item.matchId;
+    if(matchedId){
+      const matched=(db.ingredients||[]).find(lib=>String(lib.id)===String(matchedId)&&!lib.hidden);
+      if(matched){
+        const matchedCategory=matched.categoryId||matched.type||"";
+        if(matchedCategory)return matchedCategory;
+      }
+    }
     const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(name):"";
     if(!category)return "";
     // The classifier's "others" value is its unknown fallback. If there is no
@@ -535,7 +559,7 @@
 
   function getCandidates(item){
     const ids=Array.isArray(item.candidateIds)?item.candidateIds:[];
-    const category=getDetectedCategory(item.name);
+    const category=getDetectedCategory(item.name,item);
     const sameCategory=lib=>[lib.categoryId,lib.type].filter(Boolean).some(value=>String(value).toLowerCase()===String(category||"").toLowerCase());
     const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden))
       .filter(lib=>lib&&(!category||sameCategory(lib)));
