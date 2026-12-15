@@ -495,6 +495,12 @@
           const directSources=[item&&item.sourceOriginalText,item&&item.sourceText]
             .map(normLine).filter(Boolean);
           if(directSources.some(value=>timelineHeading.test(value)))return true;
+          // A non-timeline group/sub-recipe is stronger evidence than matching
+          // text: the same measured ingredient may occur once in the timeline
+          // and again later under a real component.
+          const hasRealComponentContext=[item&&item.groupName,item&&item.subRecipeName,item&&item.sourceGroupText]
+            .map(normLine).some(value=>value&&!timelineHeading.test(value));
+          if(hasRealComponentContext)return false;
           // Component ingredient objects can be clones of top-level rows. Match
           // their source occurrence against timeline indexes, not object identity.
           for(const source of directSources){
