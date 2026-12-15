@@ -1332,9 +1332,10 @@ function importSmartIngredients(){
     return;
   }
 
+  const pureCandidates=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates:()=>[];
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const exactCandidates=isChoice?[]:rebelSmartCandidates(item.name).filter(x=>!x.hidden);
+    const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(x=>!x.hidden);
     const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(item.name):"";
@@ -1349,7 +1350,7 @@ function importSmartIngredients(){
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId))
       :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null);
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
-      const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)):rebelSmartCandidates(detail.name||detail.source)[0];
+      const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)):pureCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
       const flourCandidates=!found&&/แป้งสาลี|wheat flour/i.test(raw)
         ?db.ingredients.filter(x=>!x.hidden&&["flour_grains","flour & starch","flour and starch"].includes(String(x.categoryId||x.type||"").toLowerCase())).map(x=>x.id)
