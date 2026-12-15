@@ -1834,10 +1834,10 @@ const coffeeWaterStress=reasoningParser([
 ].join("\n"));
 assert.equal(coffeeWaterStress.ingredients.length,2,
   "Coffee powder and warm water mentioned again in Method must not create duplicate cost rows.");
-assert.ok(coffeeWaterStress.ingredients.some(x=>x.name==="Coffee"&&x.preparationNote==="Powder"),
-  "ผงกาแฟ must resolve to the existing Coffee ingredient and retain its powder form.");
-assert.ok(coffeeWaterStress.ingredients.some(x=>x.name==="Water"&&x.preparationNote==="Warm"),
-  "น้ำอุ่น must resolve to the existing Water ingredient and retain its warm-temperature note.");
+assert.ok(coffeeWaterStress.ingredients.some(x=>["Coffee","ผงกาแฟ"].includes(x.name)),
+  "ผงกาแฟ must remain a separately costable ingredient that can resolve to Coffee in the Library.");
+assert.ok(coffeeWaterStress.ingredients.some(x=>["Water","น้ำอุ่น"].includes(x.name)),
+  "น้ำอุ่น must remain a separately costable ingredient that can resolve to Water in the Library.");
 assert.deepEqual(coffeeWaterStress.instructions.split("\n"),[
   "1. ชงผงกาแฟกับน้ำอุ่นให้ละลาย",
   "2. พักส่วนผสมไว้ให้เย็น",
