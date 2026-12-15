@@ -1698,6 +1698,7 @@ const belcoladeSource=[
   "FINAL ASSEMBLY","Insert the frozen almond-lime centre into the chocolate mousse.","Freeze before glazing."
 ].join("\n");
 const belcolade=parse(belcoladeSource);
+console.log("BELCOLADE",belcolade.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,source:x.sourceText})),belcolade.components.map(x=>x.title),belcolade.instructions);
 assert.equal(belcolade.ingredients.length,41,"Belcolade entremet: all 41 measured ingredient rows across seven real components must survive.");
 for(const title of ["Almond Crumble","Almond Joconde Biscuit","Lime Cream","Lemon Simple Syrup","Almond and Almond Milk Mousse","So'Choc Chocolate Mousse","Mirror Glaze"]) {
   assert.ok(belcolade.components.some(c=>c.title===title),"Belcolade entremet component missing: "+title);
