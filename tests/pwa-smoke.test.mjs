@@ -47,7 +47,7 @@ try {
 
   assert.match(await page.title(), /REBEL BAKER/, "App title should be branded");
   const installedManifest=JSON.parse(await readFile("manifest.json","utf8"));
-  assert.equal(installedManifest.version,"10.5.15",
+  assert.equal(installedManifest.version,"10.5.16",
     "The installed PWA manifest must advertise the same release as the app.");
   assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.15/,
     "The visible app version must match the installed PWA version.");
