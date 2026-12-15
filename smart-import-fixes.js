@@ -658,7 +658,7 @@
           else options+='<option value="recipe">ใช้เฉพาะสูตรนี้</option><option value="create">เพิ่มเข้า My Ingredients</option>';
         }
         options+='<option value="skip">ไม่ใส่รายการนี้</option>';
-        const classifiedCategory=getDetectedCategory(item.name);
+        const classifiedCategory=getDetectedCategory(item.name,item);
         const searchPlaceholder=classifiedCategory?"ค้นหาใน Library หมวดนี้...":"ค้นหาใน Library ทั้งหมด...";
         const searchAria=classifiedCategory?"ค้นหาวัตถุดิบในหมวดเดียวกัน":"ค้นหาวัตถุดิบทั้งหมดใน Library";
         const searchNeeded=item.choiceType!=="one-of";
