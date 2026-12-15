@@ -1766,13 +1766,6 @@ Storage
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const hiddenHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
-  console.log("HIDDEN HONEY DIAGNOSTIC",JSON.stringify(await page.evaluate(id=>({
-    hiddenId:id,
-    hiddenRecord:db.ingredients.find(item=>String(item.id)===String(id)),
-    allHoney:db.ingredients.filter(item=>/honey|น้ำผึ้ง/i.test([item.name,item.nameEn,item.nameTh,...(item.aliases||[])].join(" "))).map(item=>({id:item.id,name:item.name,nameEn:item.nameEn,nameTh:item.nameTh,hidden:item.hidden,aliases:item.aliases})),
-    pending:pendingSmartIngredients[0],
-    candidates:window.rbPureSmartCandidates("น้ำผึ้งป่า").map(item=>({id:item.id,name:item.name,hidden:item.hidden}))
-  }),hiddenHoneyState.id)));
   assert.equal(await hiddenHoneyRow.locator("select[data-smart-index]").inputValue(),"recipe",
     "A hidden Honey record must not be offered as an automatic Smart Import match.");
   assert.equal(await page.evaluate(id=>!!db.ingredients.find(item=>String(item.id)===String(id))?.hidden,hiddenHoneyState.id),true,
