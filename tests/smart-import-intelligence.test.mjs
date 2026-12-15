@@ -92,6 +92,28 @@ const genericReference = makeParser([
 assert.deepEqual(genericReference.ingredients.map(x=>x.name),["Bakery Sugar","Salted Butter","Honey"],
   "Generic Method mentions of sugar and butter must refer to the specific listed variants, not create duplicate cost rows.");
 
+const remainingWindow={
+  parseSmartRecipeContent(raw){
+    return {
+      ingredients:[
+        {name:"Cake Flour",used:10,usageUnit:"g",groupName:"Toffee"},
+        {name:"Whole Milk",used:46,usageUnit:"g",groupName:"Toffee"}
+      ],
+      instructions:String(raw).split(/\r?\n/).slice(1).join("\n"),
+      components:[{title:"Toffee",ingredients:[],instructions:[]}]
+    };
+  }
+};
+new Function("window","db",intelligence)(remainingWindow,{ingredients:[
+  {id:"cake-flour",name:"Cake Flour",aliases:["cake flour"]},
+  {id:"whole-milk",name:"Whole Milk",aliases:["milk"]}
+]});
+const remainingMilk=remainingWindow.parseSmartRecipeContent(
+  "[LAYER 2: Toffee]\nMix cake flour with remaining 20 g milk"
+);
+assert.equal(remainingMilk.ingredients.length,2,
+  "A method reference to remaining measured milk must not create a second milk or flour cost row.");
+
 const yolkPair = parse("[LAYER 1: Sponge]\nMix 4 egg yolks with 1 tbsp cream");
 assert.deepEqual(yolkPair.ingredients.map(x=>x.name),["Egg Yolk","Cream"]);
 assert.deepEqual(yolkPair.ingredients.map(x=>x.used),[4,1]);
