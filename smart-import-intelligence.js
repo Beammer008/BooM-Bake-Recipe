@@ -21,8 +21,15 @@
       "fine sea salt powder":"sea salt"
     };
     window.rbPureSmartCandidates=function(name){
-      const key=norm(name);
-      return baseCandidates(safeAliases[key]||name);
+      const key=norm(name),canonical=safeAliases[key];
+      if(!canonical)return baseCandidates(name);
+      const found=baseCandidates(canonical);
+      if(!Array.isArray(found))return [];
+      return found.filter(item=>{
+        const names=[item&&item.name,item&&item.nameTh,item&&item.nameEn]
+          .concat(item&&Array.isArray(item.aliases)?item.aliases:[]).map(norm);
+        return names.some(value=>["sea salt","เกลือทะเล","fine sea salt"].includes(value));
+      });
     };
   }
   const units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก";
