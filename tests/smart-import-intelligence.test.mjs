@@ -14,6 +14,8 @@ const db = { ingredients: [
   {id:"butter",name:"Butter",aliases:["butter","เนย"]},
   {id:"sugar",name:"Sugar",aliases:["sugar","น้ำตาล"]},
   {id:"egg",name:"Egg",aliases:["egg","eggs","ไข่"]},
+  {id:"yolk",name:"Egg Yolk",aliases:["egg yolk","yolk","ไข่แดง"]},
+  {id:"white",name:"Egg White",aliases:["egg white","white","ไข่ขาว"]},
   {id:"cream",name:"Cream",aliases:["cream","ครีม"]}
 ] };
 
@@ -80,6 +82,11 @@ assert.deepEqual(countablePair.ingredients.map(x=>x.name),["Egg","Cream"]);
 assert.deepEqual(countablePair.ingredients.map(x=>x.used),[2,1]);
 assert.deepEqual(countablePair.ingredients.map(x=>x.usageUnit),["pcs","tbsp"],
   "Quantity-first countable and measured ingredients must retain their own units.");
+
+const yolkPair = parse("[LAYER 1: Sponge]\nMix 4 egg yolks with 1 tbsp cream");
+assert.deepEqual(yolkPair.ingredients.map(x=>x.name),["Egg Yolk","Cream"]);
+assert.deepEqual(yolkPair.ingredients.map(x=>x.used),[4,1]);
+assert.deepEqual(yolkPair.ingredients.map(x=>x.usageUnit),["pcs","tbsp"]);
 
 const plusPair = parse("[LAYER 1: Sponge]\nFold coconut + almond");
 assert.deepEqual(plusPair.ingredients.map(x=>x.name),["Coconut","Almond"]);
