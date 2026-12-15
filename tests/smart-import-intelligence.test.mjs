@@ -18,11 +18,11 @@ const db = { ingredients: [
 function makeParser(existingIngredients = []) {
   const window = {
     parseSmartRecipeContent(raw) {
-      const lines = String(raw).split(/\\r?\\n/);
+      const lines = String(raw).split(/\r?\n/);
       return {
         recipeName:"Reasoning test",
         ingredients:existingIngredients.map(x=>({...x})),
-        instructions:lines.filter(line=>/^(?:>>|Mix|Fold|ผสม|ตะล่อม)/i.test(line.trim())).join("\\n"),
+        instructions:lines.filter(line=>/^(?:>>|Mix|Fold|ผสม|ตะล่อม)/i.test(line.trim())).join("\n"),
         components:[{title:"Sponge",ingredients:[],instructions:[]}]
       };
     }
@@ -32,7 +32,7 @@ function makeParser(existingIngredients = []) {
 }
 
 const parse = makeParser();
-const thai = parse("[LAYER 1: Sponge]\\nผสมนมกับแป้ง 20 กรัม");
+const thai = parse("[LAYER 1: Sponge]\nผสมนมกับแป้ง 20 กรัม");
 assert.deepEqual(thai.ingredients.map(x=>x.name),["Milk","All-Purpose Flour"]);
 assert.equal(thai.ingredients[0].used,"","Milk quantity must not be invented.");
 assert.equal(thai.ingredients[1].used,20,"The amount immediately following flour belongs to flour.");
@@ -42,36 +42,36 @@ assert.equal(thai.ingredients[1].sourceText,"ผสมนมกับแป้�
 assert.match(thai.instructions,/ผสมนมกับแป้ง 20 กรัม/,"The original mixing relation must remain in Method.");
 assert.ok(thai.ingredients.every(x=>x.groupName==="Sponge"),"Layer identity must be retained.");
 
-const english = parse("[LAYER 1: Sponge]\\nMix milk with flour 20 g");
+const english = parse("[LAYER 1: Sponge]\nMix milk with flour 20 g");
 assert.deepEqual(english.ingredients.map(x=>x.name),["Milk","All-Purpose Flour"]);
 assert.equal(english.ingredients[1].used,20);
 assert.match(english.instructions,/Mix milk with flour 20 g/);
 
-const andPair = parse("[LAYER 1: Sponge]\\nMix oats and black sesame");
+const andPair = parse("[LAYER 1: Sponge]\nMix oats and black sesame");
 assert.deepEqual(andPair.ingredients.map(x=>x.name),["Oat","Black Sesame"]);
 assert.ok(andPair.ingredients.every(x=>x.used===""),"Missing quantities must stay blank.");
 
-const plusPair = parse("[LAYER 1: Sponge]\\nFold coconut + almond");
+const plusPair = parse("[LAYER 1: Sponge]\nFold coconut + almond");
 assert.deepEqual(plusPair.ingredients.map(x=>x.name),["Coconut","Almond"]);
 
-const preparedPaste = parse("[LAYER 1: Sponge]\\nMix Homemade Coconut & Almond Praline paste");
+const preparedPaste = parse("[LAYER 1: Sponge]\nMix Homemade Coconut & Almond Praline paste");
 assert.deepEqual(preparedPaste.ingredients.map(x=>x.name),["Coconut","Almond"],
   "A compound praline preparation must retain separately costable source ingredients.");
 
-const alternatives = parse("[LAYER 1: Sponge]\\nFold in pandan juice or food coloring");
+const alternatives = parse("[LAYER 1: Sponge]\nFold in pandan juice or food coloring");
 assert.equal(alternatives.ingredients.length,1);
 assert.equal(alternatives.ingredients[0].choiceType,"one-of");
 assert.deepEqual(alternatives.ingredients[0].alternatives,["Pandan Juice","Food Coloring"]);
 assert.match(alternatives.instructions,/pandan juice or food coloring/);
 
-const noFalsePositive = parse("[LAYER 1: Sponge]\\nMix until the batter is smooth");
+const noFalsePositive = parse("[LAYER 1: Sponge]\nMix until the batter is smooth");
 assert.equal(noFalsePositive.ingredients.length,0,
   "An action sentence without two confidently recognized ingredient entities must not create rows.");
 
 const source = "Mix milk with flour 20 g";
 const alreadyPresent = makeParser([{
   name:"Milk",used:"",usageUnit:"",sourceText:source,sourceOriginalText:source,groupName:"Sponge"
-}])("[LAYER 1: Sponge]\\n"+source);
+}])("[LAYER 1: Sponge]\n"+source);
 assert.equal(alreadyPresent.ingredients.filter(x=>x.name==="Milk").length,1,
   "The same source ingredient must not be duplicated when an upstream parser already retained it.");
 assert.equal(alreadyPresent.ingredients.filter(x=>x.name==="All-Purpose Flour").length,1);
