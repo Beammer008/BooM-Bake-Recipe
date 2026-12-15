@@ -1654,7 +1654,6 @@ const creamCheeseMeasured=fixedMethodParser([
   "Mix until smooth."
 ].join("\n"));
 const creamCheeseNames=creamCheeseMeasured.ingredients.map(item=>String(item.name||"").toLowerCase());
-console.log("DIAG Cream Cheese",JSON.stringify({ingredients:creamCheeseMeasured.ingredients,components:creamCheeseMeasured.components},null,2));
 assert.ok(creamCheeseMeasured.ingredients.some(item=>/cream cheese/i.test(item.name)&&item.groupName==="Filling"&&item.sourceOriginalText==="Cream Cheese 100 g"),
   "Name-first Cream Cheese 100 g must remain in the Filling group.");
 assert.ok(creamCheeseMeasured.ingredients.some(item=>/cream cheese/i.test(item.name)&&item.groupName==="Cheesecake"&&item.sourceOriginalText==="100 g Cream Cheese"),
@@ -1681,7 +1680,6 @@ const creamOfTartarMeasured=fixedMethodParser([
   "Method",
   "Cream the butter until smooth."
 ].join("\n"));
-console.log("DIAG Cream of Tartar",JSON.stringify({ingredients:creamOfTartarMeasured.ingredients,components:creamOfTartarMeasured.components,instructions:creamOfTartarMeasured.instructions},null,2));
 assert.equal(creamOfTartarMeasured.ingredients.filter(item=>/cream of tartar/i.test(item.name)).length,2,
   "Cream of Tartar must survive as a measured ingredient in both quantity orders.");
 assert.match(creamOfTartarMeasured.instructions,/Cream the butter until smooth/,
