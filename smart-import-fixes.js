@@ -78,11 +78,11 @@
     .replace(/^#{1,6}\s*/,"").replace(/^\s*\d+[.)]\s*/,"")
     .replace(/^[-*•]+\s*/,"").replace(/[：:]+$/,"").replace(/[.!?]+$/,"")
     .replace(/\s+/g," ").trim();
-  const methodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|assembly(?: and finishing)?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
+  const methodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|preparations?|procedure|procedures?|assembly(?: and finishing)?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
   const ingredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
   const stopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา|references?|sources?)$/i;
   const componentHeading=/^(?:\[LAYER\s*\d+\s*:\s*.+\]|layer\s*\d+\s*[:：.-]\s*.+|component\s*\d*\s*[:：.-]\s*.+|part\s*\d*\s*[:：.-]\s*.+|day\s*\d+\s*[:：.-]?\s*.+|\[DECORATION\s*&\s*ASSEMBLY\])$/i;
-  const verb=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|bring to a boil|simmer|temper|bloom|dissolve|brew|steep|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|caramelize|caramelise|fill|insert|finish|serve|พัก|เตรียม|วอร์ม|อุ่น|ชง|ตี|ผสม|ร่อน|คน|เท|ใส่|นำไป|นำเข้า|นำออก|แช่เย็น|แช่แข็ง|อบ|นึ่ง|ต้ม|เคี่ยว|กรอง|ปาด|เกลี่ย|หยอด|บีบ|ตัด|แบ่ง|ขึ้นรูป|คลึง|พับ|หมัก|ทาหน้า|โรย|ประกอบ|ตกแต่ง|ละลาย|ยกลง|นำส่วนผสม|ผสมให้|ตีจน|คนจน|อบจน|นำพิมพ์|นำเค้ก|แช่ไว้)\b/i;
+  const verb=/^(?:preheat|pre-heat|combine|cream|whisk|mix|melt|whip|prepare|heat|warm|boil|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|bring to a boil|simmer|temper|bloom|dissolve|brew|steep|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|caramelize|caramelise|fill|insert|finish|serve|พัก|เตรียม|วอร์ม|อุ่น|ชง|ตี|ผสม|ร่อน|คน|เท|ใส่|นำไป|นำเข้า|นำออก|แช่เย็น|แช่แข็ง|อบ|นึ่ง|ต้ม|เคี่ยว|กรอง|ปาด|เกลี่ย|หยอด|บีบ|ตัด|แบ่ง|ขึ้นรูป|คลึง|พับ|หมัก|ทาหน้า|โรย|ประกอบ|ตกแต่ง|ละลาย|ยกลง|นำส่วนผสม|ผสมให้|ตีจน|คนจน|อบจน|นำพิมพ์|นำเค้ก|แช่ไว้)\b/i;
   const looksLikeMeasuredIngredient=/^(?:cream(?:\s+(?:cheese|of\s+[a-z][a-z -]*?))?\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|grams?|milliliters?|millilitres?|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b|glaze\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|grams?|milliliters?|millilitres?|กรัม|มล|ช้อนชา|ช้อนโต๊ะ)\b|(?:add|mix|melt|cream|beat|whisk|fold|pour|place|prepare|heat|bake|cook|stir|sift|blend|ตี|ผสม|ใส่|เท|ร่อน)\s+(?:\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|kg|ml|l|tsp|tbsp|cup|กรัม|มล|ช้อนชา|ช้อนโต๊ะ|ฟอง|pcs?)\b)/i;
   // Thai text has no ASCII word boundaries, so Thai method verbs need their
   // own anchored detector instead of being placed inside the English \\b regex.
@@ -155,7 +155,7 @@
       const knownTitle=knownTitles.find(title=>normalize(title)===normalize(label));
       // Action-first Thai method lines can be misread by the base parser as
       // component titles. Method classification must win for those lines.
-      if(knownTitle&&!isMethodLine(stripped)){
+      if(knownTitle&&!isMethodLine(stripped)&&!/(?:^|\\s)(?:\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*(?:g|kg|ml|l|tsp|tbsp|cup|cups|oz|lb|lbs|grams?|milliliters?|millilitres?|liters?|litres?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ)\\b/i.test(stripped)){
         activeSection=knownTitle;
         mode=/decoration|assembly/i.test(knownTitle)?"instructions":"ingredients";
         currentBlock=null;
@@ -825,10 +825,10 @@
     .replace(/[.!?]+$/g,"").replace(/\s+/g," ").trim();
   const stripMarker=value=>clean(value).replace(/^\s*(?:[-*•]+|\d+[.)]\s*)/,"").trim();
   const displayMethodLine=value=>clean(value).replace(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"").replace(/^(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"").trim();
-  const methodHeading=/^(?:method|directions?|instructions?|steps?|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
+  const methodHeading=/^(?:method|directions?|instructions?|steps?|preparations?|procedure|procedures?|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
   const stopHeading=/^(?:notes?|tips?|storage|yield|equipment|composition|original recipe|สูตรโดย|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)/i;
   const thaiImperative=/^(?:นำ.{0,70}?(?:ไป|มา)(?:ละลาย|อุ่น|ตี|ผสม|คน|เท|ใส่|ตั้งไฟ|อบ|แช่|พัก|ร่อน|กรอง|ปั่น|นวด|ต้ม|เคี่ยว|คั่ว|บด|หั่น|ตัด|แบ่ง|ปาด|เกลี่ย|บีบ|โรย|ประกอบ|ตกแต่ง)|(?:ตี|ผสม|ละลาย|อุ่น|วอร์ม|ร่อน|คน|เท|ใส่|เติม|ตั้งไฟ|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ปั่น|กรอง|เคาะ|ทา|คลุม|ห่อ|ตัก|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก))/i;
-  const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|serve)\b/i;
+  const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|serve)\b/i;
   const creamVerb=/^cream\s+(?:the\s+)?(?:butter|sugar|fat|together)\b/i;
   const thaiProcessTail=/(?:จน(?:กว่า|กระทั่ง)?|ให้เข้ากัน|จนเนียน|จนข้น|จนฟู|จนตั้งยอด|จนละลาย|จนสุก|พอร้อน|ให้เดือด|จนเป็นเนื้อเดียวกัน|จนสีอ่อนลง|จนขึ้นฟู)/;
   const englishProcessTail=/\b(?:until|until smooth|until combined|until dissolved|until thickened|until stiff peaks|until soft peaks|until set|until cooked|until golden|until fragrant|to combine|to dissolve|to melt|for \d+(?:\.\d+)?\s*(?:seconds?|minutes?|hours?))\b/i;
