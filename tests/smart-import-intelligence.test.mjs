@@ -46,6 +46,14 @@ for(const alias of ["เหลือทะเลผง","เกลือทะ�
 assert.deepEqual(matchingWindow.rbPureSmartCandidates("Sea Salt Flakes"),[],
   "Sea Salt Flakes must not be collapsed into plain Sea Salt.");
 
+const flakeOnlyWindow={
+  parseSmartRecipeContent(){return {ingredients:[],instructions:"",components:[]};},
+  rbPureSmartCandidates(){return [{id:"sea-salt-flakes",name:"Sea Salt Flakes"}];}
+};
+new Function("window","db",intelligence)(flakeOnlyWindow,db);
+assert.deepEqual(flakeOnlyWindow.rbPureSmartCandidates("เหลือทะเลผง"),[],
+  "A plain Sea Salt typo must not auto-match to Sea Salt Flakes when no plain Sea Salt item exists.");
+
 const thai = parse("[LAYER 1: Sponge]\nผสมนมกับแป้ง 20 กรัม");
 assert.deepEqual(thai.ingredients.map(x=>x.name),["Milk","All-Purpose Flour"]);
 assert.equal(thai.ingredients[0].used,"","Milk quantity must not be invented.");
