@@ -1,0 +1,150 @@
+/* REBEL BAKER 10.5.17 · structured method-ingredient reasoning.
+   Recover ingredient entities mentioned in compound Method clauses while keeping
+   the original Method sentence untouched. This layer does not alter Recipe UI. */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const clean=v=>String(v==null?"":v).trim();
+  const norm=v=>clean(v).normalize("NFKC").toLocaleLowerCase()
+    .replace(/[‐‑‒–—]/g,"-").replace(/[()[\]]/g," ")
+    .replace(/[.,;:!?]/g," ").replace(/\s+/g," ").trim();
+  const units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก";
+  const amountTail=new RegExp("^(.*?)(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s*$","i");
+  const unitMap={"gram":"g","grams":"g","กิโลกรัม":"kg","มล":"ml","มล.":"ml","milliliter":"ml","milliliters":"ml","millilitre":"ml","millilitres":"ml","liter":"L","liters":"L","litre":"L","litres":"L","teaspoon":"tsp","teaspoons":"tsp","ช้อนชา":"tsp","tablespoon":"tbsp","tablespoons":"tbsp","ช้อนโต๊ะ":"tbsp","pieces":"pcs","piece":"pcs","ฟอง":"pcs","ชิ้น":"pcs","เม็ด":"pcs","ลูก":"pcs","แผ่น":"pcs","แท่ง":"pcs","ฝัก":"pcs","กรัม":"g","ลิตร":"L"};
+  const actionPrefix=/^(?:mix|combine|whisk|beat|fold|stir|add|blend|cream|melt|pour|prepare|heat|cook|knead|emulsify|rub|toss|coat|incorporate|ตี|ผสม|คน|ตะล่อม|คลุก|ละลาย|เติม|ใส่|ปั่น|นวด|บด|คั่ว|หั่น|คลุกเคล้า)/i;
+  function quantity(segment){
+    const m=clean(segment).match(amountTail);
+    if(!m)return {text:clean(segment),used:"",unit:""};
+    const raw=m[2].replace(/,/g,".");
+    let n=Number(raw);
+    if(/^\d+\s+\d+\/\d+$/.test(raw)){const p=raw.split(/\s+/),f=p[1].split("/");n=Number(p[0])+Number(f[0])/Number(f[1]);}
+    else if(/^\d+\/\d+$/.test(raw)){const f=raw.split("/");n=Number(f[0])/Number(f[1]);}
+    else if(/^[½⅓⅔¼¾⅛⅜⅝⅞]$/.test(raw))n={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875}[raw];
+    const u=m[3].toLowerCase();
+    return {text:clean(m[1]),used:Number.isFinite(n)&&n>0?n:"",unit:unitMap[u]||u};
+  }
+  function connectors(text){
+    const found=[];let depth=0;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if("([{".includes(c)){depth++;continue;}
+      if(")]}".includes(c)){depth=Math.max(0,depth-1);continue;}
+      if(depth)continue;
+      let value="",width=0;
+      if(c==="+"||c==="&"){value=c;width=1;}
+      else if(text.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(text[i-1]))&&(i+3===text.length||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(text[i+3]))){value="and";width=3;}
+      else if(text.slice(i,i+3)==="กับ"){value="กับ";width=3;}
+      else if(text.slice(i,i+3)==="และ"){value="และ";width=3;}
+      else if(text.slice(i,i+2).toLowerCase()==="or"&&(i===0||!/[A-Za-z0-9]/.test(text[i-1]))&&(i+2===text.length||!/[A-Za-z0-9]/.test(text[i+2]))){value="or";width=2;}
+      else if(text.slice(i,i+4)==="หรือ"){value="หรือ";width=4;}
+      if(width){found.push({index:i,width,value});i+=width-1;}
+    }
+    return found;
+  }
+  const split=(text,joins)=>{const parts=[];let start=0;joins.forEach(j=>{parts.push(clean(text.slice(start,j.index)));start=j.index+j.width;});parts.push(clean(text.slice(start)));return parts;};
+  function methodBody(line){
+    let value=clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"");
+    value=value.replace(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"");
+    value=value.replace(/^(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"");
+    const verb=value.match(actionPrefix);if(verb)value=clean(value.slice(verb[0].length));
+    return value;
+  }
+  function isActionLine(line){
+    const value=clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"")
+      .replace(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*/i,"");
+    return actionPrefix.test(value)||/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(clean(line));
+  }
+  function libraryTerms(){
+    const out=[],add=(term,canonical,lib)=>{const key=norm(term);if(key&&key.length>=2)out.push({key,canonical,lib});};
+    const library=typeof db!=="undefined"&&db&&Array.isArray(db.ingredients)?db.ingredients:[];
+    library.filter(x=>!x.hidden).forEach(lib=>{
+      const canonical=clean(lib.nameEn||lib.name||lib.nameTh);
+      [lib.name,lib.nameTh,lib.nameEn].concat(Array.isArray(lib.aliases)?lib.aliases:[]).filter(Boolean).forEach(term=>add(term,canonical,lib));
+    });
+    if(typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"&&Array.isArray(REBEL_INGREDIENT_DICTIONARY)){
+      REBEL_INGREDIENT_DICTIONARY.forEach(entry=>(entry.terms||[]).forEach(term=>add(term,clean(entry.name),null)));
+    }
+    const unique=new Map();out.sort((a,b)=>b.key.length-a.key.length).forEach(item=>{const id=item.key+"|"+norm(item.canonical);if(!unique.has(id))unique.set(id,item);});
+    return Array.from(unique.values()).sort((a,b)=>b.key.length-a.key.length);
+  }
+  function findTerm(segment,terms){
+    const value=quantity(segment).text.replace(/^(?:of|the|a|an)\s+/i,"");
+    const key=norm(value);if(!key)return null;
+    const exact=terms.filter(t=>t.key===key);
+    if(exact.length){const groups=new Map();exact.forEach(t=>groups.set(norm(t.canonical),t));return groups.size===1?Array.from(groups.values())[0]:null;}
+    const matches=terms.filter(t=>{
+      const at=key.indexOf(t.key);if(at<0)return false;
+      const before=key.slice(0,at).trim(),after=key.slice(at+t.key.length).trim();
+      return (!before||/[\s,/-]$/.test(before))&&(!after||/^[\s,/-]/.test(after));
+    });
+    if(!matches.length)return null;
+    const longest=matches[0].key.length,best=matches.filter(t=>t.key.length===longest),groups=new Map();
+    best.forEach(t=>groups.set(norm(t.canonical),t));return groups.size===1?Array.from(groups.values())[0]:null;
+  }
+  function activeGroup(lines,index,components){
+    let current="";
+    for(let i=0;i<=index;i++){
+      const line=clean(lines[i]);let m=line.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
+      if(m){current=clean(m[1]);continue;}
+      m=line.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
+      if(m){current=clean(m[1]);continue;}
+      const candidate=(components||[]).find(c=>norm(c.title)===norm(line.replace(/^[-*•]\s*/,"").replace(/[:：]$/,"")));
+      if(candidate)current=clean(candidate.title);
+      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(line))current="Decoration & Assembly";
+    }
+    const exact=(components||[]).find(c=>norm(c.title)===norm(current));return exact?exact.title:current;
+  }
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||""),result=previous(original)||{};
+    if(!Array.isArray(result.ingredients))result.ingredients=[];
+    if(!Array.isArray(result.components))result.components=[];
+    const lines=original.replace(/\r/g,"").split("\n"),terms=libraryTerms();
+    if(!terms.length){result.rawSource=original;return result;}
+    lines.forEach((line,index)=>{
+      if(!isActionLine(line))return;
+      const body=methodBody(line),joins=connectors(body);
+      if(!joins.length)return;
+      const parts=split(body,joins);if(parts.length<2||parts.some(p=>!p))return;
+      const parsed=parts.map(p=>({part:p,qty:quantity(p),term:findTerm(p,terms)}));
+      if(parsed.some(p=>!p.term))return;
+      const isAlternative=joins.some(j=>j.value==="or"||j.value==="หรือ");
+      if(isAlternative&&!joins.every(j=>j.value==="or"||j.value==="หรือ"))return;
+      const source=clean(line),group=activeGroup(lines,index,result.components);
+      const existing=result.ingredients.filter(item=>clean(item.sourceOriginalText||item.sourceText||item.sourceGroupText)===source);
+      const alreadyNames=new Set(existing.map(item=>norm(item.name)));
+      const makeItem=(p,idx)=>{
+        const item={name:p.term.canonical,originalName:p.part,used:p.qty.used,usageUnit:p.qty.unit,groupName:group,
+          quantityNote:"",preparationNote:"",sourceText:source,sourceOriginalText:source,sourceGroupText:source,
+          sourceConnectorBefore:idx?joins[idx-1].value:"",reviewRequired:true,alternatives:[],choiceType:""};
+        if(!item.used&&idx===parts.length-1){
+          const tail=quantity(body),hasTotalCue=/(?:รวม|ทั้งหมด|total|combined|in total)\s*$/i.test(body);
+          if(tail.used&&!hasTotalCue){item.used=tail.used;item.usageUnit=tail.unit;item.quantityNote="ปริมาณอยู่ท้ายชื่อวัตถุดิบรายการนี้ โปรดตรวจสอบก่อนคำนวณต้นทุน";}
+        }
+        return item;
+      };
+      if(isAlternative){
+        const first=makeItem(parsed[0],0);
+        first.choiceType="one-of";first.alternatives=parsed.map(p=>p.term.canonical);
+        first.alternativeDetails=parsed.map(p=>({name:p.term.canonical,source:p.part,preparationNote:"",ingredientId:p.term.lib?String(p.term.lib.id):""}));
+        first.used="";first.usageUnit="";first.quantityNote="ต้นฉบับระบุเป็นตัวเลือก ใช้เพียงหนึ่งรายการ";
+        if(!alreadyNames.has(norm(first.name)))result.ingredients.push(first);
+        return;
+      }
+      parsed.forEach((p,i)=>{
+        const item=makeItem(p,i);if(alreadyNames.has(norm(item.name)))return;
+        if(!item.used&&!item.usageUnit)item.quantityNote="ไม่ระบุปริมาณแยกในข้อความต้นฉบับ";
+        result.ingredients.push(item);alreadyNames.add(norm(item.name));
+        if(group){
+          let component=result.components.find(c=>norm(c.title)===norm(group));
+          if(!component){component={title:group,ingredients:[],instructions:[]};result.components.push(component);}
+          if(!Array.isArray(component.ingredients))component.ingredients=[];
+          component.ingredients.push(item);
+        }
+      });
+      if(!String(result.instructions||"").includes(source))result.instructions=[String(result.instructions||"").trim(),source].filter(Boolean).join("\n");
+    });
+    result.rawSource=original;return result;
+  };
+  parseSmartRecipeContent=window.parseSmartRecipeContent;
+})();
