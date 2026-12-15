@@ -97,6 +97,16 @@ assert.deepEqual(decimalComma.ingredients.map(x=>x.name),["All-Purpose Flour","E
 assert.deepEqual(decimalComma.ingredients.map(x=>x.used),[1.5,2],
   "A decimal comma must not be mistaken for a separator between ingredients.");
 
+const thaiAnd = parse("[LAYER 1: Sponge]\nผสมข้าวโอ๊ตและงาดำ");
+assert.deepEqual(thaiAnd.ingredients.map(x=>x.name),["Oat","Black Sesame"],
+  "Thai และ must separate two ingredients in a Method clause.");
+
+const thaiOr = parse("[LAYER 1: Sponge]\nเลือกน้ำใบเตยหรือสีผสมอาหาร");
+assert.equal(thaiOr.ingredients.length,1);
+assert.equal(thaiOr.ingredients[0].choiceType,"one-of");
+assert.deepEqual(thaiOr.ingredients[0].alternatives,["Pandan Juice","Food Coloring"],
+  "Thai หรือ must remain a one-of alternative, not two simultaneous ingredients.");
+
 const plusPair = parse("[LAYER 1: Sponge]\nFold coconut + almond");
 assert.deepEqual(plusPair.ingredients.map(x=>x.name),["Coconut","Almond"]);
 
