@@ -828,6 +828,7 @@
   const stopHeading=/^(?:notes?|tips?|storage|yield|equipment|composition|original recipe|สูตรโดย|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)/i;
   const thaiImperative=/^(?:นำ.{0,70}?(?:ไป|มา)(?:ละลาย|อุ่น|ตี|ผสม|คน|เท|ใส่|ตั้งไฟ|อบ|แช่|พัก|ร่อน|กรอง|ปั่น|นวด|ต้ม|เคี่ยว|คั่ว|บด|หั่น|ตัด|แบ่ง|ปาด|เกลี่ย|บีบ|โรย|ประกอบ|ตกแต่ง)|(?:ตี|ผสม|ละลาย|อุ่น|วอร์ม|ร่อน|คน|เท|ใส่|เติม|ตั้งไฟ|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ปั่น|กรอง|เคาะ|ทา|คลุม|ห่อ|ตัก|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)(?:\s|$))/i;
   const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|serve)\b/i;
+  const creamVerb=/^cream\s+(?:the\s+)?(?:butter|sugar|fat|together)\b/i;
   const thaiProcessTail=/(?:จน(?:กว่า|กระทั่ง)?|ให้เข้ากัน|จนเนียน|จนข้น|จนฟู|จนตั้งยอด|จนละลาย|จนสุก|พอร้อน|ให้เดือด|จนเป็นเนื้อเดียวกัน|จนสีอ่อนลง|จนขึ้นฟู)/;
   const englishProcessTail=/\b(?:until|until smooth|until combined|until dissolved|until thickened|until stiff peaks|until soft peaks|until set|until cooked|until golden|until fragrant|to combine|to dissolve|to melt|for \d+(?:\.\d+)?\s*(?:seconds?|minutes?|hours?))\b/i;
   const explicitMethod=/^(?:>>\s*)?(?:method|directions?|instructions?|วิธีทำ|วิธีการทำ)\s*[:：]/i;
@@ -837,7 +838,7 @@
     if(explicitMethod.test(line))return true;
     // Imperative verbs at clause start are process grammar, even when quantities
     // or ingredient names occur later in the same sentence.
-    if(thaiImperative.test(line)||englishImperative.test(line))return true;
+    if(thaiImperative.test(line)||englishImperative.test(line)||creamVerb.test(line))return true;
     // English procedural clauses commonly use a subject + process verb.
     if(/^(?:the\s+)?(?:mixture|batter|dough|cream|custard|ganache|meringue|caramel|syrup|butter|milk|chocolate)\s+(?:is|are|should be|must be|will be)\s+(?:melted|heated|whipped|mixed|folded|baked|chilled|cooled|combined|strained|stirred)\b/i.test(line))return true;
     // A process/result clause is recognized by its result condition, not by
@@ -884,10 +885,18 @@
     });
     const old=String(result.instructions||"").split(/\r?\n/).map(clean).filter(Boolean);
     const seen=new Set(),ordered=[];
-    [...methodLines,...old].forEach(line=>{
-      const key=normalize(line);
+    const candidates=[...methodLines,...old].map((line,order)=>({
+      line,order,index:lineIndexForSource(line,lines)
+    })).sort((a,b)=>{
+      if(a.index>=0&&b.index>=0)return a.index-b.index;
+      if(a.index>=0)return -1;
+      if(b.index>=0)return 1;
+      return a.order-b.order;
+    });
+    candidates.forEach(entry=>{
+      const key=normalize(entry.line);
       if(!key||seen.has(key)||methodHeading.test(key))return;
-      seen.add(key);ordered.push(line);
+      seen.add(key);ordered.push(entry.line);
     });
     result.instructions=ordered.join("\n");
     result.rawSource=original;
