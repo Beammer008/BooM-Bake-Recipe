@@ -9340,13 +9340,13 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
 
       if(matched){
         return '<div class="smart-review-item">'+groups+'<b>'+escape(item.name)+'</b>'+sourceHtml+reviewNote+
-          '<small>'+quantity+'</small><input type="hidden" data-smart-index="'+index+'" value="matched">'+
+          '<small>'+quantity+'</small><select data-smart-index="'+index+'" hidden><option value="matched" selected>matched</option></select>'+
           '<div class="rb-smart-auto-match">✓ จับคู่อัตโนมัติ: <strong>'+escape(display(matched))+'</strong></div></div>';
       }
 
       return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groups+'<b>'+escape(item.name)+'</b>'+sourceHtml+reviewNote+
         '<small>'+quantity+' · รอเลือกจาก Library</small>'+
-        '<input type="hidden" data-smart-index="'+index+'" value="">'+
+        '<select data-smart-index="'+index+'" hidden><option value="" selected></option><option value="recipe">recipe</option><option value="skip">skip</option></select>'+
         '<button type="button" class="rb-smart-library-search-toggle" data-smart-action="search-toggle" aria-expanded="false">ค้นหาใน Library</button>'+
         '<div class="rb-smart-search-panel" hidden>'+
           '<input class="rb-smart-library-search" type="search" autocomplete="off" placeholder="พิมพ์ชื่อวัตถุดิบเพื่อค้นหา..." aria-label="ค้นหาวัตถุดิบใน Library">'+
@@ -9428,7 +9428,10 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(action==="choose-library"){
         const lib=visibleLibrary().find(x=>String(x.id)===String(button.dataset.libraryId));
         if(!lib)return;
-        select.value="lib:"+lib.id;
+        const libraryChoice="lib:"+lib.id;
+        let libraryOption=[...select.options].find(option=>option.value===libraryChoice);
+        if(!libraryOption){libraryOption=document.createElement("option");libraryOption.value=libraryChoice;libraryOption.textContent=display(lib);select.appendChild(libraryOption);}
+        select.value=libraryChoice;
         selection.innerHTML='<span class="rb-smart-selected-label">เลือกจาก Library: <strong>'+escape(display(lib))+'</strong></span>';
         panel.hidden=true;
         const toggle=row.querySelector('[data-smart-action="search-toggle"]');
