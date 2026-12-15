@@ -481,7 +481,13 @@ console.log("INDEPENDENT DEFAULT LIBRARY MATCH AUDIT",JSON.stringify({
   unmatchedNames:independentUnmatched.map(x=>x.source),
   matches:independentMatched
 }));
-for(const source of ["Butter","Flour","Water","Salt","Gelatin sheets","Whipping cream","Dark chocolate","Bread flour","Milk powder","Glucose syrup","Ground almonds","Icing sugar"]) {
+for(const source of ["Butter","Plain flour","Water","Salt","Gelatin sheets","Whipping cream","Dark chocolate","Bread flour","Milk powder","Glucose syrup","Ground almonds","Icing sugar"]) {
   assert.ok(productionResolver.resolve(source),
     "A basic independent pastry ingredient must resolve against the seeded Default Library: "+source);
 }
+assert.equal(productionResolver.resolve("White almond powder")?.name,"Almond Flour",
+  "White almond powder must map to Almond Flour, never to Egg.");
+assert.equal(productionResolver.resolve("Almond milk"),null,
+  "Almond milk is a distinct prepared liquid and must not collapse to Almond.");
+assert.equal(productionResolver.resolve("Almond praline paste"),null,
+  "Almond praline paste is a prepared compound and must not collapse to raw Almond.");
