@@ -487,6 +487,12 @@ for(const source of ["Butter","Plain flour","Water","Salt","Gelatin sheets","Whi
 }
 assert.equal(productionResolver.resolve("White almond powder")?.name,"Almond Flour",
   "White almond powder must map to Almond Flour, never to Egg.");
+assert.equal(productionResolver.resolve("Lemon zest")?.name,"Lemon",
+  "Lemon zest should match the whole lemon purchase item while retaining its zest note.");
+assert.equal(productionResolver.resolve("Lime juice")?.name,"Lime",
+  "Lime juice should match the whole lime purchase item.");
+assert.equal(productionResolver.resolve("Osmotolerant instant yeast")?.name,"Instant Yeast",
+  "Osmotolerant is a retained yeast specification, not a separate unmatched base ingredient.");
 assert.equal(productionResolver.resolve("Almond milk"),null,
   "Almond milk is a distinct prepared liquid and must not collapse to Almond.");
 assert.equal(productionResolver.resolve("Almond praline paste"),null,
