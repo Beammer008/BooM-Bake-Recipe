@@ -1757,6 +1757,7 @@ Storage
     persist();
     return {id:item.id,previous};
   },honeyRowState[0].libraryId);
+  await page.evaluate(()=>newRecipe());
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill("Hidden Honey Preview\nIngredients\nน้ำผึ้งป่า 20 g");
   await page.locator("#smartImportEntry button.primary").click();
