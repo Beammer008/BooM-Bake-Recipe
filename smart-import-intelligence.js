@@ -145,7 +145,7 @@
     const key=norm(name);
     return (genericFamilies[family]||[]).some(word=>{
       if(/[\u0E00-\u0E7F]/.test(word))return key.includes(word);
-      return new RegExp("(^|\\\\s)"+word+"(\\\\s|$)","i").test(key);
+      return new RegExp("(^|\\s)"+word+"(\\s|$)","i").test(key);
     });
   }
   function isAlreadyRepresented(part,canonical,existingNames,existingItems){
