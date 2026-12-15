@@ -9,6 +9,22 @@
   const norm=v=>clean(v).normalize("NFKC").toLocaleLowerCase()
     .replace(/[‐‑‒–—]/g,"-").replace(/[()[\]]/g," ")
     .replace(/[.,;:!?]/g," ").replace(/\s+/g," ").trim();
+  const baseCandidates=window.rbPureSmartCandidates;
+  if(typeof baseCandidates==="function"){
+    const safeAliases={
+      "เหลือทะเลผง":"sea salt",
+      "เกลือทะเลผง":"sea salt",
+      "ผงเกลือทะเล":"sea salt",
+      "เกลือทะเลป่น":"sea salt",
+      "sea salt powder":"sea salt",
+      "fine sea salt":"sea salt",
+      "fine sea salt powder":"sea salt"
+    };
+    window.rbPureSmartCandidates=function(name){
+      const key=norm(name);
+      return baseCandidates(safeAliases[key]||name);
+    };
+  }
   const units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก";
   const amountTail=new RegExp("^(.*?)(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s*$","i");
   const unitMap={"gram":"g","grams":"g","กิโลกรัม":"kg","มล":"ml","มล.":"ml","milliliter":"ml","milliliters":"ml","millilitre":"ml","millilitres":"ml","liter":"L","liters":"L","litre":"L","litres":"L","teaspoon":"tsp","teaspoons":"tsp","ช้อนชา":"tsp","tablespoon":"tbsp","tablespoons":"tbsp","ช้อนโต๊ะ":"tbsp","pieces":"pcs","piece":"pcs","ฟอง":"pcs","ชิ้น":"pcs","เม็ด":"pcs","ลูก":"pcs","แผ่น":"pcs","แท่ง":"pcs","ฝัก":"pcs","กรัม":"g","ลิตร":"L"};
