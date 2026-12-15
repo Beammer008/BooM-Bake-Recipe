@@ -722,13 +722,13 @@
     if(!Array.isArray(result.components))result.components=[];
     const lines=original.replace(/\r/g,"").split("\n");
     const titles=result.components.map(c=>clean(c&&c.title)).filter(Boolean);
-    let mode="ingredients",group="",methodLines=[],ingredientRows=[];
+    let mode="ingredients",group="",methodLines=[],ingredientRows=[],methodGroupSet=new Set();
     const pushMethod=value=>{if(clean(value))methodLines.push(clean(value));};
     for(let index=0;index<lines.length;index++){
       const line=clean(lines[index]);if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").trim();
       const label=norm(stripped.replace(/^\[|\]$/g,""));
-      if(methodHeading.test(label)){mode="instructions";continue;}
+      if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}mode="instructions";continue;}
       if(ingredientHeading.test(label)){mode="ingredients";continue;}
       if(stopHeading.test(label)){mode="notes";continue;}
       const groupHeading=componentLine(stripped,titles);
