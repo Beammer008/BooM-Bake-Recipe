@@ -4834,6 +4834,14 @@ function applySmartImportReview() {
  const add=addIngredientRow;addIngredientRow=function(v){const x=Object.assign({},v||{});add(x);const row=$("ingredientRows").lastElementChild;if(row&&row.classList.contains("ingredient-data-row")){row.dataset.preparationNote=x.preparationNote||"";if(x.preparationNote){const small=document.createElement("small");small.className="recipe-prep-note";small.textContent=x.preparationNote;row.querySelector("td").appendChild(small)}}};
  const apply=applySmartImportReview;applySmartImportReview=function(){
   const c=pendingSmartRecipeContent||null,p=(pendingSmartIngredients||[]).slice();
+  const ingredientsBefore=JSON.stringify(db.ingredients||[]);
+  let cancelled=false;
+  const originalConfirm=window.confirm;
+  window.confirm=function(){
+    const accepted=originalConfirm.apply(window,arguments);
+    if(!accepted)cancelled=true;
+    return accepted;
+  };
   const selectedTargets=new Map();
   [...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")].forEach(function(select){
     const index=Number(select.dataset.smartIndex),choice=select.value,item=p[index];
@@ -4841,7 +4849,17 @@ function applySmartImportReview() {
     if(choice==="matched"&&item.matchId)selectedTargets.set(index,item.matchId);
     else if(choice.startsWith("lib:"))selectedTargets.set(index,choice.slice(4));
   });
-  apply();
+  try{
+    apply();
+  }finally{
+    window.confirm=originalConfirm;
+  }
+  if(cancelled){
+    const restored=JSON.parse(ingredientsBefore);
+    db.ingredients.splice(0,db.ingredients.length,...restored);
+    if(typeof renderLibrary==="function")renderLibrary();
+    return;
+  }
   if(c){
     if(c.instructions){const v=clean($("rInstructions").value);if(!v)$("rInstructions").value=c.instructions;else if(!v.includes(c.instructions))$("rInstructions").value=v+"\n\n"+c.instructions}
     if(c.notes){const v=clean($("rNotes").value);if(!v)$("rNotes").value=c.notes;else if(!v.includes(c.notes))$("rNotes").value=v+"\n\n"+c.notes}
