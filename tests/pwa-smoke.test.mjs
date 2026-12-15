@@ -478,42 +478,32 @@ Storage
     "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item.");
   assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
     "The original Thai preparation wording must remain visible in review.");
-  const heavyAlternative = await whippedSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
-  assert.ok(heavyAlternative?.startsWith("lib:"), "An automatic match must still offer editable same-category alternatives.");
-  await whippedSelect.selectOption(heavyAlternative);
-  assert.equal(await whippedSelect.inputValue(), heavyAlternative, "The automatic match must be changeable.");
-  await whippedSelect.selectOption("matched");
-  assert.equal(await whippedSelect.inputValue(), "matched", "The automatic match must be restorable after changing it.");
+  assert.equal(await whippedRow.locator(".rb-smart-auto-match").count(),1,
+    "A confident automatic match must be visibly identified.");
+  assert.equal(await whippedRow.locator(".rb-smart-library-search-toggle").count(),0,
+    "An automatic match must not show a redundant Library search control.");
 
   const sheepRow = smartReview.nth(1);
   const sheepSelect = sheepRow.locator("select[data-smart-index]");
   const searchButton = sheepRow.locator(".rb-smart-library-search-toggle");
-  assert.equal(await sheepSelect.inputValue(), "recipe",
-    "An unmatched ingredient must remain recipe-only until the user chooses a Library item.");
-  assert.equal(await searchButton.count(), 1,
-    "An unmatched ingredient must expose a visible Library search button.");
+  assert.equal(await sheepSelect.inputValue(), "",
+    "An uncertain ingredient must remain unresolved until the user searches or chooses a fallback.");
   await searchButton.click();
   const librarySearch = sheepRow.locator("input.rb-smart-library-search");
-  await librarySearch.waitFor({state:"visible"});
-  await librarySearch.fill("whipping");
-  const whippingOption = sheepSelect.locator("option").filter({hasText:"Whipping Cream"}).first();
-  assert.equal(await whippingOption.evaluate(option=>option.hidden), false,
-    "Searching within the dairy category must show Whipping Cream.");
-  const hiddenAlternatives = await sheepSelect.locator("option[data-search-name]").evaluateAll(options =>
-    options.filter(option=>option.hidden).map(option=>option.textContent.trim())
-  );
-  assert.ok(hiddenAlternatives.every(label=>!label.toLowerCase().includes("whipping")),
-    "Nonmatching options must be filtered while searching.");
-  const whippingChoice = await whippingOption.getAttribute("value");
-  await sheepSelect.selectOption(whippingChoice);
-  assert.equal(await sheepSelect.inputValue(), whippingChoice, "A manual Library choice must be selectable.");
   await librarySearch.fill("heavy");
-  const heavyChoice = await sheepSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
-  await sheepSelect.selectOption(heavyChoice);
-  assert.equal(await sheepSelect.inputValue(), heavyChoice, "A manual choice must remain changeable after selection.");
-  assert.equal(await sheepSelect.locator("option").filter({hasText:"Almond Flour"}).count(), 0,
-    "Manual search options must stay within the ingredient's detected category.");
-  await sheepSelect.selectOption("recipe");
+  const heavyResult=sheepRow.locator('[data-smart-action="choose-library"][data-library-id="smoke-heavy-cream"]');
+  await heavyResult.waitFor({state:"visible"});
+  await heavyResult.click();
+  assert.equal(await sheepSelect.inputValue(),"lib:smoke-heavy-cream",
+    "A Library search result must become the selected match.");
+  await sheepRow.locator(".rb-smart-library-search-toggle").click();
+  await librarySearch.fill("no-such-sheep-milk-ingredient");
+  await sheepRow.locator(".rb-smart-no-result-actions").waitFor({state:"visible"});
+  assert.equal(await sheepRow.locator(".rb-smart-no-result-actions button").count(),2,
+    "A search with no result must offer exactly two fallback choices.");
+  await sheepRow.locator('[data-smart-action="recipe"]').click();
+  assert.equal(await sheepSelect.inputValue(),"recipe",
+    "The user must be able to switch a manual Library selection back to recipe-only.");
 
   await page.locator("#smartImportReview button.primary").click();
   const whippedImportRows = await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(nodes =>
@@ -812,48 +802,29 @@ Storage
   assert.equal(await eggRecipeRow.locator(".used-qty").inputValue(), "110");
   assert.equal(await page.locator("#rbRecipeScaleCustom").inputValue(), "1");
 
-  // Smart Import: recipe-only must not create a Library record.
+  // Smart Import: a no-result search exposes only recipe-only and skip.
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill("12 g dragonfruit powder");
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("recipe");
+  const dragonfruitRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  await dragonfruitRow.locator(".rb-smart-library-search-toggle").click();
+  await dragonfruitRow.locator("input.rb-smart-library-search").fill("dragonfruit powder");
+  await dragonfruitRow.locator(".rb-smart-no-result-actions").waitFor({state:"visible"});
+  assert.equal(await dragonfruitRow.locator(".rb-smart-no-result-actions button").count(),2,
+    "No Library result must show only the two agreed actions.");
+  await dragonfruitRow.locator('[data-smart-action="recipe"]').click();
   await page.locator("#smartImportReview button.primary").click();
   await page.locator("#smartImportModal").waitFor({ state: "hidden" });
   const recipeOnlyState = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
   );
-  assert.ok(
-    !recipeOnlyState.ingredients.some(item =>
-      String(item.name || "").toLowerCase() === "dragonfruit powder"
-    ),
-    "Recipe-only selection must not create an Ingredient Library record"
-  );
-  assert.ok(
-    await page.locator("#ingredientRows .name-input").evaluateAll(nodes =>
-      nodes.some(node => node.value === "dragonfruit powder")
-    ),
-    "Recipe-only ingredient must remain in the recipe"
-  );
-
-  // Smart Import: explicit Create must create a canonical Library record.
-  await page.locator(".smart-import-launch button").click();
-  await page.locator("#smartImportText").fill("8 g black garlic powder");
-  await page.locator("#smartImportEntry button.primary").click();
-  await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  await page.locator('#smartImportReviewList select[data-smart-index="0"]').selectOption("create");
-  await page.locator("#smartImportReview button.primary").click();
-  await page.locator("#smartImportModal").waitFor({ state: "hidden" });
-  const createdState = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("rebel_baker_v10_local"))
-  );
-  const createdIngredient = createdState.ingredients.find(item =>
-    String(item.nameEn || item.name || "").toLowerCase() === "black garlic powder"
-  );
-  assert.ok(createdIngredient, "Explicit Create must add an Ingredient Library record");
-  assert.equal(createdIngredient.source, "user");
-  assert.equal(createdIngredient.brand, "");
-  assert.equal(createdIngredient.categoryId, "others");
+  assert.ok(!recipeOnlyState.ingredients.some(item =>
+    String(item.name || "").toLowerCase() === "dragonfruit powder"
+  ),"Recipe-only selection must not create an Ingredient Library record");
+  assert.ok(await page.locator("#ingredientRows .name-input").evaluateAll(nodes =>
+    nodes.some(node => node.value === "dragonfruit powder")
+  ),"Recipe-only ingredient must remain in the recipe");
 
   // The actual Import button must use the live multi-component parser, not the legacy parser.
   await page.locator(".smart-import-launch button").click();
@@ -1595,54 +1566,37 @@ Storage
     ">> วิธีทำ: Mix the almond flour into the joconde batter.",
     "[LAYER 2: Almond Crunch]",
     "Ingredients",
-    "- วิปปิ้งครีมตี 50g",
+    "- Sheep Milk 50g",
     ">> Method: Fold the whipping cream into the mousse.",
     "[DECORATION & ASSEMBLY]",
     "- Assemble the layers and freeze overnight."
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({ state: "visible" });
-  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({hasText:"วิปปิ้งครีมตี"});
+  const creamRow = page.locator("#smartImportReviewList .smart-review-item").filter({hasText:"Sheep Milk"});
   const creamPicker = creamRow.locator("select[data-smart-index]");
-  await creamPicker.waitFor({ state: "visible" });
-  assert.equal(await creamPicker.inputValue(), "matched",
-    "Thai whipped whipping cream must auto-match the canonical Whipping Cream record.");
-  const creamOptionValues = await creamPicker.locator("option").evaluateAll(options => options.map(option => option.value));
-  assert.ok(creamOptionValues.includes("lib:smoke-heavy-cream"),
-    "Manual choices must include alternatives from the same ingredient category.");
-  assert.ok(!creamOptionValues.includes("lib:smoke-almond-flour"),
-    "Manual choices must not include ingredients from unrelated categories.");
-  const creamSearchButton = creamRow.locator(".rb-smart-library-search-toggle");
-  assert.equal(await creamSearchButton.count(), 1,
-    "Every ingredient row must expose a visible Library search button, including automatic matches.");
-  assert.match(await creamSearchButton.innerText(),/ค้นหา Library/,
-    "The manual search control must be clearly labelled.");
-  const searchInput = creamRow.locator('input.rb-smart-library-search');
-  await searchInput.waitFor({state:"hidden"});
+  assert.equal(await creamPicker.inputValue(),"",
+    "Sheep Milk must remain uncertain until searched.");
+  const initialChoices=await creamPicker.locator("option").evaluateAll(options=>options.map(option=>option.value));
+  assert.deepEqual(initialChoices,["","recipe","skip"],
+    "Uncertain rows must not expose a Library-wide dropdown.");
+  const creamSearchButton=creamRow.locator(".rb-smart-library-search-toggle");
   await creamSearchButton.click();
-  await searchInput.waitFor({ state: "visible" });
+  const searchInput=creamRow.locator("input.rb-smart-library-search");
   await searchInput.fill("Heavy Cream");
-  assert.equal(await creamPicker.locator('option[value="lib:smoke-heavy-cream"]').evaluate(option=>option.hidden),false,
-    "Library search must filter to a selectable same-category match.");
-  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').evaluate(option=>option.hidden),true,
-    "A search query must hide nonmatching choices.");
-  await creamPicker.selectOption("lib:smoke-heavy-cream");
+  await creamRow.locator('[data-smart-action="choose-library"][data-library-id="smoke-heavy-cream"]').click();
+  assert.equal(await creamPicker.inputValue(),"lib:smoke-heavy-cream",
+    "Library search must link the selected existing ingredient.");
+  await creamSearchButton.click();
   await searchInput.fill("Whole Milk");
-  assert.ok(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').isVisible(),
-    "The same search field must find another item in the same category.");
-  await creamPicker.selectOption("lib:smoke-whole-milk");
-  assert.equal(await creamPicker.inputValue(), "lib:smoke-whole-milk",
-    "A manually changed Library match must remain editable.");
-  await searchInput.fill("Heavy Cream");
-  await creamPicker.selectOption("lib:smoke-heavy-cream");
+  await creamRow.locator('[data-smart-action="choose-library"][data-library-id="smoke-whole-milk"]').click();
+  assert.equal(await creamPicker.inputValue(),"lib:smoke-whole-milk",
+    "A manual Library selection must remain editable.");
   await creamSearchButton.click();
-  await searchInput.waitFor({state:"hidden"});
-  assert.equal(await creamPicker.locator('option[value="lib:smoke-whole-milk"]').evaluate(option=>option.hidden),false,
-    "Closing Library search must restore every same-category option.");
-  await creamSearchButton.click();
-  await searchInput.waitFor({state:"visible"});
   await searchInput.fill("Heavy Cream");
-  await creamPicker.selectOption("lib:smoke-heavy-cream");
+  await creamRow.locator('[data-smart-action="choose-library"][data-library-id="smoke-heavy-cream"]').click();
+  assert.equal(await creamPicker.inputValue(),"lib:smoke-heavy-cream",
+    "The user must be able to change the selection repeatedly before import.");
   await page.locator("#smartImportReview button.primary").click();
   const layerEditorState = await page.evaluate(() => ({
     groups: [...document.querySelectorAll("#ingredientRows .ingredient-group-row .ingredient-group-name")].map(x => x.value),
@@ -1766,8 +1720,10 @@ Storage
     "น้ำผึ้งป่า must automatically resolve to the canonical Honey Library record.");
   assert.match(await wildHoneyRow.textContent(),/Honey|น้ำผึ้ง/,
     "The selected Library identity must be Honey, not a new wild-honey ingredient.");
-  assert.match(await wildHoneyRow.locator("input.rb-smart-library-search").getAttribute("placeholder"),/หมวดนี้/,
-    "Wild Honey must use the matched Honey Library category rather than the unknown Others fallback.");
+  assert.equal(await wildHoneyRow.locator(".rb-smart-library-search-toggle").count(),0,
+    "An automatic Honey match must not expose a redundant search control.");
+  assert.equal(await wildHoneyRow.locator(".rb-smart-auto-match").count(),1,
+    "Wild Honey must visibly resolve to the canonical Honey Library item.");
   await page.locator("#smartImportReview button.primary").click();
   const honeyRowState=await page.locator("#ingredientRows .ingredient-data-row").evaluateAll(rows=>
     rows.filter(row=>row.querySelector(".name-input")?.value.trim()).map(row=>({
@@ -1795,8 +1751,10 @@ Storage
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const hiddenHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
-  assert.equal(await hiddenHoneyRow.locator("select[data-smart-index]").inputValue(),"recipe",
+  assert.equal(await hiddenHoneyRow.locator("select[data-smart-index]").inputValue(),"",
     "A hidden Honey record must not be offered as an automatic Smart Import match.");
+  assert.equal(await hiddenHoneyRow.locator(".rb-smart-library-search-toggle").count(),1,
+    "A hidden match must remain unresolved and cannot be auto-selected.");
   assert.equal(await page.evaluate(id=>!!db.ingredients.find(item=>String(item.id)===String(id))?.hidden,hiddenHoneyState.id),true,
     "Opening a Smart Import preview must not unhide the canonical Honey record.");
   await page.evaluate((state)=>{
