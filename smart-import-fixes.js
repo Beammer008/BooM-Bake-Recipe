@@ -560,11 +560,14 @@
   function getCandidates(item){
     const ids=Array.isArray(item.candidateIds)?item.candidateIds:[];
     const fromIds=ids.map(id=>(db.ingredients||[]).find(lib=>String(lib.id)===String(id)&&!lib.hidden)).filter(Boolean);
-    if(fromIds.length)return fromIds;
     const category=typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(item.name):"";
-    if(!category)return [];
-    return (db.ingredients||[]).filter(lib=>!lib.hidden&&
-      String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase());
+    if(category){
+      // Keep manual alternatives inside the detected category even when the
+      // exact matcher supplied a narrower or brand-specific candidate list.
+      return (db.ingredients||[]).filter(lib=>!lib.hidden&&
+        String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase());
+    }
+    return fromIds;
   }
 
   window.rbSmartFilterLibraryOptions=function(input){
