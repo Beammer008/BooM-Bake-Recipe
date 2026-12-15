@@ -32,19 +32,26 @@
       });
     };
   }
-  const units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก";
+  const units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น|เม็ด|ลูก|แผ่น|แท่ง|ฝัก";
   const amountTail=new RegExp("^(.*?)(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s*$","i");
-  const unitMap={"gram":"g","grams":"g","กิโลกรัม":"kg","มล":"ml","มล.":"ml","milliliter":"ml","milliliters":"ml","millilitre":"ml","millilitres":"ml","liter":"L","liters":"L","litre":"L","litres":"L","teaspoon":"tsp","teaspoons":"tsp","ช้อนชา":"tsp","tablespoon":"tbsp","tablespoons":"tbsp","ช้อนโต๊ะ":"tbsp","pieces":"pcs","piece":"pcs","ฟอง":"pcs","ชิ้น":"pcs","เม็ด":"pcs","ลูก":"pcs","แผ่น":"pcs","แท่ง":"pcs","ฝัก":"pcs","กรัม":"g","ลิตร":"L"};
+  const unitMap={"gram":"g","grams":"g","กิโลกรัม":"kg","มล":"ml","มล.":"ml","milliliter":"ml","milliliters":"ml","millilitre":"ml","millilitres":"ml","liter":"L","liters":"L","litre":"L","litres":"L","teaspoon":"tsp","teaspoons":"tsp","ช้อนชา":"tsp","tablespoon":"tbsp","tablespoons":"tbsp","ช้อนโต๊ะ":"tbsp","pieces":"pcs","piece":"pcs","egg":"pcs","eggs":"pcs","banana":"pcs","bananas":"pcs","apple":"pcs","apples":"pcs","orange":"pcs","oranges":"pcs","lemon":"pcs","lemons":"pcs","lime":"pcs","limes":"pcs","clove":"pcs","cloves":"pcs","slice":"pcs","slices":"pcs","sheet":"pcs","sheets":"pcs","leaf":"pcs","leaves":"pcs","sprig":"pcs","sprigs":"pcs","stick":"pcs","sticks":"pcs","pod":"pcs","pods":"pcs","ฟอง":"pcs","ชิ้น":"pcs","เม็ด":"pcs","ลูก":"pcs","แผ่น":"pcs","แท่ง":"pcs","ฝัก":"pcs","กรัม":"g","ลิตร":"L"};
   const actionPrefix=/^(?:mix|combine|whisk|beat|fold|stir|add|blend|cream|melt|pour|prepare|heat|cook|knead|emulsify|rub|toss|coat|incorporate|ตี|ผสม|คน|ตะล่อม|คลุก|ละลาย|เติม|ใส่|ปั่น|นวด|บด|คั่ว|หั่น|คลุกเคล้า)/i;
+  function numericAmount(raw){
+    const value=String(raw||"").replace(/,/g,".");
+    if(/^\d+\s+\d+\/\d+$/.test(value)){const p=value.split(/\s+/),f=p[1].split("/");return Number(p[0])+Number(f[0])/Number(f[1]);}
+    if(/^\d+\/\d+$/.test(value)){const f=value.split("/");return Number(f[0])/Number(f[1]);}
+    if(/^[½⅓⅔¼¾⅛⅜⅝⅞]$/.test(value))return {"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875}[value];
+    return Number(value);
+  }
   function quantity(segment){
-    const m=clean(segment).match(amountTail);
-    if(!m)return {text:clean(segment),used:"",unit:""};
-    const raw=m[2].replace(/,/g,".");
-    let n=Number(raw);
-    if(/^\d+\s+\d+\/\d+$/.test(raw)){const p=raw.split(/\s+/),f=p[1].split("/");n=Number(p[0])+Number(f[0])/Number(f[1]);}
-    else if(/^\d+\/\d+$/.test(raw)){const f=raw.split("/");n=Number(f[0])/Number(f[1]);}
-    else if(/^[½⅓⅔¼¾⅛⅜⅝⅞]$/.test(raw))n={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875}[raw];
-    const u=m[3].toLowerCase();
+    const source=clean(segment);
+    const countable=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?)$/i);
+    if(countable)return {text:countable[2],used:numericAmount(countable[1]),unit:"pcs"};
+    const leading=source.match(new RegExp("^(\\\\d+\\\\s+\\\\d+\\\\/\\\\d+|\\\\d+\\\\/\\\\d+|\\\\d+(?:[.,]\\\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\\\s*("+units+")\\\\s+(.+)$","i"));
+    if(leading)return {text:clean(leading[3]),used:numericAmount(leading[1]),unit:unitMap[leading[2].toLowerCase()]||leading[2].toLowerCase()};
+    const m=source.match(amountTail);
+    if(!m)return {text:source,used:"",unit:""};
+    const n=numericAmount(m[2]),u=m[3].toLowerCase();
     return {text:clean(m[1]),used:Number.isFinite(n)&&n>0?n:"",unit:unitMap[u]||u};
   }
   function connectors(text){
