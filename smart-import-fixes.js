@@ -522,7 +522,7 @@
     // The classifier's "others" value is its unknown fallback. If there is no
     // visible Library match, let the user search all categories instead.
     if(String(category).toLowerCase()==="others"){
-      const matches=typeof window.rebelSmartCandidates==="function"?window.rebelSmartCandidates(name):[];
+      const matches=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates(name):[];
       const visible=(Array.isArray(matches)?matches:[]).filter(item=>item&&!item.hidden);
       if(!visible.length)return "";
       const categories=Array.from(new Set(visible.map(item=>item.categoryId||item.type).filter(Boolean).map(value=>String(value).toLowerCase())));
@@ -657,7 +657,7 @@
       // must never reprocess stale rows from a previous import attempt.
       const freshSuccessfulParse=Array.isArray(rows)&&rows.length>0&&rows!==previousRows&&
         content&&content!==previousContent&&Array.isArray(content.ingredients)&&content.ingredients.length>0;
-      if(freshSuccessfulParse&&core&&typeof core.parseName==="function"&&typeof window.rebelSmartCandidates==="function"){
+      if(freshSuccessfulParse&&core&&typeof core.parseName==="function"&&typeof window.rbPureSmartCandidates==="function"){
         rows.forEach(item=>{
           if(!item||item.choiceType==="one-of")return;
           const raw=clean(item.name);
@@ -666,7 +666,7 @@
           if(/^วิปปิ้งครีมตี$/i.test(base)||/^วิปปิ้งครีมตี(?:\\s|$)/i.test(raw))base="วิปปิ้งครีม";
           // Use visible candidates only. IngredientCore.resolve intentionally unhides
           // hidden records for recipe restoration, which Smart Import must not do.
-          const candidates=(window.rebelSmartCandidates(base||raw)||[]).filter(match=>match&&!match.hidden);
+          const candidates=(window.rbPureSmartCandidates(base||raw)||[]).filter(match=>match&&!match.hidden);
           const match=candidates.length===1?candidates[0]:null;
           if(match){
             item.matchId=String(match.id);
