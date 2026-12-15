@@ -846,6 +846,7 @@
   function isMethodClause(raw){
     const line=stripMarker(raw);
     if(!line)return false;
+    if(/^layer\s*\d+\s*[:：.-]/i.test(line))return false;
     if(explicitMethod.test(line))return true;
     // Imperative verbs at clause start are process grammar, even when quantities
     // or ingredient names occur later in the same sentence.
@@ -975,10 +976,11 @@
     // heading and drop only the synthetic duplicate; do not rewrite the source.
     const componentHeadingKey=line=>{
       const value=clean(line).replace(/^#{1,6}\s*/,"").trim();
+      if(/^(?:ingredients?|method)$/i.test(value))return "";
       if(isMethodClause(value))return "";
       const bracket=value.match(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+?)\s*\]$/i);
       const explicit=value.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
-      const unwrapped=value.match(/^\\[(.*)\\]$/);
+      const unwrapped=value.match(/^\[(.*)\]$/);
       const title=(bracket&&bracket[1])||(explicit&&explicit[1])||(unwrapped&&unwrapped[1])||value;
       const component=(Array.isArray(result.components)?result.components:[])
         .find(item=>normalize(item&&item.title)===normalize(title));
