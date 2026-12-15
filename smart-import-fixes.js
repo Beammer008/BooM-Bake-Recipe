@@ -747,6 +747,7 @@
     const rowIdentity=item=>[norm(item&&item.name),String(item&&item.used==null?"":item.used),
       norm(item&&item.usageUnit||item&&item.unit),norm(item&&item.groupName)].join("|");
     ingredientRows.forEach(row=>{
+      if(norm(row.line)===norm(result.recipeName)||/^(?:original recipe|composition|yield|equipment|source|สูตรโดย)\b/i.test(norm(row.line)))return;
       const mini=previous("REBEL BAKER source recovery\nIngredients\n"+row.line)||{};
       (Array.isArray(mini.ingredients)?mini.ingredients:[]).forEach(item=>{
         const candidate=Object.assign({},item);
