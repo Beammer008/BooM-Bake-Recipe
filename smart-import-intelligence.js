@@ -33,6 +33,7 @@
       if(depth)continue;
       let value="",width=0;
       if(c==="+"||c==="&"){value=c;width=1;}
+      else if(text.slice(i,i+4).toLowerCase()==="with"&&(i===0||!/[A-Za-z0-9]/.test(text[i-1]))&&(i+4===text.length||!/[A-Za-z0-9]/.test(text[i+4]))){value="with";width=4;}
       else if(text.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(text[i-1]))&&(i+3===text.length||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(text[i+3]))){value="and";width=3;}
       else if(text.slice(i,i+3)==="กับ"){value="กับ";width=3;}
       else if(text.slice(i,i+3)==="และ"){value="และ";width=3;}
