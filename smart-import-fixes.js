@@ -975,6 +975,7 @@
     // heading and drop only the synthetic duplicate; do not rewrite the source.
     const componentHeadingKey=line=>{
       const value=clean(line).replace(/^#{1,6}\s*/,"").trim();
+      if(isMethodClause(value))return "";
       const bracket=value.match(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+?)\s*\]$/i);
       const explicit=value.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
       const unwrapped=value.match(/^\\[(.*)\\]$/);
