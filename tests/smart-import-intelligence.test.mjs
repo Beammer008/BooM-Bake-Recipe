@@ -101,7 +101,7 @@ const thaiAnd = parse("[LAYER 1: Sponge]\nผสมข้าวโอ๊ตแ�
 assert.deepEqual(thaiAnd.ingredients.map(x=>x.name),["Oat","Black Sesame"],
   "Thai และ must separate two ingredients in a Method clause.");
 
-const thaiOr = parse("[LAYER 1: Sponge]\nเลือกน้ำใบเตยหรือสีผสมอาหาร");
+const thaiOr = parse("[LAYER 1: Sponge]\nใช้ น้ำใบเตยหรือสีผสมอาหาร");
 assert.equal(thaiOr.ingredients.length,1);
 assert.equal(thaiOr.ingredients[0].choiceType,"one-of");
 assert.deepEqual(thaiOr.ingredients[0].alternatives,["Pandan Juice","Food Coloring"],
