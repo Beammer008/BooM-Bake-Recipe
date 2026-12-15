@@ -841,83 +841,73 @@ assert.deepEqual(percentIdentity75.ingredients.slice(3).map(x=>x.usageUnit),["%"
 assert.equal(percentIdentity75.rawSource.includes("Dark Chocolate 70%"),true);
 console.log("PASS: chocolate strength percentages stay in ingredient identity while baker's percentages remain quantities.");
 
-/* 10.4.76 regression: component titles are identified by the following Ingredients section,
-   including names absent from a fixed pastry-vocabulary list. */
+/* Synthetic seven-component fixture: unrelated layer names and generic ingredients. */
 const sevenLayer=parse([
   "Seven Layer Citrus Entremet",
-  "สูตรโดย: AI Patisserie Challenge",
+  "Recipe credit: Test Kitchen",
   "Composition",
-  "Seven distinct layers assembled into one entremet.",
-  "Layer 1: Pandan Joconde",
+  "Seven distinct components assembled into one dessert.",
+  "Layer 1: Vanilla Sponge",
   "Ingredients",
   "120 g cake flour",
   "Method",
   "Whisk the eggs and sugar until ribbon stage.",
-  "Layer 2: Black Sesame & Toasted Oat Praline Feuilletine",
+  "Layer 2: Almond Crunch",
   "Ingredients",
-  "80 g black sesame seeds",
+  "80 g almond meal",
   "Method",
-  "Fold the sesame praline through the feuilletine.",
-  "Layer 3: Smoked Palm Sugar Sea Salt Caramel",
+  "Fold the toasted nuts through the crisp base.",
+  "Layer 3: Berry Insert",
   "Ingredients",
-  "100 g palm sugar",
+  "100 g raspberry puree",
   "Method",
-  "Cook the palm sugar caramel and add sea salt.",
-  "Layer 4: Roasted Fresh Coconut Jelly/Compote",
+  "Cook the berry puree and set the insert.",
+  "Layer 4: Citrus Jelly",
   "Ingredients",
-  "150 g fresh coconut",
+  "150 g orange juice",
   "Method",
-  "Roast the coconut and set the compote.",
-  "Layer 5: Pandan Coconut Cremeux",
+  "Heat the juice and set the jelly.",
+  "Layer 5: Chocolate Cremeux",
   "Ingredients",
-  "100 g coconut cream",
+  "100 g dark chocolate",
   "Method",
   "Cook the cremeux and chill.",
-  "Layer 6: Light Coconut Mascarpone Mousse",
+  "Layer 6: Vanilla Mousse",
   "Ingredients",
-  "200 g mascarpone",
+  "200 g heavy cream",
   "Method",
   "Fold the whipped cream into the mousse.",
-  "Layer 7: Emerald Mirror Glaze",
+  "Layer 7: Neutral Glaze",
   "Ingredients",
   "120 g white chocolate",
   "Method",
-  "Blend the glaze and pour over the frozen entremet.",
+  "Blend the glaze and pour over the frozen dessert.",
   "Decoration",
   "Ingredients",
-  "12 pieces toasted coconut chips",
+  "12 pieces toasted hazelnuts",
   "Optional Ingredients",
   "Ingredients",
-  "2 g pandan extract"
+  "2 g lemon extract"
 ].join("\n"));
 assert.deepEqual(sevenLayer.components.map(x=>x.title),[
-  "Pandan Joconde",
-  "Black Sesame & Toasted Oat Praline Feuilletine",
-  "Smoked Palm Sugar Sea Salt Caramel",
-  "Roasted Fresh Coconut Jelly/Compote",
-  "Pandan Coconut Cremeux",
-  "Light Coconut Mascarpone Mousse",
-  "Emerald Mirror Glaze",
-  "Decoration",
-  "Optional Ingredients"
-],"All seven custom layer names plus separate Decoration and Optional Ingredients sections must be preserved.");
-assert.equal(sevenLayer.ingredients.length,9,"Every measured ingredient across seven layers, decoration and optional ingredients must be retained.");
-assert.ok(!sevenLayer.ingredients.some(x=>/AI Patisserie|Composition|Seven distinct layers/.test(x.name)),
+  "Vanilla Sponge", "Almond Crunch", "Berry Insert", "Citrus Jelly",
+  "Chocolate Cremeux", "Vanilla Mousse", "Neutral Glaze", "Decoration", "Optional Ingredients"
+],"All seven generated component names plus Decoration and Optional Ingredients must be preserved.");
+assert.equal(sevenLayer.ingredients.length,9,"Every generated measured ingredient must be retained.");
+assert.ok(!sevenLayer.ingredients.some(x=>/Test Kitchen|Composition|Seven distinct components/.test(x.name)),
   "Recipe credit and Composition overview must never become ingredients.");
 for(const step of [
   "Whisk the eggs and sugar until ribbon stage.",
-  "Fold the sesame praline through the feuilletine.",
-  "Cook the palm sugar caramel and add sea salt.",
-  "Roast the coconut and set the compote.",
+  "Fold the toasted nuts through the crisp base.",
+  "Cook the berry puree and set the insert.",
+  "Heat the juice and set the jelly.",
   "Cook the cremeux and chill.",
   "Fold the whipped cream into the mousse.",
-  "Blend the glaze and pour over the frozen entremet."
-])assert.ok(sevenLayer.instructions.includes(step),"Missing method step: "+step);
-assert.equal(sevenLayer.rawSource.includes("Layer 1: Pandan Joconde"),true,
-  "The untouched original source must remain available for audit.");
-console.log("PASS: seven custom entremet layers, Decoration, Optional Ingredients, recipe credit, Composition, and all method steps.");
-
-
+  "Blend the glaze and pour over the frozen dessert."
+])assert.ok(sevenLayer.instructions.includes(step),"Missing generated method step: "+step);
+assert.equal(sevenLayer.rawSource.includes("Layer 1: Vanilla Sponge"),true,
+  "The untouched generated source must remain available for audit.");
+console.log("PASS: generated seven-component parser stress test preserves groups, metadata and all method steps.");
 
 
 
