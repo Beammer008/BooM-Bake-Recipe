@@ -809,3 +809,88 @@
     result.rawSource=original;return result;
   };
 })();
+
+
+/* REBEL BAKER 10.5.20 · semantic role classification.
+   A line's grammatical job takes priority over ingredient vocabulary or section guess.
+   Keep noun-phrase ingredient forms (e.g. melted butter / วิปปิ้งครีมตี),
+   while moving imperative/process clauses that mention ingredients into Method. */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const clean=value=>String(value==null?"":value).trim();
+  const normalize=value=>clean(value).normalize("NFKC").toLocaleLowerCase()
+    .replace(/[‐‑‒–—]/g,"-").replace(/[：:]+/g," ")
+    .replace(/[.!?]+$/g,"").replace(/\s+/g," ").trim();
+  const stripMarker=value=>clean(value).replace(/^\s*(?:[-*•]+|\d+[.)]\s*)/,"").trim();
+  const methodHeading=/^(?:method|directions?|instructions?|steps?|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
+  const stopHeading=/^(?:notes?|tips?|storage|yield|equipment|composition|original recipe|สูตรโดย|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)/i;
+  const thaiImperative=/^(?:นำ.{0,70}?(?:ไป|มา)(?:ละลาย|อุ่น|ตี|ผสม|คน|เท|ใส่|ตั้งไฟ|อบ|แช่|พัก|ร่อน|กรอง|ปั่น|นวด|ต้ม|เคี่ยว|คั่ว|บด|หั่น|ตัด|แบ่ง|ปาด|เกลี่ย|บีบ|โรย|ประกอบ|ตกแต่ง)|(?:ตี|ผสม|ละลาย|อุ่น|วอร์ม|ร่อน|คน|เท|ใส่|เติม|ตั้งไฟ|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ปั่น|กรอง|เคาะ|ทา|คลุม|ห่อ|ตัก|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)(?:\s|$))/i;
+  const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|serve)\b/i;
+  const thaiProcessTail=/(?:จน(?:กว่า|กระทั่ง)?|ให้เข้ากัน|จนเนียน|จนข้น|จนฟู|จนตั้งยอด|จนละลาย|จนสุก|พอร้อน|ให้เดือด|จนเป็นเนื้อเดียวกัน|จนสีอ่อนลง|จนขึ้นฟู)/;
+  const englishProcessTail=/\b(?:until|until smooth|until combined|until dissolved|until thickened|until stiff peaks|until soft peaks|until set|until cooked|until golden|until fragrant|to combine|to dissolve|to melt|for \d+(?:\.\d+)?\s*(?:seconds?|minutes?|hours?))\b/i;
+  const explicitMethod=/^(?:>>\s*)?(?:method|directions?|instructions?|วิธีทำ|วิธีการทำ)\s*[:：]/i;
+  function isMethodClause(raw){
+    const line=stripMarker(raw);
+    if(!line)return false;
+    if(explicitMethod.test(line))return true;
+    // Imperative verbs at clause start are process grammar, even when quantities
+    // or ingredient names occur later in the same sentence.
+    if(thaiImperative.test(line)||englishImperative.test(line))return true;
+    // English procedural clauses commonly use a subject + process verb.
+    if(/^(?:the\s+)?(?:mixture|batter|dough|cream|custard|ganache|meringue|caramel|syrup|butter|milk|chocolate)\s+(?:is|are|should be|must be|will be)\s+(?:melted|heated|whipped|mixed|folded|baked|chilled|cooled|combined|strained|stirred)\b/i.test(line))return true;
+    // A process/result clause is recognized by its result condition, not by
+    // the mere presence of an ingredient noun or a preparation adjective.
+    if(thaiProcessTail.test(line)&&/(?:ตี|ผสม|ละลาย|อุ่น|คน|กวน|นวด|อบ|ต้ม|เคี่ยว|แช่|พัก|ร่อน|เท|ใส่|เติม|นำ)/.test(line))return true;
+    if(englishProcessTail.test(line)&&/\b(?:mix|melt|heat|whip|beat|fold|stir|bake|cook|chill|combine|add|pour|knead|rest|cook|bring)\b/i.test(line))return true;
+    return false;
+  }
+  function lineIndexForSource(source,lines){
+    const key=normalize(stripMarker(source));
+    if(!key)return -1;
+    return lines.findIndex(line=>normalize(stripMarker(line))===key);
+  }
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||"");
+    const result=previous(original)||{};
+    const lines=original.replace(/\r/g,"").split("\n");
+    const methodIndexes=new Set();
+    let section="ingredients";
+    lines.forEach((rawLine,index)=>{
+      const line=stripMarker(rawLine);
+      if(!line)return;
+      const heading=line.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
+      if(methodHeading.test(heading)){section="method";return;}
+      if(stopHeading.test(heading)){section="notes";return;}
+      if(/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i.test(heading)){section="ingredients";return;}
+      if(section==="notes")return;
+      // Semantic clause grammar overrides an Ingredients heading. A noun phrase
+      // such as "วิปปิ้งครีมตี" or "เนยละลาย 100 กรัม" remains an ingredient.
+      if(isMethodClause(rawLine))methodIndexes.add(index);
+    });
+    if(!methodIndexes.size){result.rawSource=original;return result;}
+    const methodLines=[...methodIndexes].sort((a,b)=>a-b).map(i=>clean(lines[i]));
+    const removeMethodRows=items=>(Array.isArray(items)?items:[]).filter(item=>{
+      const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText].filter(Boolean);
+      return !sources.some(source=>{
+        const found=lineIndexForSource(source,lines);
+        return found>=0&&methodIndexes.has(found);
+      });
+    });
+    result.ingredients=removeMethodRows(result.ingredients);
+    if(Array.isArray(result.components))result.components.forEach(component=>{
+      component.ingredients=removeMethodRows(component.ingredients);
+    });
+    const old=String(result.instructions||"").split(/\r?\n/).map(clean).filter(Boolean);
+    const seen=new Set(),ordered=[];
+    [...methodLines,...old].forEach(line=>{
+      const key=normalize(line);
+      if(!key||seen.has(key)||methodHeading.test(key))return;
+      seen.add(key);ordered.push(line);
+    });
+    result.instructions=ordered.join("\n");
+    result.rawSource=original;
+    return result;
+  };
+})();
