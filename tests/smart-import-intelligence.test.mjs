@@ -70,7 +70,7 @@ assert.equal(noFalsePositive.ingredients.length,0,
 
 const source = "Mix milk with flour 20 g";
 const alreadyPresent = makeParser([{
-  name:"Milk",used:"",usageUnit:"",sourceText:source,sourceOriginalText:source,groupName:"Sponge"
+  name:"Milk",used:100,usageUnit:"g",sourceText:"Milk 100 g",sourceOriginalText:"Milk 100 g",groupName:"Sponge"
 }])("[LAYER 1: Sponge]\n"+source);
 assert.equal(alreadyPresent.ingredients.filter(x=>x.name==="Milk").length,1,
   "The same source ingredient must not be duplicated when an upstream parser already retained it.");
