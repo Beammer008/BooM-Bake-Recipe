@@ -685,3 +685,94 @@
     };
   }
 })();
+
+
+/* REBEL BAKER 10.5.19 · source-first role recovery.
+   Reconcile parser output against original section order. Recover missing rows
+   only from Ingredients sections; preserve complete Method source verbatim.
+   This layer does not alter Recipe rendering or the Ingredient Library UI. */
+(function(){
+  "use strict";
+  const previous=window.parseSmartRecipeContent;
+  if(typeof previous!=="function")return;
+  const clean=value=>String(value==null?"":value).trim();
+  const norm=value=>clean(value).normalize("NFKC").toLocaleLowerCase()
+    .replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"")
+    .replace(/[：:]+$/,"").replace(/[.!?]+$/,"").replace(/\s+/g," ").trim();
+  const methodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
+  const ingredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
+  const stopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา|references?|sources?|yield|equipment|composition|original recipe|สูตรโดย)/i;
+  const action=/^(?:preheat|pre-heat|prepare|mix|combine|cream|whisk|melt|whip|heat|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|brew|steep|roll|cut|shape|rest|proof|brush|sprinkle|layer|sandwich|press|drain|rinse|remove|cover|wrap|reheat|reduce|fill|insert|finish|serve|พัก|เตรียม|วอร์ม|อุ่น|ชง|ตี|ผสม|นวด|ตะล่อม|ร่อน|คน|เท|ใส่|นำไป|นำเข้า|นำออก|แช่เย็น|แช่แข็ง|อบ|นึ่ง|ต้ม|เคี่ยว|กรอง|ปาด|เกลี่ย|หยอด|บีบ|ตัด|แบ่ง|ขึ้นรูป|คลึง|พับ|หมัก|ทาหน้า|โรย|ประกอบ|ตกแต่ง|ละลาย|ยกลง|ปั่น|ตั้งไฟ|เคาะ|ทิ้งไว้|คลุม|ห่อ|ตัก|เติม|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)(?:\b|\s|$)/i;
+  const continuation=/^(?:(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally|at this point)\b|the\s+(?:mixture|dough|batter|custard|caramel|ganache|cream|meringue|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|until|then|before|after|is|are|has|have|will|can|must|be|becomes|reaches|looks|turns)\b|จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ให้(?:นำ|พัก|ตั้ง|คน|ตี|เท|ใส่|ผสม|ร่อน|อบ|แช่|แบ่ง|ตัก|หยอด|บีบ|โรย))/i;
+  const timed=/(?:อุ่น|ต้ม|เคี่ยว|พัก|แช่|หมัก|อบ|นึ่ง|ตี|ผสม|คน|นวด|rest|chill|refrigerat|freeze|proof|ferment).*\d+(?:[.,]\d+)?\s*(?:ชั่วโมง|ชม\.?|นาที|น\.?|วัน|hours?|hrs?|minutes?|mins?|days?)/i;
+  const measured=/^(?:(?:\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|kg|ml|l|tsp|tbsp|cup|grams?|millilit(?:er|re)s?|lit(?:er|re)s?|ช้อนชา|ช้อนโต๊ะ|กรัม|กิโลกรัม|มล\.?|ลิตร|ฟอง|ชิ้น)\b|[A-Za-z\u0E00-\u0E7F][^\n]{0,100}?\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|tsp|tbsp|cup|grams?|millilit(?:er|re)s?|lit(?:er|re)s?|ช้อนชา|ช้อนโต๊ะ|กรัม|กิโลกรัม|มล\.?|ลิตร|ฟอง|ชิ้น)\b)/i;
+  const isAction=line=>{
+    const value=clean(line).replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"");
+    if(measured.test(value))return false;
+    return action.test(value)||continuation.test(value)||timed.test(value);
+  };
+  const componentLine=(line,titles)=>{
+    const value=clean(line).replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/[：:]\s*$/,"").trim();
+    if(/^\[LAYER\s*\d+\s*[:：.-]\s*.+\]$/i.test(value)||/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*.+$/i.test(value)||/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(value))return value;
+    return titles.find(title=>norm(title)===norm(value))||"";
+  };
+  window.parseSmartRecipeContent=function(raw){
+    const original=String(raw||""),result=previous(original)||{};
+    if(!Array.isArray(result.ingredients))result.ingredients=[];
+    if(!Array.isArray(result.components))result.components=[];
+    const lines=original.replace(/\r/g,"").split("\n");
+    const titles=result.components.map(c=>clean(c&&c.title)).filter(Boolean);
+    let mode="ingredients",group="",methodLines=[],ingredientRows=[];
+    const pushMethod=value=>{if(clean(value))methodLines.push(clean(value));};
+    for(let index=0;index<lines.length;index++){
+      const line=clean(lines[index]);if(!line)continue;
+      const stripped=line.replace(/^#{1,6}\s*/,"").trim();
+      const label=norm(stripped.replace(/^\[|\]$/g,""));
+      if(methodHeading.test(label)){mode="instructions";continue;}
+      if(ingredientHeading.test(label)){mode="ingredients";continue;}
+      if(stopHeading.test(label)){mode="notes";continue;}
+      const groupHeading=componentLine(stripped,titles);
+      if(groupHeading){
+        const explicit=groupHeading.match(/^(?:\[LAYER\s*\d+\s*[:：.-]\s*(.+?)\]|(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+))$/i);
+        group=clean((explicit&&(explicit[1]||explicit[2]))||groupHeading.replace(/^\[|\]$/g,""));
+        if(mode==="instructions")pushMethod(group);
+        else if(mode!=="notes")mode="ingredients";
+        continue;
+      }
+      if(mode==="notes")continue;
+      if(mode==="instructions"){pushMethod(line);continue;}
+      if(isAction(line)){mode="instructions";pushMethod(line);continue;}
+      ingredientRows.push({line,index,group});
+    }
+    const rowIdentity=item=>[norm(item&&item.name),String(item&&item.used==null?"":item.used),
+      norm(item&&item.usageUnit||item&&item.unit),norm(item&&item.groupName)].join("|");
+    ingredientRows.forEach(row=>{
+      const mini=previous("REBEL BAKER source recovery\nIngredients\n"+row.line)||{};
+      (Array.isArray(mini.ingredients)?mini.ingredients:[]).forEach(item=>{
+        const candidate=Object.assign({},item);
+        if(row.group&&!candidate.groupName)candidate.groupName=row.group;
+        candidate.sourceText=candidate.sourceText||row.line;
+        candidate.sourceOriginalText=candidate.sourceOriginalText||row.line;
+        const identity=rowIdentity(candidate);
+        if(result.ingredients.some(existing=>rowIdentity(existing)===identity))return;
+        result.ingredients.push(candidate);
+        if(candidate.groupName){
+          let component=result.components.find(c=>norm(c.title)===norm(candidate.groupName));
+          if(!component){component={title:candidate.groupName,ingredients:[],instructions:[]};result.components.push(component);}
+          if(!Array.isArray(component.ingredients))component.ingredients=[];
+          if(!component.ingredients.some(existing=>rowIdentity(existing)===identity))component.ingredients.push(candidate);
+        }
+      });
+    });
+    if(methodLines.length){
+      const sourceKeys=new Set(methodLines.map(norm));
+      const oldLines=String(result.instructions||"").split(/\r?\n/).map(clean).filter(Boolean);
+      const missing=methodLines.some((line,index)=>norm(oldLines[index])!==norm(line));
+      if(missing){
+        const extras=oldLines.filter(line=>!sourceKeys.has(norm(line))&&!methodHeading.test(norm(line)));
+        result.instructions=[...methodLines,...extras].join("\n");
+      }
+    }
+    result.rawSource=original;return result;
+  };
+})();
