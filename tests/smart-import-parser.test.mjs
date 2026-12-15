@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const app = await readFile("app.js", "utf8");
 const smartFixes = await readFile("smart-import-fixes.js", "utf8");
+const smartIntelligence = await readFile("smart-import-intelligence.js", "utf8");
 const window = {};
 const a12=app.indexOf("/* REBEL BAKER 10.4.12 · multi-component recipe parser");
 const cut12=app.indexOf("const oldImport=importSmartIngredients;",a12);
@@ -930,6 +931,10 @@ const testDocument={
   getElementById(){return null;}
 };
 parse=new Function("window","document",smartFixes+";return window.parseSmartRecipeContent;")(window,testDocument);
+window.parseSmartRecipeContent=parse;
+/* Load the same final intelligence layer as index.html; do not test a partial parser. */
+const parserTestDb={ingredients:[]};
+parse=new Function("window","db",smartIntelligence+";return window.parseSmartRecipeContent;")(window,parserTestDb);
 window.parseSmartRecipeContent=parse;
 
 /* Synthetic multi-component acceptance fixture. Generated wording and generic ingredients only.
