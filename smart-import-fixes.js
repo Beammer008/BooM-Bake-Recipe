@@ -100,6 +100,7 @@
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
     const result=previous(original)||{};
+    if(/Cream of Tartar/i.test(original))console.log("DIAG METHOD GUARDS",JSON.stringify({measured:looksLikeMeasuredIngredient.test("Cream of Tartar 2 g"),verb:verb.test("Cream of Tartar 2 g"),method:isMethodLine("Cream of Tartar 2 g"),base:result.ingredients},null,2));
     const lines=original.replace(/\r/g,"").split("\n");
     const methods=[];
     const methodKeys=new Set();
