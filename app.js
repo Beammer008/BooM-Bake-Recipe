@@ -1,4 +1,4 @@
-/* REBEL BAKER 10.5.16 */
+/* REBEL BAKER 10.5.17 · Smart Import reasoning layer */
 /* Timed Method classification regression guard */
 /* Draft deletion smoke test follows the shared dialog handler */
 /* Cream Cheese measured-ingredient regression guard */
@@ -5823,7 +5823,7 @@ function applySmartImportReview() {
   "use strict";
   const BACKUP_FORMAT = "rebel-baker-full-backup";
   const BACKUP_SCHEMA = 1;
-  const APP_VERSION = "10.5.16";
+  const APP_VERSION = "10.5.17";
   const APP_STORAGE_KEY = "rb_last_backup";
 
   function stable(value) {
