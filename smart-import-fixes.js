@@ -735,7 +735,7 @@
       if(groupHeading){
         const explicit=groupHeading.match(/^(?:\[LAYER\s*\d+\s*[:：.-]\s*(.+?)\]|(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+))$/i);
         group=clean((explicit&&(explicit[1]||explicit[2]))||groupHeading.replace(/^\[|\]$/g,""));
-        if(mode==="instructions")pushMethod(group);
+        if(mode==="instructions"){if(!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}}
         else if(mode!=="notes")mode="ingredients";
         continue;
       }
