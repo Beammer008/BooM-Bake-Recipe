@@ -523,7 +523,11 @@
     // visible Library match, let the user search all categories instead.
     if(String(category).toLowerCase()==="others"){
       const matches=typeof window.rebelSmartCandidates==="function"?window.rebelSmartCandidates(name):[];
-      if(!Array.isArray(matches)||!matches.some(item=>item&&!item.hidden))return "";
+      const visible=(Array.isArray(matches)?matches:[]).filter(item=>item&&!item.hidden);
+      if(!visible.length)return "";
+      const categories=Array.from(new Set(visible.map(item=>item.categoryId||item.type).filter(Boolean).map(value=>String(value).toLowerCase())));
+      if(categories.length===1)return categories[0];
+      return "";
     }
     return category;
   }
