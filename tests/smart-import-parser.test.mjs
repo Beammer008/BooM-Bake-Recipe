@@ -1666,3 +1666,77 @@ assert.ok(!roleRecovery.ingredients.some(x=>/Mix coffee|Fold the mixture|ตี�
 assert.doesNotMatch(roleRecovery.instructions,/Keep chilled/,
   "Storage notes must not leak into Method.");
 console.log("PASS: 10.5.19 source-first Thai/English ingredient-versus-Method classification.");
+
+
+// Independent real-world pastry stress fixtures (source links are listed below).
+// Belcolade's French entremet contains seven separately formulated components,
+// repeated ingredients, nested preparations, and method sections headed "Preparation".
+const belcoladeSource=[
+  "GLAZ — So'Choc, almond and lime entremet",
+  "Yield: six 16 cm entremets",
+  "COMPONENT 1: Almond Crumble","Ingredients",
+  "Butter 270 g","Sugar 300 g","White almond powder 300 g","Flour 360 g","Salt 12 g","Lemon zest 1 each",
+  "Preparation","Mix the crumble base until cohesive.","Roll the dough thinly and bake the discs.",
+  "COMPONENT 2: Almond Joconde Biscuit","Ingredients",
+  "White almond powder 380 g","Sugar 380 g","Whole eggs 500 g","Flour 100 g","Melted butter 80 g","Egg whites 330 g","Sugar 50 g",
+  "Preparation","Whip the almond mixture with eggs.","Fold in flour and cooled butter, then meringue.",
+  "COMPONENT 3: Lime Cream","Ingredients",
+  "Glucose 100 g","Lime juice 50 g","Lemon juice 50 g","Lime zest 2 each","Butter 135 g","Sugar 100 g","Whole eggs 170 g",
+  "Preparation","Heat the citrus mixture to 103°C.","Add the egg mixture and cook; strain and blend smooth.",
+  "COMPONENT 4: Lemon Simple Syrup","Ingredients",
+  "Water 100 g","Sugar 90 g","Lemon juice 50 g",
+  "Preparation","Boil water and sugar, then add lemon juice and cool.",
+  "COMPONENT 5: Almond and Almond Milk Mousse","Ingredients",
+  "Almond praline paste 120 g","Almond milk 120 g","Whole milk 120 g","Gelatin sheets 6 g","Whipping cream 360 g",
+  "Preparation","Warm the milks with praline.","Add hydrated gelatin, then fold in whipped cream.",
+  "COMPONENT 6: So'Choc Chocolate Mousse","Ingredients",
+  "Dark chocolate 320 g","Whole milk 80 g","Fresh cream 85 g","Egg yolks 180 g","Whole eggs 80 g","Invert sugar 170 g","Whipping cream 600 g",
+  "Preparation","Cook the custard base to 83°C and strain.","Emulsify with melted chocolate and fold through cream.",
+  "COMPONENT 7: Mirror Glaze","Ingredients",
+  "Dark chocolate 200 g","Milk chocolate 700 g","Neutral mirror glaze 1000 g","Whole milk 300 g","Glucose 500 g","Gelatin sheets 30 g",
+  "Preparation","Boil milk and glucose, then emulsify with chocolates.","Add gelatin and glaze; blend and sieve.",
+  "FINAL ASSEMBLY","Insert the frozen almond-lime centre into the chocolate mousse.","Freeze before glazing."
+].join("\\n");
+const belcolade=parse(belcoladeSource);
+assert.equal(belcolade.ingredients.length,40,"Belcolade entremet: all 40 measured ingredient rows across seven real components must survive.");
+for(const title of ["Almond Crumble","Almond Joconde Biscuit","Lime Cream","Lemon Simple Syrup","Almond and Almond Milk Mousse","So'Choc Chocolate Mousse","Mirror Glaze"]) {
+  assert.ok(belcolade.components.some(c=>c.title===title),"Belcolade entremet component missing: "+title);
+}
+assert.ok(!belcolade.ingredients.some(x=>/^Preparation$/i.test(x.name)),"Preparation headings must not become ingredient rows.");
+for(const phrase of ["Mix the crumble base","Whip the almond mixture","Heat the citrus mixture","Boil water and sugar","Warm the milks with praline","Cook the custard base","Boil milk and glucose","Insert the frozen almond-lime centre"]) {
+  assert.ok(belcolade.instructions.includes(phrase),"Belcolade preparation/assembly text lost: "+phrase);
+}
+assert.ok(belcolade.ingredients.filter(x=>/^(?:sugar|flour|whole milk|whipping cream)$/i.test(x.name)).length>=8,
+  "Repeated ingredients in different components must not be silently deduplicated.");
+
+// Starter Bakery's professional Double Chocolate Kouign Amann stresses laminated
+// dough terminology, baker's percentages/metadata, as-needed ingredients, and
+// a separate 72% chocolate ganache and assembly component.
+const kouignSource=[
+  "Double Chocolate Kouign Amann",
+  "Total dough weight: 2660 g","Total détrempe weight: 1400 g","Yield: 24 pieces",
+  "COMPONENT 1: Laminated Dough","Ingredients",
+  "711 g bread flour","377 g water","21 g milk powder","16 g salt","14 g osmotolerant instant yeast",
+  "57 g granulated sugar","60 g salted butter","43 g prefermented dough","700 g roll-in salted butter","560 g roll-in sugar",
+  "Spreadable butter, as needed","Sugar, as needed",
+  "Method","Mix to moderate gluten development while keeping the dough extensible.",
+  "Ferment briefly at room temperature, then retard cold.",
+  "Laminate with three single folds, adding sugar during later folds.",
+  "Rest between turns, sheet to 4 mm, cut, proof and bake.",
+  "COMPONENT 2: 72% Chocolate Ganache","Ingredients",
+  "300 g heavy cream","50 g glucose syrup","300 g Guittard Coucher du Soleil 72% Dark Chocolate","50 g unsalted butter, softened",
+  "Method","Bring cream and glucose to a boil.","Emulsify the hot liquid with chocolate, then add butter.",
+  "COMPONENT 3: Chocolate Kouign Amann Assembly","Method",
+  "Enclose chocolate pieces in the laminated dough.","Cool completely, then garnish with the 72% chocolate ganache."
+].join("\\n");
+const kouign=parse(kouignSource);
+assert.equal(kouign.ingredients.filter(x=>x.used>0).length,14,"Kouign Amann: all 14 quantified ingredient lines must be retained.");
+for(const title of ["Laminated Dough","72% Chocolate Ganache","Chocolate Kouign Amann Assembly"]) {
+  assert.ok(kouign.components.some(c=>c.title===title),"Kouign Amann component missing: "+title);
+}
+for(const phrase of ["Mix to moderate gluten development","Laminate with three single folds","Bring cream and glucose to a boil","Emulsify the hot liquid with chocolate","Enclose chocolate pieces","garnish with the 72% chocolate ganache"]) {
+  assert.ok(kouign.instructions.includes(phrase),"Kouign Amann method/assembly text lost: "+phrase);
+}
+assert.ok(!kouign.ingredients.some(x=>/^(?:Total dough weight|Total détrempe weight|Yield)$/i.test(x.name)),
+  "Kouign Amann production metadata must not enter the ingredient list.");
+console.log("PASS: independent professional Belcolade entremet (40 measured rows/7 components) and Starter Bakery Kouign Amann stress fixtures.");
