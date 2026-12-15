@@ -7844,7 +7844,7 @@ renderLibrary=function(){
     // Normalize common Thai spelling variants before matching the canonical Library name.
     source=source.replace(/เบ็คกิ้งโซดา|เบคกิ้งโซดา/g,"เบกกิ้งโซดา");
     // Baking-purpose wording describes intended use, not a different sugar ingredient.
-    source=source.replace(/\\s*(?:สำหรับ(?:ทำ)?เบเกอรี่|for\\s+baking)\\s*$/i," ").trim();
+    source=source.replace(/\s*(?:สำหรับ(?:ทำ)?เบเกอรี่|for\s+baking)\s*$/i," ").trim();
     source=source.replace(/\s*\(([^()]*)\)\s*/g,function(_,v){const detail=String(v||"").trim();if(detail)note.push(detail);return " ";});
     if(/^หัวกะทิ(?:สด)?\s*$/.test(source)){note.push("Thick coconut cream (first extraction)");source="Coconut Cream";}
     else if(/^หางกะทิ$/.test(source)){note.push("Thin coconut milk (second extraction)");source="Coconut Milk";}
