@@ -2239,3 +2239,79 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 main{padding-top:calc(48px + env(safe-area-inset-top) + 14px)!important}
 .bottom-nav{height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
 body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+
+
+
+/* REBEL BAKER 10.5.15 · Smart Import search results and explicit fallback choices */
+.rb-smart-auto-match{
+  margin-top:8px;
+  padding:9px 11px;
+  border-radius:9px;
+  background:#f3f7f3;
+  color:#315b43;
+  font-size:12px;
+}
+.rb-smart-search-panel{
+  margin-top:8px;
+  padding:10px;
+  border:1px solid #e1e4dc;
+  border-radius:10px;
+  background:#fafbf8;
+}
+.rb-smart-search-panel[hidden],
+.rb-smart-no-result-actions[hidden]{display:none}
+.rb-smart-search-panel .rb-smart-library-search{
+  margin:0 0 8px;
+}
+.rb-smart-search-results{
+  display:grid;
+  gap:6px;
+}
+.rb-smart-search-hint{
+  display:block;
+  color:#777;
+  padding:5px 2px;
+}
+.rb-smart-search-result{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  min-height:38px;
+  padding:8px 10px;
+  border:1px solid #e1e4dc;
+  border-radius:8px;
+  background:#fff;
+  color:#222;
+  text-align:left;
+  font:500 12px 'Prompt',sans-serif;
+}
+.rb-smart-search-result small{color:#888;white-space:nowrap}
+.rb-smart-no-result-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  margin-top:8px;
+}
+.rb-smart-no-result-actions>small{grid-column:1/-1;color:#777}
+.rb-smart-choice-button{
+  min-height:38px;
+  padding:8px;
+  border:1px solid #b9c9bd;
+  border-radius:8px;
+  background:#f5f8f5;
+  color:#315b43;
+  font:600 11px 'Prompt',sans-serif;
+}
+.rb-smart-skip-button{
+  border-color:#ddd;
+  background:#fff;
+  color:#666;
+}
+.rb-smart-selection{
+  margin-top:7px;
+  font-size:11px;
+  color:#555;
+}
+.rb-smart-selected-label{display:block;padding:5px 0}
