@@ -90,15 +90,18 @@
   function activeGroup(lines,index,components){
     let current="";
     for(let i=0;i<=index;i++){
-      const line=clean(lines[i]);let m=line.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
+      const raw=clean(lines[i]);
+      let m=raw.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
       if(m){current=clean(m[1]);continue;}
-      m=line.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
+      const heading=raw.replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/[:：]\s*$/,"").trim();
+      m=heading.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
       if(m){current=clean(m[1]);continue;}
-      const candidate=(components||[]).find(c=>norm(c.title)===norm(line.replace(/^[-*•]\s*/,"").replace(/[:：]$/,"")));
+      const candidate=(components||[]).find(component=>norm(component.title)===norm(heading));
       if(candidate)current=clean(candidate.title);
-      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(line))current="Decoration & Assembly";
+      if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(raw))current="Decoration & Assembly";
     }
-    const exact=(components||[]).find(c=>norm(c.title)===norm(current));return exact?exact.title:current;
+    const exact=(components||[]).find(component=>norm(component.title)===norm(current));
+    return exact?exact.title:current;
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||""),result=previous(original)||{};
