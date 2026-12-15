@@ -1,4 +1,15 @@
-# REBEL BAKER 10.5.11
+# REBEL BAKER 10.5.16
+
+## 10.5.16 · Restore the established Recipe Smart Import review interface
+- Restored the compact review layout with an inline, category-scoped Library search field for unmatched or uncertain ingredients.
+- Automatic Library matches remain editable through the visible selector; matched rows do not show a redundant search field or an automatic-match banner.
+- Kept uncertain ingredient choices limited to the detected category, with explicit recipe-only, add-to-Library and skip fallbacks.
+- Preserved the current Thai/English parser, component headings, source-ordered Method content, and ingredient matching logic.
+- Added mobile regression coverage for editable automatic matches, inline category search, category isolation and fallback choices.
+
+Live app: https://beammer008.github.io/BooM-Bake-Recipe/
+
+---
 
 ## 10.5.11 · Smart Import review search and ordered timeline
 - Restored a compact, inline Library search for unmatched or uncertain ingredients. Search results are limited to the detected ingredient category.
