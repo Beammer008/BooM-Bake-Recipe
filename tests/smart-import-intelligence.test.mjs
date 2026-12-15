@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const intelligence = await readFile("smart-import-intelligence.js", "utf8");
+const db = { ingredients: [
+  {id:"milk",name:"Milk",nameTh:"นม",nameEn:"Milk",aliases:["นม","นมสด"]},
+  {id:"flour",name:"All-Purpose Flour",nameTh:"แป้งอเนกประสงค์",nameEn:"All-Purpose Flour",aliases:["flour","แป้ง"]},
+  {id:"oat",name:"Oat",aliases:["oats","ข้าวโอ๊ต"]},
+  {id:"sesame",name:"Black Sesame",aliases:["black sesame","งาดำ"]},
+  {id:"pandan",name:"Pandan Juice",aliases:["pandan juice","น้ำใบเตย"]},
+  {id:"color",name:"Food Coloring",aliases:["food coloring","สีผสมอาหาร"]},
+  {id:"coconut",name:"Coconut",aliases:["coconut","มะพร้าว"]},
+  {id:"almond",name:"Almond",aliases:["almond","อัลมอนด์"]},
+  {id:"butter",name:"Butter",aliases:["butter","เนย"]},
+  {id:"sugar",name:"Sugar",aliases:["sugar","น้ำตาล"]}
+] };
+
+function makeParser(existingIngredients = []) {
+  const window = {
+    parseSmartRecipeContent(raw) {
+      const lines = String(raw).split(/\\r?\\n/);
+      return {
+        recipeName:"Reasoning test",
+        ingredients:existingIngredients.map(x=>({...x})),
+        instructions:lines.filter(line=>/^(?:>>|Mix|Fold|ผสม|ตะล่อม)/i.test(line.trim())).join("\\n"),
+        components:[{title:"Sponge",ingredients:[],instructions:[]}]
+      };
+    }
+  };
+  new Function("window","db",intelligence)(window,db);
+  return window.parseSmartRecipeContent;
+}
+
+const parse = makeParser();
+const thai = parse("[LAYER 1: Sponge]\\nผสมนมกับแป้ง 20 กรัม");
+assert.deepEqual(thai.ingredients.map(x=>x.name),["Milk","All-Purpose Flour"]);
+assert.equal(thai.ingredients[0].used,"","Milk quantity must not be invented.");
+assert.equal(thai.ingredients[1].used,20,"The amount immediately following flour belongs to flour.");
+assert.equal(thai.ingredients[1].usageUnit,"g");
+assert.equal(thai.ingredients[0].sourceText,"ผสมนมกับแป้ง 20 กรัม");
+assert.equal(thai.ingredients[1].sourceText,"ผสมนมกับแป้ง 20 กรัม");
+assert.match(thai.instructions,/ผสมนมกับแป้ง 20 กรัม/,"The original mixing relation must remain in Method.");
+assert.ok(thai.ingredients.every(x=>x.groupName==="Sponge"),"Layer identity must be retained.");
+
+const english = parse("[LAYER 1: Sponge]\\nMix milk with flour 20 g");
+assert.deepEqual(english.ingredients.map(x=>x.name),["Milk","All-Purpose Flour"]);
+assert.equal(english.ingredients[1].used,20);
+assert.match(english.instructions,/Mix milk with flour 20 g/);
+
+const andPair = parse("[LAYER 1: Sponge]\\nMix oats and black sesame");
+assert.deepEqual(andPair.ingredients.map(x=>x.name),["Oat","Black Sesame"]);
+assert.ok(andPair.ingredients.every(x=>x.used===""),"Missing quantities must stay blank.");
+
+const plusPair = parse("[LAYER 1: Sponge]\\nFold coconut + almond");
+assert.deepEqual(plusPair.ingredients.map(x=>x.name),["Coconut","Almond"]);
+
+const preparedPaste = parse("[LAYER 1: Sponge]\\nMix Homemade Coconut & Almond Praline paste");
+assert.deepEqual(preparedPaste.ingredients.map(x=>x.name),["Coconut","Almond"],
+  "A compound praline preparation must retain separately costable source ingredients.");
+
+const alternatives = parse("[LAYER 1: Sponge]\\nFold in pandan juice or food coloring");
+assert.equal(alternatives.ingredients.length,1);
+assert.equal(alternatives.ingredients[0].choiceType,"one-of");
+assert.deepEqual(alternatives.ingredients[0].alternatives,["Pandan Juice","Food Coloring"]);
+assert.match(alternatives.instructions,/pandan juice or food coloring/);
+
+const noFalsePositive = parse("[LAYER 1: Sponge]\\nMix until the batter is smooth");
+assert.equal(noFalsePositive.ingredients.length,0,
+  "An action sentence without two confidently recognized ingredient entities must not create rows.");
+
+const source = "Mix milk with flour 20 g";
+const alreadyPresent = makeParser([{
+  name:"Milk",used:"",usageUnit:"",sourceText:source,sourceOriginalText:source,groupName:"Sponge"
+}])("[LAYER 1: Sponge]\\n"+source);
+assert.equal(alreadyPresent.ingredients.filter(x=>x.name==="Milk").length,1,
+  "The same source ingredient must not be duplicated when an upstream parser already retained it.");
+assert.equal(alreadyPresent.ingredients.filter(x=>x.name==="All-Purpose Flour").length,1);
+
+console.log("PASS: method ingredient recovery separates costable ingredients, preserves exact method relations, handles Thai/English connectors and alternatives, and avoids unsafe extraction/duplicates.");
