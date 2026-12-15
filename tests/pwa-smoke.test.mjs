@@ -49,9 +49,9 @@ try {
   const installedManifest=JSON.parse(await readFile("manifest.json","utf8"));
   assert.equal(installedManifest.version,"10.5.18",
     "The installed PWA manifest must advertise the same release as the app.");
-  assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.17/,
+  assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.18/,
     "The visible app version must match the installed PWA version.");
-  assert.match(await readFile("sw.js","utf8"),/10\.5\.17/,
+  assert.match(await readFile("sw.js","utf8"),/10\.5\.18/,
     "The service worker cache must be versioned with the same release.");
 
   const canonicalIngredients = await page.evaluate(() => ({
