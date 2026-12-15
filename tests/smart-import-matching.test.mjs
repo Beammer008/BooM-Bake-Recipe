@@ -421,3 +421,36 @@ for(const source of ["วิปปิ้งครีมแช่แข็ง","�
   assert.equal(hits[0].name,"Whipping Cream",source+" must retain the canonical ingredient identity.");
 }
 console.log("PASS: Thai and English frozen Whipping Cream variants resolve to the canonical Library item.");
+
+
+// 10.5.21: exercise the final production parseName + resolve functions against
+// the real seeded Default Library, not the legacy candidate matcher or a mock.
+const seededDefaultsStart=app.indexOf("const DEFAULTS=[");
+const seededDefaultsEnd=app.indexOf("\n  ];",seededDefaultsStart);
+assert.ok(seededDefaultsStart>=0&&seededDefaultsEnd>seededDefaultsStart,"Production Default Library seed must exist.");
+const seededRows=new Function(app.slice(seededDefaultsStart,seededDefaultsEnd+5)+";return DEFAULTS;")();
+const seededDb={ingredients:seededRows.map(([id,nameTh,nameEn,category,aliases])=>({
+  id,name:nameEn,nameTh,nameEn,category,aliases:aliases||[],hidden:false
+}))};
+const seededDictionary=structuredClone(dictionary);
+const seededRecognizer=new Function("rebelNormalize","REBEL_INGREDIENT_BRANDS","REBEL_INGREDIENT_DICTIONARY",
+  app.slice(recognitionStart,recognitionEnd)+";return recognizeRebelIngredient;"
+)(value=>norm(value),brands,seededDictionary);
+const productionResolver=new Function("norm","db","REBEL_INGREDIENT_DICTIONARY","restoreIfHidden","recognizeRebelIngredient",
+  matcherSource+";return {parseName,resolve};"
+)(norm,seededDb,seededDictionary,item=>item,seededRecognizer);
+for(const source of ["เบกกิ้งโซดา","เบ็คกิ้งโซดา","เบคกิ้งโซดา","Baking Soda","Bicarbonate of Soda"]){
+  const parsed=productionResolver.parseName(source);
+  assert.equal(productionResolver.resolve(source)?.name,"Baking Soda",source+" must auto-resolve against the production Default Library.");
+  assert.equal(parsed.base,"เบกกิ้งโซดา",source+" must normalize to the canonical Thai Baking Soda name.");
+}
+for(const source of [
+  "น้ำตาลทรายแดง",
+  "น้ำตาลทรายแดงสำหรับเบเกอรี่",
+  "น้ำตาลทรายแดงสำหรับทำเบเกอรี่",
+  "น้ำตาลทรายแดง (สำหรับเบเกอรี่)",
+  "Brown Sugar for baking"
+]){
+  assert.equal(productionResolver.resolve(source)?.name,"Brown Sugar",source+" must auto-resolve to Brown Sugar, not prompt for a new ingredient.");
+}
+console.log("PASS: final production resolver against actual seeded Default Library — Thai Baking Soda spelling variants and Brown Sugar baking-purpose descriptors.");
