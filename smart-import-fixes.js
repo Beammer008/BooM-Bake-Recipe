@@ -850,7 +850,15 @@
   function lineIndexForSource(source,lines){
     const key=normalize(stripMarker(source));
     if(!key)return -1;
-    return lines.findIndex(line=>normalize(stripMarker(line))===key);
+    return lines.findIndex(line=>{
+      const raw=normalize(stripMarker(line));
+      if(raw===key)return true;
+      const heading=raw.replace(/^\\[\\s*(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
+        .replace(/^\\[|\\]$/g,"")
+        .replace(/^(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
+        .replace(/[:：]$/,"").trim();
+      return heading===key;
+    });
   }
   window.parseSmartRecipeContent=function(raw){
     const original=String(raw||"");
