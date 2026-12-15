@@ -844,7 +844,7 @@ console.log("PASS: chocolate strength percentages stay in ingredient identity wh
 /* Synthetic seven-component fixture: unrelated layer names and generic ingredients. */
 const sevenLayer=parse([
   "Seven Layer Citrus Entremet",
-  "Recipe credit: Test Kitchen",
+  "Original recipe: Test Kitchen",
   "Composition",
   "Seven distinct components assembled into one dessert.",
   "Layer 1: Vanilla Sponge",
