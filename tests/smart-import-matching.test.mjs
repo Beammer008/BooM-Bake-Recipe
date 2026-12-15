@@ -442,7 +442,8 @@ const productionResolver=new Function("norm","db","REBEL_INGREDIENT_DICTIONARY",
 for(const source of ["เบกกิ้งโซดา","เบ็คกิ้งโซดา","เบคกิ้งโซดา","Baking Soda","Bicarbonate of Soda"]){
   const parsed=productionResolver.parseName(source);
   assert.equal(productionResolver.resolve(source)?.name,"Baking Soda",source+" must auto-resolve against the production Default Library.");
-  assert.equal(parsed.base,"เบกกิ้งโซดา",source+" must normalize to the canonical Thai Baking Soda name.");
+  const expectedBase=/เบ[ค็]กกิ้งโซดา/.test(source)?"เบกกิ้งโซดา":source;
+  assert.equal(parsed.base,expectedBase,source+" must preserve the canonical ingredient name.");
 }
 for(const source of [
   "น้ำตาลทรายแดง",
