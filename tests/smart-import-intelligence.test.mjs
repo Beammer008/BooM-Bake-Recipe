@@ -54,6 +54,11 @@ assert.ok(andPair.ingredients.every(x=>x.used===""),"Missing quantities must sta
 const plusPair = parse("[LAYER 1: Sponge]\nFold coconut + almond");
 assert.deepEqual(plusPair.ingredients.map(x=>x.name),["Coconut","Almond"]);
 
+const numberedGroupParser = makeParser();
+const numberedGroup = numberedGroupParser("1. Sponge\nMethod\n1. Mix milk with flour 20 g");
+assert.ok(numberedGroup.ingredients.every(x=>x.groupName==="Sponge"),
+  "Method-derived ingredients must remain inside a numbered component heading.");
+
 const preparedPaste = parse("[LAYER 1: Sponge]\nMix Homemade Coconut & Almond Praline paste");
 assert.deepEqual(preparedPaste.ingredients.map(x=>x.name),["Coconut","Almond"],
   "A compound praline preparation must retain separately costable source ingredients.");
