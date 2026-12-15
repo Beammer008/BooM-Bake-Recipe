@@ -76,7 +76,7 @@
     if(exact.length){const groups=new Map();exact.forEach(t=>groups.set(norm(t.canonical),t));return groups.size===1?Array.from(groups.values())[0]:null;}
     const matches=terms.filter(t=>{
       const at=key.indexOf(t.key);if(at<0)return false;
-      const before=key.slice(0,at).trim(),after=key.slice(at+t.key.length).trim();
+      const before=key.slice(0,at),after=key.slice(at+t.key.length);
       return (!before||/[\s,/-]$/.test(before))&&(!after||/^[\s,/-]/.test(after));
     });
     if(!matches.length)return null;
