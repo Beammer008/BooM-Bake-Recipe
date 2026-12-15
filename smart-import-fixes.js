@@ -760,6 +760,8 @@
       const source=item.sourceGroupText||item.sourceOriginalText||item.sourceText||"";
       const sourceHtml=source?'<small class="smart-review-source">ต้นฉบับ: '+escValue(source)+'</small>':"";
       const review=item.reviewRequired?'<small class="smart-review-choice">กรุณาตรวจสอบชื่อและปริมาณจากต้นฉบับ</small>':"";
+      const brand=item.suggestedBrand?'<small class="smart-review-choice">แบรนด์ที่พบ: '+escValue(item.suggestedBrand)+'</small>':"";
+      const quantityNote=item.quantityNote?'<small class="smart-review-choice">'+escValue(item.quantityNote)+'</small>':"";
 
       if(item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length>1){
         let options='<option value="recipe" selected>เก็บตัวเลือกทั้งหมดไว้ในสูตร</option>';
@@ -775,16 +777,16 @@
         });
         options+='<option value="skip">ไม่ใช้รายการนี้</option>';
         const alt='<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escValue(x.source||x.name||"")).join(" / ")+'</small>';
-        return '<div class="smart-review-item">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+alt+review+'<small>'+qty+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
+        return '<div class="smart-review-item">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+alt+review+brand+quantityNote+'<small>'+qty+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
       }
 
       if(matched){
-        return '<div class="smart-review-item">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+'<small>'+qty+'</small>'+
+        return '<div class="smart-review-item">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+brand+quantityNote+'<small>'+qty+'</small>'+
           '<select data-smart-index="'+index+'" hidden><option value="matched" selected>matched</option></select>'+
           '<div class="rb-smart-auto-match">✓ จับคู่อัตโนมัติ: <strong>'+escValue(shown(matched))+'</strong></div></div>';
       }
 
-      return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+
+      return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groups+'<b>'+escValue(item.name)+'</b>'+sourceHtml+review+brand+quantityNote+
         '<small>'+qty+' · รอเลือกจาก Library</small>'+
         '<select data-smart-index="'+index+'" hidden><option value="" selected></option><option value="recipe">recipe</option><option value="skip">skip</option></select>'+
         '<button type="button" class="rb-smart-library-search-toggle" data-smart-action="search-toggle" aria-expanded="false">ค้นหาใน Library</button>'+
