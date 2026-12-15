@@ -1773,6 +1773,31 @@ Storage
     clearRecipeDraft();
   },hiddenHoneyState);
 
+  // Numeric Library IDs must survive rematching, review, and Apply unchanged.
+  await page.evaluate(()=>{
+    db.ingredients.push({id:987654321,name:"Numeric Match Test",nameTh:"",nameEn:"Numeric Match Test",categoryId:"others",type:"others",hidden:false});
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Numeric ID Test\\nIngredients\\n10 g Numeric Match Test");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const numericMatchRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  assert.equal(await numericMatchRow.locator("select[data-smart-index]").inputValue(),"matched",
+    "A numeric-ID Library record must remain automatically matched.");
+  await page.locator("#smartImportReview button.primary").click();
+  assert.equal(await page.locator("#ingredientRows .ingredient-data-row").first().getAttribute("data-library-id"),"987654321",
+    "Apply must resolve a string matchId back to the original numeric Library ID.");
+  await page.evaluate(()=>{
+    db.ingredients=db.ingredients.filter(item=>String(item.id)!=="987654321");
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+  });
+
   // If the classifier genuinely cannot determine a category, search the full
   // visible Library and label the scope honestly.
   await page.evaluate(() => {
