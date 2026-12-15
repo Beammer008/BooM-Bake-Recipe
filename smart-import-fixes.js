@@ -891,20 +891,23 @@
     if(Array.isArray(result.components))result.components.forEach(component=>{
       component.ingredients=removeMethodRows(component.ingredients);
     });
-    const old=String(result.instructions||"").split(/\r?\n/).map(clean).filter(Boolean);
-    const seen=new Set(),ordered=[];
-    const candidates=[...methodLines,...old].map((line,order)=>({
-      line,order,index:lineIndexForSource(line,lines)
-    })).sort((a,b)=>{
-      if(a.index>=0&&b.index>=0)return a.index-b.index;
-      if(a.index>=0)return -1;
-      if(b.index>=0)return 1;
-      return a.order-b.order;
-    });
-    candidates.forEach(entry=>{
-      const key=normalize(entry.line);
+    const ordered=String(result.instructions||"").split(/\r?\n/).map(clean).filter(Boolean);
+    const seen=new Set(ordered.map(normalize));
+    // Keep headings and already-correct Method order exactly as supplied by the
+    // structured parser. Insert only missing source clauses at their source slot.
+    methodLines.forEach(line=>{
+      const key=normalize(line);
       if(!key||seen.has(key)||methodHeading.test(key))return;
-      seen.add(key);ordered.push(entry.line);
+      const sourceIndex=lineIndexForSource(line,lines);
+      let insertAt=-1;
+      if(sourceIndex>=0){
+        for(let i=0;i<ordered.length;i++){
+          const existingIndex=lineIndexForSource(ordered[i],lines);
+          if(existingIndex>=sourceIndex){insertAt=i;break;}
+        }
+      }
+      if(insertAt<0)ordered.push(line);else ordered.splice(insertAt,0,line);
+      seen.add(key);
     });
     result.instructions=ordered.join("\n");
     result.rawSource=original;
