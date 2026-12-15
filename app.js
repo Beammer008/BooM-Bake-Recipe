@@ -1181,7 +1181,7 @@ function parseSmartRecipeContent(raw){
       }else{
         // Some professional formulas write countable items as "Lemon zest 1 each".
         // Keep that suffix form costable just like the quantity-first "1 each lemon zest".
-        const eachSuffix=source.match(/^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(?:each|ea)$/i);
+        const eachSuffix=source.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(?:each|ea)$/i);
         if(eachSuffix){
           name=eachSuffix[1].trim().replace(/[,:;]+$/,'');
           amount=parseRecipeAmount(eachSuffix[2]);
