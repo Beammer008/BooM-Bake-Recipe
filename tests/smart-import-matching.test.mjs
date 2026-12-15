@@ -468,6 +468,7 @@ const independentRecipeTerms=[
   "Heavy cream","Glucose syrup","Guittard Coucher du Soleil 72% Dark Chocolate","Unsalted butter",
   "Eggs","Icing sugar","Ground almonds","Plain flour","Coffee extract","Caster sugar","Fresh coffee"
 ];
+console.log("PLAIN DEBUG",productionResolver.parseName("Plain flour"),seededDb.ingredients.filter(x=>/flour/i.test(x.name)).map(x=>({name:x.name,aliases:x.aliases})),productionResolver.resolve("Plain flour"));
 const independentMatchAudit=independentRecipeTerms.map(source=>({
   source,
   match:productionResolver.resolve(source)?.name||null
