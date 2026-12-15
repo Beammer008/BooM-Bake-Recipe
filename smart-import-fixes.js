@@ -724,7 +724,13 @@
     const original=String(raw||""),result=previous(original)||{};
     if(!Array.isArray(result.ingredients))result.ingredients=[];
     if(!Array.isArray(result.components))result.components=[];
+    const falseMeasuredComponentTitles=new Set(result.components
+      .map(c=>clean(c&&c.title)).filter(title=>measured.test(title)).map(norm));
     result.components=result.components.filter(c=>!measured.test(clean(c&&c.title)));
+    // The base parser may already have attached valid rows to a false measured
+    // heading; remove those clones so source recovery can restore them once
+    // under the preceding real component.
+    result.ingredients=result.ingredients.filter(item=>!falseMeasuredComponentTitles.has(norm(item&&item.groupName)));
     const lines=original.replace(/\r/g,"").split("\n");
     const titles=result.components.map(c=>clean(c&&c.title)).filter(Boolean);
     let mode="ingredients",group="",methodLines=[],ingredientRows=[],methodGroupSet=new Set(),timelineActive=false,timelineSourceIndexes=new Set();
