@@ -97,7 +97,6 @@ const expectedMethods = [
   "The mixture should be smooth before chilling."
 ];
 const methodText = String(result.instructions || "");
-console.log("METHOD ORDER DIAGNOSTIC\\n" + methodText);
 for (const phrase of expectedMethods) {
   assert.ok(methodText.includes(phrase), "Production parser must preserve method clause verbatim: " + phrase);
   assert.ok(!ingredientSource.some(line => line.includes(phrase)) && !ingredientNames.some(name => name.includes(phrase)),
