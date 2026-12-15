@@ -1607,6 +1607,26 @@ for(const step of [
 assert.ok(!thaiMethodStress.ingredients.some(x=>/ตีเนย|เคี่ยวคาราเมล|เตรียมกรวย|พักส่วนผสม/.test(x.name)));
 assert.ok(thaiMethodStress.ingredients.some(x=>/วิปปิ้งครีมแช่แข็ง/.test(x.name)), "Frozen whipping cream must remain an ingredient, not a method step.");
 
+// A timeline plus Production Details must not crash the parser, and duplicate
+// text outside the timeline must survive occurrence-aware cleanup.
+const timelineProductionWindow={parseSmartRecipeContent:()=>({
+  ingredients:[],components:[],instructions:"",
+  productionDetails:"Equipment: 8-inch ring mold\nMaster execution timeline\nDay 1: Mix ingredients\nDay 1: Mix ingredients"
+})};
+const timelineProductionParser=new Function("window","document",
+  smartFixes.slice(methodFixStart)+";return window.parseSmartRecipeContent;"
+)(timelineProductionWindow,methodFixDocument);
+const timelineProduction=timelineProductionParser([
+  "Cake test","Master execution timeline","Day 1: Mix ingredients"
+].join("\n"));
+assert.match(timelineProduction.productionDetails,/Equipment: 8-inch ring mold/,
+  "Production equipment metadata must survive timeline cleanup.");
+assert.equal((timelineProduction.productionDetails.match(/Day 1: Mix ingredients/g)||[]).length,1,
+  "Only the timeline occurrence should be removed from Production Details.");
+assert.doesNotMatch(timelineProduction.productionDetails,/Master execution timeline/,
+  "The timeline heading must not leak into Production Details.");
+console.log("PASS: timeline cleanup preserves Production Details and duplicate non-timeline text.");
+
 assert.ok(smartFixes.includes('class="rb-smart-library-search"'),
   "Unmatched or uncertain review rows must provide an inline Library search field.");
 assert.ok(smartFixes.includes("ค้นหาใน Library หมวดนี้...")&&smartFixes.includes("ค้นหาใน Library ทั้งหมด..."),
