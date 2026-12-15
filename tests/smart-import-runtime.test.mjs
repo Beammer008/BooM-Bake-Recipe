@@ -46,12 +46,17 @@ try {
   },layered);
   console.log("LIVE_RUNTIME_SEVEN_LAYER",JSON.stringify(layerResult));
   assert.equal(layerResult.name,"Seven Layer Citrus Entremet");
-  assert.equal(layerResult.ingredients.length,9,"Live parser must retain all nine declared ingredient rows.");
+  assert.equal(layerResult.ingredients.length,11,"Live parser must retain nine declared rows and recover two separately named ingredients used in Method.");
   for(const title of ["Vanilla Sponge","Almond Crunch","Berry Insert","Citrus Jelly","Chocolate Cremeux","Vanilla Mousse","Neutral Glaze","Decoration","Optional Ingredients"])
     assert.ok(layerResult.components.includes(title),"Live parser lost component "+title);
   for(const step of ["Whisk the eggs and sugar until ribbon stage.","Fold the toasted nuts through the crisp base.","Cook the berry puree and set the insert.","Heat the juice and set the jelly.","Cook the cremeux and chill.","Fold the whipped cream into the mousse.","Blend the glaze and pour over the frozen dessert."])
     assert.ok(layerResult.method.includes(step),"Live parser lost Method step "+step);
   assert.equal(layerResult.raw,true);
+  for(const title of ["Vanilla Sponge","Almond Crunch","Berry Insert","Citrus Jelly","Chocolate Cremeux","Vanilla Mousse","Neutral Glaze"]){
+    const lines=layerResult.method.split(/\\r?\\n/).map(x=>x.trim());
+    const count=lines.filter(line=>line===title||new RegExp("^Layer\\\\s+\\\\d+\\\\s*[:：.-]\\\\s*"+title+"$","i").test(line)).length;
+    assert.equal(count,1,"Method must show the source component heading exactly once: "+title);
+  }
 
   const basicResult=await page.evaluate(source=>{
     const parsed=window.parseSmartRecipeContent(source);
