@@ -32,6 +32,20 @@ function makeParser(existingIngredients = []) {
 }
 
 const parse = makeParser();
+
+const seaSalt={id:"sea-salt",name:"Sea Salt"};
+const matchingWindow={
+  parseSmartRecipeContent(){return {ingredients:[],instructions:"",components:[]};},
+  rbPureSmartCandidates(name){return String(name).toLowerCase()==="sea salt"?[seaSalt]:[];}
+};
+new Function("window","db",intelligence)(matchingWindow,db);
+for(const alias of ["เหลือทะเลผง","เกลือทะเลผง","ผงเกลือทะเล","เกลือทะเลป่น","Sea Salt Powder","Fine Sea Salt","Fine Sea Salt Powder"]){
+  assert.deepEqual(matchingWindow.rbPureSmartCandidates(alias),[seaSalt],
+    "A clear Sea Salt form/spelling alias must resolve to the existing Sea Salt Library item: "+alias);
+}
+assert.deepEqual(matchingWindow.rbPureSmartCandidates("Sea Salt Flakes"),[],
+  "Sea Salt Flakes must not be collapsed into plain Sea Salt.");
+
 const thai = parse("[LAYER 1: Sponge]\nผสมนมกับแป้ง 20 กรัม");
 assert.deepEqual(thai.ingredients.map(x=>x.name),["Milk","All-Purpose Flour"]);
 assert.equal(thai.ingredients[0].used,"","Milk quantity must not be invented.");
