@@ -7923,6 +7923,11 @@ renderLibrary=function(){
       {name:"Food Coloring",type:"Colorings",terms:["food coloring","food colour","สีผสมอาหาร"]},
       {name:"Gelatin",type:"Starches & Thickeners",terms:["gelatin","gelatine","gelatin powder","powdered gelatin","เจลาติน","เจลาตินผง","ผงเจลาติน"]},
       {name:"Hazelnut",type:"Nuts & Seeds",terms:["hazelnut","hazelnuts","roasted hazelnut","chopped hazelnut","roasted chopped hazelnut","เฮเซลนัต","เฮเซลนัตคั่ว","เฮเซลนัตสับ","เฮเซลนัตคั่วสับ"]},
+      {name:"Milk",type:"Dairy",terms:["milk","whole milk","pasteurized milk","pasteurised milk","นม","นมสด","นมพาสเจอไรซ์","นมพาสเจอไรส์","นมพาสเจอไรด์"]},
+      {name:"Sea Salt",type:"Seasonings",terms:["sea salt","fine sea salt","fine sea salt powder","sea salt powder","เกลือทะเล","เกลือทะเลป่น","เกลือทะเลผง","ผงเกลือทะเล"]},
+      {name:"Honey",type:"Sweeteners",terms:["honey","wild honey","forest honey","น้ำผึ้ง","น้ำผึ้งป่า"]},
+      {name:"Whipping Cream",type:"Dairy",terms:["whipping cream","whipped cream","whipping cream whipped","วิปปิ้งครีม","วิปปิ้งครีมตี"]},
+      {name:"Yuzu Juice",type:"Fruits",terms:["yuzu juice","juice of yuzu","น้ำส้มยูซุ","น้ำยูซุ","น้ำยูซุสด"]},
       {name:"Raspberry",type:"Fruits",terms:["raspberry","raspberries","fresh raspberry","fresh raspberries","ราสป์เบอร์รี","ราสป์เบอร์รีสด"]}
     ];
     recipeAliasEntries.forEach(entry=>{
