@@ -3,13 +3,14 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ headless: true });
-const pageErrors = [];
-const page = await browser.newPage({
+const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 3,
   isMobile: true,
   hasTouch: true
 });
+const pageErrors = [];
+const page = await context.newPage();
 const consoleErrors = [];
 const failedRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
@@ -1065,7 +1066,7 @@ Storage
     hasText: "Playwright Cross Tab Draft"
   });
   await crossTabRow.waitFor();
-  const secondPage = await page.context().newPage();
+  const secondPage = await context.newPage();
   secondPage.on("dialog", dialog => dialog.accept());
   await secondPage.setViewportSize({width:390,height:844});
   await secondPage.goto("http://127.0.0.1:4173/", {waitUntil:"networkidle"});
