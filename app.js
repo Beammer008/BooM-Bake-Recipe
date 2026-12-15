@@ -4616,6 +4616,9 @@ function applySmartImportReview() {
     });
     return found.filter(function(item){return !item.hidden;});
   };
+  // Keep a side-effect-free candidate matcher for Smart Import previews.
+  // The recipe editor later replaces rebelSmartCandidates with a mutating resolver.
+  window.rbPureSmartCandidates=rebelSmartCandidates;
   const rbIngredientFindBase = window.rbIngredientFind;
   window.rbIngredientFind = function(value) {
     const cleanName = String(value || "").trim()
