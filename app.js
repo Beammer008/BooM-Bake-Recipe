@@ -7639,7 +7639,7 @@ const numberedMethod=rawLine.match(/^\s*\d+[.)]\s*(.+)$/);
   if(nestedSection){setComponent(nestedSection[1].trim());mode=nestedSection[2].toLowerCase()==="method"?"instructions":"ingredients";subgroup="";continue;}
   if(/^(?:storage|storage\s*&\s*service|storing|shelf life|เก็บรักษา|การเก็บรักษา)\s*[:：]?$/i.test(label)){mode="notes";out.notes+=(out.notes?"\n":"")+rawLine;continue;}
   if(/^(?:notes?|important notes|baker'?s notes|tips?|หมายเหตุ|เคล็ดลับ)\s*[:：]?$/i.test(label)){mode="notes";continue;}
-  if(/^(?:references?|sources?)\s*[:：]?$/i.test(label)){mode="references";continue;}
+  if(/^(?:references?|sources?|equipment|tools|utensils|อุปกรณ์)\s*[:：]?$/i.test(label)){mode="references";continue;}
   if(mode==="notes"){out.notes+=(out.notes?"\n":"")+rawLine;continue;}if(mode==="references")continue;
   if(mode==="instructions"){
    const numberedSection=rawLine.match(/^\s*\d+\s*[.)]\s*(.+)$/);
