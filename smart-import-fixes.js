@@ -851,12 +851,12 @@
     const key=normalize(stripMarker(source));
     if(!key)return -1;
     return lines.findIndex(line=>{
-      const raw=stripMarker(line).replace(/^#{1,6}\\s*/,"").trim();
+      const raw=stripMarker(line).replace(/^#{1,6}\s*/,"").trim();
       if(normalize(raw)===key)return true;
-      const heading=raw.replace(/^\\[\\s*(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
-        .replace(/^\\[|\\]$/g,"")
-        .replace(/^(?:layer|component|part)\\s*\\d*\\s*[:：.-]\\s*/i,"")
-        .replace(/[:：]\\s*$/,"").trim();
+      const heading=raw.replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+        .replace(/^\[|\]$/g,"")
+        .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+        .replace(/[:：]\s*$/,"").trim();
       return normalize(heading)===key;
     });
   }
