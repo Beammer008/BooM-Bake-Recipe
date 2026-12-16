@@ -197,10 +197,15 @@
       const body=methodBody(line),joins=connectors(body);
       if(!joins.length)return;
       const parts=split(body,joins);if(parts.length<2||parts.some(p=>!p))return;
-      const parsed=parts.map(p=>({part:p,qty:quantity(p),term:findTerm(p,terms)}));
-      if(parsed.some(p=>!p.term))return;
+      const allParts=parts.map((p,index)=>({part:p,index,qty:quantity(p),term:findTerm(p,terms)}));
       const isAlternative=joins.some(j=>j.value==="or"||j.value==="หรือ");
       if(isAlternative&&!joins.every(j=>j.value==="or"||j.value==="หรือ"||j.value===","))return;
+      // A missing Library match must not discard other independently matched
+      // ingredients in a conjunction. Alternatives remain all-or-nothing:
+      // presenting only some choices would silently change the recipe.
+      if(isAlternative&&allParts.some(p=>!p.term))return;
+      const parsed=allParts.filter(p=>p.term);
+      if(!parsed.length)return;
       const source=clean(line),group=activeGroup(lines,index,result.components);
       const existing=result.ingredients.filter(item=>clean(item.sourceOriginalText||item.sourceText||item.sourceGroupText)===source);
       const existingInGroup=result.ingredients.filter(item=>!group||!clean(item.groupName)||norm(item.groupName)===norm(group));
@@ -212,8 +217,8 @@
       const makeItem=(p,idx)=>{
         const item={name:p.term.canonical,originalName:p.part,used:p.qty.used,usageUnit:p.qty.unit,groupName:group,
           quantityNote:"",preparationNote:"",sourceText:source,sourceOriginalText:source,sourceGroupText:source,
-          sourceConnectorBefore:idx?joins[idx-1].value:"",reviewRequired:true,alternatives:[],choiceType:""};
-        if(!item.used&&idx===parts.length-1){
+          sourceConnectorBefore:p.index?joins[p.index-1].value:"",reviewRequired:true,alternatives:[],choiceType:""};
+        if(!item.used&&p.index===parts.length-1){
           const tail=quantity(body),hasTotalCue=/(?:รวม|ทั้งหมด|total|combined|in total)\s*$/i.test(body);
           if(tail.used&&!hasTotalCue){item.used=tail.used;item.usageUnit=tail.unit;item.quantityNote="ปริมาณอยู่ท้ายชื่อวัตถุดิบรายการนี้ โปรดตรวจสอบก่อนคำนวณต้นทุน";}
         }
@@ -230,8 +235,8 @@
         }
         return;
       }
-      parsed.forEach((p,i)=>{
-        const item=makeItem(p,i);
+      parsed.forEach((p)=>{
+        const item=makeItem(p,p.index);
         if(recipeNames.has(norm(item.name))||isAlreadyRepresented(p.part,item.name,alreadyNames,existingInGroup))return;
         if(!item.used&&!item.usageUnit)item.quantityNote="ไม่ระบุปริมาณแยกในข้อความต้นฉบับ";
         result.ingredients.push(item);
