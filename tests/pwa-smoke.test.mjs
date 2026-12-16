@@ -47,11 +47,11 @@ try {
 
   assert.match(await page.title(), /REBEL BAKER/, "App title should be branded");
   const installedManifest=JSON.parse(await readFile("manifest.json","utf8"));
-  assert.equal(installedManifest.version,"10.5.22",
+  assert.equal(installedManifest.version,"10.5.23",
     "The installed PWA manifest must advertise the same release as the app.");
-  assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.22/,
+  assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.23/,
     "The visible app version must match the installed PWA version.");
-  assert.match(await readFile("sw.js","utf8"),/10\.5\.22/,
+  assert.match(await readFile("sw.js","utf8"),/10\.5\.23/,
     "The service worker cache must be versioned with the same release.");
 
   const canonicalIngredients = await page.evaluate(() => ({
