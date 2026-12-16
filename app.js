@@ -8479,7 +8479,7 @@ function normalizeFrenchMeasure(line){
  let v=String(line||"");
  // Normalize recipe-style mixed numbers ("1 and 3/4") before connector
  // splitting so the quantity parser reads one amount, not two ingredients.
- v=v.replace(/(\\d+)\\s+and\\s+(\\d+\\s*\\/\\s*\\d+)/gi,"$1 $2");
+ v=v.replace(/(\d+)\s+and\s+(\d+\s*\/\s*\d+)/gi,"$1 $2");
  v=v.replace(/^(\s*[-*•]\s*)?(\d+(?:\s+\d+\/\d+|\/\d+|[.,]\d+)?)\s*g\s+de\s+/i,(_,b,q)=>(b||"")+q+" g ");
  v=v.replace(/^(\s*[-*•]\s*)?(\d+(?:\s+\d+\/\d+|\/\d+)?)\s*(?:gousse|gousses)\s+de\s+vanille\s*$/i,(_,b,q)=>(b||"")+q+" pcs Vanilla Bean");
  v=v.replace(/^(\s*[-*•]\s*)?(\d+(?:\s+\d+\/\d+|\/\d+)?)\s*pincée\s+de\s+/i,(_,b,q)=>(b||"")+q+" หยิบมือ ");
