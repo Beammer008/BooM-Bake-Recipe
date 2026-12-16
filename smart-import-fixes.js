@@ -838,7 +838,7 @@
   const methodHeading=/^(?:method|directions?|instructions?|steps?|preparations?|procedure|procedures?|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
   const stopHeading=/^(?:notes?|tips?|storage|yield|equipment|composition|original recipe|สูตรโดย|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)/i;
   const thaiImperative=/^(?:นำ.{0,70}?(?:ไป|มา)(?:ละลาย|อุ่น|ตี|ผสม|คน|เท|ใส่|ตั้งไฟ|อบ|แช่|พัก|ร่อน|กรอง|ปั่น|นวด|ต้ม|เคี่ยว|คั่ว|บด|หั่น|ตัด|แบ่ง|ปาด|เกลี่ย|บีบ|โรย|ประกอบ|ตกแต่ง)|(?:ตี|ผสม|ละลาย|อุ่น|วอร์ม|ร่อน|คน|เท|ใส่|เติม|ตั้งไฟ|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ปั่น|กรอง|เคาะ|ทา|คลุม|ห่อ|ตัก|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก))/i;
-  const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|serve)\b/i;
+  const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|finish|sandwich|press|drain|rinse|reheat|roll|ferment|layer|serve|cool)\b/i;
   const creamVerb=/^cream\s+(?:the\s+)?(?:butter|sugar|fat|together)\b/i;
   const thaiProcessTail=/(?:จน(?:กว่า|กระทั่ง)?|ให้เข้ากัน|จนเนียน|จนข้น|จนฟู|จนตั้งยอด|จนละลาย|จนสุก|พอร้อน|ให้เดือด|จนเป็นเนื้อเดียวกัน|จนสีอ่อนลง|จนขึ้นฟู)/;
   const englishProcessTail=/\b(?:until|until smooth|until combined|until dissolved|until thickened|until stiff peaks|until soft peaks|until set|until cooked|until golden|until fragrant|to combine|to dissolve|to melt|for \d+(?:\.\d+)?\s*(?:seconds?|minutes?|hours?))\b/i;
@@ -846,6 +846,7 @@
   function isMethodClause(raw){
     const line=stripMarker(raw);
     if(!line)return false;
+    if(/^layer\s*\d+\s*[:：.-]/i.test(line))return false;
     if(explicitMethod.test(line))return true;
     // Imperative verbs at clause start are process grammar, even when quantities
     // or ingredient names occur later in the same sentence.
@@ -889,7 +890,9 @@
       // such as "วิปปิ้งครีมตี" or "เนยละลาย 100 กรัม" remains an ingredient.
       if(isMethodClause(rawLine))methodIndexes.add(index);
     });
-    if(!methodIndexes.size){result.rawSource=original;return result;}
+    // Continue even when this layer finds no new action clauses: an earlier
+    // parser may already have recovered Method text, while its component
+    // headings still need to be restored from the source.
     const methodLines=[...methodIndexes].sort((a,b)=>a-b).map(i=>displayMethodLine(lines[i])).filter(Boolean);
     const removeMethodRows=items=>(Array.isArray(items)?items:[]).filter(item=>{
       const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText].filter(Boolean);
@@ -904,6 +907,32 @@
     });
     const ordered=String(result.instructions||"").split(/\r?\n/).map(displayMethodLine).filter(Boolean);
     const seen=new Set(ordered.map(normalize));
+    // Some valid component headings are absent from the base parser's Method
+    // string even though their ingredient groups were parsed correctly. Restore
+    // those exact source headings at their original position before reconciling
+    // the action clauses below.
+    const knownComponentNames=new Set([
+      ...(Array.isArray(result.components)?result.components.map(item=>item&&item.title):[]),
+      ...(Array.isArray(result.ingredients)?result.ingredients.map(item=>item&&item.groupName):[])
+    ].map(normalize).filter(Boolean));
+    const insertAtSourcePosition=line=>{
+      const key=normalize(line);
+      if(!key||seen.has(key))return;
+      const sourceIndex=lineIndexForSource(line,lines);
+      let insertAt=-1;
+      if(sourceIndex>=0){
+        for(let i=0;i<ordered.length;i++){
+          const existingIndex=lineIndexForSource(ordered[i],lines);
+          if(existingIndex>=sourceIndex){insertAt=i;break;}
+        }
+      }
+      if(insertAt<0)ordered.push(line);else ordered.splice(insertAt,0,line);
+      seen.add(key);
+    };
+    lines.forEach(rawLine=>{
+      const heading=clean(rawLine).replace(/^#{1,6}\s*/,"").replace(/^\[(.*)\]$/,"$1").trim();
+      if(knownComponentNames.has(normalize(heading)))insertAtSourcePosition(heading);
+    });
     // Keep headings and already-correct Method order exactly as supplied by the
     // structured parser. Insert only missing source clauses at their source slot.
     methodLines.forEach(line=>{
@@ -923,54 +952,166 @@
     // Reconcile every retained Method line against its original source occurrence.
     // Earlier parser layers can discover different subsets; appending the later subset
     // creates a valid-looking but incorrectly ordered Method. Source position is final.
-    const sourceOccurrences=new Map();
-    const addSourceOccurrence=(key,index)=>{
-      if(!key)return;
-      if(!sourceOccurrences.has(key))sourceOccurrences.set(key,[]);
-      sourceOccurrences.get(key).push(index);
-    };
+    // Rebuild the timeline by scanning the original source once. This avoids
+    // mixing synthetic headings from one parser pass with clauses from another.
+    const orderedKeys=new Set(ordered.map(line=>normalize(stripMarker(line))).filter(Boolean));
+    const sourceOrdered=[];
+    const sourceSeen=new Set();
+    const sourceMethodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|preparations?|procedure|procedures?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
+    const sourceIngredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
+    const sourceStopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
+    const sourceMetaHeading=/^(?:yield|equipment|composition|original recipe|references?|sources?)(?:\s*[:：].*)?$/i;
+    const sourceTimelineHeading=/^(?:master\s+execution\s+timeline|day\s+\d+\s*[:：.-].+|phase\s+\d+\s*[:：.-].+|stage\s+\d+\s*[:：.-].+)$/i;
+    const sourceEnglishAction=/^(?:preheat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|finish|sandwich|press|drain|rinse|reheat|roll|ferment|layer|serve)\b/i;
+    const sourceThaiAction=/^(?:เตรียม|ผสม|ตี|เคี่ยว|ขึ้นรูป|นำ|อุ่น|ชง|อบ|นึ่ง|ต้ม|ละลาย|เท|ใส่|ร่อน|คน|นวด|พัก|แบ่ง|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|คลึง|พับ|หมัก|กรอง|ตั้งไฟ|เคาะ|ทา|คลุม|ห่อ|ตัด|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)/i;
+    const sourceEnglishContinuation=/^(?:(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally|gently|carefully|gradually)\b|the\s+(?:dough|mixture|batter|cream|custard|ganache|meringue|caramel|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|must|will|is|are|has|have|be|becomes|reaches|looks|turns)\b)/i;
+    const sourceThaiContinuation=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
+    const sourceThaiDuration=/^(?=.*(?:อุ่น|เคี่ยว|พัก|แช่|ต้ม|อบ|นึ่ง|รอ|ทิ้งไว้|ปล่อย|ค้าง))(?=.*\d+(?:[.,]\d+)?\s*(?:วินาที|นาที|ชั่วโมง|วัน))/;
+    let sourceSection="ingredients";
     lines.forEach((rawLine,index)=>{
-      const stripped=stripMarker(rawLine).replace(/^#{1,6}\s*/,"").trim();
-      addSourceOccurrence(normalize(stripped),index);
-      const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
-      if(inline)addSourceOccurrence(normalize(inline[1]),index);
-      const heading=stripped
+      const raw=clean(rawLine).replace(/^#{1,6}\s*/,"").trim();
+      if(!raw)return;
+      if(sourceMethodHeading.test(raw)){sourceSection="method";return;}
+      if(sourceIngredientHeading.test(raw)){sourceSection="ingredients";return;}
+      if(sourceStopHeading.test(raw)){sourceSection="notes";return;}
+      if(sourceMetaHeading.test(raw))return;
+      if(sourceSection==="notes")return;
+      const inlineMethod=raw.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
+      if(inlineMethod)sourceSection="method";
+      const headingTitle=raw
         .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
         .replace(/^\[|\]$/g,"")
         .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
-        .replace(/[:：]\s*$/,"").trim();
-      if(normalize(heading)!==normalize(stripped))addSourceOccurrence(normalize(heading),index);
+        .replace(/[:：]\s*$/,"")
+        .replace(/^\d+[.)]\s*/,"").trim();
+      const headingKey=normalize(headingTitle);
+      const explicitBracketHeading=/^\[\s*(?:(?:layer|component|part)\s*\d*\s*[:：.-]\s*.+|[A-Z][A-Z &-]{2,})\s*\]$/i.test(raw);
+      const methodLine=displayMethodLine(rawLine);
+      const methodText=stripMarker(methodLine);
+      const methodKey=normalize(methodText);
+      if(sourceTimelineHeading.test(raw)&&orderedKeys.has(normalize(stripMarker(raw)))){
+        const key="heading|"+normalize(stripMarker(raw));
+        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(raw);}
+        return;
+      }
+      const sourceIsMethodLine=methodIndexes.has(index)||sourceEnglishAction.test(methodText)
+        ||sourceThaiAction.test(methodText)||sourceEnglishContinuation.test(methodText)
+        ||sourceThaiContinuation.test(methodText)||sourceThaiDuration.test(methodText);
+      if((knownComponentNames.has(headingKey)||explicitBracketHeading)&&!sourceMethodHeading.test(headingTitle)&&!sourceIsMethodLine){
+        let hasMethodBeforeNextBoundary=false;
+        if(sourceSection!=="method"){
+          for(let next=index+1;next<lines.length;next++){
+            const nextRaw=clean(lines[next]).replace(/^#{1,6}\s*/,"").trim();
+            if(!nextRaw)continue;
+            if(sourceMethodHeading.test(nextRaw)){
+              let first=next+1;
+              while(first<lines.length&&!clean(lines[first]))first++;
+              if(first<lines.length){
+                const firstRaw=clean(lines[first]).replace(/^#{1,6}\s*/,"").trim();
+                const firstTitle=firstRaw
+                  .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+                  .replace(/^\[|\]$/g,"")
+                  .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+                  .replace(/[:：]\s*$/,"").trim();
+                const firstLine=stripMarker(displayMethodLine(firstRaw));
+                if(!knownComponentNames.has(normalize(firstTitle))&&
+                  (isMethodClause(firstLine)||sourceEnglishAction.test(firstLine)||sourceThaiAction.test(firstLine)||
+                    sourceEnglishContinuation.test(firstLine)||sourceThaiContinuation.test(firstLine)||sourceThaiDuration.test(firstLine))){
+                  hasMethodBeforeNextBoundary=true;
+                }
+              }
+              break;
+            }
+            if(sourceStopHeading.test(nextRaw))break;
+            const nextTitle=nextRaw
+              .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+              .replace(/^\[|\]$/g,"")
+              .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+              .replace(/[:：]\s*$/,"").trim();
+            if(knownComponentNames.has(normalize(nextTitle)))break;
+            if(isMethodClause(lines[next])||/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(nextRaw)){
+              hasMethodBeforeNextBoundary=true;break;
+            }
+          }
+        }
+        if(sourceSection==="method"||hasMethodBeforeNextBoundary){
+          const key="heading|"+headingKey;
+          const displayHeading=headingTitle===headingTitle.toLocaleUpperCase()
+            ?headingTitle.toLocaleLowerCase().replace(/\b[a-z]/g,letter=>letter.toLocaleUpperCase())
+            :headingTitle;
+          if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(displayHeading);}
+        }
+        return;
+      }
+      if(sourceIsMethodLine||sourceThaiAction.test(rawLine)
+        ||(sourceSection==="method"&&(orderedKeys.has(methodKey)||isMethodClause(rawLine)))
+        ||(inlineMethod&&inlineMethod[1].trim())){
+        const key="method|"+methodKey;
+        if(methodKey&&!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(methodLine);}
+      }
     });
-    const consumedOccurrences=new Map();
-    const orderedRecords=ordered.map((line,order)=>{
+    // Retain parser-generated lines that have no literal source occurrence,
+    // but only after all source-backed lines have been placed.
+    ordered.forEach(line=>{
       const key=normalize(stripMarker(line));
-      const matches=sourceOccurrences.get(key)||[];
-      const cursor=consumedOccurrences.get(key)||0;
-      const sourceIndex=matches[cursor]===undefined?-1:matches[cursor];
-      if(sourceIndex>=0)consumedOccurrences.set(key,cursor+1);
-      return {line,order,sourceIndex,sortIndex:sourceIndex};
+      const identity="method|"+key;
+      const alreadyInSource=lines.some(rawLine=>
+        normalize(stripMarker(displayMethodLine(rawLine)))===key
+      );
+      if(!key||methodHeading.test(key)||knownComponentNames.has(key)||sourceSeen.has(identity)||alreadyInSource)return;
+      sourceSeen.add(identity);
+      sourceOrdered.push(line);
     });
-    // Synthetic group labels are not always byte-identical to their source
-    // heading. Anchor them immediately before the next source-backed Method
-    // line instead of moving all headings to the end.
-    orderedRecords.forEach((record,index)=>{
-      if(record.sourceIndex>=0)return;
-      const next=orderedRecords.slice(index+1).find(item=>item.sourceIndex>=0);
-      if(next){record.sortIndex=next.sourceIndex-0.5;return;}
-      const previousRecord=orderedRecords.slice(0,index).reverse().find(item=>item.sourceIndex>=0);
-      record.sortIndex=previousRecord?previousRecord.sourceIndex+0.5:Number.POSITIVE_INFINITY;
+    // A structured component parser may emit a clean title while the source-order
+    // pass also retains the original "Layer N: Title" line. Keep the exact source
+    // heading and drop only the synthetic duplicate; do not rewrite the source.
+    const componentHeadingKey=line=>{
+      const value=clean(line).replace(/^#{1,6}\s*/,"").trim();
+      if(/^(?:ingredients?|method)$/i.test(value))return "";
+      if(isMethodClause(value)||sourceEnglishAction.test(value)||sourceThaiAction.test(value)
+        ||sourceEnglishContinuation.test(value)||sourceThaiContinuation.test(value)||sourceThaiDuration.test(value))return "";
+      const bracket=value.match(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+?)\s*\]$/i);
+      const explicit=value.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
+      const unwrapped=value.match(/^\[(.*)\]$/);
+      const title=(bracket&&bracket[1])||(explicit&&explicit[1])||(unwrapped&&unwrapped[1])||value;
+      const component=(Array.isArray(result.components)?result.components:[])
+        .find(item=>normalize(item&&item.title)===normalize(title));
+      return component?normalize(component.title):(knownComponentNames.has(normalize(title))?normalize(title):"");
+    };
+    const isExactSourceLine=line=>lines.some(raw=>normalize(stripMarker(raw))===normalize(stripMarker(line)));
+    const deduped=[];
+    sourceOrdered.forEach(line=>{
+      const key=componentHeadingKey(line);
+      if(!key){deduped.push(line);return;}
+      const previousIndex=deduped.findIndex(existing=>componentHeadingKey(existing)===key);
+      if(previousIndex<0){deduped.push(line);return;}
+      if(!isExactSourceLine(deduped[previousIndex])&&isExactSourceLine(line))deduped[previousIndex]=line;
     });
-    orderedRecords.sort((a,b)=>{
-      if(a.sortIndex!==b.sortIndex)return a.sortIndex-b.sortIndex;
-      return a.order-b.order;
+    // Ingredient rows can appear after a Method paragraph in source-first
+    // professional recipes. Keep them in the costed ingredient list, never in
+    // the Method timeline.
+    const isMeasuredIngredientRow=line=>{
+      const value=clean(line).replace(/^[-*•]+\s*/,"").trim();
+      if(!value||isMethodClause(value))return false;
+      const units="g|kg|ml|l|tsp|tbsp|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|each|ea|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น";
+      const leading=new RegExp("^(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s+\\S","i");
+      const trailing=new RegExp("^.+\\s+(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s*$","i");
+      return leading.test(value)||trailing.test(value);
+    };
+    // Do not carry an ingredient-only component heading into Method when no
+    // method line follows it (for example, an Optional Ingredients section).
+    const methodWithHeadings=deduped.filter((line,index)=>{
+      if(isMeasuredIngredientRow(line))return false;
+      if(isMethodClause(line)||sourceEnglishAction.test(line)||sourceThaiAction.test(line)
+        ||sourceEnglishContinuation.test(line)||sourceThaiContinuation.test(line)||sourceThaiDuration.test(line))return true;
+      if(!componentHeadingKey(line))return true;
+      for(let next=index+1;next<deduped.length;next++){
+        if(componentHeadingKey(deduped[next]))return false;
+        if(normalize(deduped[next]))return true;
+      }
+      return false;
     });
-        const finalSeen=new Set();
-    const sourceOrdered=orderedRecords.filter(item=>{
-      const key=item.sourceIndex>=0?item.sourceIndex+"|"+normalize(item.line):"extra|"+normalize(item.line);
-      if(!normalize(item.line)||finalSeen.has(key))return false;
-      finalSeen.add(key);return true;
-    }).map(item=>item.line);
-    result.instructions=sourceOrdered.join("\n");
+    result.instructions=methodWithHeadings.join("\n");
     result.rawSource=original;
     return result;
   };

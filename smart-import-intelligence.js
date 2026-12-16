@@ -165,6 +165,7 @@
       let m=raw.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
       if(m){current=clean(m[1]);continue;}
       const heading=raw.replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/[:：]\s*$/,"").trim();
+      if(/^(?:ingredients?|method)$/i.test(heading))continue;
       m=heading.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
       if(m){current=clean(m[1]);continue;}
       const candidate=(components||[]).find(component=>norm(component.title)===norm(heading));
@@ -178,6 +179,16 @@
     const original=String(raw||""),result=previous(original)||{};
     if(!Array.isArray(result.ingredients))result.ingredients=[];
     if(!Array.isArray(result.components))result.components=[];
+    // The base parser can mislabel a Method-mentioned ingredient as belonging
+    // to a synthetic "Method" group. Keep recovery rows only when that
+    // canonical ingredient is not already declared in a real recipe section.
+    const declaredOutsideMethod=new Set(result.ingredients
+      .filter(item=>clean(item.groupName)&&! /^(?:method|ingredients?)$/i.test(clean(item.groupName)))
+      .map(item=>norm(item.name)).filter(Boolean));
+    result.ingredients=result.ingredients.filter(item=>{
+      const group=clean(item.groupName);
+      return !(/^(?:method|ingredients?)$/i.test(group)&&declaredOutsideMethod.has(norm(item.name)));
+    });
     const lines=original.replace(/\r/g,"").split("\n"),terms=libraryTerms();
     if(!terms.length){result.rawSource=original;return result;}
     const methodKeys=new Set(String(result.instructions||"").split(/\r?\n/).map(methodEvidence).filter(Boolean));
@@ -186,19 +197,28 @@
       const body=methodBody(line),joins=connectors(body);
       if(!joins.length)return;
       const parts=split(body,joins);if(parts.length<2||parts.some(p=>!p))return;
-      const parsed=parts.map(p=>({part:p,qty:quantity(p),term:findTerm(p,terms)}));
-      if(parsed.some(p=>!p.term))return;
+      const allParts=parts.map((p,index)=>({part:p,index,qty:quantity(p),term:findTerm(p,terms)}));
       const isAlternative=joins.some(j=>j.value==="or"||j.value==="หรือ");
       if(isAlternative&&!joins.every(j=>j.value==="or"||j.value==="หรือ"||j.value===","))return;
+      // A missing Library match must not discard other independently matched
+      // ingredients in a conjunction. Alternatives remain all-or-nothing:
+      // presenting only some choices would silently change the recipe.
+      if(isAlternative&&allParts.some(p=>!p.term))return;
+      const parsed=allParts.filter(p=>p.term);
+      if(!parsed.length)return;
       const source=clean(line),group=activeGroup(lines,index,result.components);
       const existing=result.ingredients.filter(item=>clean(item.sourceOriginalText||item.sourceText||item.sourceGroupText)===source);
       const existingInGroup=result.ingredients.filter(item=>!group||!clean(item.groupName)||norm(item.groupName)===norm(group));
       const alreadyNames=new Set([...existing,...existingInGroup].map(item=>norm(item.name)));
+      // Method mentions are recovery hints, not new component quantities.
+      // If a canonical ingredient is already declared anywhere in the recipe,
+      // do not add a second cost row merely because a later Method step names it.
+      const recipeNames=new Set(result.ingredients.map(item=>norm(item.name)).filter(Boolean));
       const makeItem=(p,idx)=>{
         const item={name:p.term.canonical,originalName:p.part,used:p.qty.used,usageUnit:p.qty.unit,groupName:group,
           quantityNote:"",preparationNote:"",sourceText:source,sourceOriginalText:source,sourceGroupText:source,
-          sourceConnectorBefore:idx?joins[idx-1].value:"",reviewRequired:true,alternatives:[],choiceType:""};
-        if(!item.used&&idx===parts.length-1){
+          sourceConnectorBefore:p.index?joins[p.index-1].value:"",reviewRequired:true,alternatives:[],choiceType:""};
+        if(!item.used&&p.index===parts.length-1){
           const tail=quantity(body),hasTotalCue=/(?:รวม|ทั้งหมด|total|combined|in total)\s*$/i.test(body);
           if(tail.used&&!hasTotalCue){item.used=tail.used;item.usageUnit=tail.unit;item.quantityNote="ปริมาณอยู่ท้ายชื่อวัตถุดิบรายการนี้ โปรดตรวจสอบก่อนคำนวณต้นทุน";}
         }
@@ -209,13 +229,19 @@
         first.choiceType="one-of";first.alternatives=parsed.map(p=>p.term.canonical);
         first.alternativeDetails=parsed.map(p=>({name:p.term.canonical,source:p.part,preparationNote:"",ingredientId:p.term.lib?String(p.term.lib.id):""}));
         first.used="";first.usageUnit="";first.quantityNote="ต้นฉบับระบุเป็นตัวเลือก ใช้เพียงหนึ่งรายการ";
-        if(!alreadyNames.has(norm(first.name)))result.ingredients.push(first);
+        if(!recipeNames.has(norm(first.name))&&!alreadyNames.has(norm(first.name))){
+          result.ingredients.push(first);
+          recipeNames.add(norm(first.name));
+        }
         return;
       }
-      parsed.forEach((p,i)=>{
-        const item=makeItem(p,i);if(isAlreadyRepresented(p.part,item.name,alreadyNames,existingInGroup))return;
+      parsed.forEach((p)=>{
+        const item=makeItem(p,p.index);
+        if(recipeNames.has(norm(item.name))||isAlreadyRepresented(p.part,item.name,alreadyNames,existingInGroup))return;
         if(!item.used&&!item.usageUnit)item.quantityNote="ไม่ระบุปริมาณแยกในข้อความต้นฉบับ";
-        result.ingredients.push(item);alreadyNames.add(norm(item.name));
+        result.ingredients.push(item);
+        alreadyNames.add(norm(item.name));
+        recipeNames.add(norm(item.name));
         if(group){
           let component=result.components.find(c=>norm(c.title)===norm(group));
           if(!component){component={title:group,ingredients:[],instructions:[]};result.components.push(component);}

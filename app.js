@@ -8477,6 +8477,9 @@ const componentHeading=/^(?:component\s*\d+\s*[:：-]\s*.+|cremeux|biscuit|caram
 function measuredPart(v){v=String(v||"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).trim();return lead.test(v)||tail.test(v);}
 function normalizeFrenchMeasure(line){
  let v=String(line||"");
+ // Normalize recipe-style mixed numbers ("1 and 3/4") before connector
+ // splitting so the quantity parser reads one amount, not two ingredients.
+ v=v.replace(/(\d+)\s+and\s+(\d+\s*\/\s*\d+)/gi,"$1 $2");
  v=v.replace(/^(\s*[-*•]\s*)?(\d+(?:\s+\d+\/\d+|\/\d+|[.,]\d+)?)\s*g\s+de\s+/i,(_,b,q)=>(b||"")+q+" g ");
  v=v.replace(/^(\s*[-*•]\s*)?(\d+(?:\s+\d+\/\d+|\/\d+)?)\s*(?:gousse|gousses)\s+de\s+vanille\s*$/i,(_,b,q)=>(b||"")+q+" pcs Vanilla Bean");
  v=v.replace(/^(\s*[-*•]\s*)?(\d+(?:\s+\d+\/\d+|\/\d+)?)\s*pincée\s+de\s+/i,(_,b,q)=>(b||"")+q+" หยิบมือ ");
@@ -8486,11 +8489,16 @@ function normalizeFrenchMeasure(line){
  v=v.replace(/(\d+(?:\s+\d+\/\d+|\/\d+)?)\s*(?:ฝัก|pods?)\s*$/i,"$1 pcs");
  return v;
 }
+function isMixedNumberAnd(v,i){
+ const before=String(v).slice(0,i).match(/(?:^|\s)(\d+)\s*$/);
+ const after=String(v).slice(i+3).match(/^\s+\d+\s*\/\s*\d+/);
+ return !!(before&&after);
+}
 function splitTopLevel(v){
  const parts=[];let start=0,depth=0;
  for(let i=0;i<v.length;i++){const ch=v[i];if(ch==="("||ch==="["||ch==="{"){depth++;continue;}if(ch===")"||ch==="]"||ch==="}"){depth=Math.max(0,depth-1);continue;}if(depth)continue;
   let w=0;if(ch==="+")w=1;else if(ch==="&")w=1;
-  else if(v.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(v[i-1]))&&(i+3===v.length||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(v[i+3])))w=3;
+  else if(v.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9\\u00C0-\\u024F\\u0E00-\\u0E7F]/u.test(v[i-1]))&&(i+3===v.length||!/[A-Za-z0-9\\u00C0-\\u024F\\u0E00-\\u0E7F]/u.test(v[i+3]))&&!isMixedNumberAnd(v,i))w=3;
   else if(v.slice(i,i+3)==="และ")w=3;
   if(w){parts.push(v.slice(start,i).trim());i+=w-1;start=i+1;}
  }
@@ -8500,7 +8508,7 @@ function connectorTokens(v){
  const found=[];let depth=0;
  for(let i=0;i<v.length;i++){const ch=v[i];if(ch==="("||ch==="["||ch==="{"){depth++;continue;}if(ch===")"||ch==="]"||ch==="}"){depth=Math.max(0,depth-1);continue;}if(depth)continue;
   if(ch==="+"||ch==="&"){found.push(ch);continue;}
-  if(v.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(v[i-1]))&&(i+3===v.length||!/[A-Za-z0-9\u00C0-\u024F\u0E00-\u0E7F]/u.test(v[i+3]))){found.push("and");i+=2;continue;}
+  if(v.slice(i,i+3).toLowerCase()==="and"&&(i===0||!/[A-Za-z0-9\\u00C0-\\u024F\\u0E00-\\u0E7F]/u.test(v[i-1]))&&(i+3===v.length||!/[A-Za-z0-9\\u00C0-\\u024F\\u0E00-\\u0E7F]/u.test(v[i+3]))&&!isMixedNumberAnd(v,i)){found.push("and");i+=2;continue;}
   if(v.slice(i,i+3)==="และ"){found.push("และ");i+=2;}
  }
  return found;
@@ -8659,8 +8667,14 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(ch==="+"||ch==="&")return {index:i,width:1,value:ch};
       if(line.slice(i,i+3).toLowerCase()==="and"&&
         (i===0||!/[A-Za-z0-9]/.test(line[i-1]))&&
-        (i+3===line.length||!/[A-Za-z0-9]/.test(line[i+3])))
+        (i+3===line.length||!/[A-Za-z0-9]/.test(line[i+3]))){
+        // "1 and 3/4 cups" is a mixed-number quantity, not two ingredients.
+        // Do not let the connector recovery rewrite split the numeric fraction.
+        const wholeBefore=line.slice(0,i).match(/(?:^|\s)(\d+)\s*$/);
+        const fractionAfter=line.slice(i+3).match(/^\s+\d+\s*\/\s*\d+/);
+        if(wholeBefore&&fractionAfter)continue;
         return {index:i,width:3,value:line.slice(i,i+3)};
+      }
       if(line.slice(i,i+3)==="และ")return {index:i,width:3,value:"และ"};
     }
     return null;

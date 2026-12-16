@@ -14,7 +14,9 @@ const page = await context.newPage();
 const consoleErrors = [];
 const failedRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
-page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+page.on("console", message => {
+  if (message.type() === "error") consoleErrors.push(message.text());
+});
 page.on("requestfailed", request => failedRequests.push({url: request.url(), error: request.failure()?.errorText || "request failed"}));
 page.on("dialog", dialog => dialog.accept());
 
@@ -731,8 +733,18 @@ Storage
   await page.locator("#libNameEn").fill("Playwright Blank Price");
   await page.locator("#saveIngredientButton").click();
   const blankPriceState = await page.evaluate(() => JSON.parse(localStorage.getItem("rebel_baker_v10_local")));
-  const blankPriceItem = blankPriceState.ingredients.find(item => item.nameEn === "Playwright Blank Price");
-  assert.equal(blankPriceItem.packPrice, null, "Unentered purchase price must persist as blank/null");
+  const blankPriceItem = blankPriceState.ingredients.find(item => item.name === "Playwright Blank Price");
+  assert.ok(blankPriceItem, "The newly saved Ingredient must exist in the live Library data.");
+  assert.equal(blankPriceItem.packPrice, null, "An unentered purchase price remains blank in storage.");
+  assert.equal(blankPriceItem.packQty, 0, "An unentered package size uses the app's zero-value storage default.");
+  const blankPriceRow = page.locator(".ingredient-library-row").filter({ hasText: "Playwright Blank Price" });
+  await blankPriceRow.waitFor({ state: "attached" });
+  await blankPriceRow.locator(".edit-ingredient").evaluate(button => button.click());
+  assert.equal(await page.locator("#libPackPrice").inputValue(), "",
+    "An unentered purchase price must still render as a blank field when editing.");
+  assert.equal(await page.locator("#libPackQty").inputValue(), "",
+    "A zero-value package size must still render as a blank field when editing.");
+  await page.locator("#cancelIngredientEdit").click();
 
   // Recipe editor: selector, quantity and unit must share one horizontal row.
   await page.locator('.bottom-nav button[data-page="recipes"]').click();
