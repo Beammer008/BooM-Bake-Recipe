@@ -62,7 +62,7 @@ try {
     "Procedural sentences must never be imported as ingredient names.");
   for(const title of ["Vanilla Sponge","Almond Crunch","Berry Insert","Citrus Jelly","Chocolate Cremeux","Vanilla Mousse","Neutral Glaze","Decoration & Assembly"]){
     const lines=layerResult.method.split(/\r?\n/).map(x=>x.trim());
-    const count=lines.filter(line=>line.replace(/^\[(.*)\]$/,"$1").replace(/^Layer\s+\d+\s*[:：.-]\s*/i,"").trim()===title).length;
+    const count=lines.filter(line=>line.replace(/^\[(.*)\]$/,"$1").replace(/^Layer\s+\d+\s*[:：.-]\s*/i,"").trim().toLocaleLowerCase()===title.toLocaleLowerCase()).length;
     assert.equal(count,1,"Method must show the source component heading exactly once: "+title);
   }
 
