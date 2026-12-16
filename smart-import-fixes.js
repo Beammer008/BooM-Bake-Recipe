@@ -975,7 +975,7 @@
       const methodKey=normalize(stripMarker(methodLine));
       if(knownComponentNames.has(headingKey)&&!methodHeading.test(headingTitle)){
         const key="heading|"+headingKey;
-        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(raw);}
+        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(headingTitle);}
         return;
       }
       if(orderedKeys.has(methodKey)&&!methodHeading.test(methodKey)){
