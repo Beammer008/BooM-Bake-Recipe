@@ -964,7 +964,8 @@
     const sourceSeen=new Set();
     const sourceMethodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|preparations?|procedure|procedures?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
     const sourceIngredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
-    const sourceStopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|yield|equipment|composition|original recipe|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
+    const sourceStopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
+    const sourceMetaHeading=/^(?:yield|equipment|composition|original recipe|references?|sources?)(?:\s*[:：].*)?$/i;
     const sourceTimelineHeading=/^(?:master\s+execution\s+timeline|day\s+\d+\s*[:：.-].+|phase\s+\d+\s*[:：.-].+|stage\s+\d+\s*[:：.-].+)$/i;
     const sourceEnglishAction=/^(?:preheat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|finish|sandwich|press|drain|rinse|reheat|roll|ferment|layer|serve)\b/i;
     const sourceThaiAction=/^(?:เตรียม|ผสม|ตี|เคี่ยว|ขึ้นรูป|นำ|อุ่น|ชง|อบ|นึ่ง|ต้ม|ละลาย|เท|ใส่|ร่อน|คน|นวด|พัก|แบ่ง|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|คลึง|พับ|หมัก|กรอง|ตั้งไฟ|เคาะ|ทา|คลุม|ห่อ|ตัด|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)/i;
@@ -978,6 +979,7 @@
       if(sourceMethodHeading.test(raw)){sourceSection="method";return;}
       if(sourceIngredientHeading.test(raw)){sourceSection="ingredients";return;}
       if(sourceStopHeading.test(raw)){sourceSection="notes";return;}
+      if(sourceMetaHeading.test(raw))return;
       if(sourceSection==="notes")return;
       const inlineMethod=raw.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
       if(inlineMethod)sourceSection="method";
