@@ -1833,7 +1833,7 @@ const externalKingArthur = {
     "Scoop dough onto prepared baking sheets, leaving space between cookies.",
     "Bake for 11 to 12 minutes, until the edges are chestnut brown.",
     "Cool on the pan until set. Store well wrapped at room temperature."
-  ].join("\\n")
+  ].join("\n")
 };
 const externalKingParsed = parse(externalKingArthur.raw);
 assert.equal(externalKingParsed.recipeName, externalKingArthur.title, "King Arthur external title must be retained");
@@ -1883,7 +1883,7 @@ const externalSally = {
     "Divide the batter between pans and bake until a toothpick comes out clean.",
     "Beat the butter until creamy, then add the confectioners' sugar and cocoa.",
     "Add cream, vanilla, and salt; beat until smooth."
-  ].join("\\n")
+  ].join("\n")
 };
 const externalSallyParsed = parse(externalSally.raw);
 assert.equal(externalSallyParsed.recipeName, externalSally.title, "Sally external title must be retained");
