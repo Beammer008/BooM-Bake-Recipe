@@ -1016,7 +1016,7 @@
               }
               break;
             }
-            if(sourceIngredientHeading.test(nextRaw)||sourceStopHeading.test(nextRaw))break;
+            if(sourceStopHeading.test(nextRaw))break;
             const nextTitle=nextRaw
               .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
               .replace(/^\[|\]$/g,"")
