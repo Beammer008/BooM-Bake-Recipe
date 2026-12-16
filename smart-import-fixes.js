@@ -997,7 +997,26 @@
           for(let next=index+1;next<lines.length;next++){
             const nextRaw=clean(lines[next]).replace(/^#{1,6}\s*/,"").trim();
             if(!nextRaw)continue;
-            if(sourceMethodHeading.test(nextRaw)||sourceIngredientHeading.test(nextRaw)||sourceStopHeading.test(nextRaw))break;
+            if(sourceMethodHeading.test(nextRaw)){
+              let first=next+1;
+              while(first<lines.length&&!clean(lines[first]))first++;
+              if(first<lines.length){
+                const firstRaw=clean(lines[first]).replace(/^#{1,6}\s*/,"").trim();
+                const firstTitle=firstRaw
+                  .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+                  .replace(/^\[|\]$/g,"")
+                  .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+                  .replace(/[:：]\s*$/,"").trim();
+                const firstLine=stripMarker(displayMethodLine(firstRaw));
+                if(!knownComponentNames.has(normalize(firstTitle))&&
+                  (isMethodClause(firstLine)||sourceEnglishAction.test(firstLine)||sourceThaiAction.test(firstLine)||
+                    sourceEnglishContinuation.test(firstLine)||sourceThaiContinuation.test(firstLine)||sourceThaiDuration.test(firstLine))){
+                  hasMethodBeforeNextBoundary=true;
+                }
+              }
+              break;
+            }
+            if(sourceIngredientHeading.test(nextRaw)||sourceStopHeading.test(nextRaw))break;
             const nextTitle=nextRaw
               .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
               .replace(/^\[|\]$/g,"")
