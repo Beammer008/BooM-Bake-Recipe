@@ -16,7 +16,7 @@ const failedRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 page.on("console", message => {
   if (message.type() === "error") consoleErrors.push(message.text());
-  if (message.text().includes("DEBUG_OPERA_COMPONENTS")) console.log(message.text());
+  if (message.text().includes("DEBUG_OPERA_")) console.log(message.text());
 });
 page.on("requestfailed", request => failedRequests.push({url: request.url(), error: request.failure()?.errorText || "request failed"}));
 page.on("dialog", dialog => dialog.accept());
