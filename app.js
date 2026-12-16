@@ -5729,6 +5729,8 @@ function applySmartImportReview() {
     if(!chosen.length){alert("ไม่มีรายการที่เลือกให้นำเข้า");return;}
     const hasRows=[...$("ingredientRows").rows].filter(function(row){return row.classList.contains("ingredient-data-row");}).some(function(row){return row.querySelector(".name-input").value.trim()||row.querySelector(".used-qty").value.trim();});
     if(hasRows&&!confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"))return;
+    const existingSource=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;
+    window.rbPendingRecipeSourceText=[existingSource&&existingSource.sourceText||"", $("smartImportText").value.trim()].filter(Boolean).join("\n\n");
     // Commit Library creations and learned aliases only after the user confirms replacement.
     stagedLibraryItems.forEach(function(item){db.ingredients.push(item);});
     pendingAliases.forEach(function(change){
@@ -7674,7 +7676,7 @@ const numberedMethod=rawLine.match(/^\s*\d+[.)]\s*(.+)$/);
 }
 window.parseSmartRecipeContent=parseSmartRecipeContent;
 const oldImport=importSmartIngredients;
-importSmartIngredients=function(){const rawSource=$("smartImportText").value||"";const existing=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;window.rbPendingRecipeSourceText=[existing&&existing.sourceText||"",rawSource].filter(Boolean).join("\n\n");const parsed=parseSmartRecipeContent(rawSource);if(parsed.recipeName&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();if(typeof window.renderSmartImportReview==="function")window.renderSmartImportReview();};
+importSmartIngredients=function(){window.rbPendingRecipeSourceText="";return oldImport.apply(this,arguments);};
 const oldRender=renderLibrary;
 renderLibrary=function(){
  const list=$("ingredientLibrary");if(!list)return oldRender.apply(this,arguments);
