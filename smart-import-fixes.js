@@ -962,7 +962,7 @@
     const orderedKeys=new Set(ordered.map(line=>normalize(stripMarker(line))).filter(Boolean));
     const sourceOrdered=[];
     const sourceSeen=new Set();
-    lines.forEach(rawLine=>{
+    lines.forEach((rawLine,index)=>{
       const raw=clean(rawLine).replace(/^#{1,6}\s*/,"").trim();
       if(!raw)return;
       const headingTitle=raw
@@ -978,7 +978,7 @@
         if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(headingTitle);}
         return;
       }
-      if(orderedKeys.has(methodKey)&&!methodHeading.test(methodKey)){
+      if((methodIndexes.has(index)||orderedKeys.has(methodKey))&&!methodHeading.test(methodKey)){
         const key="method|"+methodKey;
         if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(methodLine);}
       }
