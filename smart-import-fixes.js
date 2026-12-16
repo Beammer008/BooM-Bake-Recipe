@@ -890,7 +890,9 @@
       // such as "วิปปิ้งครีมตี" or "เนยละลาย 100 กรัม" remains an ingredient.
       if(isMethodClause(rawLine))methodIndexes.add(index);
     });
-    if(!methodIndexes.size){result.rawSource=original;return result;}
+    // Continue even when this layer finds no new action clauses: an earlier
+    // parser may already have recovered Method text, while its component
+    // headings still need to be restored from the source.
     const methodLines=[...methodIndexes].sort((a,b)=>a-b).map(i=>displayMethodLine(lines[i])).filter(Boolean);
     const removeMethodRows=items=>(Array.isArray(items)?items:[]).filter(item=>{
       const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText].filter(Boolean);
