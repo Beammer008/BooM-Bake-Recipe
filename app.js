@@ -5743,7 +5743,7 @@ function applySmartImportReview() {
     chosen.forEach(function(item){addIngredientRow(item);});
     addIngredientRow();
     const content=pendingSmartRecipeContent||{};
-    if(content.recipeName&&!$("rName").value.trim())$("rName").value=content.recipeName;
+    if(content.recipeName&&!$("rName").value.trim())$("rName").value=content.recipeName;if(content.recipeName&&/cake|เค้ก/i.test(content.recipeName))$("rCategory").value="Cake";else if(content.recipeName&&/bread|ขนมปัง/i.test(content.recipeName))$("rCategory").value="Bread";else if(content.recipeName&&/cookie/i.test(content.recipeName))$("rCategory").value="Cookies";else if(content.recipeName&&/pastry|danish|croissant|พาย/i.test(content.recipeName))$("rCategory").value="Pastry";
     if(content.yieldValue&&Number(content.yieldValue)>0)$("rYield").value=content.yieldValue;
     if(content.instructions){const old=$("rInstructions").value.trim();if(!old)$("rInstructions").value=content.instructions;else if(!old.includes(content.instructions))$("rInstructions").value=old+"\n\n"+content.instructions;}
     if(content.notes){const old=$("rNotes").value.trim();if(!old)$("rNotes").value=content.notes;else if(!old.includes(content.notes))$("rNotes").value=old+"\n\n"+content.notes;}
