@@ -57,6 +57,8 @@ jobs:
           curl -fsS http://127.0.0.1:4173/ >/dev/null
       - name: Run mobile browser smoke test
         run: node tests/pwa-smoke.test.mjs
+      - name: Run full-recipe Smart Import browser acceptance tests
+        run: node tests/smart-import-full-recipe-e2e.test.mjs
       - name: Run iOS WebKit scroll regression test
         run: node tests/ingredient-hide-scroll-webkit.test.mjs
 
