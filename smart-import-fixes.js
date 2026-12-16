@@ -978,7 +978,7 @@
         if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(raw);}
         return;
       }
-      if(orderedKeys.has(methodKey)&&!methodHeading.test(methodKey)&&!isMeasuredIngredientRow(methodLine)){
+      if(orderedKeys.has(methodKey)&&!methodHeading.test(methodKey)){
         const key="method|"+methodKey;
         if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(methodLine);}
       }
@@ -988,7 +988,7 @@
     ordered.forEach(line=>{
       const key=normalize(stripMarker(line));
       const identity="method|"+key;
-      if(!key||methodHeading.test(key)||isMeasuredIngredientRow(line)||sourceSeen.has(identity))return;
+      if(!key||methodHeading.test(key)||sourceSeen.has(identity))return;
       sourceSeen.add(identity);
       sourceOrdered.push(line);
     });
