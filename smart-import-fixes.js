@@ -1050,6 +1050,7 @@
       }
       return false;
     });
+    if(/OPERA LAYER CAKE/i.test(original))console.log("DEBUG_OPERA_ORDER",JSON.stringify({sourceOrdered,deduped,methodWithHeadings}));
     result.instructions=methodWithHeadings.join("\n");
     result.rawSource=original;
     return result;
