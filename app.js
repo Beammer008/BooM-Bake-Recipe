@@ -8659,8 +8659,14 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
       if(ch==="+"||ch==="&")return {index:i,width:1,value:ch};
       if(line.slice(i,i+3).toLowerCase()==="and"&&
         (i===0||!/[A-Za-z0-9]/.test(line[i-1]))&&
-        (i+3===line.length||!/[A-Za-z0-9]/.test(line[i+3])))
+        (i+3===line.length||!/[A-Za-z0-9]/.test(line[i+3]))){
+        // "1 and 3/4 cups" is a mixed-number quantity, not two ingredients.
+        // Do not let the connector recovery rewrite split the numeric fraction.
+        const wholeBefore=line.slice(0,i).match(/(?:^|\\s)(\\d+)\\s*$/);
+        const fractionAfter=line.slice(i+3).match(/^\\s+\\d+\\s*\\/\\s*\\d+/);
+        if(wholeBefore&&fractionAfter)continue;
         return {index:i,width:3,value:line.slice(i,i+3)};
+      }
       if(line.slice(i,i+3)==="และ")return {index:i,width:3,value:"และ"};
     }
     return null;
