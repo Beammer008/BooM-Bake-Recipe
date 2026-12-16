@@ -1890,6 +1890,7 @@ const externalSally = {
 const externalSallyParsed = parse(externalSally.raw);
 assert.equal(externalSallyParsed.recipeName, externalSally.title, "Sally external title must be retained");
 assert.equal(externalSallyParsed.ingredients.length, 18, "Sally cake and buttercream contain 18 source ingredient rows; mixed-number quantities must not be split as ingredient connectors");
+console.log("DIAGNOSTIC SALLY ROWS:", externalSallyParsed.ingredients.map(x => ({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,source:x.sourceText})));
 for (const mixed of [
   { amount: 1.75, unit: "cup", name: /all-purpose flour/i },
   { amount: 1.75, unit: "cup", name: /granulated sugar/i },
