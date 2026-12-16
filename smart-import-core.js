@@ -32,7 +32,7 @@ function parseSmartRecipeContent(raw){
  if(ingredientHead.test(label)){mode="ingredients";continue;}if(methodHead.test(label)){mode="instructions";block=null;if(!activeTitle||norm(activeTitle)==="ingredients")getComponent("Method");continue;}if(notesHead.test(label)){mode="notes";continue;}
  if(isComponent(line,i)){const title=titleOf(line);getComponent(title);firstContent=false;mode=/^(?:assembly|assembling|decoration|finishing)/i.test(title)?"instructions":"ingredients";block=null;continue;}
  if(mode==="notes"){out.notes+=(out.notes?"\n":"")+raw;continue;}if(mode==="references")continue;
- if(/^>>\s*(?:method|directions?|instructions?|วิธีทำ)\s*[:：]/i.test(line)){mode="instructions";block=null;addMethod(raw);continue;}
+ if(/^>>\s*(?:method|directions?|instructions?|วิธีทำ)\s*[:：]/i.test(line)){mode="instructions";block=null;if(!activeTitle||norm(activeTitle)==="ingredients")getComponent("Method");addMethod(raw);continue;}
  const q=getQty(line);if(mode==="instructions"){if(q&&!isAction(actionLine)&&!/^assembly|assembling|decoration/i.test(activeTitle)){if(addIngredient(raw,false)){mode="ingredients";block=null;}continue;}if(/^\d+(?:\.\d+)?$/.test(label))continue;addMethod(raw);continue;}
  if(q&&!isAction(actionLine)){addIngredient(raw,false);continue;}if(isAction(actionLine)){mode="instructions";addMethod(raw);continue;}if(mode==="ingredients")addIngredient(raw,true);
  }
