@@ -1039,7 +1039,8 @@
     const componentHeadingKey=line=>{
       const value=clean(line).replace(/^#{1,6}\s*/,"").trim();
       if(/^(?:ingredients?|method)$/i.test(value))return "";
-      if(isMethodClause(value))return "";
+      if(isMethodClause(value)||sourceEnglishAction.test(value)||sourceThaiAction.test(value)
+        ||sourceEnglishContinuation.test(value)||sourceThaiContinuation.test(value)||sourceThaiDuration.test(value))return "";
       const bracket=value.match(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+?)\s*\]$/i);
       const explicit=value.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
       const unwrapped=value.match(/^\[(.*)\]$/);
