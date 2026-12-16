@@ -980,7 +980,9 @@
       const key=normalize(stripMarker(line));
       const matches=sourceOccurrences.get(key)||[];
       const cursor=consumedOccurrences.get(key)||0;
-      const sourceIndex=matches[cursor]===undefined?-1:matches[cursor];
+      // Prefer the occurrence ledger, but fall back to the direct source lookup
+      // for clauses normalized differently by an earlier parser layer.
+      const sourceIndex=matches[cursor]===undefined?lineIndexForSource(line,lines):matches[cursor];
       if(sourceIndex>=0)consumedOccurrences.set(key,cursor+1);
       return {line,order,sourceIndex,sortIndex:sourceIndex};
     });
