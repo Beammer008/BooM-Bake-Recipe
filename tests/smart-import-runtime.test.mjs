@@ -139,6 +139,8 @@ try {
     "Paris Brest component headings must not become unquantified ingredients.");
   for(const step of ["Melt the cocoa fat","Prepare the choux pastry dough","Emulsify with oil"])
     assert.ok(parisResult.instructions.includes(step),"Paris Brest Method text was lost: "+step);
+  assert.ok(!/^\\d+(?:[.,]\\d+)?\\s*(?:g|kg|ml|l|tsp|tbsp|cup|oz|lb)\\s+.+$/im.test(parisResult.instructions),
+    "Measured Paris Brest ingredient rows must not leak into the Method timeline.");
   assert.match(parisResult.notes,/2 days at 4°C/);
 
   const basicResult=await page.evaluate(source=>{
