@@ -3,7 +3,6 @@
    treat action-led method sentences as ingredient rows. */
 (function(){
 "use strict";
-const previousParser=window.parseSmartRecipeContent;
 function parseSmartRecipeContent(raw){
  const lines=String(raw||"").replace(/\r/g,"").split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",sourceCredit:"",composition:"",components:[],rawSource:String(raw||"")};
  const clean=s=>String(s||"").replace(/\u00a0/g," ").trim(),norm=s=>clean(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}%]+/gu," ").trim();
@@ -21,7 +20,7 @@ function parseSmartRecipeContent(raw){
  let mode="ingredients",activeTitle="",firstContent=true,creditPending=false,composition=false,blocks=[],block=null;
  function getComponent(title){title=clean(title).replace(/^for the /i,"").replace(/[:：]$/,"").replace(/\s*\((?:\d+\s+days? before|1 day before|2 days? before)\)\s*$/i,"").trim();if(!title)return null;let c=out.components.find(x=>norm(x.title)===norm(title));if(!c){c={title,ingredients:[],instructions:[]};out.components.push(c);}activeTitle=c.title;return c;}
  function current(){return getComponent(activeTitle||"Ingredients");}
- function addMethod(line){if(!block||block.title!==activeTitle){block={title:activeTitle||"Method",lines:[]};blocks.push(block);}block.lines.push(clean(line));current().instructions.push(clean(line));}
+ function addMethod(line){if(!block||block.title!==activeTitle){block={title:activeTitle||"Method",lines:[]};blocks.push(block);}block.lines.push(clean(line));current().instructions.push(clean(line));recoverMethodIngredients(line);}
  function addIngredient(line,unquantified){const raw=clean(line).replace(/^[*•]\s*/,"").replace(/^\d+[.)]\s+/,"");if(!raw||meta.test(raw)||/^total\s+(?:weight|dough weight|laminated dough weight)\b/i.test(raw)||ingredientHead.test(raw))return false;const q=getQty(raw),actionLine=isAction(raw.replace(/^[*•-]\s*/,""));if(!q&&actionLine)return false;if(q){const ors=q.name.split(/\s+(?:or|หรือ)\s+/i);if(ors.length>1){const details=ors.map(x=>({name:clean(x),source:clean(x),ingredientId:"",preparationNote:""})),item={name:details[0].name,used:q.used,usageUnit:q.usageUnit,groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:details[0].name,choiceType:"one-of",alternatives:details.map(x=>x.name),alternativeDetails:details,reviewRequired:true};out.ingredients.push(item);current().ingredients.push(item);return true;}const ands=q.name.split(/\s*(?:&|\+)\s*|\s+(?:and|และ)\s+/i).filter(Boolean);if(ands.length>1){const last=ands[ands.length-1].split(/\s+/),descriptorIndex=last.findIndex(w=>/^(?:powder|flour|paste|pralin[eé]|purée|puree|extract|oil|cream|syrup|juice|zest|gel)$/i.test(w));const suffix=descriptorIndex>=0?last.slice(descriptorIndex).join(" "):"";if(suffix)ands[0]=ands[0]+" "+suffix;ands.forEach(x=>{const item={name:clean(x),used:"",usageUnit:"",groupName:activeTitle||"Ingredients",quantityNote:"ปริมาณรวม "+q.used+" "+q.usageUnit+" เป็นของส่วนผสมรวม ต้นฉบับไม่ได้แยกปริมาณ",sourceText:raw,sourceOriginalText:raw,originalName:clean(x),reviewRequired:true};out.ingredients.push(item);current().ingredients.push(item);});return true;}const item={name:q.name,used:q.used,usageUnit:q.usageUnit,groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:q.name};out.ingredients.push(item);current().ingredients.push(item);return true;}if(!unquantified||isAction||raw.length>100||/[.!?]$/.test(raw))return false;const item={name:raw.replace(/[:：]$/,""),used:"",usageUnit:"",groupName:activeTitle||"Ingredients",quantityNote:"ต้นฉบับไม่ได้ระบุปริมาณ",sourceText:raw,sourceOriginalText:raw,originalName:raw};out.ingredients.push(item);current().ingredients.push(item);return true;}
  function titleOf(s){return clean(s).replace(/^#{1,6}\s*/,"").replace(/^\d+\s*[.)]\s*/,"").replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"").replace(/^\[LAYER\s*\d+\s*:\s*/i,"").replace(/\]$/,"").replace(/^for the /i,"").replace(/[:：]$/,"").replace(/\s*\((?:\d+\s+days? before|1 day before|2 days? before)\)\s*$/i,"").trim();}
  function isComponent(s,i){const title=titleOf(s);if(!title||getQty(s)||title.length>90||/[.!?]$/.test(title)||meta.test(title))return false;if(/^(?:layer|component|part)\s*\d*\s*[:：.-]/i.test(s)||/^\[LAYER\s*\d+\s*:/i.test(s))return true;if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(s)||/^(?:assembly|assembling(?: and freezing)?|assembly and finishing|decoration|finishing)$/i.test(title))return true;const next=lines.slice(i+1,i+5).map(clean).filter(Boolean),hasQty=next.some(x=>getQty(x)&&!isAction(x));return componentWord.test(title)&&(hasQty||title===title.toUpperCase()||/[:：]$/.test(clean(s)));}
@@ -38,17 +37,45 @@ function parseSmartRecipeContent(raw){
  if(q&&!isAction(actionLine)){addIngredient(raw,false);continue;}if(isAction(actionLine)){mode="instructions";addMethod(raw);continue;}if(mode==="ingredients")addIngredient(raw,true);
  }
  out.instructions=blocks.map(b=>(b.title&&b.title!=="Method"?b.title+"\n":"")+b.lines.join("\n")).join("\n\n");
- // Retain method-derived, Library-confirmed ingredients recovered by the legacy
- // intelligence layer; never import its unverified parser rows or headings.
- if(typeof previousParser==="function"){
-   try{
-     const legacy=previousParser(raw),seen=new Set(out.ingredients.map(x=>norm(x.name)+"|"+norm(x.groupName)));
-     (legacy.ingredients||[]).filter(x=>x&&x.reviewRequired&&Number(x.used)>0&&x.sourceOriginalText&&isAction(String(x.sourceOriginalText).replace(/^[*•-]\s*/,""))).forEach(x=>{
-       const key=norm(x.name)+"|"+norm(x.groupName);if(seen.has(key))return;
-       const copy=Object.assign({},x,{groupName:x.groupName||activeTitle||"Method"});out.ingredients.push(copy);
-       let c=out.components.find(v=>norm(v.title)===norm(copy.groupName));if(!c){c={title:copy.groupName,ingredients:[],instructions:[]};out.components.push(c);}c.ingredients.push(copy);seen.add(key);
-     });
-   }catch(error){console.warn("Smart Import legacy ingredient recovery skipped",error);}
+ // Recover only explicit measured ingredient quantities in method sentences.
+ // Component weights, temperatures, durations and placement measurements are excluded.
+ function recoverMethodIngredients(line){
+   const raw=clean(line),body=raw.replace(/^[*•-]\s*/,"").replace(/^\d+[.)]\s*/,"");
+   if(!isAction(body))return;
+   const unitPattern="g|grams?|kg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|ฟอง|ชิ้น|กรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ";
+   const quantityPattern="\\d+(?:[.,]\\d+)?|\\d+\\/\\d+|[½⅓⅔¼¾⅛⅜⅝⅞]";
+   const measured=new RegExp("("+quantityPattern+")\\s*("+unitPattern+")\\s+(?:of\\s+)?([^,;.!?]+)","gi");
+   const candidates=[];
+   let match;
+   while((match=measured.exec(body))){
+     let name=clean(match[3]).replace(/\b(?:into|onto|at|for|until|then|before|after|to obtain|to form|so that)\b.*$/i,"").replace(/[.)]+$/,"").trim();
+     if(!name||/^(?:into|onto|at|for|to)\b/i.test(name))continue;
+     if(/\b(?:mousse|crémeux|cremeux|sponge|cake|insert|glaze|ring|mold|mould|tray|mixture|batter|dough|base)\b/i.test(name))continue;
+     const amount=number(match[1]),unit=/^(?:gram|grams)$/i.test(match[2])?"g":match[2].toLowerCase();
+     if(!(amount>0)||time.test(unit))continue;
+     candidates.push({name,used:amount,usageUnit:unit});
+   }
+   const trailing=new RegExp("([A-Za-zÀ-ÖØ-öø-ÿก-๙][A-Za-zÀ-ÖØ-öø-ÿก-๙' -]{1,70}?)\\s*\\(("+quantityPattern+")\\s*("+unitPattern+")\\)","gi");
+   while((match=trailing.exec(body))){
+     const name=clean(match[1]).replace(/^(?:the|some|a|an)\\s+/i,"");
+     if(!name||/\\b(?:mousse|crémeux|cremeux|sponge|cake|insert|glaze|mixture|batter|dough|base)\\b/i.test(name))continue;
+     const amount=number(match[2]),unit=/^(?:gram|grams)$/i.test(match[3])?"g":match[3].toLowerCase();
+     if(amount>0)candidates.push({name,used:amount,usageUnit:unit});
+   }
+   candidates.forEach(candidate=>{
+     const canonical=norm(candidate.name);
+     if(!canonical||out.ingredients.some(item=>norm(item.name)===canonical&&(norm(item.groupName)===norm(activeTitle)||!item.groupName)))return;
+     let library=[];
+     if(typeof window.rbPureSmartCandidates==="function"){
+       try{library=window.rbPureSmartCandidates(candidate.name)||[];}catch(_){library=[];}
+     }
+     const unique=new Map(library.filter(x=>x&&!x.hidden).map(x=>[String(x.id),x]));
+     const found=unique.size===1?Array.from(unique.values())[0]:null;
+     const item={name:found?(found.nameEn||found.name||found.nameTh):candidate.name,used:candidate.used,usageUnit:candidate.usageUnit,
+       groupName:activeTitle||"Method",sourceText:raw,sourceOriginalText:raw,sourceGroupText:raw,originalName:candidate.name,
+       ingredientId:found?found.id:"",reviewRequired:true,quantityNote:"ดึงปริมาณจากวิธีทำ โปรดตรวจสอบว่าไม่ซ้ำกับยอดรวมในรายการส่วนผสม"};
+     out.ingredients.push(item);current().ingredients.push(item);
+   });
  }
  return out;
 }
