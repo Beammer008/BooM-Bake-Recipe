@@ -988,6 +988,7 @@
       const headingKey=normalize(headingTitle);
       const methodLine=displayMethodLine(rawLine);
       const methodKey=normalize(stripMarker(methodLine));
+      if(/^บีบ/.test(rawLine))console.log("DEBUG_THAI_BEE",JSON.stringify({rawLine,methodLine,sourceThaiAction:sourceThaiAction.test(methodLine),sourceSection,methodIndex:methodIndexes.has(index)}));
       if(knownComponentNames.has(headingKey)&&!sourceMethodHeading.test(headingTitle)){
         let hasMethodBeforeNextBoundary=false;
         if(sourceSection!=="method"){
@@ -1012,7 +1013,7 @@
         }
         return;
       }
-      if(methodIndexes.has(index)||sourceEnglishAction.test(methodLine)||sourceThaiAction.test(methodLine)
+      if(methodIndexes.has(index)||sourceEnglishAction.test(methodLine)||sourceThaiAction.test(methodLine)||sourceThaiAction.test(rawLine)
         ||sourceEnglishContinuation.test(methodLine)||sourceThaiContinuation.test(methodLine)||sourceThaiDuration.test(methodLine)
         ||(sourceSection==="method"&&(orderedKeys.has(methodKey)||isMethodClause(rawLine)))
         ||(inlineMethod&&inlineMethod[1].trim())){
