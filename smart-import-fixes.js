@@ -985,7 +985,8 @@
         .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
         .replace(/^\[|\]$/g,"")
         .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
-        .replace(/[:：]\s*$/,"").trim();
+        .replace(/[:：]\s*$/,"")
+        .replace(/^\d+[.)]\s*/,"").trim();
       const headingKey=normalize(headingTitle);
       const methodLine=displayMethodLine(rawLine);
       const methodText=stripMarker(methodLine);
