@@ -990,6 +990,7 @@
         .replace(/[:：]\s*$/,"")
         .replace(/^\d+[.)]\s*/,"").trim();
       const headingKey=normalize(headingTitle);
+      const explicitBracketHeading=/^\[\s*(?:(?:layer|component|part)\s*\d*\s*[:：.-]\s*.+|[A-Z][A-Z &-]{2,})\s*\]$/i.test(raw);
       const methodLine=displayMethodLine(rawLine);
       const methodText=stripMarker(methodLine);
       const methodKey=normalize(methodText);
@@ -1001,7 +1002,7 @@
       const sourceIsMethodLine=methodIndexes.has(index)||sourceEnglishAction.test(methodText)
         ||sourceThaiAction.test(methodText)||sourceEnglishContinuation.test(methodText)
         ||sourceThaiContinuation.test(methodText)||sourceThaiDuration.test(methodText);
-      if(knownComponentNames.has(headingKey)&&!sourceMethodHeading.test(headingTitle)&&!sourceIsMethodLine){
+      if((knownComponentNames.has(headingKey)||explicitBracketHeading)&&!sourceMethodHeading.test(headingTitle)&&!sourceIsMethodLine){
         let hasMethodBeforeNextBoundary=false;
         if(sourceSection!=="method"){
           for(let next=index+1;next<lines.length;next++){
