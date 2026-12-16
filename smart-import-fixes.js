@@ -1007,7 +1007,8 @@
         }
         return;
       }
-      if((sourceSection==="method"&&(methodIndexes.has(index)||orderedKeys.has(methodKey)||isMethodClause(rawLine)))
+      if(methodIndexes.has(index)
+        ||(sourceSection==="method"&&(orderedKeys.has(methodKey)||isMethodClause(rawLine)))
         ||(inlineMethod&&inlineMethod[1].trim())){
         const key="method|"+methodKey;
         if(methodKey&&!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(methodLine);}
