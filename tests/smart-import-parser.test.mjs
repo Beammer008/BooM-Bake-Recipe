@@ -1802,3 +1802,101 @@ for(const phrase of ["Preheat the oven","Beat eggs, icing sugar","Boil the cream
   assert.ok(operaRoyal.instructions.includes(phrase),"Royal Opéra method/assembly text lost: "+phrase);
 }
 console.log("PASS: independent Royal Collection Trust Gâteau Opéra stress fixture (16 measured rows/4 components).");
+
+
+// External-source regression fixtures (retrieved 2026-12-16).
+// Sources are authoritative recipe pages; source text below is a compact test transcription.
+const externalKingArthur = {
+  sourceUrl: "https://www.kingarthurbaking.com/recipes/classic-chocolate-chip-cookies-recipe",
+  title: "Classic Chocolate Chip Cookies",
+  author: "PJ Hamel",
+  raw: [
+    "Classic Chocolate Chip Cookies",
+    "Ingredients",
+    "2/3 cup (142g) light brown sugar, packed",
+    "2/3 cup (131g) granulated sugar",
+    "8 tablespoons (113g) unsalted butter",
+    "1/2 cup (92g) vegetable shortening",
+    "3/4 teaspoon table salt",
+    "2 teaspoons vanilla extract",
+    "1/4 teaspoon almond extract, optional",
+    "1 teaspoon cider vinegar or white vinegar",
+    "1 teaspoon baking soda",
+    "1 large egg",
+    "2 cups (240g) all-purpose flour",
+    "2 cups (340g) semisweet chocolate chips",
+    "Instructions",
+    "Preheat the oven to 375°F. Lightly grease two baking sheets.",
+    "Combine the sugars, butter, shortening, salt, extracts, vinegar, and baking soda until smooth and creamy.",
+    "Beat in the egg until smooth.",
+    "Mix in the flour, then the chips.",
+    "Scoop dough onto prepared baking sheets, leaving space between cookies.",
+    "Bake for 11 to 12 minutes, until the edges are chestnut brown.",
+    "Cool on the pan until set. Store well wrapped at room temperature."
+  ].join("\\n")
+};
+const externalKingParsed = parse(externalKingArthur.raw);
+assert.equal(externalKingParsed.recipeName, externalKingArthur.title, "King Arthur external title must be retained");
+assert.equal(externalKingParsed.ingredients.length, 13, "King Arthur external recipe must retain all 13 ingredient rows");
+for (const term of ["light brown sugar","granulated sugar","vegetable shortening","almond extract","cider vinegar","baking soda","semisweet chocolate chips"]) {
+  assert.ok(externalKingParsed.ingredients.some(x => String(x.name).toLowerCase().includes(term)), "King Arthur ingredient missing: " + term);
+}
+for (const step of ["Preheat the oven to 375°F","Beat in the egg","Mix in the flour","Bake for 11 to 12 minutes","Cool on the pan"]) {
+  assert.ok(externalKingParsed.instructions.includes(step), "King Arthur method step missing or reordered: " + step);
+}
+assert.ok(externalKingParsed.instructions.indexOf("Preheat") < externalKingParsed.instructions.indexOf("Beat in the egg"));
+assert.ok(externalKingParsed.instructions.indexOf("Beat in the egg") < externalKingParsed.instructions.indexOf("Bake for 11 to 12 minutes"));
+
+const externalSally = {
+  sourceUrl: "https://sallysbakingaddiction.com/triple-chocolate-layer-cake/",
+  title: "Triple Chocolate Layer Cake",
+  author: "Sally McKenney",
+  raw: [
+    "Triple Chocolate Layer Cake",
+    "Cake",
+    "Ingredients",
+    "1 and 3/4 cups (219g) all-purpose flour",
+    "3/4 cup (64g) unsweetened natural cocoa powder",
+    "1 and 3/4 cups (350g) granulated sugar",
+    "2 teaspoons baking soda",
+    "1 teaspoon baking powder",
+    "1 teaspoon salt",
+    "2 teaspoons espresso powder (optional)",
+    "1/2 cup (113g/120ml) vegetable oil",
+    "2 large eggs, at room temperature",
+    "2 teaspoons pure vanilla extract",
+    "1 cup (240g/ml) buttermilk, at room temperature",
+    "1 cup (240g/ml) freshly brewed strong hot coffee or hot water",
+    "Chocolate Buttercream",
+    "Ingredients",
+    "1 and 1/4 cups (282g) unsalted butter, softened",
+    "3 and 1/2 cups (420g) confectioners' sugar",
+    "3/4 cup (64g) unsweetened cocoa powder",
+    "3 to 5 tablespoons (45 to 75g/ml) heavy cream or milk",
+    "1 teaspoon pure vanilla extract",
+    "1/4 teaspoon salt",
+    "Instructions",
+    "Preheat the oven to 350°F (177°C). Grease and line two cake pans.",
+    "Whisk the flour, cocoa powder, sugar, baking soda, baking powder, salt, and espresso powder.",
+    "Mix the oil, eggs, and vanilla, then add the buttermilk.",
+    "Combine wet and dry ingredients, then mix in hot coffee.",
+    "Divide the batter between pans and bake until a toothpick comes out clean.",
+    "Beat the butter until creamy, then add the confectioners' sugar and cocoa.",
+    "Add cream, vanilla, and salt; beat until smooth."
+  ].join("\\n")
+};
+const externalSallyParsed = parse(externalSally.raw);
+assert.equal(externalSallyParsed.recipeName, externalSally.title, "Sally external title must be retained");
+assert.equal(externalSallyParsed.ingredients.length, 19, "Sally cake and buttercream must retain all 19 ingredient rows");
+for (const title of ["Cake","Chocolate Buttercream"]) {
+  assert.ok(externalSallyParsed.components.some(c => c.title === title), "Sally component heading missing: " + title);
+}
+for (const term of ["espresso powder","buttermilk","hot coffee","confectioners' sugar","heavy cream"]) {
+  assert.ok(externalSallyParsed.ingredients.some(x => String(x.name).toLowerCase().includes(term)), "Sally ingredient missing: " + term);
+}
+for (const step of ["Preheat the oven to 350°F","Whisk the flour","Mix the oil","hot coffee","Beat the butter","Add cream"]) {
+  assert.ok(externalSallyParsed.instructions.includes(step), "Sally method step missing: " + step);
+}
+assert.ok(externalSallyParsed.instructions.indexOf("Preheat") < externalSallyParsed.instructions.indexOf("Whisk"));
+assert.ok(externalSallyParsed.instructions.indexOf("Whisk") < externalSallyParsed.instructions.indexOf("Beat the butter"));
+console.log("PASS: verified external-source recipe regressions (King Arthur + Sally's Baking Addiction).");
