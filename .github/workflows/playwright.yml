@@ -33,6 +33,7 @@ jobs:
           node --check app.js
           node --check smart-import-fixes.js
           node --check smart-import-intelligence.js
+          node --check smart-import-core.js
       - name: Run Smart Import parser regression tests
         run: node tests/smart-import-parser.test.mjs
       - name: Run production role-classifier regression tests
