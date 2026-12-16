@@ -18,6 +18,8 @@ jobs:
         run: |
           node --check app.js
           node --check smart-import-fixes.js
+          node --check smart-import-intelligence.js
+          node --check smart-import-core.js
           node --check sw.js
       - name: Validate PWA manifest
         run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8')); console.log('Manifest JSON valid')"
