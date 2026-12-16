@@ -957,55 +957,41 @@
     // Reconcile every retained Method line against its original source occurrence.
     // Earlier parser layers can discover different subsets; appending the later subset
     // creates a valid-looking but incorrectly ordered Method. Source position is final.
-    const sourceOccurrences=new Map();
-    const addSourceOccurrence=(key,index)=>{
-      if(!key)return;
-      if(!sourceOccurrences.has(key))sourceOccurrences.set(key,[]);
-      sourceOccurrences.get(key).push(index);
-    };
-    lines.forEach((rawLine,index)=>{
-      const stripped=stripMarker(rawLine).replace(/^#{1,6}\s*/,"").trim();
-      addSourceOccurrence(normalize(stripped),index);
-      const inline=stripped.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
-      if(inline)addSourceOccurrence(normalize(inline[1]),index);
-      const heading=stripped
+    // Rebuild the timeline by scanning the original source once. This avoids
+    // mixing synthetic headings from one parser pass with clauses from another.
+    const orderedKeys=new Set(ordered.map(line=>normalize(stripMarker(line))).filter(Boolean));
+    const sourceOrdered=[];
+    const sourceSeen=new Set();
+    lines.forEach(rawLine=>{
+      const raw=clean(rawLine).replace(/^#{1,6}\s*/,"").trim();
+      if(!raw)return;
+      const headingTitle=raw
         .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
         .replace(/^\[|\]$/g,"")
         .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
         .replace(/[:：]\s*$/,"").trim();
-      if(normalize(heading)!==normalize(stripped))addSourceOccurrence(normalize(heading),index);
+      const headingKey=normalize(headingTitle);
+      const methodLine=displayMethodLine(rawLine);
+      const methodKey=normalize(stripMarker(methodLine));
+      if(knownComponentNames.has(headingKey)&&!methodHeading.test(headingTitle)){
+        const key="heading|"+headingKey;
+        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(raw);}
+        return;
+      }
+      if(orderedKeys.has(methodKey)&&!methodHeading.test(methodKey)&&!isMeasuredIngredientRow(methodLine)){
+        const key="method|"+methodKey;
+        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(methodLine);}
+      }
     });
-    const consumedOccurrences=new Map();
-    const orderedRecords=ordered.map((line,order)=>{
+    // Retain parser-generated lines that have no literal source occurrence,
+    // but only after all source-backed lines have been placed.
+    ordered.forEach(line=>{
       const key=normalize(stripMarker(line));
-      const matches=sourceOccurrences.get(key)||[];
-      const cursor=consumedOccurrences.get(key)||0;
-      // Prefer the occurrence ledger, but fall back to the direct source lookup
-      // for clauses normalized differently by an earlier parser layer.
-      const sourceIndex=matches[cursor]===undefined?lineIndexForSource(line,lines):matches[cursor];
-      if(sourceIndex>=0)consumedOccurrences.set(key,cursor+1);
-      return {line,order,sourceIndex,sortIndex:sourceIndex};
+      const identity="method|"+key;
+      if(!key||methodHeading.test(key)||isMeasuredIngredientRow(line)||sourceSeen.has(identity))return;
+      sourceSeen.add(identity);
+      sourceOrdered.push(line);
     });
-    // Synthetic group labels are not always byte-identical to their source
-    // heading. Anchor them immediately before the next source-backed Method
-    // line instead of moving all headings to the end.
-    orderedRecords.forEach((record,index)=>{
-      if(record.sourceIndex>=0)return;
-      const next=orderedRecords.slice(index+1).find(item=>item.sourceIndex>=0);
-      if(next){record.sortIndex=next.sourceIndex-0.5;return;}
-      const previousRecord=orderedRecords.slice(0,index).reverse().find(item=>item.sourceIndex>=0);
-      record.sortIndex=previousRecord?previousRecord.sourceIndex+0.5:Number.POSITIVE_INFINITY;
-    });
-    orderedRecords.sort((a,b)=>{
-      if(a.sortIndex!==b.sortIndex)return a.sortIndex-b.sortIndex;
-      return a.order-b.order;
-    });
-        const finalSeen=new Set();
-    const sourceOrdered=orderedRecords.filter(item=>{
-      const key=item.sourceIndex>=0?item.sourceIndex+"|"+normalize(item.line):"extra|"+normalize(item.line);
-      if(!normalize(item.line)||finalSeen.has(key))return false;
-      finalSeen.add(key);return true;
-    }).map(item=>item.line);
     // A structured component parser may emit a clean title while the source-order
     // pass also retains the original "Layer N: Title" line. Keep the exact source
     // heading and drop only the synthetic duplicate; do not rewrite the source.
@@ -1019,7 +1005,7 @@
       const title=(bracket&&bracket[1])||(explicit&&explicit[1])||(unwrapped&&unwrapped[1])||value;
       const component=(Array.isArray(result.components)?result.components:[])
         .find(item=>normalize(item&&item.title)===normalize(title));
-      return component?normalize(component.title):"";
+      return component?normalize(component.title):(knownComponentNames.has(normalize(title))?normalize(title):"");
     };
     const isExactSourceLine=line=>lines.some(raw=>normalize(stripMarker(raw))===normalize(stripMarker(line)));
     const deduped=[];
