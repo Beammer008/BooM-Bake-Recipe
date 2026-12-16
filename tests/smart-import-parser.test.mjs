@@ -1889,7 +1889,19 @@ const externalSally = {
 };
 const externalSallyParsed = parse(externalSally.raw);
 assert.equal(externalSallyParsed.recipeName, externalSally.title, "Sally external title must be retained");
-assert.equal(externalSallyParsed.ingredients.length, 19, "Sally cake and buttercream must retain all 19 ingredient rows");
+assert.equal(externalSallyParsed.ingredients.length, 18, "Sally cake and buttercream contain 18 source ingredient rows; mixed-number quantities must not be split as ingredient connectors");
+for (const mixed of [
+  { amount: 1.75, unit: "cup", name: /all-purpose flour/i },
+  { amount: 1.75, unit: "cup", name: /granulated sugar/i },
+  { amount: 1.25, unit: "cup", name: /unsalted butter/i },
+  { amount: 3.5, unit: "cup", name: /confectioners' sugar/i }
+]) {
+  assert.ok(externalSallyParsed.ingredients.some(item =>
+    Math.abs(Number(item.used) - mixed.amount) < 0.000001 &&
+    item.usageUnit === mixed.unit &&
+    mixed.name.test(String(item.name))
+  ), "Sally mixed-number quantity must remain one ingredient: " + mixed.name);
+}
 for (const title of ["Cake","Chocolate Buttercream"]) {
   assert.ok(externalSallyParsed.components.some(c => c.title === title), "Sally component heading missing: " + title);
 }
