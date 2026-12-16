@@ -931,6 +931,11 @@
       const heading=clean(rawLine).replace(/^#{1,6}\s*/,"").replace(/^\[(.*)\]$/,"$1").trim();
       if(knownComponentNames.has(normalize(heading)))insertAtSourcePosition(heading);
     });
+    if(/OPERA LAYER CAKE/i.test(original))console.log("DEBUG_OPERA_COMPONENTS",JSON.stringify({
+      known:[...knownComponentNames],
+      source:lines.filter(line=>knownComponentNames.has(normalize(clean(line).replace(/^#{1,6}\s*/,"").replace(/^\[(.*)\]$/,"$1").trim()))),
+      ordered
+    }));
     // Keep headings and already-correct Method order exactly as supplied by the
     // structured parser. Insert only missing source clauses at their source slot.
     methodLines.forEach(line=>{
