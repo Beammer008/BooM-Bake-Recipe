@@ -967,6 +967,8 @@
     const sourceStopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|yield|equipment|composition|original recipe|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
     const sourceEnglishAction=/^(?:preheat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|finish|sandwich|press|drain|rinse|reheat|roll|ferment|layer|serve)\b/i;
     const sourceThaiAction=/^(?:เตรียม|ผสม|ตี|เคี่ยว|ขึ้นรูป|นำ|อุ่น|ชง|อบ|นึ่ง|ต้ม|ละลาย|เท|ใส่|ร่อน|คน|นวด|พัก|แบ่ง|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|คลึง|พับ|หมัก|กรอง|ตั้งไฟ|เคาะ|ทา|คลุม|ห่อ|ตัด|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)/i;
+    const sourceEnglishContinuation=/^(?:(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally|gently|carefully|gradually)\b|the\s+(?:dough|mixture|batter|cream|custard|ganache|meringue|caramel|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|must|will|is|are|has|have|be|becomes|reaches|looks|turns)\b)/i;
+    const sourceThaiContinuation=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
     let sourceSection="ingredients";
     lines.forEach((rawLine,index)=>{
       const raw=clean(rawLine).replace(/^#{1,6}\s*/,"").trim();
@@ -1010,6 +1012,7 @@
         return;
       }
       if(methodIndexes.has(index)||sourceEnglishAction.test(methodLine)||sourceThaiAction.test(methodLine)
+        ||sourceEnglishContinuation.test(methodLine)||sourceThaiContinuation.test(methodLine)
         ||(sourceSection==="method"&&(orderedKeys.has(methodKey)||isMethodClause(rawLine)))
         ||(inlineMethod&&inlineMethod[1].trim())){
         const key="method|"+methodKey;
