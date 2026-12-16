@@ -838,7 +838,7 @@
   const methodHeading=/^(?:method|directions?|instructions?|steps?|preparations?|procedure|procedures?|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
   const stopHeading=/^(?:notes?|tips?|storage|yield|equipment|composition|original recipe|สูตรโดย|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)/i;
   const thaiImperative=/^(?:นำ.{0,70}?(?:ไป|มา)(?:ละลาย|อุ่น|ตี|ผสม|คน|เท|ใส่|ตั้งไฟ|อบ|แช่|พัก|ร่อน|กรอง|ปั่น|นวด|ต้ม|เคี่ยว|คั่ว|บด|หั่น|ตัด|แบ่ง|ปาด|เกลี่ย|บีบ|โรย|ประกอบ|ตกแต่ง)|(?:ตี|ผสม|ละลาย|อุ่น|วอร์ม|ร่อน|คน|เท|ใส่|เติม|ตั้งไฟ|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ปั่น|กรอง|เคาะ|ทา|คลุม|ห่อ|ตัก|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก))/i;
-  const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|finish|sandwich|press|drain|rinse|reheat|roll|ferment|layer|serve)\b/i;
+  const englishImperative=/^(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|finish|sandwich|press|drain|rinse|reheat|roll|ferment|layer|serve|cool)\b/i;
   const creamVerb=/^cream\s+(?:the\s+)?(?:butter|sugar|fat|together)\b/i;
   const thaiProcessTail=/(?:จน(?:กว่า|กระทั่ง)?|ให้เข้ากัน|จนเนียน|จนข้น|จนฟู|จนตั้งยอด|จนละลาย|จนสุก|พอร้อน|ให้เดือด|จนเป็นเนื้อเดียวกัน|จนสีอ่อนลง|จนขึ้นฟู)/;
   const englishProcessTail=/\b(?:until|until smooth|until combined|until dissolved|until thickened|until stiff peaks|until soft peaks|until set|until cooked|until golden|until fragrant|to combine|to dissolve|to melt|for \d+(?:\.\d+)?\s*(?:seconds?|minutes?|hours?))\b/i;
@@ -965,6 +965,7 @@
     const sourceMethodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|preparations?|procedure|procedures?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
     const sourceIngredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
     const sourceStopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|yield|equipment|composition|original recipe|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
+    const sourceTimelineHeading=/^(?:master\s+execution\s+timeline|day\s+\d+\s*[:：.-].+|phase\s+\d+\s*[:：.-].+|stage\s+\d+\s*[:：.-].+)$/i;
     const sourceEnglishAction=/^(?:preheat|prepare|mix|combine|whisk|beat|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|line|grease|simmer|temper|dissolve|brew|steep|roast|toast|cut|shape|rest|proof|place|remove|cover|wrap|reduce|fill|insert|finish|sandwich|press|drain|rinse|reheat|roll|ferment|layer|serve)\b/i;
     const sourceThaiAction=/^(?:เตรียม|ผสม|ตี|เคี่ยว|ขึ้นรูป|นำ|อุ่น|ชง|อบ|นึ่ง|ต้ม|ละลาย|เท|ใส่|ร่อน|คน|นวด|พัก|แบ่ง|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|คลึง|พับ|หมัก|กรอง|ตั้งไฟ|เคาะ|ทา|คลุม|ห่อ|ตัด|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)/i;
     const sourceEnglishContinuation=/^(?:(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally|gently|carefully|gradually)\b|the\s+(?:dough|mixture|batter|cream|custard|ganache|meringue|caramel|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|must|will|is|are|has|have|be|becomes|reaches|looks|turns)\b)/i;
@@ -987,10 +988,16 @@
         .replace(/[:：]\s*$/,"").trim();
       const headingKey=normalize(headingTitle);
       const methodLine=displayMethodLine(rawLine);
-      const methodKey=normalize(stripMarker(methodLine));
-      const sourceIsMethodLine=methodIndexes.has(index)||sourceEnglishAction.test(methodLine)
-        ||sourceThaiAction.test(methodLine)||sourceEnglishContinuation.test(methodLine)
-        ||sourceThaiContinuation.test(methodLine)||sourceThaiDuration.test(methodLine);
+      const methodText=stripMarker(methodLine);
+      const methodKey=normalize(methodText);
+      if(sourceTimelineHeading.test(raw)&&orderedKeys.has(normalize(stripMarker(raw)))){
+        const key="heading|"+normalize(stripMarker(raw));
+        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(raw);}
+        return;
+      }
+      const sourceIsMethodLine=methodIndexes.has(index)||sourceEnglishAction.test(methodText)
+        ||sourceThaiAction.test(methodText)||sourceEnglishContinuation.test(methodText)
+        ||sourceThaiContinuation.test(methodText)||sourceThaiDuration.test(methodText);
       if(knownComponentNames.has(headingKey)&&!sourceMethodHeading.test(headingTitle)&&!sourceIsMethodLine){
         let hasMethodBeforeNextBoundary=false;
         if(sourceSection!=="method"){
