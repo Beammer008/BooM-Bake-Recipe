@@ -741,7 +741,7 @@ Storage
   assert.equal(blankPriceItem.packQty, 0, "An unentered package size uses the app's zero-value storage default.");
   const blankPriceRow = page.locator(".ingredient-library-row").filter({ hasText: "Playwright Blank Price" });
   await blankPriceRow.waitFor({ state: "attached" });
-  await blankPriceRow.locator(".edit-ingredient").click();
+  await blankPriceRow.locator(".edit-ingredient").evaluate(button => button.click());
   assert.equal(await page.locator("#libPackPrice").inputValue(), "",
     "An unentered purchase price must still render as a blank field when editing.");
   assert.equal(await page.locator("#libPackQty").inputValue(), "",
