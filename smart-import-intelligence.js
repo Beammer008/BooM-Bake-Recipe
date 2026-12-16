@@ -179,6 +179,16 @@
     const original=String(raw||""),result=previous(original)||{};
     if(!Array.isArray(result.ingredients))result.ingredients=[];
     if(!Array.isArray(result.components))result.components=[];
+    // The base parser can mislabel a Method-mentioned ingredient as belonging
+    // to a synthetic "Method" group. Keep recovery rows only when that
+    // canonical ingredient is not already declared in a real recipe section.
+    const declaredOutsideMethod=new Set(result.ingredients
+      .filter(item=>clean(item.groupName)&&! /^(?:method|ingredients?)$/i.test(clean(item.groupName)))
+      .map(item=>norm(item.name)).filter(Boolean));
+    result.ingredients=result.ingredients.filter(item=>{
+      const group=clean(item.groupName);
+      return !(/^(?:method|ingredients?)$/i.test(group)&&declaredOutsideMethod.has(norm(item.name)));
+    });
     const lines=original.replace(/\r/g,"").split("\n"),terms=libraryTerms();
     if(!terms.length){result.rawSource=original;return result;}
     const methodKeys=new Set(String(result.instructions||"").split(/\r?\n/).map(methodEvidence).filter(Boolean));
