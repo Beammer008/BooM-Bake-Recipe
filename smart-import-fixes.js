@@ -969,6 +969,7 @@
     const sourceThaiAction=/^(?:เตรียม|ผสม|ตี|เคี่ยว|ขึ้นรูป|นำ|อุ่น|ชง|อบ|นึ่ง|ต้ม|ละลาย|เท|ใส่|ร่อน|คน|นวด|พัก|แบ่ง|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|คลึง|พับ|หมัก|กรอง|ตั้งไฟ|เคาะ|ทา|คลุม|ห่อ|ตัด|ล้าง|ปอก|หั่น|ซอย|บด|คั่ว|ทอด|ย่าง|ลวก)/i;
     const sourceEnglishContinuation=/^(?:(?:once|when|while|until|after|before|continue|repeat|allow|leave|let|keep|ensure|meanwhile|next|then|finally|gently|carefully|gradually)\b|the\s+(?:dough|mixture|batter|cream|custard|ganache|meringue|caramel|syrup|cake|mousse|insert|base|crust|filling|glaze|sponge|pastry)\b.*\b(?:should|must|will|is|are|has|have|be|becomes|reaches|looks|turns)\b)/i;
     const sourceThaiContinuation=/^(?:จากนั้น|ต่อมา|ระหว่างนั้น|เมื่อ|หลังจาก|ก่อน(?:นำ|จะ)?|จน(?:กระทั่ง)?|ค่อย\s*ๆ|ทยอย|ส่วนผสม(?:จะ|ต้อง|ควร)|แป้ง(?:จะ|ต้อง|ควร)|เนื้อ(?:จะ|ต้อง|ควร))/i;
+    const sourceThaiDuration=/^(?=.*(?:อุ่น|เคี่ยว|พัก|แช่|ต้ม|อบ|นึ่ง|รอ|ทิ้งไว้|ปล่อย|ค้าง))(?=.*\d+(?:[.,]\d+)?\s*(?:วินาที|นาที|ชั่วโมง|วัน))/;
     let sourceSection="ingredients";
     lines.forEach((rawLine,index)=>{
       const raw=clean(rawLine).replace(/^#{1,6}\s*/,"").trim();
@@ -1012,7 +1013,7 @@
         return;
       }
       if(methodIndexes.has(index)||sourceEnglishAction.test(methodLine)||sourceThaiAction.test(methodLine)
-        ||sourceEnglishContinuation.test(methodLine)||sourceThaiContinuation.test(methodLine)
+        ||sourceEnglishContinuation.test(methodLine)||sourceThaiContinuation.test(methodLine)||sourceThaiDuration.test(methodLine)
         ||(sourceSection==="method"&&(orderedKeys.has(methodKey)||isMethodClause(rawLine)))
         ||(inlineMethod&&inlineMethod[1].trim())){
         const key="method|"+methodKey;
