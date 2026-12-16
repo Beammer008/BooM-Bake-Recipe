@@ -1021,9 +1021,21 @@
       if(previousIndex<0){deduped.push(line);return;}
       if(!isExactSourceLine(deduped[previousIndex])&&isExactSourceLine(line))deduped[previousIndex]=line;
     });
+    // Ingredient rows can appear after a Method paragraph in source-first
+    // professional recipes. Keep them in the costed ingredient list, never in
+    // the Method timeline.
+    const isMeasuredIngredientRow=line=>{
+      const value=clean(line).replace(/^[-*•]+\s*/,"").trim();
+      if(!value||isMethodClause(value))return false;
+      const units="g|kg|ml|l|tsp|tbsp|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|each|ea|กรัม|กิโลกรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น";
+      const leading=new RegExp("^(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s+\\S","i");
+      const trailing=new RegExp("^.+\\s+(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s*$","i");
+      return leading.test(value)||trailing.test(value);
+    };
     // Do not carry an ingredient-only component heading into Method when no
     // method line follows it (for example, an Optional Ingredients section).
     const methodWithHeadings=deduped.filter((line,index)=>{
+      if(isMeasuredIngredientRow(line))return false;
       if(!componentHeadingKey(line))return true;
       for(let next=index+1;next<deduped.length;next++){
         if(componentHeadingKey(deduped[next]))return false;
