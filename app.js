@@ -8487,8 +8487,8 @@ function normalizeFrenchMeasure(line){
  return v;
 }
 function isMixedNumberAnd(v,i){
- const before=String(v).slice(0,i).match(/(?:^|\\s)(\\d+)\\s*$/);
- const after=String(v).slice(i+3).match(/^\\s+\\d+\\s*\\/\\s*\\d+/);
+ const before=String(v).slice(0,i).match(/(?:^|\s)(\d+)\s*$/);
+ const after=String(v).slice(i+3).match(/^\s+\d+\s*\/\s*\d+/);
  return !!(before&&after);
 }
 function splitTopLevel(v){
