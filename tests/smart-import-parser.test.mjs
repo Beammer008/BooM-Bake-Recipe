@@ -553,14 +553,14 @@ function runAlternativeApply(selection){
   const elements={
     smartImportReviewList:{querySelectorAll:()=>[selected]},
     ingredientRows:{rows:[],set innerHTML(value){this._html=value;}},
-    rName:{value:""},rYield:{value:"12"},rInstructions:{value:""},rNotes:{value:""},
+    rName:{value:""},rCategory:{value:""},rYield:{value:"12"},rInstructions:{value:""},rNotes:{value:""},smartImportText:{value:""},
     rProductionDetails:{value:""},rWebsite:{value:""},rYoutube:{value:""}
   };
-  const rbUiFakeDb={ingredients:reviewDb.ingredients.map(x=>({...x}))};
+  const rbUiFakeDb={recipes:[],ingredients:reviewDb.ingredients.map(x=>({...x}))};
   const rbUiFakeWindow={rbIngredientClassify:()=>"dairy"};
   const applyFn=new Function("$","pendingSmartIngredients","db","displayName","norm","recipeNameMatch","uid","window",
     "addIngredientRow","persist","renderLibrary","calculate","closeSmartImport","queueRecipeDraftSave","alert","confirm",
-    "let pendingSmartRecipeContent={};"+app.slice(applyStart,applyEnd)+";return applySmartImportReview;")(
+    "let pendingSmartRecipeContent={};let editing=null;"+app.slice(applyStart,applyEnd)+";return applySmartImportReview;")(
       id=>elements[id]||null,reviewPending,rbUiFakeDb,reviewDisplayName,normCore,
       name=>rbUiFakeDb.ingredients.find(x=>normCore(x.name)===normCore(name)),()=>"test-new-id",rbUiFakeWindow,
       item=>{if(item&&item.name)added.push(item);},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>true);
