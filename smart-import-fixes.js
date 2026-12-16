@@ -905,6 +905,32 @@
     });
     const ordered=String(result.instructions||"").split(/\r?\n/).map(displayMethodLine).filter(Boolean);
     const seen=new Set(ordered.map(normalize));
+    // Some valid component headings are absent from the base parser's Method
+    // string even though their ingredient groups were parsed correctly. Restore
+    // those exact source headings at their original position before reconciling
+    // the action clauses below.
+    const knownComponentNames=new Set([
+      ...(Array.isArray(result.components)?result.components.map(item=>item&&item.title):[]),
+      ...(Array.isArray(result.ingredients)?result.ingredients.map(item=>item&&item.groupName):[])
+    ].map(normalize).filter(Boolean));
+    const insertAtSourcePosition=line=>{
+      const key=normalize(line);
+      if(!key||seen.has(key))return;
+      const sourceIndex=lineIndexForSource(line,lines);
+      let insertAt=-1;
+      if(sourceIndex>=0){
+        for(let i=0;i<ordered.length;i++){
+          const existingIndex=lineIndexForSource(ordered[i],lines);
+          if(existingIndex>=sourceIndex){insertAt=i;break;}
+        }
+      }
+      if(insertAt<0)ordered.push(line);else ordered.splice(insertAt,0,line);
+      seen.add(key);
+    };
+    lines.forEach(rawLine=>{
+      const heading=clean(rawLine).replace(/^#{1,6}\s*/,"").replace(/^\[(.*)\]$/,"$1").trim();
+      if(knownComponentNames.has(normalize(heading)))insertAtSourcePosition(heading);
+    });
     // Keep headings and already-correct Method order exactly as supplied by the
     // structured parser. Insert only missing source clauses at their source slot.
     methodLines.forEach(line=>{
