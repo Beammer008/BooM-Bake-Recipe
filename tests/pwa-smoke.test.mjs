@@ -267,6 +267,7 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
       thaiBakingPowderName: window.parseSmartRecipeContent("ทดสอบเค้ก\nส่วนผสม\nผงฟูประมาณ").ingredients[0]?.name
     };
   });
+  console.log("LIVE_RUNTIME_OPERA", JSON.stringify(opera));
   assert.equal(opera.name, "OPERA LAYER CAKE");
   for (const component of ["Joconde Sponge", "Coffee Syrup", "Coffee Buttercream", "Chocolate Ganache", "Chocolate Glaze"]) {
     assert.ok(opera.groups.includes(component), `Opera ingredient component should remain separate: \${component}`);
