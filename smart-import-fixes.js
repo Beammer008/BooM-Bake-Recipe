@@ -1041,7 +1041,10 @@
         }
         if(sourceSection==="method"||hasMethodBeforeNextBoundary){
           const key="heading|"+headingKey;
-          if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(headingTitle);}
+          const displayHeading=headingTitle===headingTitle.toLocaleUpperCase()
+            ?headingTitle.toLocaleLowerCase().replace(/\b[a-z]/g,letter=>letter.toLocaleUpperCase())
+            :headingTitle;
+          if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(displayHeading);}
         }
         return;
       }
@@ -1060,7 +1063,7 @@
       const alreadyInSource=lines.some(rawLine=>
         normalize(stripMarker(displayMethodLine(rawLine)))===key
       );
-      if(!key||methodHeading.test(key)||sourceSeen.has(identity)||alreadyInSource)return;
+      if(!key||methodHeading.test(key)||knownComponentNames.has(key)||sourceSeen.has(identity)||alreadyInSource)return;
       sourceSeen.add(identity);
       sourceOrdered.push(line);
     });
