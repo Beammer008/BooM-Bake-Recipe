@@ -44,7 +44,7 @@ function parseSmartRecipeContent(raw){
    if(!isAction(body))return;
    const unitPattern="g|grams?|kg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|ฟอง|ชิ้น|กรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ";
    const quantityPattern="\\d+(?:[.,]\\d+)?|\\d+\\/\\d+|[½⅓⅔¼¾⅛⅜⅝⅞]";
-   const measured=new RegExp("("+quantityPattern+")\\s*("+unitPattern+")\\s+(?:of\\s+)?([^,;.!?]+)","gi");
+   const measured=new RegExp("("+quantityPattern+")\\s*("+unitPattern+")\\s+(?:of\\s+)?([^,;.!?]+?)(?=\\s+(?:and|or|plus|และ|หรือ)\\s+|[,;.!?]|$)","gi");
    const candidates=[];
    let match;
    while((match=measured.exec(body))){
@@ -57,7 +57,7 @@ function parseSmartRecipeContent(raw){
    }
    const trailing=new RegExp("([A-Za-zÀ-ÖØ-öø-ÿก-๙][A-Za-zÀ-ÖØ-öø-ÿก-๙' -]{1,70}?)\\s*\\(("+quantityPattern+")\\s*("+unitPattern+")\\)","gi");
    while((match=trailing.exec(body))){
-     const name=clean(match[1]).replace(/^(?:the|some|a|an)\s+/i,"");
+     const name=clean(match[1]).replace(/^(?:add|mix|combine|stir|whisk|fold|sprinkle|place|use|the|some|a|an)\s+/i,"");
      if(!name||/\b(?:mousse|crémeux|cremeux|sponge|cake|insert|glaze|mixture|batter|dough|base)\b/i.test(name))continue;
      const amount=number(match[2]),unit=/^(?:gram|grams)$/i.test(match[3])?"g":match[3].toLowerCase();
      if(amount>0)candidates.push({name,used:amount,usageUnit:unit});
