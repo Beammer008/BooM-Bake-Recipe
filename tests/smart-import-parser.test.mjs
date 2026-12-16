@@ -1837,7 +1837,9 @@ const externalKingArthur = {
 };
 const externalKingParsed = parse(externalKingArthur.raw);
 assert.equal(externalKingParsed.recipeName, externalKingArthur.title, "King Arthur external title must be retained");
-assert.equal(externalKingParsed.ingredients.length, 13, "King Arthur external recipe must retain all 13 ingredient rows");
+assert.equal(externalKingParsed.ingredients.length, 12, "King Arthur external recipe must retain all 12 ingredient rows; the vinegar alternative is one selectable ingredient slot");
+const kingVinegarChoice = externalKingParsed.ingredients.find(x => /cider vinegar/i.test(String(x.name)));
+assert.ok(kingVinegarChoice && Array.isArray(kingVinegarChoice.alternatives) && kingVinegarChoice.alternatives.some(x => /white vinegar/i.test(x)), "King Arthur vinegar choice must retain both cider vinegar and white vinegar options");
 for (const term of ["light brown sugar","granulated sugar","vegetable shortening","almond extract","cider vinegar","baking soda","semisweet chocolate chips"]) {
   assert.ok(externalKingParsed.ingredients.some(x => String(x.name).toLowerCase().includes(term)), "King Arthur ingredient missing: " + term);
 }
