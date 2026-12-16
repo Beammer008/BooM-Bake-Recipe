@@ -1039,6 +1039,7 @@
       return false;
     });
     if(/OPERA LAYER CAKE/i.test(original))console.log("DEBUG_OPERA_ORDER",JSON.stringify({sourceOrdered,deduped,methodWithHeadings}));
+    if(/Mixed Source Recovery Cake/i.test(original))console.log("DEBUG_ROLE_RECOVERY",JSON.stringify({ordered,sourceOrdered,deduped,methodWithHeadings}));
     result.instructions=methodWithHeadings.join("\n");
     result.rawSource=original;
     return result;
