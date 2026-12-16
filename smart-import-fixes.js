@@ -962,9 +962,19 @@
     const orderedKeys=new Set(ordered.map(line=>normalize(stripMarker(line))).filter(Boolean));
     const sourceOrdered=[];
     const sourceSeen=new Set();
+    const sourceMethodHeading=/^(?:method|directions?|instructions?|steps?|step by step instructions?|preparations?|procedure|procedures?|วิธีทำ(?:อย่างละเอียด|แบบละเอียด)?|ขั้นตอน(?:การทำ)?|วิธีการทำ)$/i;
+    const sourceIngredientHeading=/^(?:ingredients?|ส่วนผสม|วัตถุดิบ|ส่วนประกอบ)$/i;
+    const sourceStopHeading=/^(?:notes?|baker'?s notes|tips?|storage(?:\s*&\s*service)?|yield|equipment|composition|original recipe|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
+    let sourceSection="ingredients";
     lines.forEach((rawLine,index)=>{
       const raw=clean(rawLine).replace(/^#{1,6}\s*/,"").trim();
       if(!raw)return;
+      if(sourceMethodHeading.test(raw)){sourceSection="method";return;}
+      if(sourceIngredientHeading.test(raw)){sourceSection="ingredients";return;}
+      if(sourceStopHeading.test(raw)){sourceSection="notes";return;}
+      if(sourceSection==="notes")return;
+      const inlineMethod=raw.match(/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]\s*(.*)$/i);
+      if(inlineMethod)sourceSection="method";
       const headingTitle=raw
         .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
         .replace(/^\[|\]$/g,"")
@@ -973,14 +983,34 @@
       const headingKey=normalize(headingTitle);
       const methodLine=displayMethodLine(rawLine);
       const methodKey=normalize(stripMarker(methodLine));
-      if(knownComponentNames.has(headingKey)&&!methodHeading.test(headingTitle)){
-        const key="heading|"+headingKey;
-        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(headingTitle);}
+      if(knownComponentNames.has(headingKey)&&!sourceMethodHeading.test(headingTitle)){
+        let hasMethodBeforeNextBoundary=false;
+        if(sourceSection!=="method"){
+          for(let next=index+1;next<lines.length;next++){
+            const nextRaw=clean(lines[next]).replace(/^#{1,6}\s*/,"").trim();
+            if(!nextRaw)continue;
+            if(sourceMethodHeading.test(nextRaw)||sourceIngredientHeading.test(nextRaw)||sourceStopHeading.test(nextRaw))break;
+            const nextTitle=nextRaw
+              .replace(/^\[\s*(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+              .replace(/^\[|\]$/g,"")
+              .replace(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*/i,"")
+              .replace(/[:：]\s*$/,"").trim();
+            if(knownComponentNames.has(normalize(nextTitle)))break;
+            if(isMethodClause(lines[next])||/^>>\s*(?:วิธีทำ|method|directions?|instructions?)\s*[:：]/i.test(nextRaw)){
+              hasMethodBeforeNextBoundary=true;break;
+            }
+          }
+        }
+        if(sourceSection==="method"||hasMethodBeforeNextBoundary){
+          const key="heading|"+headingKey;
+          if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(headingTitle);}
+        }
         return;
       }
-      if((methodIndexes.has(index)||orderedKeys.has(methodKey))&&!methodHeading.test(methodKey)){
+      if((sourceSection==="method"&&(methodIndexes.has(index)||orderedKeys.has(methodKey)||isMethodClause(rawLine)))
+        ||(inlineMethod&&inlineMethod[1].trim())){
         const key="method|"+methodKey;
-        if(!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(methodLine);}
+        if(methodKey&&!sourceSeen.has(key)){sourceSeen.add(key);sourceOrdered.push(methodLine);}
       }
     });
     // Retain parser-generated lines that have no literal source occurrence,
