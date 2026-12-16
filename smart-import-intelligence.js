@@ -195,6 +195,10 @@
       const existing=result.ingredients.filter(item=>clean(item.sourceOriginalText||item.sourceText||item.sourceGroupText)===source);
       const existingInGroup=result.ingredients.filter(item=>!group||!clean(item.groupName)||norm(item.groupName)===norm(group));
       const alreadyNames=new Set([...existing,...existingInGroup].map(item=>norm(item.name)));
+      // Method mentions are recovery hints, not new component quantities.
+      // If a canonical ingredient is already declared anywhere in the recipe,
+      // do not add a second cost row merely because a later Method step names it.
+      const recipeNames=new Set(result.ingredients.map(item=>norm(item.name)).filter(Boolean));
       const makeItem=(p,idx)=>{
         const item={name:p.term.canonical,originalName:p.part,used:p.qty.used,usageUnit:p.qty.unit,groupName:group,
           quantityNote:"",preparationNote:"",sourceText:source,sourceOriginalText:source,sourceGroupText:source,
@@ -210,13 +214,19 @@
         first.choiceType="one-of";first.alternatives=parsed.map(p=>p.term.canonical);
         first.alternativeDetails=parsed.map(p=>({name:p.term.canonical,source:p.part,preparationNote:"",ingredientId:p.term.lib?String(p.term.lib.id):""}));
         first.used="";first.usageUnit="";first.quantityNote="ต้นฉบับระบุเป็นตัวเลือก ใช้เพียงหนึ่งรายการ";
-        if(!alreadyNames.has(norm(first.name)))result.ingredients.push(first);
+        if(!recipeNames.has(norm(first.name))&&!alreadyNames.has(norm(first.name))){
+          result.ingredients.push(first);
+          recipeNames.add(norm(first.name));
+        }
         return;
       }
       parsed.forEach((p,i)=>{
-        const item=makeItem(p,i);if(isAlreadyRepresented(p.part,item.name,alreadyNames,existingInGroup))return;
+        const item=makeItem(p,i);
+        if(recipeNames.has(norm(item.name))||isAlreadyRepresented(p.part,item.name,alreadyNames,existingInGroup))return;
         if(!item.used&&!item.usageUnit)item.quantityNote="ไม่ระบุปริมาณแยกในข้อความต้นฉบับ";
-        result.ingredients.push(item);alreadyNames.add(norm(item.name));
+        result.ingredients.push(item);
+        alreadyNames.add(norm(item.name));
+        recipeNames.add(norm(item.name));
         if(group){
           let component=result.components.find(c=>norm(c.title)===norm(group));
           if(!component){component={title:group,ingredients:[],instructions:[]};result.components.push(component);}
