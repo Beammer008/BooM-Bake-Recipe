@@ -933,11 +933,6 @@
       const heading=clean(rawLine).replace(/^#{1,6}\s*/,"").replace(/^\[(.*)\]$/,"$1").trim();
       if(knownComponentNames.has(normalize(heading)))insertAtSourcePosition(heading);
     });
-    if(/OPERA LAYER CAKE/i.test(original))console.log("DEBUG_OPERA_COMPONENTS",JSON.stringify({
-      known:[...knownComponentNames],
-      source:lines.filter(line=>knownComponentNames.has(normalize(clean(line).replace(/^#{1,6}\s*/,"").replace(/^\[(.*)\]$/,"$1").trim()))),
-      ordered
-    }));
     // Keep headings and already-correct Method order exactly as supplied by the
     // structured parser. Insert only missing source clauses at their source slot.
     methodLines.forEach(line=>{
@@ -1116,9 +1111,6 @@
       }
       return false;
     });
-    if(/OPERA LAYER CAKE/i.test(original))console.log("DEBUG_OPERA_ORDER",JSON.stringify({sourceOrdered,deduped,methodWithHeadings}));
-    if(/Mixed Source Recovery Cake/i.test(original))console.log("DEBUG_ROLE_RECOVERY",JSON.stringify({ordered,sourceOrdered,deduped,methodWithHeadings}));
-    if(/Nested Entremet UI/i.test(original))console.log("DEBUG_NESTED",JSON.stringify({known:[...knownComponentNames],sourceOrdered,deduped,methodWithHeadings}));
     result.instructions=methodWithHeadings.join("\n");
     result.rawSource=original;
     return result;
