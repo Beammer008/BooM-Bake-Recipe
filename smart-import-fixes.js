@@ -988,7 +988,10 @@
     ordered.forEach(line=>{
       const key=normalize(stripMarker(line));
       const identity="method|"+key;
-      if(!key||methodHeading.test(key)||sourceSeen.has(identity))return;
+      const alreadyInSource=lines.some(rawLine=>
+        normalize(stripMarker(displayMethodLine(rawLine)))===key
+      );
+      if(!key||methodHeading.test(key)||sourceSeen.has(identity)||alreadyInSource)return;
       sourceSeen.add(identity);
       sourceOrdered.push(line);
     });
