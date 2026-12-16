@@ -1073,6 +1073,8 @@
     // method line follows it (for example, an Optional Ingredients section).
     const methodWithHeadings=deduped.filter((line,index)=>{
       if(isMeasuredIngredientRow(line))return false;
+      if(isMethodClause(line)||sourceEnglishAction.test(line)||sourceThaiAction.test(line)
+        ||sourceEnglishContinuation.test(line)||sourceThaiContinuation.test(line)||sourceThaiDuration.test(line))return true;
       if(!componentHeadingKey(line))return true;
       for(let next=index+1;next<deduped.length;next++){
         if(componentHeadingKey(deduped[next]))return false;
