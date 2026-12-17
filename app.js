@@ -5619,7 +5619,8 @@ function applySmartImportReview() {
     const byId = explicitId
       ? db.ingredients.find(function(x) { return x.id === explicitId; })
       : null;
-    const linked = byId || (v.choiceType === "one-of" ? null : recipeNameMatch(rawName));
+    const choiceType = v.choiceType;
+    const linked = byId || (choiceType==="one-of" ? null : recipeNameMatch(rawName));
 
     const resolvedId = linked ? linked.id : "";
     const resolvedName = linked
@@ -5694,7 +5695,7 @@ function applySmartImportReview() {
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "recipe-add-to-library";
-    addBtn.textContent = "＋";
+    addBtn.textContent="＋"
     addBtn.title = "Add to Ingredient Library";
     addBtn.setAttribute("aria-label", "Add to Ingredient Library");
     addBtn.hidden = !!linked || !rawName;
