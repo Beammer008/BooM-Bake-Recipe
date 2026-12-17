@@ -26,7 +26,13 @@ function getQty(line){
    let n="",u="",name="";
    m=s.match(qtyRx);
    if(m){n=m[1];u=m[2]||"";name=m[3];}
-   else if((m=s.match(tailRx))){name=m[1];n=m[2];u=m[3];}
+   // A leading percentage can describe an ingredient (e.g. 35% fat cream),
+   // not its recipe quantity. Prefer a trailing measured amount when present.
+   if(u==="%"&&!/(?:dark\s+)?chocolate|ช็อกโกแลต/i.test(name)){
+     const trailingAmount=s.match(tailRx);
+     if(trailingAmount){name=trailingAmount[1];n=trailingAmount[2];u=trailingAmount[3];}
+   }
+   else if(!m&&(m=s.match(tailRx))){name=m[1];n=m[2];u=m[3];}
    if(u==="%"&&/(?:dark\s+)?chocolate|ช็อกโกแลต/i.test(name))return null;
    if(!n||!name||time.test(u))return null;
    if(!u&&countable.test(name))u="pcs";
