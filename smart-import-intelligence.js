@@ -224,6 +224,14 @@
         }
       });
     });
+    // Keep the final parser invariant after intelligence enrichment as well:
+    // timeline headings belong to Method, never to costable ingredient rows.
+    const isTimelineHeading=value=>/^(?:master\\s+execution\\s+timeline|execution\\s+timeline|production\\s+timeline|master\\s+timeline|ลำดับเวลาการทำงาน|ไทม์ไลน์การทำงาน)$/i.test(norm(value).replace(/[：:]+$/,""));
+    result.ingredients=result.ingredients.filter(item=>!isTimelineHeading(item&&item.name));
+    result.ingredients.forEach(item=>{if(isTimelineHeading(item&&item.groupName))item.groupName="";});
+    result.components=result.components.map(component=>Object.assign({},component,{
+      ingredients:(Array.isArray(component.ingredients)?component.ingredients:[]).filter(item=>!isTimelineHeading(item&&item.name)&&!isTimelineHeading(item&&item.groupName))
+    }));
     result.rawSource=original;return result;
   };
   window.parseSmartRecipeContent.parserId=previous.parserId;
