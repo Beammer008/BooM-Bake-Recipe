@@ -8370,7 +8370,7 @@ renderLibrary=function(){
         return;
       }
       const parsed=parseName(item.name);
-      const match=resolveVisible(parsed.base||item.name);
+      const match=resolveVisible(item.name);
       if(match){item.name=sourceWasThai?(match.nameTh||match.name):(match.nameEn||match.name);item.ingredientId=match.id;}
       else item.name=parsed.base||item.name;
       item.preparationNote=[item.preparationNote,...parsed.note].filter(Boolean).join("; ");
