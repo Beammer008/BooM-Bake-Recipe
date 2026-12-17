@@ -7830,6 +7830,13 @@ renderLibrary=function(){
       if(/\b(?:dark|milk|white)\s+chocolate\b/i.test(source))return v;
       note.push(v.replace(/\s+/g,""));return " ";
     });
+    // Shelf-life/fat descriptors qualify dairy ingredients; preserve them as notes
+    // while resolving the stable ingredient identity.
+    source=source.replace(/\bfat\s+long[- ]life\s+(cream|milk)\b/gi,function(_,base){
+      note.push("Long-life, full-fat");return base;
+    }).replace(/\blong[- ]life\s+(cream|milk)\b/gi,function(_,base){
+      note.push("Long-life");return base;
+    });
     source=source.replace(/\b(a little)\b/gi,function(v){note.push("A little");return " ";})
       .replace(/\b(approximately|approx\.?|about|around|roughly|to taste)\b/gi," ")
       .replace(/\b(less than|under|below)\s+(\d+\s*\/\s*\d+|\d+(?:\.\d+)?)\b/gi,function(_,phrase,qty){note.push(phrase+" "+qty.replace(/\s+/g,""));return " ";})
