@@ -1375,7 +1375,7 @@ function importSmartIngredients(){
       matchId:match?match.id:'',
       candidateIds:candidates.map(x=>x.id),
       exactCandidateIds:exactCandidates.map(x=>x.id),
-      choice:match?'matched':'recipe',
+      choice:match?'matched':exactCandidates.length>1?'ambiguous':'recipe',
       suggestedType:recognition?recognition.type:'Others',
       suggestedBrand:recognition?recognition.brand:'',
       suggestedAliases:recognition?recognition.aliases:[]
@@ -3095,125 +3095,97 @@ function renderSmartImportReview() {
 
   list.innerHTML = pendingSmartIngredients.map(function(item, index) {
     const matched = !!item.matchId;
-    const libraryItem = matched
-      ? db.ingredients.find(function(x) {
-          return x.id === item.matchId;
-        })
-      : null;
-
+    const candidateIds = Array.from(new Set((item.candidateIds || []).map(String)));
+    const exactCandidateIds = Array.from(new Set((item.exactCandidateIds || []).map(String)));
+    const suggestedIds = exactCandidateIds.length > 1
+      ? exactCandidateIds
+      : candidateIds;
     let control = "";
 
-    if (matched && libraryItem) {
+    if (matched) {
+      const libraryItem = db.ingredients.find(function(x) {
+        return String(x.id) === String(item.matchId);
+      });
       control =
-        '<input type="hidden" data-smart-index="' + index +
-        '" value="matched">' +
+        '<input type="hidden" data-smart-index="' + index + '" value="matched">' +
         '<div class="smart-auto-match">✓ จับคู่อัตโนมัติ: <b>' +
-        esc(libraryItem.name) + '</b></div>';
-
+        esc(libraryItem ? libraryItem.name : item.name) + '</b></div>';
     } else {
-      let options = "";
-
+      const options = [];
       if (item.choice === "ambiguous") {
-        options =
-          '<option value="" selected>กรุณาเลือกวัตถุดิบที่ถูกต้อง</option>';
-
-        (item.candidateIds || []).forEach(function(id) {
-          const candidate = db.ingredients.find(function(x) {
-            return x.id === id;
-          });
-
-          if (candidate) {
-            options +=
-              '<option value="lib:' + esc(candidate.id) + '">' +
-              'ใช้ ' + esc(candidate.name) + '</option>';
-          }
-        });
-
-        options +=
-          '<option value="new">เพิ่มเป็นวัตถุดิบใหม่</option>';
-
+        options.push('<option value="" selected>พบหลายรายการ กรุณาเลือกให้ตรง</option>');
       } else {
-        options =
-          '<option value="" selected>กรุณาตรวจสอบและเลือกก่อนนำเข้า</option>' +
-          '<option value="new">เพิ่ม "' +
-          esc(item.name) + '" เป็นวัตถุดิบใหม่</option>';
-
-        db.ingredients.forEach(function(candidate) {
-          options +=
-            '<option value="lib:' + esc(candidate.id) + '">' +
-            'ใช้ ' + esc(candidate.name) + ' แทน</option>';
-        });
+        options.push('<option value="recipe" selected>ใช้เฉพาะสูตร ไม่เพิ่ม Library</option>');
       }
 
-      options +=
-        '<option value="skip">ไม่ใส่รายการนี้</option>';
+      suggestedIds.forEach(function(id) {
+        const candidate = db.ingredients.find(function(x) {
+          return String(x.id) === String(id) && !x.hidden;
+        });
+        if (candidate) {
+          options.push('<option value="lib:' + esc(candidate.id) + '">' +
+            'ใช้ ' + esc(candidate.name) + ' จาก Library</option>');
+        }
+      });
 
-      control =
-        '<select data-smart-index="' + index + '">' +
-        options + '</select>';
+      if (item.choice === "ambiguous") {
+        options.push('<option value="recipe">ใช้เฉพาะสูตร ไม่เพิ่ม Library</option>');
+      }
+      options.push('<option value="new">เพิ่มเป็นวัตถุดิบใหม่ใน Library</option>');
+      options.push('<option value="skip">ไม่ใส่รายการนี้</option>');
+      control = '<select data-smart-index="' + index + '">' +
+        options.join("") + '</select>';
     }
 
     const status = matched
       ? "จับคู่อัตโนมัติแล้ว"
-      : (item.choice === "ambiguous"
-        ? "พบหลายรายการ ต้องยืนยันก่อน"
-        : "ยังไม่มีใน Library");
+      : item.choice === "ambiguous"
+        ? "ชื่อกำกวม พบหลายรายการที่ตรงกันใน Library"
+        : candidateIds.length
+          ? "ไม่พบชื่อที่ตรงกัน แต่มีตัวเลือกในประเภทเดียวกัน"
+          : "ไม่พบวัตถุดิบนี้ใน Library";
 
-    const groupLabels = [item.groupName,item.subRecipeName].filter(Boolean)
-      .map(function(value){return '<small class="smart-review-group">'+esc(value)+'</small>';}).join("");
+    const groupLabels = [item.groupName, item.subRecipeName].filter(Boolean)
+      .map(function(value) {
+        return '<small class="smart-review-group">' + esc(value) + '</small>';
+      }).join("");
+    const source = item.sourceGroupText || item.sourceOriginalText || item.sourceText || "";
+
     return '<div class="smart-review-item">' + groupLabels +
       '<b>' + esc(item.name) + '</b>' +
-      '<small>' + item.used + ' ' +
-      esc(item.usageUnit) + ' · ' + status + '</small>' +
-      control +
-      '</div>';
+      (source ? '<small class="smart-review-source">ต้นฉบับ: ' + esc(source) + '</small>' : '') +
+      '<small>' + (Number(item.used) > 0 ? item.used + ' ' + esc(item.usageUnit) : 'ยังไม่ระบุปริมาณ') +
+      ' · ' + status + '</small>' + control + '</div>';
   }).join("");
 }
 
-
-// ------------------------------------------------------------
-// Apply Smart Recipe import
-// ------------------------------------------------------------
-
 function applySmartImportReview() {
   const controls = [
-    ...$("smartImportReviewList")
-      .querySelectorAll("[data-smart-index]")
+    ...$("smartImportReviewList").querySelectorAll("[data-smart-index]")
   ];
-
   const decisions = [];
 
   for (const control of controls) {
     const index = Number(control.dataset.smartIndex);
     const item = pendingSmartIngredients[index];
     const choice = control.value;
-
     if (!item || choice === "skip") continue;
 
-    if (!choice && item.choice !== "matched") {
-      alert('กรุณาตรวจสอบวัตถุดิบ "' +
-        item.name + '" แล้วเลือก Library หรือเพิ่มเป็นรายการใหม่');
+    if (!choice && item.choice === "ambiguous") {
+      alert('กรุณาเลือกวัตถุดิบให้ตรงกับ "' + item.name +
+        '" หรือเลือกใช้เฉพาะสูตร / เพิ่มเป็นรายการใหม่');
       control.focus();
       return;
     }
 
     if (choice === "matched") {
-      decisions.push({
-        item: item,
-        choice: "matched",
-        id: item.matchId
-      });
+      decisions.push({ item, choice: "matched", id: item.matchId });
     } else if (choice.startsWith("lib:")) {
-      decisions.push({
-        item: item,
-        choice: "library",
-        id: choice.slice(4)
-      });
+      decisions.push({ item, choice: "library", id: choice.slice(4) });
+    } else if (choice === "recipe") {
+      decisions.push({ item, choice: "recipe" });
     } else if (choice === "new") {
-      decisions.push({
-        item: item,
-        choice: "new"
-      });
+      decisions.push({ item, choice: "new" });
     }
   }
 
@@ -3222,37 +3194,31 @@ function applySmartImportReview() {
     return;
   }
 
-  const hasRows = [...$("ingredientRows").rows].filter(function(row) { return row.classList.contains("ingredient-data-row"); }).some(function(row) {
-    return row.querySelector(".name-input").value.trim() ||
-      row.querySelector(".used-qty").value.trim();
-  });
+  const hasRows = [...$("ingredientRows").rows]
+    .filter(row => row.classList.contains("ingredient-data-row"))
+    .some(row => row.querySelector(".name-input").value.trim() ||
+      row.querySelector(".used-qty").value.trim());
 
-  if (hasRows && !confirm(
-    "แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"
-  )) return;
+  if (hasRows && !confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?")) return;
 
   const chosen = [];
-
   decisions.forEach(function(decision) {
     const item = decision.item;
+    if (decision.choice === "recipe") {
+      chosen.push({ ...item, ingredientId: "", wasNew: false });
+      return;
+    }
+
     let libraryItem = null;
     let wasNew = false;
 
-    if (decision.choice === "matched" ||
-        decision.choice === "library") {
-
-      libraryItem = db.ingredients.find(function(x) {
-        return x.id === decision.id;
-      }) || null;
-
-      if (!libraryItem) return;
-
+    if (decision.choice === "matched" || decision.choice === "library") {
+      libraryItem = db.ingredients.find(x => String(x.id) === String(decision.id)) || null;
+      if (!libraryItem || libraryItem.hidden) return;
       rebelLearnAlias(libraryItem, item.name);
-
     } else {
       libraryItem = db.ingredients.find(function(x) {
-        return rebelNormalize(x.name) ===
-          rebelNormalize(item.name);
+        return !x.hidden && rebelNormalize(x.name) === rebelNormalize(item.name);
       }) || null;
 
       if (!libraryItem) {
@@ -3260,12 +3226,10 @@ function applySmartImportReview() {
           id: uid(),
           name: item.name,
           type: item.suggestedType || "Others",
-          brand: "",
+          brand: item.suggestedBrand || "",
           aliases: (item.suggestedAliases || []).slice(),
           packQty: 0,
-          packUnit:
-            (item.usageUnit === "ml" || item.usageUnit === "L")
-              ? "ml" : "g",
+          packUnit: (item.usageUnit === "ml" || item.usageUnit === "L") ? "ml" : "g",
           packPrice: 0,
           density: 0,
           tspGrams: 0,
@@ -3274,11 +3238,9 @@ function applySmartImportReview() {
           tspSource: "",
           tspReliability: "unknown"
         };
-
         db.ingredients.push(libraryItem);
         wasNew = true;
       }
-
       rebelLearnAlias(libraryItem, item.name);
     }
 
@@ -3291,16 +3253,12 @@ function applySmartImportReview() {
   });
 
   if (!chosen.length) {
-    alert("ไม่พบวัตถุดิบที่เลือกใน Library");
+    alert("ไม่พบวัตถุดิบที่เลือกให้นำเข้า");
     return;
   }
 
   $("ingredientRows").innerHTML = "";
-
-  chosen.forEach(function(item) {
-    addIngredientRow(item);
-  });
-
+  chosen.forEach(item => addIngredientRow(item));
   addIngredientRow();
 
   persist();
@@ -3308,18 +3266,13 @@ function applySmartImportReview() {
   calculate();
   closeSmartImport();
 
-  const newCount = chosen.filter(function(x) {
-    return x.wasNew;
-  }).length;
-
-  alert(
-    "นำเข้า " + chosen.length + " รายการเรียบร้อยแล้ว" +
+  const newCount = chosen.filter(item => item.wasNew).length;
+  alert("นำเข้า " + chosen.length + " รายการเรียบร้อยแล้ว" +
     (newCount
       ? "\nมีวัตถุดิบใหม่ " + newCount +
         " รายการ ซึ่งยังต้องกรอกขนาดบรรจุและราคาซื้อใน Ingredient Library"
       : "") +
-    "\nระบบบันทึกชื่อที่ยืนยันแล้วเป็น Alias เพื่อช่วยจับคู่ครั้งต่อไป"
-  );
+    "\nรายการที่เลือกใช้เฉพาะสูตรจะไม่ถูกเพิ่มลง Library");
 }
 
 
