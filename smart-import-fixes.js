@@ -784,7 +784,7 @@
         const candidate=Object.assign({},item);
         const returnedSource=clean(candidate.sourceOriginalText||candidate.sourceText);
         if(returnedSource&&norm(returnedSource)!==norm(row.line))return;
-        if(row.group&&!candidate.groupName)candidate.groupName=row.group;
+        if(row.group&&(!candidate.groupName||norm(candidate.groupName)==="ingredients"))candidate.groupName=row.group;
         candidate.sourceText=candidate.sourceText||row.line;
         candidate.sourceOriginalText=candidate.sourceOriginalText||row.line;
         const identity=rowIdentity(candidate);
