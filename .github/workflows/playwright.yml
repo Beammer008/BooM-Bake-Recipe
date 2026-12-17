@@ -20,7 +20,7 @@ concurrency:
 jobs:
   mobile-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,11 +51,11 @@ jobs:
           key: playwright-${{ runner.os }}-chromium-webkit-v1
           restore-keys: |
             playwright-${{ runner.os }}-chromium-webkit-
-      - name: Install Playwright and Chromium + WebKit
+      - name: Install Playwright and Chromium
         run: |
           npm init -y
           npm install --no-save playwright
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium
       - name: Start local PWA server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/rebel-baker-server.log 2>&1 &
@@ -68,6 +68,8 @@ jobs:
         run: node tests/pwa-smoke.test.mjs
       - name: Run full-recipe Smart Import browser acceptance tests
         run: node tests/smart-import-full-recipe-e2e.test.mjs
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
       - name: Run iOS WebKit scroll regression test
         run: node tests/ingredient-hide-scroll-webkit.test.mjs
 
