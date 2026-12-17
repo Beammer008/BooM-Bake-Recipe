@@ -287,6 +287,27 @@ const preparationQualifier = parse([
 assert.equal(preparationQualifier.ingredients.length, 1,
   "Preparation qualifiers joined by 'and' must not be split into fake ingredients");
 
+const executionTimeline = parse([
+  "Timeline Regression",
+  "Ingredients",
+  "100 g flour",
+  "Master Execution timeline",
+  "Day 1: Prepare the sponge and chill overnight.",
+  "Day 2: Whip the cream and assemble the cake.",
+  "Method",
+  "1. Mix flour with the remaining ingredients.",
+  "2. Bake until set and cool completely."
+].join("\\n"));
+assert.deepEqual(Array.from(executionTimeline.ingredients, item => item.name), ["flour"],
+  "Execution timeline headings and Day steps must never become ingredients");
+assert.ok(executionTimeline.ingredients.every(item => item.groupName !== "Master Execution timeline"),
+  "Execution timeline headings must never become ingredient groups");
+assert.match(executionTimeline.instructions, /Master Execution timeline/);
+assert.match(executionTimeline.instructions, /Day 1: Prepare the sponge/);
+assert.match(executionTimeline.instructions, /Day 2: Whip the cream/);
+assert.ok(executionTimeline.instructions.indexOf("Day 1:") < executionTimeline.instructions.indexOf("Day 2:"),
+  "Execution timeline steps must preserve source order");
+
 const equipmentAndAssembly = parse([
   "Opera Test",
   "Ingredients",
