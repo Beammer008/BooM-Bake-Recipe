@@ -648,14 +648,10 @@ function calculate(){
     const usedRaw=tr.querySelector('.used-qty').value.trim();
     if(!name && usedRaw==='') return;
     activeIngredientRows++;
-    const linkedId=String(tr.dataset.libraryId||"");
-    const item=db.ingredients.find(x=>linkedId
-      ? String(x.id)===linkedId
-      : (!x.hidden && x.name.toLowerCase()===name.toLowerCase())
-    );
-    if(item && !tr.dataset.libraryId) {
-      tr.dataset.libraryId=item.id;
-    }
+    const resolved = typeof window.rbResolveIngredientForRow === "function"
+      ? window.rbResolveIngredientForRow(tr, name)
+      : { item: null, id: String(tr.dataset.libraryId || ""), matchedBy: "none" };
+    const item = resolved.item;
     const used=Number(usedRaw);
     const uu=tr.querySelector('.used-unit').value;
     if(!name || !item){
@@ -788,10 +784,14 @@ async function saveRecipe(){
   const ingredients=[...$('ingredientRows').rows]
     .filter(tr=>tr.classList.contains('ingredient-data-row') && tr.querySelector('.name-input').value.trim())
     .map(tr=>{
-      const item=db.ingredients.find(x=>x.id===tr.dataset.libraryId);
+      const rawName = tr.querySelector('.name-input').value.trim();
+      const resolved = typeof window.rbResolveIngredientForRow === "function"
+        ? window.rbResolveIngredientForRow(tr, rawName)
+        : { item: null, id: String(tr.dataset.libraryId || "") };
+      const item = resolved.item;
       return {
-        name:item?item.name:tr.querySelector('.name-input').value.trim(),
-        ingredientId:item?item.id:null,
+        name:item?item.name:rawName,
+        ingredientId:resolved.id || "",
         used:Number(tr.querySelector('.used-qty').value)||0,
         usageUnit:tr.querySelector('.used-unit').value,
         groupName:ingredientGroupForRow(tr),
@@ -5249,6 +5249,34 @@ function applySmartImportReview() {
 
     return null;
   }
+
+  function rbResolveIngredientForRow(row, rawName) {
+    const list = Array.isArray(db && db.ingredients) ? db.ingredients : [];
+    const rowId = row && row.dataset ? String(row.dataset.libraryId || "").trim() : "";
+
+    if (rowId) {
+      const byId = list.find(item => item && String(item.id) === rowId);
+      if (byId) {
+        return { item: byId, id: String(byId.id), matchedBy: "id" };
+      }
+    }
+
+    const cleanName = String(rawName || "").trim();
+    if (cleanName && typeof rbFindIngredientMatch === "function") {
+      const byName = rbFindIngredientMatch(cleanName, { includeHidden: true });
+      if (byName) {
+        if (row && row.dataset && byName.id) {
+          row.dataset.libraryId = String(byName.id);
+        }
+        return { item: byName, id: String(byName.id), matchedBy: "name" };
+      }
+    }
+
+    return { item: null, id: rowId || "", matchedBy: "none" };
+  }
+
+  // Public bridge for calculate() and saveRecipe(), declared outside this IIFE.
+  window.rbResolveIngredientForRow = rbResolveIngredientForRow;
 
   function findIngredient(value) {
     return rbFindIngredientMatch(value, { includeHidden: false });
