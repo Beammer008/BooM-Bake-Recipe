@@ -128,6 +128,10 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    if(/^(?:softened|melted|diced|chopped|sifted|toasted|roasted|chilled|warmed|beaten|sieved|grated|crushed|finely|coarsely|roughly|at room temperature|room temperature|to taste|as needed|ramolli|ramollie|fondu|fondue|haché|hachée|hachés|hachées|tamisé|tamisée|torréfié|torréfiée|refroidi|refroidie|battu|battue)$/i.test(part))return "";
    return part;
  }
+ function isSingleCompoundProductName(name,parts){
+   const productEnding=/\b(?:purée|puree|praliné|praline|paste|flour|powder|meal|mix|blend|cream|milk|butter|sugar|chocolate|syrup|sauce|gel|glaze|curd|dough|pastry|cheese|yogurt|juice|oil|water|extract|essence|mousse|ganache|vanilla|eggs?)\s*$/i;
+   return parts.length>1&&parts.filter(part=>productEnding.test(part)).length===1&&productEnding.test(name);
+ }
  function addIngredient(line,unquantified){
    const raw=clean(line).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s+/,"");
    if(!raw||meta.test(raw)||/^total\s+.*weight\b/i.test(raw)||ingredientHead.test(raw))return false;
@@ -182,7 +186,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
        out.ingredients.push(item);current().ingredients.push(item);return true;
      }
      const ands=splitConnector(q.name,"and").map(splitPart).filter(Boolean);
-     if(ands.length>1){
+     if(ands.length>1&&!isSingleCompoundProductName(q.name,ands)){
        ands.forEach(part=>{
          const normalized=normalizeIngredientName(part);
          const item={name:normalized.name,used:"",usageUnit:"",groupName:activeTitle||"Ingredients",quantityNote:q.quantityNote||("ปริมาณรวม "+q.used+" "+q.usageUnit+" เป็นของส่วนผสมรวม ต้นฉบับไม่ได้แยกปริมาณ"),quantityRange:q.quantityRange||null,sourceText:raw,sourceOriginalText:raw,originalName:part,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,reviewRequired:true};
@@ -202,7 +206,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
      out.ingredients.push(item);current().ingredients.push(item);return true;
    }
    const ands=splitConnector(raw.replace(/[:：]$/,""),"and").map(splitPart).filter(Boolean);
-   if(ands.length>1){
+   if(ands.length>1&&!isSingleCompoundProductName(raw,ands)){
      ands.forEach(part=>{
        const normalized=normalizeIngredientName(part);
        const item={name:normalized.name,used:"",usageUnit:"",groupName:activeTitle||"Ingredients",quantityNote:"ต้นฉบับไม่ได้ระบุปริมาณแยกสำหรับวัตถุดิบแต่ละตัว",sourceText:raw,sourceOriginalText:raw,originalName:part,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,reviewRequired:true};
