@@ -215,7 +215,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  const q=getQty(line);if(mode==="instructions"){if(q&&!isAction(actionLine)&&!/^assembly|assembling|decoration/i.test(activeTitle)){if(addIngredient(raw,false)){mode="ingredients";block=null;}continue;}if(/^\d+(?:\.\d+)?$/.test(label))continue;addMethod(raw);continue;}
  if(q){addIngredient(raw,false);continue;}if(isAction(actionLine)&&!normalizeIngredientName(actionLine).ingredientId){mode="instructions";addMethod(raw);continue;}if(mode==="ingredients")addIngredient(raw,true);
  }
- const methodBody=blocks.map(b=>(b.title&&b.title!=="Method"?b.title+"\n":"")+b.lines.join("\n")).join("\n\n");const methodLineSet=new Set(methodBody.split("\n").map(clean));const missingComponentTitles=out.components.map(component=>component.title).filter(title=>!methodLineSet.has(title));out.instructions=[...missingComponentTitles,methodBody].filter(Boolean).join("\n\n");
+ const methodBody=blocks.map(b=>(b.title&&b.title!=="Method"?b.title+"\n":"")+b.lines.join("\n")).join("\n\n");const methodLineSet=new Set(methodBody.split("\n").map(clean));const missingComponentTitles=out.components.map(component=>component.title).filter(title=>!methodLineSet.has(title)&&!["ingredients","method"].includes(norm(title)));out.instructions=[...missingComponentTitles,methodBody].filter(Boolean).join("\n\n");
  // Recover only explicit measured ingredient quantities in method sentences.
  // Component weights, temperatures, durations and placement measurements are excluded.
  function recoverMethodIngredients(line){

@@ -170,6 +170,8 @@ assert.deepEqual(Array.from(separatelyMeasured.ingredients, item => item.used), 
 assert.deepEqual(Array.from(separatelyMeasured.ingredients, item => item.usageUnit), ["g", "g", "%"]);
 assert.equal(separatelyMeasured.ingredients.length, 3,
   "Each measured ingredient joined by AND must keep its own amount and unit");
+assert.ok(!separatelyMeasured.instructions.includes("Ingredients") && !separatelyMeasured.instructions.includes("Method"),
+  "Default section labels must not be injected into Method text");
 
 const firstLineIngredient = parse("12 g dragonfruit powder");
 assert.equal(firstLineIngredient.recipeName, "", "A quantity-first source line must not be mistaken for a recipe title");
