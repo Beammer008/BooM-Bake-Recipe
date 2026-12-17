@@ -160,6 +160,10 @@ assert.ok(connectors.ingredients.some(item => item.name === "Coconut"));
 assert.ok(connectors.ingredients.some(item => item.name === "Almond"),
   "AND connectors must preserve both unquantified ingredient names");
 
+const firstLineIngredient = parse("12 g dragonfruit powder");
+assert.equal(firstLineIngredient.recipeName, "", "A quantity-first source line must not be mistaken for a recipe title");
+assert.equal(firstLineIngredient.ingredients.length, 1, "A quantity-first source line must remain an ingredient");
+
 const canonicalAliases = parse([
   "Thai Opera Ingredients",
   "Ingredients",
