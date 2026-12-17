@@ -178,6 +178,19 @@ assert.equal(chocolateVariants.ingredients[2].usageUnit, "g");
 assert.equal(chocolateVariants.ingredients[3].used, 2);
 assert.equal(chocolateVariants.ingredients[3].usageUnit, "%");
 
+const percentageQualifier = parse([
+  "Percentage Qualifier",
+  "Ingredients",
+  "35% fat long-life cream 100 g"
+].join("\n"));
+assert.equal(percentageQualifier.ingredients.length, 1);
+assert.match(percentageQualifier.ingredients[0].name, /35% fat long-life cream/i,
+  "A leading fat percentage must remain part of the ingredient identity");
+assert.equal(percentageQualifier.ingredients[0].used, 100,
+  "The trailing 100 g must be parsed as the recipe amount, not the leading 35%");
+assert.equal(percentageQualifier.ingredients[0].usageUnit, "g",
+  "The trailing measured unit must be preserved");
+
 const separatelyMeasured = parse([
   "Measured Connectors",
   "Ingredients",
