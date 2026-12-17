@@ -1374,6 +1374,7 @@ function importSmartIngredients(){
       alternativeDetails,
       matchId:match?match.id:'',
       candidateIds:candidates.map(x=>x.id),
+      exactCandidateIds:exactCandidates.map(x=>x.id),
       choice:match?'matched':'recipe',
       suggestedType:recognition?recognition.type:'Others',
       suggestedBrand:recognition?recognition.brand:'',
@@ -1409,8 +1410,9 @@ function renderSmartImportReview(){
       ?item.alternativeDetails.map(x=>x.name+(x.preparationNote?' ('+x.preparationNote+')':''))
       :(item.alternatives||[]);
     const optionText=item.choiceType==="one-of"&&optionLabels.length?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+optionLabels.map(esc).join(' / ')+'</small>':'';
-    const reviewPrompt=matched?'แยกจากรายการเชื่อมแล้ว และพบวัตถุดิบใน Library ตรวจสอบชื่อและปริมาณ':candidateIds.size?'ชื่อยังไม่ชัดเจน มีตัวเลือกใน Library ให้เลือกด้วยตนเอง':'ไม่พบวัตถุดิบนี้ใน Library สามารถใช้เฉพาะสูตรหรือเพิ่มเป็นรายการใหม่ได้';
-    const libraryStatus=matched?'พบใน Library':candidateIds.size?'มีตัวเลือกใน Library':'ไม่พบใน Library';
+    const exactCandidateCount=(item.exactCandidateIds||[]).length;
+    const reviewPrompt=matched?'แยกจากรายการเชื่อมแล้ว และพบวัตถุดิบใน Library ตรวจสอบชื่อและปริมาณ':exactCandidateCount>1?'ชื่อกำกวม พบหลายรายการที่ตรงกันใน Library กรุณาเลือกด้วยตนเอง':exactCandidateCount===1?'พบรายการที่ตรงชื่อ แต่ต้องยืนยันการจับคู่ด้วยตนเอง':candidateIds.size?'ไม่พบชื่อที่ตรงกันใน Library แต่มีตัวเลือกในประเภทเดียวกันให้ตรวจสอบ':'ไม่พบวัตถุดิบนี้ใน Library สามารถใช้เฉพาะสูตรหรือเพิ่มเป็นรายการใหม่ได้';
+    const libraryStatus=matched?'พบใน Library':exactCandidateCount>1?'พบหลายรายการที่ตรงกัน':exactCandidateCount===1?'พบรายการที่ตรงชื่อ':candidateIds.size?'ไม่พบชื่อที่ตรงกัน · มีตัวเลือกตามประเภท':'ไม่พบใน Library';
     return '<div class="smart-review-item">'+(item.groupName?'<small class="smart-review-group">'+esc(item.groupName)+'</small>':'')+(item.subRecipeName?'<small class="smart-review-group">'+esc(item.subRecipeName)+'</small>':'')+'<b>'+esc(item.name)+'</b>'+((item.sourceGroupText||item.sourceOriginalText||item.sourceText)?'<small class="smart-review-source">ต้นฉบับ: '+esc(item.sourceGroupText||item.sourceOriginalText||item.sourceText)+'</small>':'')+optionText+(item.reviewRequired?'<small class="smart-review-choice">'+reviewPrompt+'</small>':'')+'<small>'+(Number(item.used)>0?item.used+' '+esc(item.usageUnit):'ยังไม่ระบุปริมาณ')+' · '+libraryStatus+'</small><select data-smart-index="'+index+'">'+options+'</select></div>';
   }).join('');
   const preview=$('smartImportContentPreview');
