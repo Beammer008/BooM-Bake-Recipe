@@ -27,6 +27,7 @@ function getQty(line){
    m=s.match(qtyRx);
    if(m){n=m[1];u=m[2]||"";name=m[3];}
    else if((m=s.match(tailRx))){name=m[1];n=m[2];u=m[3];}
+   if(u==="%"&&/(?:dark\\s+)?chocolate|ช็อกโกแลต/i.test(name))return null;
    if(!n||!name||time.test(u))return null;
    if(!u&&countable.test(name))u="pcs";
    if(!u)return null;

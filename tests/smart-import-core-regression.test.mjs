@@ -160,6 +160,24 @@ assert.ok(connectors.ingredients.some(item => item.name === "Coconut"));
 assert.ok(connectors.ingredients.some(item => item.name === "Almond"),
   "AND connectors must preserve both unquantified ingredient names");
 
+const chocolateVariants = parse([
+  "Chocolate Variants",
+  "Ingredients",
+  "Dark Chocolate 60%",
+  "60% dark chocolate",
+  "Dark Chocolate 60% 150 g",
+  "2% cocoa powder"
+].join("\n"));
+assert.deepEqual(Array.from(chocolateVariants.ingredients, item => item.name), [
+  "Dark Chocolate 60%", "60% dark chocolate", "Dark Chocolate 60%", "cocoa powder"
+]);
+assert.equal(chocolateVariants.ingredients[0].used, "");
+assert.equal(chocolateVariants.ingredients[1].used, "");
+assert.equal(chocolateVariants.ingredients[2].used, 150);
+assert.equal(chocolateVariants.ingredients[2].usageUnit, "g");
+assert.equal(chocolateVariants.ingredients[3].used, 2);
+assert.equal(chocolateVariants.ingredients[3].usageUnit, "%");
+
 const separatelyMeasured = parse([
   "Measured Connectors",
   "Ingredients",
