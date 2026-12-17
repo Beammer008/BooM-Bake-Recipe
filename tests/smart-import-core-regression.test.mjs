@@ -330,4 +330,82 @@ for (const fixture of realRecipeIdFixtures) {
   }
 }
 
+
+const accentedComponentHeading = parse([
+  "Paris-Brest Entremets",
+  "HAZELNUT SABLÉ",
+  "Ingredients",
+  "100 g flour",
+  "Method",
+  "Mix flour until combined."
+].join("\n"));
+assert.equal(accentedComponentHeading.ingredients.length, 1,
+  "An accented uppercase component heading must not become an ingredient.");
+assert.ok(accentedComponentHeading.components.some(component => component.title === "HAZELNUT SABLÉ"),
+  "Accented terminal component words such as Sablé must be recognized as component headings.");
+
+const measuredAssembly = parse([
+  "Amacuma Entremets",
+  "Assembly and finishing",
+  "20g Roasted chopped hazelnuts",
+  "10g Turmeric",
+  "Tempered white couverture",
+  "Method",
+  "Bake at 300°F for 15 minutes."
+].join("\n"));
+assert.deepEqual(Array.from(measuredAssembly.ingredients, item => [item.name, item.used]), [
+  ["Roasted chopped hazelnuts", 20],
+  ["Turmeric", 10],
+  ["Tempered white couverture", ""]
+], "Measured assembly inputs must remain ingredient rows under their own assembly component.");
+assert.ok(measuredAssembly.components.some(component => component.title === "Assembly and finishing"),
+  "An assembly heading followed by measured inputs must be treated as a component.");
+
+const assemblyInstructions = parse([
+  "Vanilla & Praline Entremet",
+  "Assembling and freezing (1 day before)",
+  "[Input]the chocolate mousse",
+  "[Input]the daquoise + the crunch",
+  "[Input]the vanilla insert",
+  "I used a 18cm round cake ring.",
+  "Cover the bottom of the cake ring with half of the mousse."
+].join("\n"));
+assert.equal(assemblyInstructions.ingredients.length, 0,
+  "An assembly section containing only component references and method text must not become ingredient rows.");
+assert.ok(!assemblyInstructions.components.some(component => /assembling and freezing/i.test(component.title)),
+  "An unmeasured assembly section must remain a method heading even when later prose includes dimensions.");
+assert.ok(assemblyInstructions.instructions.includes("Cover the bottom of the cake ring"),
+  "Unmeasured assembly text must remain in the method.");
+
+const compoundProductNames = parse([
+  "Amacuma Entremets",
+  "Ingredients",
+  "235g Adamance 100% Moro & Tarocco blood orange purée",
+  "695g Caramelized 50% almond & hazelnut praliné",
+  "75g of hazelnut and almond powder (mixed)",
+  "Method",
+  "Mix until smooth."
+].join("\n"));
+assert.deepEqual(Array.from(compoundProductNames.ingredients, item => item.used), [235, 695, 75],
+  "A compound product name joined by '&' or 'and' must retain its single source quantity.");
+assert.equal(compoundProductNames.ingredients.length, 3,
+  "Compound purée, praliné and mixed powder names must not split into unmeasured ingredient fragments.");
+
+const splitMetricPairs = parse([
+  "Bouche - entremet",
+  "Hazelnut praline cake",
+  "Used products",
+  "290 g",
+  "35% cream",
+  "310 g",
+  "Crème fraiche 38%",
+  "2 pod(s)",
+  "Vanilla beans - 2 ea., split, seeds scraped",
+  "Method",
+  "Bake until set."
+].join("\n"));
+assert.deepEqual(Array.from(splitMetricPairs.ingredients, item => [item.used, item.usageUnit]), [
+  [290, "g"], [310, "g"], [2, "pcs"]
+], "Split source quantities must combine with percent-bearing ingredient names and pod(s) descriptors.");
+
 console.log("PASS: Smart Import core classification, Thai quantities, canonical matching, method recovery and connectors.");
