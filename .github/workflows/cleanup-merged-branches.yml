@@ -28,10 +28,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$REPO/pulls?state=closed&per_page=100" > /tmp/closed-pr-pages.json
-          gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" > /tmp/open-pr-pages.json
-          jq -s 'add // []' /tmp/closed-pr-pages.json > /tmp/closed-prs.json
-          jq -s 'add // []' /tmp/open-pr-pages.json > /tmp/open-prs.json
+          gh api --paginate --jq '.[]' "repos/$REPO/pulls?state=closed&per_page=100" > /tmp/closed-prs.jsonl
+          gh api --paginate --jq '.[]' "repos/$REPO/pulls?state=open&per_page=100" > /tmp/open-prs.jsonl
+          jq -s '.' /tmp/closed-prs.jsonl > /tmp/closed-prs.json
+          jq -s '.' /tmp/open-prs.jsonl > /tmp/open-prs.json
           jq -n --slurpfile closed /tmp/closed-prs.json --slurpfile open /tmp/open-prs.json --arg repo "$REPO" '
             ([ $open[0][] | .head.ref, .base.ref ] | unique) as $protected
             | [ $closed[0][]
