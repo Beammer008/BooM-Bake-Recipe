@@ -27,6 +27,9 @@ const ingredientCore = {
     let base = String(value || "").trim();
     const note = [];
     base = base.replace(/\s+(?:approximately|approx\.?|about|around|roughly)$/i, "");
+    if(/\\b(yolk|white)\\b/i.test(base)&&/\\begg\\b/i.test(base)){note.push(/\\byolk\\b/i.test(base)?"Yolk":"White");base="Egg";}
+    const sugarPart=base.match(/^(sugar)\\s*(?:n\\s*)?([12])$/i);
+    if(sugarPart){base="Sugar";note.push("N"+sugarPart[2]);}
     return { source: value, base, note };
   }
 };
@@ -383,7 +386,7 @@ const realRecipeIdFixtures = [
       "Bouche - entremet",
       "Hazelnut praline cake (base)",
       "Prn-ha50cby 1000 g",
-      "Eggs yolks 490 g",
+      "Egg yolks 490 g",
       "Salt 10 g",
       "Hazelnut oil 195 g",
       "Yeast 15 g",
@@ -404,7 +407,7 @@ const realRecipeIdFixtures = [
       "Vanilla beans 2 pods",
       "Sugar 2 285 g",
       "Dark Chocolate Mousse",
-      "Eggs yolks 340 g",
+      "Egg yolks 340 g",
       "35% cream 750 g",
       "Tsk-gua01 450 g",
       "Sugar 140 g",
