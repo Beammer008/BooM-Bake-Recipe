@@ -1351,7 +1351,9 @@ function importSmartIngredients(){
     const sourceEvidence=[item.sourceOriginalText,item.sourceText,item.sourceGroupText,item.preparationNote].filter(Boolean).join(" ");
     const hasButterSpecification=/unsalted|salted|เนยจืด|เนยเค็ม/i.test(sourceEvidence)||/^(?:unsalted|salted)\s+butter$/i.test(sourceName);
     const candidateSource=hasButterSpecification?item.name:(sourceName||item.name);
+    const genericButterSource=!hasButterSpecification&&/^(?:(?:cold|melted|softened|room[- ]temperature)\\s+)*butter$|^เนย(?:ละลาย|เย็น)?$/i.test(sourceName||item.name);
     const exactCandidates=(isChoice||item.forceManualMatch)?[]:pureCandidates(candidateSource).filter(x=>!x.hidden);
+    const butterCandidates=db.ingredients.filter(lib=>!lib.hidden&&[lib.name,lib.nameTh,lib.nameEn].filter(Boolean).some(value=>/^(?:(?:unsalted|salted)\\s+)?butter$/i.test(String(value).trim())||/^(?:เนย|เนยสด|เนยจืด|เนยเค็ม)$/.test(String(value).trim())));
     const recognition=(isChoice||item.forceManualMatch)?null:recognizeRebelIngredient(item.originalName||item.name);
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(item.name):"";
@@ -1360,12 +1362,12 @@ function importSmartIngredients(){
     ):[];
     // Automatic matching remains strict; manual alternatives are limited to the
     // ingredient's own Library category instead of exposing the whole Library.
-    const candidates=recognition&&recognition.brand?exactCandidates:
+    const candidates=genericButterSource?butterCandidates:recognition&&recognition.brand?exactCandidates:
       exactCandidates.length>1?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
-    const match=item.forceManualMatch?null:(item.ingredientId
+    const match=item.forceManualMatch||genericButterSource?null:(item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&!x.hidden)
-      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null));
+      :(exactCandidates.length===1?exactCandidates[0]:null));
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)&&!x.hidden):pureCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
@@ -1376,6 +1378,7 @@ function importSmartIngredients(){
     }):(item.alternativeDetails||[]);
     return {
       ...item,
+      name:genericButterSource?(sourceName||"Butter"):item.name,
       alternativeDetails,
       matchId:match?match.id:'',
       candidateIds:candidates.map(x=>x.id),
