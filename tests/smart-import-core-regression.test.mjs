@@ -331,7 +331,7 @@ assert.match(equipmentAndAssembly.productionDetails, /Total/);
 
 // Real-source regression fixtures agreed with the user on 2026-12-16.
 // These are representative verbatim source sections, not recipe-specific parser rules.
-const onlineEntremetFixtures = [
+export const onlineEntremetFixtures = [
   {
     name: "Paris-Brest Entremets — Julien Alvarez / Sosa",
     source: [
