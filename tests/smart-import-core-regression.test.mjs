@@ -104,6 +104,18 @@ assert.ok(recoveredOnly.ingredients.some(item => item.name === "น้ำ" && it
 assert.match(recoveredOnly.instructions, /Warm milk 200 ml/);
 assert.match(recoveredOnly.instructions, /อุ่นน้ำ 50 มล/);
 
+const storageNotes = parse([
+  "Storage Notes",
+  "Ingredients",
+  "100 g flour",
+  "Method",
+  "Mix until combined.",
+  "Storage",
+  "* Keep refrigerated in an airtight container."
+].join("\n"));
+assert.match(storageNotes.notes, /^Storage/m);
+assert.match(storageNotes.notes, /Keep refrigerated/);
+
 const connectors = parse([
   "Connector Test",
   "Ingredients",

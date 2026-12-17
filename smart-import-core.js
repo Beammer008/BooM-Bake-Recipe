@@ -127,7 +127,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  if(/^composition$/i.test(label)){composition=true;continue;}if(composition){if(ingredientHead.test(label)||isComponent(line,i))composition=false;else{out.composition+=(out.composition?"\n":"")+raw;continue;}}
  const y=label.match(/^(?:yield|makes|servings?)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);if(y){out.yieldValue=y[1];continue;}if(meta.test(label))continue;
  if(/^\[DECORATION\s*&\s*ASSEMBLY\]$/i.test(label)){getComponent("Decoration & Assembly");mode="instructions";block=null;continue;}if(/^\[LAYER\s*\d+\s*:/i.test(label)){getComponent(titleOf(label));mode="ingredients";block=null;continue;}
- if(ingredientHead.test(label)){mode="ingredients";continue;}if(methodHead.test(label)){mode="instructions";block=null;if(!activeTitle||norm(activeTitle)==="ingredients")getComponent("Method");continue;}if(notesHead.test(label)){mode="notes";continue;}
+ if(ingredientHead.test(label)){mode="ingredients";continue;}if(methodHead.test(label)){mode="instructions";block=null;if(!activeTitle||norm(activeTitle)==="ingredients")getComponent("Method");continue;}if(notesHead.test(label)){mode="notes";out.notes+=(out.notes?"\n":"")+label;continue;}
  if(isComponent(line,i)){const title=titleOf(line);getComponent(title);firstContent=false;mode=/^(?:assembly|assembling|decoration|finishing)/i.test(title)?"instructions":"ingredients";block=null;continue;}
  if(mode==="notes"){out.notes+=(out.notes?"\n":"")+raw;continue;}if(mode==="references")continue;
  if(/^>>\s*(?:method|directions?|instructions?|วิธีทำ)\s*[:：]/i.test(line)){mode="instructions";block=null;if(!activeTitle||norm(activeTitle)==="ingredients")getComponent("Method");addMethod(raw);continue;}
