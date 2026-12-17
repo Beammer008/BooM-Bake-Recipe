@@ -1348,7 +1348,7 @@ function importSmartIngredients(){
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
     const sourceName=String(item.originalName||"");
-    const sourceEvidence=[item.sourceOriginalText,item.sourceText,item.sourceGroupText,item.preparationNote].filter(Boolean).join(" ");
+    const sourceEvidence=[item.sourceOriginalText,item.sourceText,item.preparationNote].filter(Boolean).join(" ");
     const hasButterSpecification=/unsalted|salted|เนยจืด|เนยเค็ม/i.test(sourceEvidence)||/^(?:unsalted|salted)\s+butter$/i.test(sourceName);
     const genericButterSource=!hasButterSpecification&&/^(?:(?:cold|melted|softened|room[- ]temperature)\s+)*butter$|^เนย(?:ละลาย|เย็น)?$/i.test(sourceName||item.name);
     const candidateSource=hasButterSpecification||!genericButterSource?item.name:(sourceName||item.name);
