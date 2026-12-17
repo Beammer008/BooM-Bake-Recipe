@@ -243,7 +243,7 @@
     result.rawSource=original;
     return result;
   };
-  window.parseSmartRecipeContent.parserId=previous.parserId;
+  window.parseSmartRecipeContent.parserId="rb-smart-import-core-10.5.24";
 })();
 
 
