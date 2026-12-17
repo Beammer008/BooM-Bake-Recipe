@@ -5960,24 +5960,21 @@ function applySmartImportReview() {
       : null;
 
     if (existing) {
-      if (typeof rbAppendUniqueAlias === "function") rbAppendUniqueAlias(existing, cleanName);
+      if (typeof rbAppendUniqueAlias === "function") {
+        rbAppendUniqueAlias(existing, cleanName);
+      }
       if (typeof renderLibrary === "function") renderLibrary();
       return existing;
     }
 
-    const isThai = /[\u0E00-\u0E7F]/.test(cleanName);
-    const category = rawInput.categoryId || rawInput.type ||
-      (typeof window.rbIngredientClassify === "function" ? window.rbIngredientClassify(cleanName) : "others");
     const normalized = typeof rbNormalizeIngredientRecord === "function"
       ? rbNormalizeIngredientRecord({
           id: rawInput.id || uid(),
           name: cleanName,
-          nameTh: rawInput.nameTh || (isThai ? cleanName : ""),
-          nameEn: rawInput.nameEn || (isThai ? "" : cleanName),
-          categoryId: category,
-          type: category,
-          source: rawInput.source || "user",
-          brand: rawInput.brand || "",
+          nameTh: rawInput.nameTh || "",
+          nameEn: rawInput.nameEn || "",
+          categoryId: rawInput.categoryId || rawInput.type || "others",
+          type: rawInput.categoryId || rawInput.type || "others",
           packQty: Number(rawInput.packQty) || 0,
           packUnit: rawInput.packUnit || "g",
           packPrice: Number(rawInput.packPrice) || 0,
@@ -5985,17 +5982,13 @@ function applySmartImportReview() {
           tspGrams: Number(rawInput.tspGrams) || 0,
           systemDefault: false,
           hidden: false,
-          aliases: Array.isArray(rawInput.aliases) ? rawInput.aliases : [],
-          densitySource: rawInput.densitySource || "",
-          densityReliability: rawInput.densityReliability || "unknown",
-          tspSource: rawInput.tspSource || "",
-          tspReliability: rawInput.tspReliability || "unknown"
+          aliases: Array.isArray(rawInput.aliases) ? rawInput.aliases : []
         })
       : Object.assign({}, rawInput, { id: rawInput.id || uid(), name: cleanName });
-    if (!normalized) return null;
 
     if (!Array.isArray(db.ingredients)) db.ingredients = [];
     db.ingredients.push(normalized);
+
     if (typeof persist === "function") persist();
     if (typeof renderLibrary === "function") renderLibrary();
     return normalized;
@@ -6080,25 +6073,25 @@ function applySmartImportReview() {
 
     const resolved = typeof rbResolveImportLibraryChoice === "function"
       ? rbResolveImportLibraryChoice(choiceVal, rawName, stagedLibraryItems, {
-          categoryId: entry && (entry.categoryId || entry.type),
-          matchId: entry && entry.matchId,
-          usageUnit: entry && entry.usageUnit,
-          brand: entry && entry.suggestedBrand,
-          aliases: entry && entry.suggestedAliases,
-          entry: entry
+          categoryId: entry && (entry.categoryId || entry.type)
         })
       : { ok: false };
 
     if (!resolved.ok || !resolved.item) {
-      return { ingredientId: "", name: rawName, libraryItem: null, staged: false };
+      return {
+        ingredientId: "",
+        name: rawName,
+        libraryItem: null,
+        staged: false
+      };
     }
 
     const target = resolved.item;
     if (resolved.mode === "staged" && Array.isArray(stagedLibraryItems)) {
-      const alreadyStaged = stagedLibraryItems.some(function(x) {
-        return String(x.id) === String(target.id);
-      });
-      if (!alreadyStaged) stagedLibraryItems.push(target);
+      const alreadyStaged = stagedLibraryItems.some(x => String(x.id) === String(target.id));
+      if (!alreadyStaged) {
+        stagedLibraryItems.push(target);
+      }
     } else if (resolved.mode === "existing") {
       const aliasCandidate = String(entry && (entry.alias || rawName) || "").trim();
       if (aliasCandidate && typeof rbAppendUniqueAlias === "function") {
