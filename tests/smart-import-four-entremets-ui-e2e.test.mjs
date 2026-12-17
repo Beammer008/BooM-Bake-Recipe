@@ -110,7 +110,7 @@ try {
             groupName: ingredientGroupForRow(row),
             sourceText: row.dataset.sourceText || "",
             libraryId: row.dataset.libraryId || "",
-            libraryName: db.ingredients.find(item => String(item.id) === String(row.dataset.libraryId || ""))?.name || ""
+            libraryName: (() => { const item = db.ingredients.find(value => String(value.id) === String(row.dataset.libraryId || "")); return item ? (item.nameTh || item.name) : ""; })()
           })),
         libraryCount: db.ingredients.length
       }));
