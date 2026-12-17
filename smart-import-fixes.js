@@ -758,6 +758,27 @@
       if(isAction(line)){mode="instructions";pushMethod(line);continue;}
       ingredientRows.push({line,index,group});
     }
+    const amountOnlySourceLine=/^\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|mg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|lb|lbs|pcs?|pieces?|each|ea|pods?|pod\(s\)|eggs?|yolks?|whites?)$/i;
+    const leadingMeasureSourceLine=/^\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|mg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|lb|lbs|pcs?|pieces?|each|ea|pods?|pod\(s\)|eggs?|yolks?|whites?|%)\s+\S+/i;
+    const mergedIngredientRows=[];
+    for(let index=0;index<ingredientRows.length;index++){
+      const row=ingredientRows[index],next=ingredientRows[index+1];
+      if(amountOnlySourceLine.test(row.line)&&next&&row.group===next.group
+        &&!amountOnlySourceLine.test(next.line)
+        &&!leadingMeasureSourceLine.test(next.line)
+        &&!/^\\d+(?:[.,]\\d+)?\\s*%\\s+/i.test(next.line)===false
+        &&!ingredientHeading.test(norm(next.line))
+        &&!methodHeading.test(norm(next.line))
+        &&!stopHeading.test(norm(next.line))
+        &&!componentLine(next.line,titles)
+        &&!isAction(next.line)){
+        mergedIngredientRows.push(Object.assign({},row,{line:row.line+" "+next.line}));
+        index++;
+      }else{
+        mergedIngredientRows.push(row);
+      }
+    }
+    ingredientRows=mergedIngredientRows;
     const removeTimelineRows=items=>{
       let cursor=0;
       return (Array.isArray(items)?items:[]).filter(item=>{
