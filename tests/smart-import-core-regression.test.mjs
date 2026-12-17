@@ -9,7 +9,9 @@ const library = [
   { id: "cinnamon", name: "Cinnamon", nameTh: "อบเชย", nameEn: "Cinnamon", aliases: ["อบเชยผง"] },
   { id: "water", name: "Water", nameTh: "น้ำ", nameEn: "Water", aliases: ["น้ำเปล่า"] },
   { id: "granulated-sugar", name: "น้ำตาลทราย", nameTh: "น้ำตาลทราย", nameEn: "Granulated Sugar", aliases: ["น้ำตาล"] },
-  { id: "palm-sugar", name: "น้ำตาลโตนด", nameTh: "น้ำตาลโตนด", nameEn: "Palm Sugar", aliases: ["น้ำตาลโตนด"] }
+  { id: "palm-sugar", name: "น้ำตาลโตนด", nameTh: "น้ำตาลโตนด", nameEn: "Palm Sugar", aliases: ["น้ำตาลโตนด"] },
+  { id: "almond", name: "Almond", nameTh: "อัลมอนด์", nameEn: "Almond", aliases: ["Almond", "อัลมอนด์"] },
+  { id: "coffee", name: "Coffee", nameTh: "กาแฟ", nameEn: "Coffee", aliases: ["Coffee", "กาแฟ", "Espresso"] }
 ];
 const normalize = value => String(value || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim();
 const ingredientCore = {
@@ -157,6 +159,16 @@ assert.ok(connectors.ingredients.some(item => item.name === "black sesame"));
 assert.ok(connectors.ingredients.some(item => item.name === "Coconut"));
 assert.ok(connectors.ingredients.some(item => item.name === "Almond"),
   "AND connectors must preserve both unquantified ingredient names");
+
+const canonicalAliases = parse([
+  "Thai Opera Ingredients",
+  "Ingredients",
+  "อัลมอนด์ป่น 150 g",
+  "Espresso 30 g"
+].join("\n"));
+assert.deepEqual(Array.from(canonicalAliases.ingredients, item => item.name), ["Almond", "Coffee"],
+  "Ground almond and espresso must use their canonical Library terms");
+assert.deepEqual(Array.from(canonicalAliases.ingredients, item => item.ingredientId), ["almond", "coffee"]);
 
 const frenchRecipe = parse([
   "Entremets vanille",
