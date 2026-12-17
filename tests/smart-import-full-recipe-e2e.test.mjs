@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
+// Verified primary recipe sources used as the four end-to-end fixtures:
+// Paris-Brest: https://www.sosa.cat/wp-content/uploads/2026/05/RecipeBook-Julien-Alvarez-Sosa-Ingredients.pdf#page=22
+// Bouche: https://www.cacao-barry.com/en-GB/chocolate-recipe/2679/bouche-entremet
+// Source discrepancy retained verbatim: ingredient list states 15 g yeast; preparation text says baking powder.
+// Amacuma: https://www.valrhona.asia/my-EN/our-recipes/all-our-recipes/amacuma-entremets
+// Vanilla & Praline: https://www.treatshomemade.com/en/recipes/entremet-vanilla-praline/
 const fixtures = [
 {
 name:"Paris-Brest Entremets — Julien Alvarez / Sosa",count:45,
