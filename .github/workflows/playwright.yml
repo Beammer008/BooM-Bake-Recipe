@@ -3,7 +3,7 @@ name: REBEL BAKER Playwright Smoke Test
 
 on:
   push:
-    branches: [main, "fix/**", "release/**"]
+    branches: [main, "release/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:

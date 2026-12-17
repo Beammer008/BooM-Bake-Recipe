@@ -1,4 +1,4 @@
-/* REBEL BAKER 10.5.23 · unified Smart Import parser
+/* REBEL BAKER 10.5.24 · unified Smart Import parser
    Parse source once, preserve component boundaries and method order, and never
    treat action-led method sentences as ingredient rows. */
 (function(){
@@ -197,5 +197,6 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  }
  return out;
 }
+parseSmartRecipeContent.parserId="rb-smart-import-core-10.5.24";
 window.parseSmartRecipeContent=parseSmartRecipeContent;
 })();
