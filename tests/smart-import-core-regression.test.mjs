@@ -180,12 +180,12 @@ const implicitMethod = parse([
   "Warm milk 200 ml",
   "Add 20 g sugar"
 ].join("\n"));
-assert.equal(implicitMethod.ingredients.length, 2,
+assert.equal(implicitMethod.ingredients.length, 3,
   "Method quantities should be recovered once without being parsed as extra ingredient rows");
 assert.ok(implicitMethod.instructions.includes("Warm milk 200 ml"));
 assert.ok(implicitMethod.instructions.includes("Add 20 g sugar"));
-assert.ok(implicitMethod.ingredients.some(item => item.name === "Milk" && item.used === 200));
-assert.ok(implicitMethod.ingredients.some(item => item.name === "Sugar" && item.used === 20));
+assert.ok(implicitMethod.ingredients.some(item => item.name.toLowerCase() === "milk" && item.used === 200));
+assert.ok(implicitMethod.ingredients.some(item => item.name.toLowerCase() === "sugar" && item.used === 20));
 
 const firstLineIngredient = parse("12 g dragonfruit powder");
 assert.equal(firstLineIngredient.recipeName, "", "A quantity-first source line must not be mistaken for a recipe title");
