@@ -758,7 +758,7 @@
       if(isAction(line)){mode="instructions";pushMethod(line);continue;}
       ingredientRows.push({line,index,group});
     }
-    const amountOnlySourceLine=/^\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|mg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|lb|lbs|pcs?|pieces?|each|ea|pods?|pod\(s\)|eggs?|yolks?|whites?)$/i;
+    const amountOnlySourceLine=/^\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|mg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|lb|lbs|pcs?|pieces?|each|ea|pods?|pod\(s\))$/i;
     const leadingMeasureSourceLine=/^\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|mg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|lb|lbs|pcs?|pieces?|each|ea|pods?|pod\(s\)|eggs?|yolks?|whites?|%)\s+\S+/i;
     const mergedIngredientRows=[];
     for(let index=0;index<ingredientRows.length;index++){
