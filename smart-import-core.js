@@ -123,7 +123,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    if(nested){
      const parts=nested[2].split(/\s*(?:\+|&|\band\b|และ|\bet\b)\s*/i).map(clean).filter(Boolean);
      const nestedItems=parts.map(part=>({part,quantity:getQty(part)}));
-     if(nestedItems.length&&nestedItems.every(entry=>entry.quantity)){
+     if(!getQty(nested[1])&&nestedItems.length>1&&nestedItems.every(entry=>entry.quantity)){
        nestedItems.forEach(entry=>{
          const quantity=entry.quantity,normalized=normalizeIngredientName(quantity.name);
          const item={name:normalized.name,used:quantity.used||"",usageUnit:quantity.usageUnit||"",

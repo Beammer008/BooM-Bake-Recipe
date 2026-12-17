@@ -206,6 +206,20 @@ assert.deepEqual(Array.from(canonicalAliases.ingredients, item => item.name), ["
   "Ground almond and espresso must use their canonical Library terms");
 assert.deepEqual(Array.from(canonicalAliases.ingredients, item => item.ingredientId), ["almond", "coffee"]);
 
+const parentheticalBreakdowns = parse([
+  "Breakdown Test",
+  "Ingredients",
+  "1 g gelatin (6 g water)",
+  "220 g cream (80 g to heat + 140 g cold)",
+  "20 g sugar (+10 g hot water at the end)"
+].join("\n"));
+assert.equal(parentheticalBreakdowns.ingredients.length, 3,
+  "Parenthetical quantity breakdowns must remain notes, not nested subrecipes");
+assert.ok(parentheticalBreakdowns.ingredients.every(item => !item.subRecipeName));
+assert.ok(parentheticalBreakdowns.ingredients.some(item => item.name === "gelatin" && /6 g water/.test(item.quantityNote)));
+assert.ok(parentheticalBreakdowns.ingredients.some(item => item.name === "cream" && /80 g to heat/.test(item.quantityNote)));
+assert.ok(parentheticalBreakdowns.ingredients.some(item => item.name === "sugar" && /10 g hot water/.test(item.quantityNote)));
+
 const nestedSubrecipes = parse([
   "Nested Entremet",
   "[LAYER 1: Yuzu Insert]",
