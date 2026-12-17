@@ -15,8 +15,6 @@ const ingredientCore = {
     let base = String(value || "").trim();
     const note = [];
     base = base.replace(/\s+(?:approximately|approx\.?|about|around|roughly)$/i, "");
-    if (/^warm\s+/i.test(base)) { note.push("Warm"); base = base.replace(/^warm\s+/i, ""); }
-    if (/^อบเชยผง$/.test(base)) base = "อบเชย";
     return { source: value, base, note };
   }
 };
@@ -40,7 +38,7 @@ const ingredientContext = parse([
   "Baking powder approximately"
 ].join("\n"));
 assert.deepEqual(Array.from(ingredientContext.ingredients, item => item.name), [
-  "Milk", "อบเชยผง", "ทาร์ตเชลล์", "Baking Powder"
+  "Milk", "อบเชย", "ทาร์ตเชลล์", "Baking Powder"
 ], "Measured ingredient context must outrank action-like prefixes and canonicalize in the source language");
 assert.equal(ingredientContext.ingredients[0].used, 200);
 assert.equal(ingredientContext.ingredients[0].usageUnit, "ml");
@@ -74,7 +72,7 @@ const thaiLexicalNames = parse([
   "ทาเนยที่พิมพ์",
   "อบจนสุก"
 ].join("\n"));
-assert.deepEqual(Array.from(thaiLexicalNames.ingredients, item => item.name), ["อบเชยผง", "ทาร์ตเชลล์"]);
+assert.deepEqual(Array.from(thaiLexicalNames.ingredients, item => item.name), ["อบเชย", "ทาร์ตเชลล์"]);
 assert.match(thaiLexicalNames.instructions, /ทาเนยที่พิมพ์/);
 assert.match(thaiLexicalNames.instructions, /อบจนสุก/);
 
