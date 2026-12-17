@@ -7,12 +7,12 @@ on:
       - "smart-import-core.js"
       - "smart-import-fixes.js"
       - "smart-import-intelligence.js"
-      - "smart-import-core.js"
       - "tests/**"
       - ".github/workflows/smart-import-tests.yml"
   pull_request:
     paths:
       - "app.js"
+      - "smart-import-core.js"
       - "smart-import-fixes.js"
       - "smart-import-intelligence.js"
       - "tests/**"
