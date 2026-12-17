@@ -39,7 +39,7 @@ const ingredientContext = parse([
   "ทาร์ตเชลล์ 1 ชิ้น",
   "Baking powder approximately"
 ].join("\n"));
-assert.deepEqual(ingredientContext.ingredients.map(item => item.name), [
+assert.deepEqual(Array.from(ingredientContext.ingredients, item => item.name), [
   "Milk", "อบเชย", "ทาร์ตเชลล์", "Baking Powder"
 ], "Measured ingredient context must outrank action-like prefixes and canonicalize in the source language");
 assert.equal(ingredientContext.ingredients[0].used, 200);
@@ -59,8 +59,8 @@ const thaiUnits = parse([
   "ร่อนแป้งและน้ำตาลเข้าด้วยกัน",
   "อบที่ 170°C ประมาณ 25 นาที"
 ].join("\n"));
-assert.deepEqual(thaiUnits.ingredients.map(item => item.used), [180, 0.5, 1]);
-assert.deepEqual(thaiUnits.ingredients.map(item => item.usageUnit), ["g", "tsp", "tbsp"]);
+assert.deepEqual(Array.from(thaiUnits.ingredients, item => item.used), [180, 0.5, 1]);
+assert.deepEqual(Array.from(thaiUnits.ingredients, item => item.usageUnit), ["g", "tsp", "tbsp"]);
 assert.match(thaiUnits.instructions, /ร่อนแป้งและน้ำตาล/);
 assert.match(thaiUnits.instructions, /อบที่ 170°C/);
 assert.equal(thaiUnits.ingredients.length, 3, "Thai method actions must not leak into ingredients");
@@ -74,7 +74,7 @@ const thaiLexicalNames = parse([
   "ทาเนยที่พิมพ์",
   "อบจนสุก"
 ].join("\n"));
-assert.deepEqual(thaiLexicalNames.ingredients.map(item => item.name), ["อบเชย", "ทาร์ตเชลล์"]);
+assert.deepEqual(Array.from(thaiLexicalNames.ingredients, item => item.name), ["อบเชย", "ทาร์ตเชลล์"]);
 assert.match(thaiLexicalNames.instructions, /ทาเนยที่พิมพ์/);
 assert.match(thaiLexicalNames.instructions, /อบจนสุก/);
 
