@@ -1347,8 +1347,8 @@ function importSmartIngredients(){
   const pureCandidates=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates:()=>[];
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(x=>!x.hidden);
-    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
+    const exactCandidates=(isChoice||item.reviewRequired)?[]:pureCandidates(item.name).filter(x=>!x.hidden);
+    const recognition=(isChoice||item.reviewRequired)?null:recognizeRebelIngredient(item.originalName||item.name);
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(item.name):"";
     const categoryCandidates=category?db.ingredients.filter(lib=>
@@ -1358,9 +1358,9 @@ function importSmartIngredients(){
     // ingredient's own Library category instead of exposing the whole Library.
     const candidates=recognition&&recognition.brand?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
-    const match=item.ingredientId
+    const match=item.reviewRequired?null:(item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&!x.hidden)
-      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null);
+      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null));
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)&&!x.hidden):pureCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
