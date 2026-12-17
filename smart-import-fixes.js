@@ -664,7 +664,8 @@
         const sourceHtml=source?'<small class="smart-review-source">ต้นฉบับ: '+escape(source)+'</small>':"";
         const alternatives=item.choiceType==="one-of"&&Array.isArray(item.alternativeDetails)
           ?'<small class="smart-review-choice">ตัวเลือกหนึ่งอย่าง: '+item.alternativeDetails.map(x=>escape(x.source||x.name||"")).join(" / ")+'</small>':"";
-        const status=matched?"พบชื่อหลักใน Library":(candidates.length?"พบรายการในหมวดเดียวกัน":"ยังไม่พบรายการในหมวดนี้");
+        const exactCount=(item.exactCandidateIds||[]).length;
+        const status=matched?"พบชื่อหลักใน Library":exactCount>1?"ชื่อกำกวม พบหลายรายการที่ตรงกันใน Library":exactCount===1?"พบชื่อที่ตรงกัน โปรดยืนยันด้วยตนเอง":(candidates.length?"ไม่พบชื่อที่ตรงกัน แต่มีตัวเลือกในหมวดเดียวกัน":"ยังไม่พบรายการในหมวดนี้");
         const quantity=Number(item.used)>0?item.used+" "+escape(item.usageUnit):"ยังไม่ระบุปริมาณ";
         return '<div class="smart-review-item" data-smart-review-index="'+index+'">'+groupLabels+'<b>'+escape(item.name)+'</b>'+sourceHtml+alternatives+
           (item.reviewRequired?'<small class="smart-review-choice">กรุณาตรวจสอบชื่อและปริมาณจากต้นฉบับ</small>':"")+
