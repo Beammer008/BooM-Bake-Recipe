@@ -971,6 +971,17 @@
       finalSeen.add(key);return true;
     }).map(item=>item.line);
     result.instructions=sourceOrdered.join("\n");
+    // Final invariant: timeline headings are Method metadata, never costable ingredients.
+    const isTimelineHeading=value=>/^(?:master\\s+execution\\s+timeline|execution\\s+timeline|production\\s+timeline|master\\s+timeline|ลำดับเวลาการทำงาน|ไทม์ไลน์การทำงาน)$/i.test(normalize(value).replace(/[：:]+$/,""));
+    const stripTimelineRows=items=>(Array.isArray(items)?items:[]).filter(item=>{
+      const name=clean(item&&item.name);
+      const source=clean(item&&(item.sourceOriginalText||item.sourceText));
+      return !isTimelineHeading(name)&&!isTimelineHeading(source);
+    });
+    result.ingredients=stripTimelineRows(result.ingredients);
+    result.components=(Array.isArray(result.components)?result.components:[]).map(component=>Object.assign({},component,{
+      ingredients:stripTimelineRows(component&&component.ingredients)
+    }));
     result.rawSource=original;
     return result;
   };
