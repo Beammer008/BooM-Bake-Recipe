@@ -108,16 +108,26 @@ try {
             used: row.querySelector(".used-qty").value,
             usageUnit: row.querySelector(".used-unit").value,
             groupName: ingredientGroupForRow(row),
-            sourceText: row.dataset.sourceText || ""
+            sourceText: row.dataset.sourceText || "",
+            libraryId: row.dataset.libraryId || "",
+            libraryName: db.ingredients.find(item => String(item.id) === String(row.dataset.libraryId || ""))?.name || ""
           })),
         libraryCount: db.ingredients.length
       }));
 
       assert.equal(applied.draft.name, parsed.name, fixture.name + ": Apply recipe title");
       assert.equal(applied.rows.length, parsed.ingredients.length, fixture.name + ": Apply row count");
-      assert.deepEqual(applied.rows.map(item => item.name),
-        review.map(item => item.matchId ? item.libraryName : item.name),
-        fixture.name + ": Apply names must resolve to the selected Library item while preserving source order");
+      assert.deepEqual(applied.rows.map(item => item.sourceText), parsed.ingredients.map(item => item.sourceText || ""),
+        fixture.name + ": Apply must preserve each original ingredient line and its order");
+      applied.rows.forEach((item, index) => {
+        if (item.libraryId) {
+          assert.ok(item.libraryName, fixture.name + ": matched row must reference an existing Library item");
+          assert.equal(item.name, item.libraryName, fixture.name + ": displayed name must match its Library record");
+        } else {
+          assert.equal(item.name, parsed.ingredients[index].name,
+            fixture.name + ": unmatched recipe-only name must remain unchanged");
+        }
+      });
       assert.deepEqual(applied.rows.map(item => normalize(item.used)), parsed.ingredients.map(item => normalize(item.used)),
         fixture.name + ": Apply ingredient quantities");
       assert.deepEqual(applied.rows.map(item => normalize(item.usageUnit)), parsed.ingredients.map(item => normalize(item.usageUnit)),
