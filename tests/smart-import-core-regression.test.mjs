@@ -16,7 +16,7 @@ const library = [
   { id: "salt", name: "Salt", nameTh: "เกลือ", nameEn: "Salt", aliases: ["sea salt"] },
   { id: "flour", name: "Flour", nameTh: "แป้ง", nameEn: "Flour", aliases: ["bread flour", "all-purpose flour"] },
   { id: "cream", name: "Cream", nameTh: "ครีม", nameEn: "Cream", aliases: ["whipping cream", "double cream"] },
-  { id: "egg", name: "Egg", nameTh: "ไข่", nameEn: "Egg", aliases: ["eggs", "egg yolk", "egg yolks", "egg white", "egg whites"] },
+  { id: "egg", name: "Egg", nameTh: "ไข่", nameEn: "Egg", aliases: ["eggs", "egg yolk", "egg yolks", "egg white", "egg whites", "whole egg", "whole eggs", "liquid whole egg"] },
   { id: "gelatin", name: "Gelatin", nameTh: "เจลาติน", nameEn: "Gelatin", aliases: ["gelatine"] },
   { id: "orange", name: "Orange", nameTh: "ส้ม", nameEn: "Orange", aliases: ["fresh orange"] },
   { id: "vanilla", name: "Vanilla Extract", nameTh: "กลิ่นวานิลลา", nameEn: "Vanilla Extract", aliases: ["vanilla extract"] }
