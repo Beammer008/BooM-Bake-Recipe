@@ -71,14 +71,17 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  }
  function normalizeIngredientName(value){
    const source=clean(value);let name=source,ingredientId="",preparationNote="";
-   const normalizedSource=source.replace(/^(?:warm|warmed|heated)\s+/i,"");
-   const prefixNote=normalizedSource!==source?"Warm":"";
+   const breakdownMatch=source.match(/\s*\(([^()]*(?:\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|grams?|kg|ml|tsp|tbsp|cups?|oz|lb|กรัม|มล\\.?|ช้อนชา|ช้อนโต๊ะ)[^()]*)\)\s*$/i);
+   const sourceWithoutBreakdown=breakdownMatch?source.slice(0,breakdownMatch.index).trim():source;
+   const normalizedSource=sourceWithoutBreakdown.replace(/^(?:warm|warmed|heated)\s+/i,"");
+   const prefixNote=normalizedSource!==sourceWithoutBreakdown?"Warm":"";
+   const breakdownNote=breakdownMatch?"Quantity breakdown: "+breakdownMatch[1]:"";
    try{
      const parser=window.rbIngredientCore;
      const parsed=parser&&typeof parser.parseName==="function"?parser.parseName(normalizedSource):null;
      if(parsed&&parsed.base){
        name=parsed.base;
-       preparationNote=[prefixNote,...(Array.isArray(parsed.note)?parsed.note:[])].filter(Boolean).join("; ");
+       preparationNote=[breakdownNote,prefixNote,...(Array.isArray(parsed.note)?parsed.note:[])].filter(Boolean).join("; ");
        let candidates=[];
        if(typeof window.rbPureSmartCandidates==="function"){
          try{candidates=window.rbPureSmartCandidates(parsed.base)||[];}catch(_){candidates=[];}

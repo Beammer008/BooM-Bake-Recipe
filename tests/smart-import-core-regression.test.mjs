@@ -93,6 +93,16 @@ assert.equal(methodMeasured.ingredients.filter(item => normalize(item.name) === 
 assert.match(methodMeasured.instructions, /Warm milk 200 ml/);
 assert.match(methodMeasured.instructions, /อุ่นนม 200 มล/);
 
+const methodBreakdown = parse([
+  "Method Breakdown",
+  "Ingredients",
+  "46 g milk (26 g + 20 g)",
+  "Method",
+  "Add 26 g milk."
+].join("\n"));
+assert.equal(methodBreakdown.ingredients.filter(item => normalize(item.name) === "milk").length, 1,
+  "A method amount already included in a parenthetical ingredient total must not be duplicated");
+
 const recoveredOnly = parse([
   "Method Recovery",
   "Method",
