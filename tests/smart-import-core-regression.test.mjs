@@ -499,7 +499,7 @@ for (const fixture of realRecipeIdFixtures) {
   const parsed = parse(fixture.source);
   const actualIds = Array.from(parsed.ingredients, item => item.ingredientId);
   for (const id of fixture.expectedIds) {
-    assert.ok(actualIds.includes(id), fixture.name + ": expected Ingredient ID " + id);
+    assert.ok(actualIds.includes(id), fixture.name + ": expected Ingredient ID " + id + "; parsed=" + JSON.stringify(Array.from(parsed.ingredients, item => ({name:item.name,id:item.ingredientId,source:item.sourceText}))));
   }
 }
 
