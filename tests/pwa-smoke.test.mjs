@@ -50,9 +50,9 @@ try {
   assert.equal(installedManifest.version,"10.5.22",
     "The installed PWA manifest must advertise the same release as the app.");
   assert.equal(await page.evaluate(() => window.parseSmartRecipeContent?.parserId), "rb-smart-import-core-unified", "Unified Core parser must be the active parser after all legacy scripts load.");
-  assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.24/,
+  assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.22/,
     "The visible app version must match the installed PWA version.");
-  assert.match(await readFile("sw.js","utf8"),/10\.5\.24/,
+  assert.match(await readFile("sw.js","utf8"),/10\.5\.22/,
     "The service worker cache must be versioned with the same release.");
 
   const canonicalIngredients = await page.evaluate(() => ({
