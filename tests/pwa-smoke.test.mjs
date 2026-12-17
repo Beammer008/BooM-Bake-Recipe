@@ -1819,6 +1819,33 @@ Storage
     clearRecipeDraft();
   });
 
+  // Generic Butter is intentionally ambiguous: show exact Library choices, never auto-link.
+  await page.evaluate(()=>newRecipe());
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill("Ambiguous Butter Test\nIngredients\nButter 100 g");
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const butterRow=page.locator('#smartImportReviewList .smart-review-item[data-smart-review-index="0"]');
+  const butterSelect=butterRow.locator("select[data-smart-index]");
+  const butterCandidates=await butterSelect.locator("option").evaluateAll(options=>
+    options.filter(option=>option.value.startsWith("lib:")).map(option=>option.value)
+  );
+  assert.ok(butterCandidates.length>1,
+    "An ambiguous generic Butter name must display multiple matching Library choices.");
+  assert.match(await butterRow.textContent(),/ชื่อกำกวม|พบหลายรายการ/,
+    "The review must identify an ambiguous ingredient rather than claim it is missing.");
+  assert.equal(await butterSelect.inputValue(),"recipe",
+    "An ambiguous ingredient must default to recipe-only until the user explicitly selects a Library item.");
+  await butterSelect.selectOption(butterCandidates[0]);
+  await page.locator("#smartImportReview button.primary").click();
+  const selectedButter=await page.locator("#ingredientRows .ingredient-data-row").first().evaluate(row=>({
+    name:row.querySelector(".name-input").value,
+    libraryId:row.dataset.libraryId||""
+  }));
+  assert.equal(selectedButter.libraryId,butterCandidates[0].slice(4),
+    "The explicit ambiguous choice must persist the exact selected Ingredient ID.");
+  await page.evaluate(()=>{showPage("dashboard");clearRecipeDraft();});
+
   // Uncertain ingredients search on demand; no Library-wide dropdown is shown.
   await page.evaluate(() => {
     newRecipe();
