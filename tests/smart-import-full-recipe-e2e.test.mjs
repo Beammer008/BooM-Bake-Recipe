@@ -9,8 +9,8 @@ import { chromium } from "playwright";
 // Vanilla & Praline: https://www.treatshomemade.com/en/recipes/entremet-vanilla-praline/
 const fixtures = [
 {
-name:"Paris-Brest Entremets — Julien Alvarez / Sosa",count:45,
-components:["Crunchy Base","Hazelnut Sablé","Choux Pastry Sponge","Hazelnut Crémeux","Homemade 70/30 Hazelnut Praline","Light Hazelnut Praline Mousse","Gelatine Mass","Caramelia Azelia Glaze"],
+name:"Paris-Brest Entremets — Julien Alvarez / Sosa",count:46,
+components:["Crunchy Base","Hazelnut Sablé","Choux Pastry Sponge","Hazelnut Crémeux","Homemade 70/30 Hazelnut Praline","Light Hazelnut Praline Mousse","Gelatine Mass","Caramelia Azelia Glaze","DECORATION"],
 markers:["Melt the cocoa fat.","Bake for 20 minutes at 160 °C.","Bake for 9 to 11 minutes at 170 °C.","Bring to the boil.","Mix both products unheated."],
 source:[
 "Paris-Brest Entremets",
@@ -30,6 +30,7 @@ source:[
 "Sosa bovine gelatine 220 bloom 48655 8.3 g","Water 50 g",
 "CARAMELIA AZELIA GLAZE","Ingredients",
 "Valrhona Azelia 35% couverture 11603 430 g","Valrhona Caramelia 36% couverture 7098 430 g","Valrhona cocoa butter 160 43 g","Grape seed oil 87 g",
+"DECORATION","Ingredients","Raw hazelnut 50 g",
 "Method","Melt the cocoa fat. Add the hazelnut paste and the praline to obtain a uniform emulsion, then gently mix with the shortbread.","Bake for 20 minutes at 160 °C.","Bake for 9 to 11 minutes at 170 °C.","Bring to the boil.","Mix both products unheated."
 ].join("\n")
 },
