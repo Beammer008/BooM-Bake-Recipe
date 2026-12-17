@@ -40,7 +40,7 @@ const ingredientContext = parse([
   "Baking powder approximately"
 ].join("\n"));
 assert.deepEqual(ingredientContext.ingredients.map(item => item.name), [
-  "Milk", "Cinnamon", "ทาร์ตเชลล์", "Baking Powder"
+  "Milk", "อบเชย", "ทาร์ตเชลล์", "Baking Powder"
 ], "Measured ingredient context must outrank action-like prefixes and canonicalize in the source language");
 assert.equal(ingredientContext.ingredients[0].used, 200);
 assert.equal(ingredientContext.ingredients[0].usageUnit, "ml");
