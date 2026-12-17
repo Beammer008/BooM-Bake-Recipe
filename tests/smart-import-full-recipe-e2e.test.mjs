@@ -45,7 +45,7 @@ source:[
 "Hazelnut Praline Shell","Used products",
 "500 g","Prn-ha50cby","150 g","Tsk-gua01","300 g","Candied hazelnuts, coarsely chopped","150 g","Cocoa butter melted",
 "Caramel Insert","Used products",
-"10 g","Powdered gelatine (180 bloom)","60 g","Water","25 g","Maiz starch","145 g","Milk","290 g","35% cream","95 g","Glucose syrup","90 g","Sugar 1","2 pods","Vanilla beans - split, seeds scraped","285 g","Sugar 2",
+"10 g","Powdered gelatine (180 bloom)","60 g","Water","25 g","Maiz starch","145 g","Milk","290 g","35% cream","95 g","Glucose syrup","90 g","Sugar 1","2 pod(s)","Vanilla beans - 2 ea., split, seeds scraped","285 g","Sugar 2",
 "Dark Chocolate Mousse","Used products",
 "340 g","Eggs yolks","750 g","35% cream","450 g","Tsk-gua01","140 g","Sugar",
 "Shiny Dark Chocolate Glaze","Used products",
