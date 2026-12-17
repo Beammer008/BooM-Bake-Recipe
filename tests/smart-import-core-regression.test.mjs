@@ -158,4 +158,60 @@ assert.ok(connectors.ingredients.some(item => item.name === "Coconut"));
 assert.ok(connectors.ingredients.some(item => item.name === "Almond"),
   "AND connectors must preserve both unquantified ingredient names");
 
+const frenchRecipe = parse([
+  "Entremets vanille",
+  "Crémeux vanille",
+  "Ingrédients",
+  "1g de gélatine (6g d'eau)",
+  "1/2 gousse de vanille",
+  "Biscuit caramel",
+  "2 oeufs",
+  "1 pincée de levure chimique",
+  "Croustillant speculoos",
+  "15g de feuilletine ou crêpes dentelle",
+  "Préparation",
+  "Faire le crémeux. Réserver au froid."
+].join("\n"));
+assert.equal(frenchRecipe.ingredients.length, 5, "French ingredient headings and method headings must not become ingredients");
+assert.deepEqual(Array.from(frenchRecipe.components, component => component.title), [
+  "Crémeux vanille", "Biscuit caramel", "Croustillant speculoos"
+]);
+assert.ok(frenchRecipe.ingredients.some(item => item.name === "vanille" && item.used === 0.5 && item.usageUnit === "pcs"));
+assert.ok(frenchRecipe.ingredients.some(item => item.name === "Egg" && item.used === 2 && item.usageUnit === "pcs"));
+assert.ok(frenchRecipe.ingredients.some(item => item.name === "levure chimique" && item.usageUnit === "pinch"));
+assert.ok(frenchRecipe.ingredients.some(item => item.choiceType === "one-of" &&
+  item.alternatives.includes("feuilletine") && item.alternatives.includes("crêpes dentelle")));
+for (const heading of ["Crémeux vanille", "Biscuit caramel", "Croustillant speculoos"]) {
+  assert.ok(frenchRecipe.instructions.includes(heading), "French component heading must be retained in Method: " + heading);
+}
+assert.match(frenchRecipe.instructions, /Faire le crémeux/);
+assert.match(frenchRecipe.instructions, /Réserver au froid/);
+
+const preparationQualifier = parse([
+  "Butter Test",
+  "Ingredients",
+  "500 g unsalted butter, diced and softened"
+].join("\n"));
+assert.equal(preparationQualifier.ingredients.length, 1,
+  "Preparation qualifiers joined by 'and' must not be split into fake ingredients");
+
+const equipmentAndAssembly = parse([
+  "Opera Test",
+  "Ingredients",
+  "100 g flour",
+  "Equipment",
+  "Electric mixer",
+  "Palette knife",
+  "Method",
+  "Mix the flour.",
+  "Assembly",
+  "Assemble the cake."
+].join("\n"));
+assert.equal(equipmentAndAssembly.ingredients.length, 1, "Equipment items must not be imported as ingredients");
+assert.ok(!equipmentAndAssembly.components.some(component => component.title === "Assembly"),
+  "Plain Assembly is a Method heading, not an ingredient component");
+assert.match(equipmentAndAssembly.instructions, /Assembly/);
+assert.match(equipmentAndAssembly.instructions, /Assemble the cake/);
+assert.match(equipmentAndAssembly.productionDetails, /Total/);
+
 console.log("PASS: Smart Import core classification, Thai quantities, canonical matching, method recovery and connectors.");

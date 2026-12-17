@@ -39,32 +39,7 @@ function getQty(line){
    return {name:finalName,used:number(n),usageUnit:unit,approximate,
      quantityNote:approximate?"Approximate quantity in source":""};
  }
-   let s=clean(line).replace(/[.!?]+$/,"").replace(/^[*•]\s*/,"").replace(/^\d+[.)]\s+/,"").replace(/\s*\.{2,}\s*/g," ").trim();
-   const approximate=/^(?:about|approximately|approx\.?|around|roughly|circa)\s+/i.test(s);
-   s=s.replace(/^(?:about|approximately|approx\.?|around|roughly|circa)\s+/i,"");
-   let m=s.match(rangeRx);
-   if(m){
-     const unit=canonicalUnit(m[3]);
-     return {name:clean(m[4]),used:"",usageUnit:"",quantityNote:"Range in source: "+m[1]+" to "+m[2]+" "+m[3],
-       quantityRange:{min:number(m[1]),max:number(m[2]),unit},approximate,reviewRequired:true};
-   }
-   let n="",u="",name="";
-   m=s.match(qtyRx);
-   if(m){n=m[1];u=m[2]||"";name=m[3];}
-   else if((m=s.match(tailRx))){name=m[1];n=m[2];u=m[3];}
-   if(!n||!name||time.test(u))return null;
-   if(!u&&countable.test(name))u="pcs";
-   if(!u)return null;
-   const itemName=clean(name).replace(/^(?:of|the)\s+/i,"");
-   let unit=canonicalUnit(u);
-   if(/^(?:egg|eggs|yolk|yolks|white|whites|pod|pods|leaf|leaves|sprig|sprigs|stick|sticks|slice|slices|sheet|sheets|clove|cloves)$/i.test(unit))unit="pcs";
-   let finalName=itemName;
-   if(/^yolks?$/i.test(finalName)&&unit==="pcs")finalName="Egg yolk";
-   else if(/^whites?$/i.test(finalName)&&unit==="pcs")finalName="Egg white";
-   return {name:finalName,used:number(n),usageUnit:unit,approximate,
-     quantityNote:approximate?"Approximate quantity in source":""};
- }
- const ingredientHead=/^(?:ingredients?|ingrédients?|ingredient list|ingredients preparation|ingredients and preparation|ส่วนผสม|วัตถุดิบ)$/i,methodHead=/^(?:method|directions?|instructions?|preparation|préparation|préparations?|steps?|step by step instructions?|étapes?|etapes?|วิธีทำ|ขั้นตอนการทำ|ขั้นตอน|วิธีประกอบ)(?:\s+\d+(?:\s*[-–]\s*\d+)?)?$/i,notesHead=/^(?:notes?|tips?|หมายเหตุ|เคล็ดลับ|storage|shelf life)$/i;
+  const ingredientHead=/^(?:ingredients?|ingrédients?|ingredient list|ingredients preparation|ingredients and preparation|ส่วนผสม|วัตถุดิบ)$/i,methodHead=/^(?:method|directions?|instructions?|preparation|préparation|préparations?|steps?|step by step instructions?|étapes?|etapes?|วิธีทำ|ขั้นตอนการทำ|ขั้นตอน|วิธีประกอบ)(?:\s+\d+(?:\s*[-–]\s*\d+)?)?$/i,notesHead=/^(?:notes?|tips?|หมายเหตุ|เคล็ดลับ|storage|shelf life)$/i;
  const meta=/^(?:total weight|total dough weight|yield|makes|servings?|for\s+\d+\s+servings?|main recipe|specific material|specific equipment|composition|step\s*\d+|day\s*\d+|equipment|tools|utensils|matériel|matériels|équipement|équipements|pan size|mold size|mould size|tin size|size|diameter|difficulty|preparation time|total time|bake time)$/i;
   const action=/^(?:preheat|combine|cream|whisk|mix|melt|whip|prepare|heat|warm|boil|bake|cook|stir|fold|pour|spread|pipe|add|place|roast|toast|hydrate|emulsify|blend|strain|sieve|beat|knead|ferment|cool|chill|refrigerate|freeze|unmould|unmold|spray|glaze|decorate|assemble|assembling|divide|transfer|reserve|set aside|line|grease|sift|simmer|temper|bloom|dissolve|brew|steep|roll|cut|shape|rest|proof|brush|sprinkle|layer|press|drain|rinse|remove|cover|wrap|reduce|fill|insert|finish|serve|allow|leave|let|continue|repeat|ensure|meanwhile|then|finally|once|when|while|until|after|before|make|turn out|to make|to use|the mixture|the dough|the mousse|faire|réserver|chauffer|ajouter|mélanger|fouetter|verser|incorporer|cuire|laisser|monter|battre|préparer|réduire|refroidir|tamiser|fondre|étaler|démouler)\b/i;
 const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส่วนผสม|จน|ให้))|ผสม(?=(?:ส่วนผสม|แป้ง|เนย|ไข่|ครีม|น้ำ|จน|ให้))|นวด(?=(?:แป้ง|โด|จน|ให้))|ตะล่อม(?=(?:ส่วนผสม|แป้ง|ไข่ขาว|จน|ให้))|คน(?=(?:ส่วนผสม|จน|ให้|ตลอด))|เท(?=(?:ส่วนผสม|ลง|ใส่|ลงใน))|ร่อน(?=(?:แป้ง|ผง|ส่วนผสม))|อบ(?=(?:\s|ที่|จน|เค้ก|ขนม|ต่อ|ไฟ|ประมาณ))|ต้ม(?=(?:นม|น้ำ|ครีม|ส่วนผสม|จน|ให้))|เคี่ยว(?=(?:ส่วนผสม|ซอส|น้ำเชื่อม|จน|ให้))|แช่(?=(?:เจลาติน|เย็น|แข็ง|น้ำ|ตู้))|พัก(?=(?:แป้ง|โด|ส่วนผสม|ให้|จน|ไว้))|แบ่ง(?=(?:แป้ง|โด|ส่วนผสม|เป็น))|คลึง(?=(?:แป้ง|โด))|พับ(?=(?:แป้ง|โด|ส่วนผสม))|หมัก(?=(?:แป้ง|โด|จน|ไว้))|ปาด(?=(?:ครีม|ส่วนผสม|หน้า|ให้))|เกลี่ย(?=(?:ส่วนผสม|ให้))|บีบ(?=(?:ครีม|ส่วนผสม|ลง|เป็น))|หยอด(?=(?:ส่วนผสม|ลง|ใส่))|โรย(?=(?:น้ำตาล|ผง|ถั่ว|หน้า|ลง))|ประกอบ(?=(?:เค้ก|ชั้น|เข้าด้วยกัน))|ตกแต่ง(?=(?:หน้า|ด้วย|ให้))|ละลาย(?=(?:เนย|ช็อกโกแลต|น้ำตาล|เจลาติน|ส่วนผสม))|อุ่น(?=(?:นม|ครีม|น้ำ|เตา|ส่วนผสม|ให้))|ชง(?=(?:กาแฟ|ชา|โกโก้))|เตรียม(?=(?:ส่วนผสม|พิมพ์|ถาด|เตา|อุปกรณ์))|ขึ้นรูป|นำไป|นำเข้า|นำออก|ยกลง|ปั่น(?=(?:ส่วนผสม|ผลไม้|ให้))|กรอง(?=(?:ส่วนผสม|ซอส|ครีม))|ตั้งไฟ|ทา(?=(?:เนย|น้ำมัน|พิมพ์|ถาด|หน้า|ด้วย))|ตัด(?=(?:แบ่ง|เป็น|ชิ้น|ขอบ))|เติม(?=(?:น้ำ|นม|ส่วนผสม|น้ำตาล|ลง))|คลุก(?=(?:ส่วนผสม|แป้ง|ให้)))/u;
