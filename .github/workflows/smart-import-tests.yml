@@ -36,3 +36,18 @@ jobs:
         run: node tests/smart-import-role-classifier.test.mjs
       - name: Run Smart Import reasoning tests
         run: node tests/smart-import-intelligence.test.mjs
+      - name: Install Playwright and Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local PWA server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/rebel-baker-server.log 2>&1 &
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+      - name: Run four-recipe mobile UI acceptance tests
+        run: node tests/smart-import-four-entremets-ui-e2e.test.mjs
