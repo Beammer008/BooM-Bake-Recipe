@@ -5,7 +5,7 @@ import vm from "node:vm";
 const source = await readFile("smart-import-core.js", "utf8");
 const library = [
   { id: "baking-powder", name: "ผงฟู", nameTh: "ผงฟู", nameEn: "Baking Powder", aliases: ["baking powder"] },
-  { id: "milk", name: "Milk", nameTh: "นม", nameEn: "Milk", aliases: ["whole milk", "นมสด"] },
+  { id: "milk", name: "Milk", nameTh: "นม", nameEn: "Milk", aliases: ["whole milk", "long-life whole milk", "นมสด"] },
   { id: "cinnamon", name: "Cinnamon", nameTh: "อบเชย", nameEn: "Cinnamon", aliases: ["อบเชยผง"] },
   { id: "water", name: "Water", nameTh: "น้ำ", nameEn: "Water", aliases: ["น้ำเปล่า"] },
   { id: "granulated-sugar", name: "น้ำตาลทราย", nameTh: "น้ำตาลทราย", nameEn: "Granulated Sugar", aliases: ["น้ำตาล"] },
