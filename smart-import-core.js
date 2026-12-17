@@ -24,9 +24,19 @@ function getQty(line){
    m=s.match(unitOnlyRx);
    if(m)return {name:"Egg",used:number(m[1]),usageUnit:"pcs",approximate,quantityNote:approximate?"Approximate quantity in source":""};
    let n="",u="",name="";
-   m=s.match(qtyRx);
-   if(m){n=m[1];u=m[2]||"";name=m[3];}
-   else if((m=s.match(tailRx))){name=m[1];n=m[2];u=m[3];}
+   const leadingQty=s.match(qtyRx);
+   const trailingQty=s.match(tailRx);
+   // A leading percentage can describe an ingredient (e.g. 35% fat cream),
+   // while the actual recipe amount appears at the end of the same line.
+   // Prefer the trailing measured amount in that case; keep standalone
+   // percentages such as "2% cocoa powder" available as percentage quantities.
+   if(leadingQty && leadingQty[2]==="%" && trailingQty && trailingQty[3]!=="%"){
+     name=trailingQty[1];n=trailingQty[2];u=trailingQty[3];
+   }else if(leadingQty){
+     n=leadingQty[1];u=leadingQty[2]||"";name=leadingQty[3];
+   }else if(trailingQty){
+     name=trailingQty[1];n=trailingQty[2];u=trailingQty[3];
+   }
    if(u==="%"&&/(?:dark\s+)?chocolate|ช็อกโกแลต/i.test(name))return null;
    if(!n||!name||time.test(u))return null;
    if(!u&&countable.test(name))u="pcs";
