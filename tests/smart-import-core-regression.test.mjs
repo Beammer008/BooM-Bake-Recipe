@@ -371,6 +371,8 @@ assert.equal(assemblyInstructions.ingredients.length, 0,
   "An assembly section containing only component references and method text must not become ingredient rows.");
 assert.ok(!assemblyInstructions.components.some(component => /assembling and freezing/i.test(component.title)),
   "An unmeasured assembly section must remain a method heading even when later prose includes dimensions.");
+assert.ok(!assemblyInstructions.components.some(component => /vanilla insert/i.test(component.title)),
+  "An [Input] component reference inside assembly instructions must not create a new ingredient component.");
 assert.ok(assemblyInstructions.instructions.includes("Cover the bottom of the cake ring"),
   "Unmeasured assembly text must remain in the method.");
 
