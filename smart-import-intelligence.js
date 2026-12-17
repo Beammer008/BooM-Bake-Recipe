@@ -164,7 +164,7 @@
       const raw=clean(lines[i]);
       let m=raw.match(/^\[LAYER\s*\d+\s*:\s*(.+?)\]$/i);
       if(m){current=clean(m[1]);continue;}
-      const heading=raw.replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/[:：]\s*$/,"").trim();
+      const heading=raw.replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/\s*\((?:\d+\s+days? before|1 day before|2 days? before)\)\s*$/i,"").replace(/[:：]\s*$/,"").trim();
       m=heading.match(/^(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+)$/i);
       if(m){current=clean(m[1]);continue;}
       const candidate=(components||[]).find(component=>norm(component.title)===norm(heading));
