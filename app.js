@@ -7882,6 +7882,8 @@ renderLibrary=function(){
       else if(/plain|unsweetened/i.test(base))note.push("Plain / Unsweetened");
       base=isThai(base)?"โยเกิร์ต":"Yogurt";
     }
+    if(/^(?:powdered|powder)\s+gelatin(?:e)?$/i.test(base)){base="Gelatin";note.push("Powder");}
+    else if(/^gelatin(?:e)?\s+sheets?$/i.test(base)){base="Gelatin";note.push("Sheets");}
     if(/(?:gelatin|gelatine|เจลาติน)/i.test(base)&&/(?:powder|ผง)/i.test(base)){
       base=base.replace(/\bpowder\b/gi," ").replace(/ผง/g," ").replace(/\s+/g," ").trim();
       note.push("Powder");
