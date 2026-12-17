@@ -116,7 +116,7 @@ try {
    const review=await page.locator("#smartImportReviewList .smart-review-item").evaluateAll(nodes=>nodes.map(n=>({
     name:n.querySelector("b")?.textContent?.trim()||"",
     source:n.querySelector(".smart-review-source")?.textContent||"",
-    choice:n.querySelector("select[data-smart-index]")?.value||""
+    choice:n.querySelector("[data-smart-index]")?.value||""
    })));
    assert.equal(review.length,parsed.ingredients.length,fixture.name+": full review count");
    assert.deepEqual(review.map(x=>x.name),parsed.ingredients.map(x=>x.name),fixture.name+": review names/order");
