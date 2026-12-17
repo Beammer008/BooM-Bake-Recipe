@@ -85,7 +85,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    if(/^(?:fine|extra fine|superfine)\s+almond flour$/i.test(sourceWithoutPurpose)){
      name=sourceWithoutPurpose;
      preparationNote=[breakdownNote,purposeNote,prefixNote].filter(Boolean).join("; ");
-     return {name,ingredientId:"",preparationNote,reviewRequired:true};
+     return {name,ingredientId:"",preparationNote,reviewRequired:true,forceManualMatch:true};
    }
    try{
      const parser=window.rbIngredientCore;
@@ -184,7 +184,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
        return true;
      }
      const normalized=normalizeIngredientName(q.name);
-     const item={name:normalized.name,used:q.used||"",usageUnit:q.usageUnit||"",groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:q.name,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,quantityNote:q.quantityNote||"",quantityRange:q.quantityRange||null,reviewRequired:!!q.reviewRequired||!!q.approximate||!!normalized.reviewRequired};
+     const item={name:normalized.name,used:q.used||"",usageUnit:q.usageUnit||"",groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:q.name,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,quantityNote:q.quantityNote||"",quantityRange:q.quantityRange||null,reviewRequired:!!q.reviewRequired||!!q.approximate||!!normalized.reviewRequired,forceManualMatch:!!normalized.forceManualMatch};
      out.ingredients.push(item);current().ingredients.push(item);return true;
    }
    if(!unquantified||actionLine||raw.length>100||/[.!?]$/.test(raw))return false;
