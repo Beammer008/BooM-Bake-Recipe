@@ -27,9 +27,9 @@ const ingredientCore = {
     let base = String(value || "").trim();
     const note = [];
     base = base.replace(/\s+(?:approximately|approx\.?|about|around|roughly)$/i, "");
-    if(/\\b(yolk|white)\\b/i.test(base)&&/\\begg\\b/i.test(base)){note.push(/\\byolk\\b/i.test(base)?"Yolk":"White");base="Egg";}
-    if(/^(?:powdered|powder)\\s+gelatin(?:e)?$/i.test(base)||/^gelatin(?:e)?\\s+sheets?$/i.test(base))base="Gelatin";
-    const sugarPart=base.match(/^(sugar)\\s*(?:n\\s*)?([12])$/i);
+    if(/\b(yolk|white)\b/i.test(base)&&/\begg\b/i.test(base)){note.push(/\byolk\b/i.test(base)?"Yolk":"White");base="Egg";}
+    if(/^(?:powdered|powder)\s+gelatin(?:e)?$/i.test(base)||/^gelatin(?:e)?\s+sheets?$/i.test(base))base="Gelatin";
+    const sugarPart=base.match(/^(sugar)\s*(?:n\s*)?([12])$/i);
     if(sugarPart){base="Sugar";note.push("N"+sugarPart[2]);}
     return { source: value, base, note };
   }
