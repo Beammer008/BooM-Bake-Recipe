@@ -10,7 +10,7 @@ import { chromium } from "playwright";
 const fixtures = [
 {
 name:"Paris-Brest Entremets — Julien Alvarez / Sosa",count:46,
-components:["Crunchy Base","Hazelnut Sablé","Choux Pastry Sponge","Hazelnut Crémeux","Homemade 70/30 Hazelnut Praline","Light Hazelnut Praline Mousse","Gelatine Mass","Caramelia Azelia Glaze","DECORATION"],
+components:["Crunchy Base","HAZELNUT SABLÉ","CHOUX PASTRY SPONGE","HAZELNUT CRÉMEUX","Homemade 70/30 Hazelnut Praline","LIGHT HAZELNUT PRALINE MOUSSE","Gelatine Mass","CARAMELIA AZELIA GLAZE","DECORATION"],
 markers:["Melt the cocoa fat.","Bake for 20 minutes at 160 °C.","Bake for 9 to 11 minutes at 170 °C.","Bring to the boil.","Mix both products unheated."],
 source:[
 "Paris-Brest Entremets",
