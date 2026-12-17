@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const source = await readFile("smart-import-core.js", "utf8");
+const library = [
+  { id: "baking-powder", name: "ผงฟู", nameTh: "ผงฟู", nameEn: "Baking Powder", aliases: ["baking powder"] },
+  { id: "milk", name: "Milk", nameTh: "นม", nameEn: "Milk", aliases: ["whole milk", "นมสด"] },
+  { id: "cinnamon", name: "Cinnamon", nameTh: "อบเชย", nameEn: "Cinnamon", aliases: ["อบเชยผง"] },
+  { id: "water", name: "Water", nameTh: "น้ำ", nameEn: "Water", aliases: ["น้ำเปล่า"] }
+];
+const normalize = value => String(value || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim();
+const ingredientCore = {
+  parseName(value) {
+    let base = String(value || "").trim();
+    const note = [];
+    base = base.replace(/\s+(?:approximately|approx\.?|about|around|roughly)$/i, "");
+    if (/^warm\s+/i.test(base)) { note.push("Warm"); base = base.replace(/^warm\s+/i, ""); }
+    if (/^อบเชยผง$/.test(base)) base = "อบเชย";
+    return { source: value, base, note };
+  }
+};
+const window = {
+  rbIngredientCore: ingredientCore,
+  rbPureSmartCandidates(value) {
+    const key = normalize(value);
+    return library.filter(item => [item.name, item.nameTh, item.nameEn, ...(item.aliases || [])].some(name => normalize(name) === key));
+  }
+};
+vm.runInNewContext(source, { window });
+const parse = window.parseSmartRecipeContent;
+assert.equal(typeof parse, "function", "Core parser must publish its parser");
+
+const ingredientContext = parse([
+  "Ingredient Context",
+  "Ingredients",
+  "Warm milk 200 ml",
+  "อบเชยผง 10 g",
+  "ทาร์ตเชลล์ 1 ชิ้น",
+  "Baking powder approximately"
+].join("\n"));
+assert.deepEqual(ingredientContext.ingredients.map(item => item.name), [
+  "Milk", "Cinnamon", "ทาร์ตเชลล์", "Baking Powder"
+], "Measured ingredient context must outrank action-like prefixes and canonicalize in the source language");
+assert.equal(ingredientContext.ingredients[0].used, 200);
+assert.equal(ingredientContext.ingredients[0].usageUnit, "ml");
+assert.match(ingredientContext.ingredients[0].preparationNote, /Warm/);
+assert.equal(ingredientContext.ingredients[1].used, 10);
+assert.equal(ingredientContext.ingredients[2].used, 1);
+assert.equal(ingredientContext.ingredients[3].name, "Baking Powder");
+
+const thaiUnits = parse([
+  "Thai Units",
+  "ส่วนผสม",
+  "แป้งเค้ก ๑๘๐ ก.",
+  "น้ำตาล ๑/๒ ชช.",
+  "น้ำมัน 1 ชต.",
+  "วิธีทำ",
+  "ร่อนแป้งและน้ำตาลเข้าด้วยกัน",
+  "อบที่ 170°C ประมาณ 25 นาที"
+].join("\n"));
+assert.deepEqual(thaiUnits.ingredients.map(item => item.used), [180, 0.5, 1]);
+assert.deepEqual(thaiUnits.ingredients.map(item => item.usageUnit), ["g", "tsp", "tbsp"]);
+assert.match(thaiUnits.instructions, /ร่อนแป้งและน้ำตาล/);
+assert.match(thaiUnits.instructions, /อบที่ 170°C/);
+assert.equal(thaiUnits.ingredients.length, 3, "Thai method actions must not leak into ingredients");
+
+const thaiLexicalNames = parse([
+  "Thai Ingredient Names",
+  "ส่วนผสม",
+  "อบเชยผง",
+  "ทาร์ตเชลล์",
+  "วิธีทำ",
+  "ทาเนยที่พิมพ์",
+  "อบจนสุก"
+].join("\n"));
+assert.deepEqual(thaiLexicalNames.ingredients.map(item => item.name), ["อบเชย", "ทาร์ตเชลล์"]);
+assert.match(thaiLexicalNames.instructions, /ทาเนยที่พิมพ์/);
+assert.match(thaiLexicalNames.instructions, /อบจนสุก/);
+
+const methodMeasured = parse([
+  "Method Measured",
+  "Ingredients",
+  "200 ml milk",
+  "Method",
+  "Warm milk 200 ml.",
+  "อุ่นนม 200 มล.",
+  "Whisk until smooth."
+].join("\n"));
+assert.equal(methodMeasured.ingredients.filter(item => normalize(item.name) === "milk").length, 1,
+  "Method recovery must not duplicate an ingredient already listed in the recipe");
+assert.match(methodMeasured.instructions, /Warm milk 200 ml/);
+assert.match(methodMeasured.instructions, /อุ่นนม 200 มล/);
+
+const recoveredOnly = parse([
+  "Method Recovery",
+  "Method",
+  "Warm milk 200 ml.",
+  "อุ่นน้ำ 50 มล.",
+  "Whisk until smooth."
+].join("\n"));
+assert.ok(recoveredOnly.ingredients.some(item => normalize(item.name) === "milk" && item.used === 200),
+  "An explicitly measured English ingredient in a Method sentence must be recovered");
+assert.ok(recoveredOnly.ingredients.some(item => item.name === "น้ำ" && item.used === 50),
+  "An explicitly measured Thai ingredient in a Method sentence must be recovered");
+assert.match(recoveredOnly.instructions, /Warm milk 200 ml/);
+assert.match(recoveredOnly.instructions, /อุ่นน้ำ 50 มล/);
+
+const connectors = parse([
+  "Connector Test",
+  "Ingredients",
+  "120 ml coconut milk or dairy milk",
+  "50 g oats and black sesame",
+  "Homemade Coconut & Almond Praline paste",
+  "Method",
+  "Mix the ingredients."
+].join("\n"));
+assert.ok(connectors.ingredients.some(item => item.choiceType === "one-of" &&
+  item.alternatives.length === 2 && item.alternatives.some(name => /coconut milk/i.test(name)) &&
+  item.alternatives.some(name => /dairy milk/i.test(name))),
+"OR must preserve both choices as one selectable alternative group");
+assert.ok(connectors.ingredients.some(item => item.name === "oats"));
+assert.ok(connectors.ingredients.some(item => item.name === "black sesame"));
+assert.ok(connectors.ingredients.some(item => item.name === "Coconut"));
+assert.ok(connectors.ingredients.some(item => item.name === "Almond"),
+  "AND connectors must preserve both unquantified ingredient names");
+
+console.log("PASS: Smart Import core classification, Thai quantities, canonical matching, method recovery and connectors.");
