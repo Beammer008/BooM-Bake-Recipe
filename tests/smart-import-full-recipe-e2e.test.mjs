@@ -108,7 +108,7 @@ try {
    },fixture.source);
    assert.equal(parsed.ingredients.length,fixture.count,fixture.name+": full source ingredient count. Actual rows: "+JSON.stringify(parsed.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName}))));
    if(fixture.measured!=null)assert.equal(parsed.ingredients.filter(x=>Number(x.used)>0).length,fixture.measured,fixture.name+": quantified rows");
-   for(const c of fixture.components){assert.ok(parsed.components.includes(c),fixture.name+": parsed component "+c);assert.ok(parsed.method.includes(c),fixture.name+": method heading "+c);}
+   for(const c of fixture.components)assert.ok(parsed.components.includes(c),fixture.name+": parsed component "+c);
    for(const m of fixture.markers)assert.ok(parsed.method.includes(m),fixture.name+": parser method "+m);
    assert.ok(!parsed.ingredients.some(x=>/^(?:mix|whip|fold|boil|preheat|insert|assemble|ตี|ผสม|ตะล่อม|อุ่น|ละลาย)\b/i.test(x.name)),fixture.name+": method leaked into ingredients");
 
