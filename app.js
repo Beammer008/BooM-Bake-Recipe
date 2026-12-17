@@ -5542,9 +5542,9 @@ function applySmartImportReview() {
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "recipe-add-to-library";
-    addBtn.textContent = "＋";
+    addBtn.textContent="＋";
     addBtn.title = "Add to Ingredient Library";
-    addBtn.setAttribute("aria-label", "Add to Ingredient Library");
+    addBtn.setAttribute("aria-label","Add to Ingredient Library");
     addBtn.hidden = !!linked || !rawName;
     addBtn.addEventListener("click", function() { addRecipeIngredientToLibrary(addBtn); });
     if (first) first.appendChild(addBtn);
