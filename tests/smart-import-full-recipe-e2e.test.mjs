@@ -55,7 +55,7 @@ source:[
 },
 {
 name:"Amacuma Entremets — Valrhona",count:29,
-components:["ORANGE & TURMERIC CONFIT","CARAMELIZED ALMOND & HAZELNUT PRALINÉ INTENSE CRÉMEUX","MOIST VANILLA SPONGE CAKE","IVOIRE & VANILLA LIGHT MOUSSE","ABSOLU SPRAY GLAZE","Assembly and finishing"],
+components:["ORANGE & TURMERIC CONFIT","CARAMELIZED ALMOND & HAZELNUT PRALINÉ INTENSE CRÉMEUX","MOIST VANILLA SPONGE CAKE","IVOIRE & VANILLA LIGHT MOUSSE","ABSOLU SPRAY GLAZE"],
 markers:["Heat to 115°F (45°C), add the sugar and pectin mixture and bring to a boil.","Leave to set in the refrigerator, ideally for 12 hours at 40°F (4°C).","When the mixture reaches 85°F (30°C), pour it into the whipped cream.","Use it immediately in a spray gun at approx. 175°F (80°C)."],
 source:[
 "Amacuma Entremets",
