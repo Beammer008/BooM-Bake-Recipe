@@ -469,6 +469,10 @@ const coreItems=[
   {id:"pandan",name:"Pandan Juice",nameTh:"น้ำใบเตย",nameEn:"Pandan Juice",aliases:["น้ำใบเตย"]},
   {id:"color",name:"Food Coloring",nameTh:"สีผสมอาหาร",nameEn:"Food Coloring",aliases:["สีผสมอาหาร"]},
   {id:"milk",name:"Whole Milk",nameTh:"นมสด",nameEn:"Whole Milk",aliases:["นม"]},
+  {id:"cream",name:"Cream",nameTh:"ครีม",nameEn:"Cream"},
+  {id:"egg",name:"Egg",nameTh:"ไข่",nameEn:"Egg"},
+  {id:"gelatin",name:"Gelatin",nameTh:"เจลาติน",nameEn:"Gelatin",aliases:["gelatine"]},
+  {id:"sugar",name:"Sugar",nameTh:"น้ำตาล",nameEn:"Sugar"},
   {id:"water",name:"Water",nameTh:"น้ำเปล่า",nameEn:"Water",aliases:["น้ำ","น้ำเปล่า"]},
   {id:"butter",name:"Unsalted Butter",nameTh:"เนยจืด",nameEn:"Unsalted Butter",aliases:["เนยจืด","เนย"]},
   {id:"cornstarch",name:"Cornstarch",nameTh:"แป้งข้าวโพด",nameEn:"Cornstarch",aliases:["แป้งข้าวโพด"]},
@@ -509,6 +513,18 @@ assert.ok(coreHelpers.parseName("เนยจืดนิ่ม").note.includes(
 assert.ok(coreHelpers.parseName("เนยจืดสำหรับรีด").note.includes("For lamination"));
 assert.ok(coreHelpers.parseName("เนยจืด สำหรับทาพิมพ์").note.includes("For greasing pan"));
 assert.ok(coreHelpers.parseName("เนื้อมะพร้าวหั่นเต๋า").note.includes("Diced"),"Thai diced preparation is separated from Coconut identity");
+assert.equal(coreHelpers.parseName("Long-life whole milk").base,"whole milk");
+assert.equal(resolveCore("Long-life whole milk")?.id,"milk","Long-life milk descriptors must resolve to the milk Library identity.");
+assert.equal(coreHelpers.parseName("35% fat long-life cream").base,"cream");
+assert.equal(resolveCore("35% fat long-life cream")?.id,"cream","Fat and shelf-life descriptors must not block cream matching.");
+assert.equal(coreHelpers.parseName("Liquid whole egg").base,"Egg");
+assert.equal(resolveCore("Liquid whole egg")?.id,"egg","Liquid whole egg must resolve to the Egg Library identity.");
+assert.equal(coreHelpers.parseName("Powdered gelatine 220 Bloom").base,"Gelatin");
+assert.equal(resolveCore("Powdered gelatine 220 Bloom")?.id,"gelatin","Bloom strength and powder form must not block gelatin matching.");
+assert.equal(coreHelpers.parseName("Water for the gelatin").base,"Water");
+assert.equal(resolveCore("Water for the gelatin")?.id,"water","Gelatin hydration water must resolve to Water.");
+assert.equal(coreHelpers.parseName("Sugar 1").base,"Sugar");
+assert.equal(resolveCore("Sugar 1")?.id,"sugar","Numbered sugar components must resolve to Sugar.");
 assert.ok(app.includes('["coconut","มะพร้าว","Coconut","nuts_seeds"'),"Coconut must exist as a seeded Library ingredient");
 assert.ok(app.includes(`value="alternative:'+optionIndex+'">เลือก `),
   "Review must offer each alternative as a separately selectable ingredient.");
