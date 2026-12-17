@@ -5180,7 +5180,7 @@ function applySmartImportReview() {
     const key = function(value) {
       return typeof norm === "function"
         ? norm(value)
-        : clean(value).normalize("NFKC").toLowerCase().replace(/\\s+/g, " ");
+        : clean(value).normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
     };
 
     item.name = clean(item.name || item.nameTh || item.nameEn);
@@ -5927,7 +5927,7 @@ function applySmartImportReview() {
       const existing=rbFindExistingOrStagedIngredient(cleanName,stagedLibraryItems);
       if(existing)return existing;
       const isThai=/[\u0E00-\u0E7F]/.test(cleanName),cat=window.rbIngredientClassify(cleanName);
-      lib=rbNormalizeIngredientRecord({
+      const lib=rbNormalizeIngredientRecord({
         id:uid(),name:cleanName,nameTh:isThai?cleanName:"",nameEn:isThai?"":cleanName,
         type:cat,categoryId:cat,source:"user",systemDefault:false,brand:"",
         aliases:[],packQty:0,packUnit:(item.usageUnit==="ml"||item.usageUnit==="L")?"ml":(item.usageUnit==="pcs"?"pcs":"g"),packPrice:0,
