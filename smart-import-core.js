@@ -84,30 +84,28 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    try{
      const parser=window.rbIngredientCore;
      const parsed=parser&&typeof parser.parseName==="function"?parser.parseName(normalizedSource):null;
-     if(parsed&&parsed.base){
-       const sourceKey=norm(source),baseKey=norm(parsed.base);
-       const almondAliases=["almond flour","almond meal","ground almond","ground almonds","almond powder","white almond powder","อัลมอนด์ป่น","ผงอัลมอนด์"];
-       const coffeeAliases=["espresso","espresso coffee","espresso powder","เอสเพรสโซ","เอสเปรสโซ"];
-       const forcedCanonical=almondAliases.includes(sourceKey)||almondAliases.includes(baseKey)?"Almond":
-         coffeeAliases.includes(sourceKey)||coffeeAliases.includes(baseKey)?"Coffee":"";
-       const lookupName=forcedCanonical||parsed.base;
-       name=lookupName;
-       preparationNote=[breakdownNote,purposeNote,prefixNote,...(Array.isArray(parsed.note)?parsed.note:[])].filter(Boolean).join("; ");
-       let candidates=[];
-       if(typeof window.rbPureSmartCandidates==="function"){
-         try{candidates=window.rbPureSmartCandidates(lookupName)||[];}catch(_){candidates=[];}
-       }
-       const unique=new Map(candidates.filter(item=>item&&!item.hidden).map(item=>[String(item.id),item]));
-       const found=unique.size===1?Array.from(unique.values())[0]:null;
-       if(found){
-         const sourceIsThai=/[\u0E00-\u0E7F]/.test(source);
-         const recordName=clean(found.name);
-         const recordIsThai=/[\u0E00-\u0E7F]/.test(recordName);
-         const english=clean(found.nameEn)||(!recordIsThai?recordName:"");
-         const thai=clean(found.nameTh)||(recordIsThai?recordName:"");
-         name=forcedCanonical||(sourceIsThai?(thai||english||parsed.base):(english||thai||parsed.base));
-         ingredientId=found.id==null?"":found.id;
-       }
+     const sourceKey=norm(source),baseKey=norm(parsed&&parsed.base||"");
+     const almondAliases=["almond flour","almond meal","ground almond","ground almonds","almond powder","white almond powder","อัลมอนด์ป่น","ผงอัลมอนด์"];
+     const coffeeAliases=["espresso","espresso coffee","espresso powder","เอสเพรสโซ","เอสเปรสโซ"];
+     const forcedCanonical=almondAliases.includes(sourceKey)||almondAliases.includes(baseKey)?"Almond":
+       coffeeAliases.includes(sourceKey)||coffeeAliases.includes(baseKey)?"Coffee":"";
+     const lookupName=forcedCanonical||(parsed&&parsed.base)||normalizedSource;
+     if(forcedCanonical||parsed&&parsed.base)name=forcedCanonical||parsed.base;
+     preparationNote=[breakdownNote,purposeNote,prefixNote,...(Array.isArray(parsed&&parsed.note)?parsed.note:[])].filter(Boolean).join("; ");
+     let candidates=[];
+     if(lookupName&&typeof window.rbPureSmartCandidates==="function"){
+       try{candidates=window.rbPureSmartCandidates(lookupName)||[];}catch(_){candidates=[];}
+     }
+     const unique=new Map(candidates.filter(item=>item&&!item.hidden).map(item=>[String(item.id),item]));
+     const found=unique.size===1?Array.from(unique.values())[0]:null;
+     if(found){
+       const sourceIsThai=/[\u0E00-\u0E7F]/.test(source);
+       const recordName=clean(found.name);
+       const recordIsThai=/[\u0E00-\u0E7F]/.test(recordName);
+       const english=clean(found.nameEn)||(!recordIsThai?recordName:"");
+       const thai=clean(found.nameTh)||(recordIsThai?recordName:"");
+       name=forcedCanonical||(sourceIsThai?(thai||english||lookupName):(english||thai||lookupName));
+       ingredientId=found.id==null?"":found.id;
      }
    }catch(_){}
    return {name,ingredientId,preparationNote};
