@@ -160,6 +160,17 @@ assert.ok(connectors.ingredients.some(item => item.name === "Coconut"));
 assert.ok(connectors.ingredients.some(item => item.name === "Almond"),
   "AND connectors must preserve both unquantified ingredient names");
 
+const separatelyMeasured = parse([
+  "Measured Connectors",
+  "Ingredients",
+  "100 g butter and 50 g mascarpone cheese",
+  "2% cocoa powder"
+].join("\n"));
+assert.deepEqual(Array.from(separatelyMeasured.ingredients, item => item.used), [100, 50, 2]);
+assert.deepEqual(Array.from(separatelyMeasured.ingredients, item => item.usageUnit), ["g", "g", "%"]);
+assert.equal(separatelyMeasured.ingredients.length, 3,
+  "Each measured ingredient joined by AND must keep its own amount and unit");
+
 const firstLineIngredient = parse("12 g dragonfruit powder");
 assert.equal(firstLineIngredient.recipeName, "", "A quantity-first source line must not be mistaken for a recipe title");
 assert.equal(firstLineIngredient.ingredients.length, 1, "A quantity-first source line must remain an ingredient");

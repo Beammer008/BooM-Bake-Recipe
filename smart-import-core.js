@@ -6,7 +6,7 @@
 function parseSmartRecipeContent(raw){
  const lines=String(raw||"").replace(/\r/g,"").split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",sourceCredit:"",composition:"",components:[],rawSource:String(raw||"")};
  const clean=s=>String(s||"").replace(/\u00a0/g," ").trim(),norm=s=>clean(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}%]+/gu," ").trim();
- const qty="(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|[๐-๙\\d]+\\s+[๐-๙\\d]+\\/[๐-๙\\d]+|[๐-๙\\d]+\\/[๐-๙\\d]+|\\d+(?:[.,]\\d+)?|[๐-๙\\d]+(?:[.,][๐-๙\\d]+)?|[½⅓⅔¼¾⅛⅜⅝⅞])",units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|packages?|packs?|each|ea|pods?|eggs?|yolks?|whites?|leaves?|sprigs?|sticks?|slices?|sheets?|cloves?|pinches?|drops?|oeufs?|œufs?|gousses?|pincées?|pincees?|ฟอง|ชิ้น|เม็ด|ฝัก|ใบ|ก้าน|กลีบ|ลูก|แผ่น|แท่ง|หัว|ซอง|กระป๋อง|ขวด|ห่อ|กรัม|กก\\.?|กิโลกรัม|มล\\.?|ลิตร|ช้อนโต๊ะ|ช้อนชา|ถ้วย|ก\\.?|ชช\\.?|ชต\\.?";
+ const qty="(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|[๐-๙\\d]+\\s+[๐-๙\\d]+\\/[๐-๙\\d]+|[๐-๙\\d]+\\/[๐-๙\\d]+|\\d+(?:[.,]\\d+)?|[๐-๙\\d]+(?:[.,][๐-๙\\d]+)?|[½⅓⅔¼¾⅛⅜⅝⅞])",units="%|g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|packages?|packs?|each|ea|pods?|eggs?|yolks?|whites?|leaves?|sprigs?|sticks?|slices?|sheets?|cloves?|pinches?|drops?|oeufs?|œufs?|gousses?|pincées?|pincees?|ฟอง|ชิ้น|เม็ด|ฝัก|ใบ|ก้าน|กลีบ|ลูก|แผ่น|แท่ง|หัว|ซอง|กระป๋อง|ขวด|ห่อ|กรัม|กก\\.?|กิโลกรัม|มล\\.?|ลิตร|ช้อนโต๊ะ|ช้อนชา|ถ้วย|ก\\.?|ชช\\.?|ชต\\.?";
  const qtyRx=new RegExp("^("+qty+")\\s*("+units+")?\\s+(.+)$","i"),tailRx=new RegExp("^(.+?)\\s+("+qty+")\\s*("+units+")$","i"),rangeRx=new RegExp("^(?:about|approximately|approx\\.?|around|roughly|circa)?\\s*("+qty+")\\s*(?:to|[-–—])\\s*("+qty+")\\s*("+units+")\\s+(.+)$","i"),unitOnlyRx=new RegExp("^("+qty+")\\s+(oeufs?|œufs?|eggs?)$","i");
  const countable=/\b(?:egg|eggs|oeuf|oeufs|œuf|œufs|yolk|yolks|white|whites|banana|bananas|apple|apples|orange|oranges|lemon|lemons|lime|limes|clove|cloves|pod|pods|gousse|gousses|leaf|leaves|sprig|sprigs|stick|sticks|slice|slices|sheet|sheets|piece|pieces|pincée|pincées|pincee|pincees)\b|ไข่|ฟอง|ชิ้น|เม็ด|ฝัก|ใบ|กลีบ/i,time=/^(?:sec|secs|second|seconds|min|mins|minute|minutes|hour|hours|hr|hrs|day|days|นาที|ชั่วโมง|วัน)$/i;
 function number(s){let v=String(s).replace(/[๐-๙]/g,d=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(d))).replace(",",".");const f={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};v=v.replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,a,b)=>Number(a)+f[b]);let m=v.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);m=v.match(/^(\d+)\/(\d+)$/);return m?+m[1]/+m[2]:Number(v);}
@@ -134,6 +134,20 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
        });
        return true;
      }
+   }
+   const measuredParts=raw.split(/\s*(?:\+|&|\band\b|และ|\bet\b)\s*/i).map(clean).filter(Boolean);
+   const measuredItems=measuredParts.map(part=>({part,quantity:getQty(part)}));
+   if(measuredItems.length>1&&measuredItems.every(entry=>entry.quantity)){
+     measuredItems.forEach(entry=>{
+       const quantity=entry.quantity,normalized=normalizeIngredientName(quantity.name);
+       const item={name:normalized.name,used:quantity.used||"",usageUnit:quantity.usageUnit||"",
+         groupName:activeTitle||"Ingredients",sourceText:entry.part,sourceOriginalText:raw,sourceGroupText:raw,
+         originalName:quantity.name,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,
+         quantityNote:quantity.quantityNote||"",quantityRange:quantity.quantityRange||null,
+         reviewRequired:!!quantity.reviewRequired||!!quantity.approximate};
+       out.ingredients.push(item);current().ingredients.push(item);
+     });
+     return true;
    }
    const q=getQty(raw),actionLine=isAction(raw.replace(/^[-*•]\s*/,""));
    const compact=raw.match(/^(.+?)\s*(?:\+|&|\band\b|และ)\s*(.+?)\s+([0-9๐-๙]+(?:[.,][0-9๐-๙]+)?)\s*\+\s*([0-9๐-๙]+(?:[.,][0-9๐-๙]+)?)$/i);
