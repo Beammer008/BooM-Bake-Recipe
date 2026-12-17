@@ -99,10 +99,17 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
      if(forcedCanonical||parsed&&parsed.base)name=forcedCanonical||parsed.base;
      preparationNote=[breakdownNote,purposeNote,prefixNote,...(Array.isArray(parsed&&parsed.note)?parsed.note:[])].filter(Boolean).join("; ");
      let candidates=[];
-     if(lookupName&&typeof window.rbPureSmartCandidates==="function"){
-       try{candidates=window.rbPureSmartCandidates(lookupName)||[];}catch(_){candidates=[];}
+     if(typeof window.rbPureSmartCandidates==="function"){
+       // Try the complete normalized phrase first to preserve identity terms,
+       // then the parsed base as a safe fallback for aliases and descriptors.
+       const lookups=[...new Set([normalizedSource,lookupName].map(clean).filter(Boolean))];
+       for(const candidateName of lookups){
+         try{candidates=window.rbPureSmartCandidates(candidateName)||[];}catch(_){candidates=[];}
+         candidates=candidates.filter(item=>item&&!item.hidden);
+         if(candidates.length)break;
+       }
      }
-     const unique=new Map(candidates.filter(item=>item&&!item.hidden).map(item=>[String(item.id),item]));
+     const unique=new Map(candidates.filter(item=>item&&item.id!=null).map(item=>[String(item.id),item]));
      const found=unique.size===1?Array.from(unique.values())[0]:null;
      if(found){
        const sourceIsThai=/[\u0E00-\u0E7F]/.test(source);
