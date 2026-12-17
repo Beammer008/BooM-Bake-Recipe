@@ -3109,7 +3109,7 @@ function renderSmartImportReview() {
       control =
         '<input type="hidden" data-smart-index="' + index + '" value="matched">' +
         '<div class="smart-auto-match">✓ จับคู่อัตโนมัติ: <b>' +
-        esc(libraryItem ? libraryItem.name : item.name) + '</b></div>';
+        esc(libraryItem ? libraryItem.name : item.name) + '</b><small>พบชื่อหลักใน Library</small></div>';
     } else {
       const options = [];
       if (item.choice === "ambiguous") {
