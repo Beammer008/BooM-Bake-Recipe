@@ -5481,9 +5481,9 @@ function applySmartImportReview() {
   addIngredientRow = function(v) {
     v = v || {};
     const rawName = String(v.name || "").trim();
-    const explicitId = String(v.ingredientId || v.libraryId || "").trim();
-    const byId = explicitId ? db.ingredients.find(function(x) { return x.id === explicitId; }) : null;
-    const linked = byId || (v.choiceType === "one-of" ? null : recipeNameMatch(rawName));
+    const byId = v.ingredientId ? db.ingredients.find(function(x){return x.id===v.ingredientId;}) :
+      (v.libraryId ? db.ingredients.find(function(x){return x.id===v.libraryId;}) : null);
+    const linked = byId || (v.choiceType==="one-of" ? null : recipeNameMatch(rawName));
     const resolvedId = linked ? linked.id : "";
     const resolvedName = linked ? (typeof displayName === "function" ? displayName(linked) : linked.name) : rawName;
     const next = Object.assign({}, v, { name: resolvedName, ingredientId: resolvedId });
