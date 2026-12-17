@@ -280,6 +280,6 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  }
  return out;
 }
-parseSmartRecipeContent.parserId="rb-smart-import-core-10.5.24";
+parseSmartRecipeContent.parserId="rb-smart-import-core-unified";
 window.parseSmartRecipeContent=parseSmartRecipeContent;
 })();
