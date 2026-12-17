@@ -6,7 +6,7 @@
 function parseSmartRecipeContent(raw){
  const lines=String(raw||"").replace(/\r/g,"").split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",sourceCredit:"",composition:"",components:[],rawSource:String(raw||"")};
  const clean=s=>String(s||"").replace(/\u00a0/g," ").trim(),norm=s=>clean(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}%]+/gu," ").trim();
- const qty="(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[๐-๙\\d]+(?:[.,][๐-๙\\d]+)?|[½⅓⅔¼¾⅛⅜⅝⅞])",units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|each|ea|pods?|eggs?|yolks?|whites?|leaves?|sprigs?|sticks?|slices?|sheets?|cloves?|pinches?|drops?|ฟอง|ชิ้น|เม็ด|ฝัก|ใบ|ก้าน|กลีบ|ลูก|แผ่น|แท่ง|หัว|ซอง|กระป๋อง|ขวด|ห่อ|กรัม|กก\\.?|กิโลกรัม|มล\\.?|ลิตร|ช้อนโต๊ะ|ช้อนชา|ถ้วย|ก\\.?|ชช\\.?|ชต\\.?";
+ const qty="(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|[๐-๙\\d]+\\s+[๐-๙\\d]+\\/[๐-๙\\d]+|[๐-๙\\d]+\\/[๐-๙\\d]+|\\d+(?:[.,]\\d+)?|[๐-๙\\d]+(?:[.,][๐-๙\\d]+)?|[½⅓⅔¼¾⅛⅜⅝⅞])",units="g|grams?|kg|kilograms?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|each|ea|pods?|eggs?|yolks?|whites?|leaves?|sprigs?|sticks?|slices?|sheets?|cloves?|pinches?|drops?|ฟอง|ชิ้น|เม็ด|ฝัก|ใบ|ก้าน|กลีบ|ลูก|แผ่น|แท่ง|หัว|ซอง|กระป๋อง|ขวด|ห่อ|กรัม|กก\\.?|กิโลกรัม|มล\\.?|ลิตร|ช้อนโต๊ะ|ช้อนชา|ถ้วย|ก\\.?|ชช\\.?|ชต\\.?";
  const qtyRx=new RegExp("^("+qty+")\\s*("+units+")?\\s+(.+)$","i"),tailRx=new RegExp("^(.+?)\\s+("+qty+")\\s*("+units+")$","i");
  const countable=/\b(?:egg|eggs|yolk|yolks|white|whites|banana|bananas|apple|apples|orange|oranges|lemon|lemons|lime|limes|clove|cloves|pod|pods|leaf|leaves|sprig|sprigs|stick|sticks|slice|slices|sheet|sheets|piece|pieces)\b|ไข่|ฟอง|ชิ้น|เม็ด|ฝัก|ใบ|กลีบ/i,time=/^(?:sec|secs|second|seconds|min|mins|minute|minutes|hour|hours|hr|hrs|day|days|นาที|ชั่วโมง|วัน)$/i;
 function number(s){let v=String(s).replace(/[๐-๙]/g,d=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(d))).replace(",",".");const f={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};v=v.replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,a,b)=>Number(a)+f[b]);let m=v.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);m=v.match(/^(\d+)\/(\d+)$/);return m?+m[1]/+m[2]:Number(v);}
@@ -139,10 +139,10 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    const raw=clean(line),body=raw.replace(/^[*•-]\s*/,"").replace(/^\d+[.)]\s*/,"").replace(/[.!?]+$/,"");
    if(!isAction(body))return;
    const unitPattern="g|grams?|kg|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pounds?|pcs?|pieces?|ฟอง|ชิ้น|กรัม|มล\\.?|ลิตร|ช้อนชา|ช้อนโต๊ะ|ก\\.?|ชช\\.?|ชต\\.?";
-   const quantityPattern="\\\\d+(?:[.,]\\\\d+)?|\\\\d+\\\\/\\\\d+|[๐-๙\\\\d]+|[½⅓⅔¼¾⅛⅜⅝⅞]";
-   const measured=new RegExp("("+quantityPattern+")\\\\s*("+unitPattern+")\\\\s+(?:of\\\\s+)?([^,;.!?]+?)(?=\\\\s+(?:and|or|plus|และ|หรือ)\\\\s+|[,;.!?]|$)","gi");
-   const trailingMeasured=new RegExp("^(?:warm|heat|heat up|boil|melt|add|mix|combine|stir|whisk|fold|prepare|pour|use|place|blend|cream|beat|whip)\\\\s+(.+?)\\\\s+("+quantityPattern+")\\\\s*("+unitPattern+")$","i");
-   const thaiTrailingMeasured=new RegExp("^(?:อุ่น|ต้ม|เคี่ยว|ละลาย|เติม|ผสม|คน|ตี|เท|ใส่)(.+?)\\\\s*("+quantityPattern+")\\\\s*("+unitPattern+")$","i");
+   const quantityPattern="\\d+(?:[.,]\\d+)?|\\d+\\/\\d+|[๐-๙\\d]+\\s+[๐-๙\\d]+\\/[๐-๙\\d]+|[๐-๙\\d]+\\/[๐-๙\\d]+|[๐-๙\\d]+|[½⅓⅔¼¾⅛⅜⅝⅞]";
+   const measured=new RegExp("("+quantityPattern+")\\s*("+unitPattern+")\\s+(?:of\\s+)?([^,;.!?]+?)(?=\\s+(?:and|or|plus|และ|หรือ)\\s+|[,;.!?]|$)","gi");
+   const trailingMeasured=new RegExp("^(?:warm|heat|heat up|boil|melt|add|mix|combine|stir|whisk|fold|prepare|pour|use|place|blend|cream|beat|whip)\\s+(.+?)\\s+("+quantityPattern+")\\s*("+unitPattern+")$","i");
+   const thaiTrailingMeasured=new RegExp("^(?:อุ่น|ต้ม|เคี่ยว|ละลาย|เติม|ผสม|คน|ตี|เท|ใส่)(.+?)\\s*("+quantityPattern+")\\s*("+unitPattern+")$","i");
    const candidates=[];
    let match;
    while((match=measured.exec(body))){
