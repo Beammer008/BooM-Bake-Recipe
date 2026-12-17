@@ -5680,10 +5680,13 @@ function applySmartImportReview() {
     v = v || {};
     const rawName = String(v.name || "").trim();
     const explicitId = String(v.ingredientId || v.libraryId || "").trim();
-    const byId = explicitId
-      ? db.ingredients.find(function(x) { return x.id === explicitId; })
-      : null;
-    const choiceType = v.choiceType;
+    const byId = v.ingredientId ? db.ingredients.find(function(x) { return String(x.id) === String(v.ingredientId); })
+      : (v.libraryId ? db.ingredients.find(function(x) { return String(x.id) === String(v.libraryId); }) : null);
+    // กรณีมีตัวเลือกจาก Library ให้ผูกกับรายการที่เลือกได้ตามปกติ
+    // ส่วนกรณีไม่ได้เลือกจาก Library และต้นทางเป็น Alternative ("one-of") ไม่ให้บังคับจับคู่ชื่ออัตโนมัติ
+    const choiceType = (typeof v !== "undefined" && v && v.choiceType)
+      ? v.choiceType
+      : (typeof entry !== "undefined" && entry && entry.choiceType ? entry.choiceType : "");
     const linked = byId || (choiceType==="one-of" ? null : recipeNameMatch(rawName));
 
     const resolvedId = linked ? linked.id : "";
@@ -5759,7 +5762,7 @@ function applySmartImportReview() {
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "recipe-add-to-library";
-    addBtn.textContent = "＋";
+    addBtn.textContent="＋";
     addBtn.title = "Add to Ingredient Library";
     addBtn.setAttribute("aria-label", "Add to Ingredient Library");
     addBtn.hidden = !!linked || !rawName;
