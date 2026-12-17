@@ -1347,7 +1347,8 @@ function importSmartIngredients(){
   const pureCandidates=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates:()=>[];
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const exactCandidates=(isChoice||item.forceManualMatch)?[]:pureCandidates(item.name).filter(x=>!x.hidden);
+    const candidateSource=item.originalName||item.name;
+    const exactCandidates=(isChoice||item.forceManualMatch)?[]:pureCandidates(candidateSource).filter(x=>!x.hidden);
     const recognition=(isChoice||item.forceManualMatch)?null:recognizeRebelIngredient(item.originalName||item.name);
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(item.name):"";
@@ -1357,6 +1358,7 @@ function importSmartIngredients(){
     // Automatic matching remains strict; manual alternatives are limited to the
     // ingredient's own Library category instead of exposing the whole Library.
     const candidates=recognition&&recognition.brand?exactCandidates:
+      exactCandidates.length>1?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.forceManualMatch?null:(item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&!x.hidden)
