@@ -40,7 +40,7 @@ const window = {
 vm.runInNewContext(source, { window });
 const parse = window.parseSmartRecipeContent;
 assert.equal(typeof parse, "function", "Core parser must publish its parser");
-assert.equal(parse.parserId, "rb-smart-import-core-10.5.24", "The unified Core parser must be the active parser.");
+assert.equal(parse.parserId, "rb-smart-import-core-unified", "The unified Core parser must be the active parser.");
 
 const ingredientContext = parse([
   "Ingredient Context",
