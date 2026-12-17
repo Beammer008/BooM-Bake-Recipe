@@ -81,6 +81,10 @@ source:[
 "Crunch (1 day before)","[Input]30g of milk chocolate","[Input]75g of praline paste","[Input]50g of feuilletines",
 "Milk Chocolate & Praline Mousse (1 day before)","[Input]200g of milk chocolate","[Input]125ml of milk","[Input]250g of double cream","[Input]4g of gelatin","[Input]25g of praline paste",
 "Let the mixture cool down to 35°C.",
+"Assembling and freezing (1 day before)","[Input]the chocolate mousse","[Input]the daquoise + the crunch","[Input]the vanilla insert",
+"I used a 18cm round cake ring. I placed cling film in the bottom to avoid any possible leakage of my chocolate mousse. I also covered the internal edges with a rhodoid sheet for an easier and cleaner unmoulding.",
+"I proceeded to an upside down assembling of the entremet, so that I have a perfect surface on top.",
+"Cover the bottom of the cake ring with half of the praline and chocolate mousse.","Put the frozen vanilla insert.","Put the remaining chocolate mousse.","Place the frozen dacquoise and crunch as a final layer.","Let freeze for at least 6 hours in the freezer. I personally froze it overnight.",
 "Mirror glaze (1 day before)","[Input]40ml of water","[Input]75g of glucose","[Input]75g of sugar","[Input]50g of sweetened condensed milk","[Input]75g of milk chocolate, finely chopped","[Input]5g of gelatin",
 "Put the water, glucose and sugar in a sauce pan and bring to 103°C."
 ].join("\n")
