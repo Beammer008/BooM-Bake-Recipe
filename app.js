@@ -7832,10 +7832,14 @@ renderLibrary=function(){
     });
     // Shelf-life/fat descriptors qualify dairy ingredients; preserve them as notes
     // while resolving the stable ingredient identity.
-    source=source.replace(/\bfat\s+long[- ]life\s+(cream|milk)\b/gi,function(_,base){
-      note.push("Long-life, full-fat");return base;
-    }).replace(/\blong[- ]life\s+(cream|milk)\b/gi,function(_,base){
-      note.push("Long-life");return base;
+    source=source.replace(/\bfat\s+long[- ]life\s+cream\b/gi,function(){
+      note.push("Long-life, full-fat");return "cream";
+    }).replace(/\blong[- ]life\s+(?=(?:(?:whole|semi[- ]skimmed|skimmed)\s+)?milk\b)/gi,function(){
+      note.push("Long-life");return "";
+    }).replace(/\bsemi[- ]skimmed\s+milk\b/gi,function(){
+      note.push("Semi-skimmed");return "milk";
+    }).replace(/\bskimmed\s+milk\b/gi,function(){
+      note.push("Skimmed");return "milk";
     });
     source=source.replace(/\b(a little)\b/gi,function(v){note.push("A little");return " ";})
       .replace(/\b(approximately|approx\.?|about|around|roughly|to taste)\b/gi," ")
@@ -7871,6 +7875,9 @@ renderLibrary=function(){
       base=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()+" Chocolate"+(strength?" "+strength[0].replace(/\s+/g,""):"");
     } else if(/\bchocolate\b/i.test(base) && /\b(dark|bittersweet|semi[- ]?sweet)\b/i.test(base)){
       base="Dark Chocolate";
+    }
+    if(/^(?:fresh\s+)?liquid\s+whole\s+eggs?$/i.test(base)||/^whole\s+eggs?$/i.test(base)){
+      note.push("Whole egg");base="Egg";
     }
     if(/\b(yolk|white)\b/i.test(base)&&/\begg\b/i.test(base)){
       note.push(/\byolk\b/i.test(base)?"Yolk":"White");base="Egg";
