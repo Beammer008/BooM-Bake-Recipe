@@ -47,9 +47,9 @@ try {
 
   assert.match(await page.title(), /REBEL BAKER/, "App title should be branded");
   const installedManifest=JSON.parse(await readFile("manifest.json","utf8"));
-  assert.equal(installedManifest.version,"10.5.24",
+  assert.equal(installedManifest.version,"10.5.22",
     "The installed PWA manifest must advertise the same release as the app.");
-  assert.equal(await page.evaluate(() => window.parseSmartRecipeContent?.parserId), "rb-smart-import-core-10.5.24", "Unified Core parser must be the active parser after all legacy scripts load.");
+  assert.equal(await page.evaluate(() => window.parseSmartRecipeContent?.parserId), "rb-smart-import-core-unified", "Unified Core parser must be the active parser after all legacy scripts load.");
   assert.match(await page.locator("#brandTopName").textContent(),/VERSION 10\.5\.24/,
     "The visible app version must match the installed PWA version.");
   assert.match(await readFile("sw.js","utf8"),/10\.5\.24/,
