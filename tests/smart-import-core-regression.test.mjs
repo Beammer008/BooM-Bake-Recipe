@@ -405,4 +405,18 @@ assert.deepEqual(Array.from(splitMetricPairs.ingredients, item => [item.used, it
   [290, "g"], [310, "g"], [2, "pcs"]
 ], "Split source quantities must combine with percent-bearing ingredient names and pod(s) descriptors.");
 
+
+const englishArticleIngredient = parse([
+  "Vanilla & Praline Entremet",
+  "Ingredients",
+  "15g (1 tbsp) of flour",
+  "Method",
+  "Mix until combined."
+].join("\n"));
+assert.equal(englishArticleIngredient.ingredients.length, 1,
+  "English source articles must not create a second ingredient row.");
+assert.match(englishArticleIngredient.ingredients[0].name, /^flour$/i,
+  "A source phrase such as 'of flour' must normalize to Flour.");
+assert.equal(englishArticleIngredient.ingredients[0].used, 15);
+
 console.log("PASS: Smart Import core classification, Thai quantities, canonical matching, method recovery and connectors.");
