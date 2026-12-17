@@ -121,20 +121,20 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
      const ors=splitConnector(q.name,"or");
      if(ors.length>1){
        const details=ors.map(part=>{const normalized=normalizeIngredientName(splitPart(part));return {name:normalized.name,source:clean(part),ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote};});
-       const item={name:details[0].name,used:q.used,usageUnit:q.usageUnit,groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:q.name,choiceType:"one-of",alternatives:details.map(x=>x.name),alternativeDetails:details,reviewRequired:true};
+       const item={name:details[0].name,used:q.used||"",usageUnit:q.usageUnit||"",groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:q.name,choiceType:"one-of",alternatives:details.map(x=>x.name),alternativeDetails:details,quantityNote:q.quantityNote||"",quantityRange:q.quantityRange||null,reviewRequired:true};
        out.ingredients.push(item);current().ingredients.push(item);return true;
      }
      const ands=splitConnector(q.name,"and").map(splitPart).filter(Boolean);
      if(ands.length>1){
        ands.forEach(part=>{
          const normalized=normalizeIngredientName(part);
-         const item={name:normalized.name,used:"",usageUnit:"",groupName:activeTitle||"Ingredients",quantityNote:"ปริมาณรวม "+q.used+" "+q.usageUnit+" เป็นของส่วนผสมรวม ต้นฉบับไม่ได้แยกปริมาณ",sourceText:raw,sourceOriginalText:raw,originalName:part,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,reviewRequired:true};
+         const item={name:normalized.name,used:"",usageUnit:"",groupName:activeTitle||"Ingredients",quantityNote:q.quantityNote||("ปริมาณรวม "+q.used+" "+q.usageUnit+" เป็นของส่วนผสมรวม ต้นฉบับไม่ได้แยกปริมาณ"),quantityRange:q.quantityRange||null,sourceText:raw,sourceOriginalText:raw,originalName:part,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,reviewRequired:true};
          out.ingredients.push(item);current().ingredients.push(item);
        });
        return true;
      }
      const normalized=normalizeIngredientName(q.name);
-     const item={name:normalized.name,used:q.used,usageUnit:q.usageUnit,groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:q.name,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote};
+     const item={name:normalized.name,used:q.used||"",usageUnit:q.usageUnit||"",groupName:activeTitle||"Ingredients",sourceText:raw,sourceOriginalText:raw,originalName:q.name,ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,quantityNote:q.quantityNote||"",quantityRange:q.quantityRange||null,reviewRequired:!!q.reviewRequired||!!q.approximate};
      out.ingredients.push(item);current().ingredients.push(item);return true;
    }
    if(!unquantified||actionLine||raw.length>100||/[.!?]$/.test(raw))return false;
