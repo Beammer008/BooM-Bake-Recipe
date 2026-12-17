@@ -54,8 +54,8 @@ source:[
 ].join("\n")
 },
 {
-name:"Amacuma Entremets — Valrhona",count:26,
-components:["ORANGE & TURMERIC CONFIT","CARAMELIZED ALMOND & HAZELNUT PRALINÉ INTENSE CRÉMEUX","MOIST VANILLA SPONGE CAKE","IVOIRE & VANILLA LIGHT MOUSSE","ABSOLU SPRAY GLAZE"],
+name:"Amacuma Entremets — Valrhona",count:29,
+components:["ORANGE & TURMERIC CONFIT","CARAMELIZED ALMOND & HAZELNUT PRALINÉ INTENSE CRÉMEUX","MOIST VANILLA SPONGE CAKE","IVOIRE & VANILLA LIGHT MOUSSE","ABSOLU SPRAY GLAZE","Assembly and finishing"],
 markers:["Heat to 115°F (45°C), add the sugar and pectin mixture and bring to a boil.","Leave to set in the refrigerator, ideally for 12 hours at 40°F (4°C).","When the mixture reaches 85°F (30°C), pour it into the whipped cream.","Use it immediately in a spray gun at approx. 175°F (80°C)."],
 source:[
 "Amacuma Entremets",
@@ -64,6 +64,7 @@ source:[
 "MOIST VANILLA SPONGE CAKE","340g Extra-fine almond flour","50g Corn starch","390g Sugar","5g Baking powder","30g Tahitian vanilla beans","340g Whipping cream","350g Eggs",
 "IVOIRE & VANILLA LIGHT MOUSSE","745g Whole milk","10g Organic Madagascan vanilla beans","10g Powdered gelatin 220 Bloom","50g Water for the gelatin","955g IVOIRE 35%","1030g Whipping cream",
 "ABSOLU SPRAY GLAZE","475g Absolu Cristal","25g Water",
+"Assembly and finishing","20g Roasted chopped hazelnuts","10g Turmeric","Tempered white couverture",
 "Method","Heat to 115°F (45°C), add the sugar and pectin mixture and bring to a boil.","Leave to set in the refrigerator, ideally for 12 hours at 40°F (4°C).","When the mixture reaches 85°F (30°C), pour it into the whipped cream.","Use it immediately in a spray gun at approx. 175°F (80°C)."
 ].join("\n")
 },
