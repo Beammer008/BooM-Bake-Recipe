@@ -76,7 +76,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    const source=clean(value);let name=source,ingredientId="",preparationNote="";
    const breakdownMatch=source.match(/\s*\(([^()]*(?:\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|grams?|kg|ml|tsp|tbsp|cups?|oz|lb|กรัม|มล\.?|ช้อนชา|ช้อนโต๊ะ)[^()]*)\)\s*$/i);
    const sourceWithoutBreakdown=breakdownMatch?source.slice(0,breakdownMatch.index).trim():source;
-   const sourceWithoutArticles=sourceWithoutBreakdown.replace(/^(?:de|du|des|la|le|les)\s+/i,"").replace(/^d['’]\s*/i,"");
+   const sourceWithoutArticles=sourceWithoutBreakdown.replace(/^(?:of|de|du|des|la|le|les)\s+/i,"").replace(/^d['’]\s*/i,"");
    const sourceWithoutPurpose=sourceWithoutArticles.replace(/\s+(?:pour faire|pour réaliser|to make|for making)\b.*$/i,"");
    const normalizedSource=sourceWithoutPurpose.replace(/^(?:warm|warmed|heated)\s+/i,"");
    const prefixNote=normalizedSource!==sourceWithoutPurpose?"Warm":"";
