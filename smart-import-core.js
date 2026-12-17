@@ -136,7 +136,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
        return true;
      }
    }
-   const measuredParts=raw.split(/\s*(?:\+|&|\band\b|และ|\bet\b)\s*/i).map(clean).filter(Boolean);
+   const measuredParts=splitConnector(raw,"and").map(clean).filter(Boolean);
    const measuredItems=measuredParts.map(part=>({part,quantity:getQty(part)}));
    if(measuredItems.length>1&&measuredItems.every(entry=>entry.quantity)){
      measuredItems.forEach(entry=>{
