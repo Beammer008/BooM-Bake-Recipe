@@ -130,7 +130,9 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  }
  function isSingleCompoundProductName(name,parts){
    const productEnding=/\b(?:purée|puree|praliné|praline|paste|flour|powder|meal|mix|blend|cream|milk|butter|sugar|chocolate|syrup|sauce|gel|glaze|curd|dough|pastry|cheese|yogurt|juice|oil|water|extract|essence|mousse|ganache|vanilla|eggs?)\s*$/i;
-   return parts.length>1&&parts.filter(part=>productEnding.test(part)).length===1&&productEnding.test(name);
+   const stripNote=value=>clean(value).replace(/\s*\([^()]*\)\s*$/,"").trim();
+   const cleanName=stripNote(name),cleanParts=parts.map(stripNote);
+   return cleanParts.length>1&&cleanParts.filter(part=>productEnding.test(part)).length===1&&productEnding.test(cleanName);
  }
  function addIngredient(line,unquantified){
    const raw=clean(line).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s+/,"");
