@@ -82,6 +82,11 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    const prefixNote=normalizedSource!==sourceWithoutPurpose?"Warm":"";
    const breakdownNote=breakdownMatch?"Quantity breakdown: "+breakdownMatch[1]:"";
    const purposeNote=sourceWithoutPurpose!==sourceWithoutArticles?"Purpose: "+sourceWithoutArticles.slice(sourceWithoutPurpose.length).trim():"";
+   if(/^(?:fine|extra fine|superfine)\s+almond flour$/i.test(sourceWithoutPurpose)){
+     name=sourceWithoutPurpose;
+     preparationNote=[breakdownNote,purposeNote,prefixNote].filter(Boolean).join("; ");
+     return {name,ingredientId:"",preparationNote};
+   }
    try{
      const parser=window.rbIngredientCore;
      const parsed=parser&&typeof parser.parseName==="function"?parser.parseName(normalizedSource):null;

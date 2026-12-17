@@ -196,6 +196,15 @@ const firstLineIngredient = parse("12 g dragonfruit powder");
 assert.equal(firstLineIngredient.recipeName, "", "A quantity-first source line must not be mistaken for a recipe title");
 assert.equal(firstLineIngredient.ingredients.length, 1, "A quantity-first source line must remain an ingredient");
 
+const fineAlmondFlour = parse([
+  "Fine Flour Test",
+  "Ingredients",
+  "Fine almond flour 90 g"
+].join("\n"));
+assert.equal(fineAlmondFlour.ingredients[0].name, "Fine almond flour");
+assert.equal(fineAlmondFlour.ingredients[0].ingredientId, "",
+  "A meaningful almond flour texture variant must remain unresolved for user choice");
+
 const canonicalAliases = parse([
   "Thai Opera Ingredients",
   "Ingredients",
