@@ -648,9 +648,10 @@ function calculate(){
     const usedRaw=tr.querySelector('.used-qty').value.trim();
     if(!name && usedRaw==='') return;
     activeIngredientRows++;
-    const item=db.ingredients.find(x=>
-      (tr.dataset.libraryId && x.id===tr.dataset.libraryId) ||
-      (!x.hidden && x.name.toLowerCase()===name.toLowerCase())
+    const linkedId=String(tr.dataset.libraryId||"");
+    const item=db.ingredients.find(x=>linkedId
+      ? String(x.id)===linkedId
+      : (!x.hidden && x.name.toLowerCase()===name.toLowerCase())
     );
     if(item && !tr.dataset.libraryId) {
       tr.dataset.libraryId=item.id;
@@ -5442,9 +5443,8 @@ function applySmartImportReview() {
     }
   }
   // Preserve the user's purchase data while adding bilingual category IDs.
+  // Seed and migrate defaults once at startup; persist() must only save current data.
   seedDefaults();
-  const oldPersist=persist;
-  persist=function(){seedDefaults();oldPersist();};
   // Keep category selector and localized list in sync at startup.
   renderIngredientTypes($("libType")?$("libType").value:"others");
   renderOptions();
@@ -5531,7 +5531,11 @@ function applySmartImportReview() {
     const item={id:uid(),name:raw,nameTh:isThai?raw:"",nameEn:isThai?"":raw,type:category,categoryId:category,
       source:"user",systemDefault:false,aliases:[],brand:"",packQty:0,packUnit:"g",packPrice:0,
       density:0,tspGrams:0,densitySource:"",densityReliability:"unknown",tspSource:"",tspReliability:"unknown"};
-    db.ingredients.push(item);row.dataset.libraryId=item.id;input.value=displayName(item);button.hidden=true;
+    db.ingredients.push(item);
+    row.dataset.libraryId=String(item.id);
+    row.dataset.ingredientId=String(item.id);
+    input.value=displayName(item);
+    button.hidden=true;
     persist();renderLibrary();calculate();
   };
   const baseCalc=calculate;
@@ -8358,9 +8362,13 @@ renderLibrary=function(){
   window.ingredientPicked=ingredientPicked;
   window.ingredientNameChanged=function(input){
     if(!input)return;
-    const parsed=parseName(input.value),item=resolve(input.value),row=input.closest("tr");
+    const parsed=parseName(input.value),row=input.closest("tr");
+    const currentId=row?String(row.dataset.libraryId||""):"";
+    const currentItem=currentId?(db.ingredients||[]).find(x=>String(x.id)===currentId):null;
+    const item=resolve(input.value);
     if(row){
       row.dataset.libraryId=item?String(item.id):"";
+      row.dataset.ingredientId=item?String(item.id):"";
       setIngredientRowNote(row,parsed.note);
     }
     if(item)input.value=shownName(item);
