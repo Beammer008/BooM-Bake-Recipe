@@ -6073,7 +6073,12 @@ function applySmartImportReview() {
 
     const resolved = typeof rbResolveImportLibraryChoice === "function"
       ? rbResolveImportLibraryChoice(choiceVal, rawName, stagedLibraryItems, {
-          categoryId: entry && (entry.categoryId || entry.type)
+          categoryId: entry && (entry.categoryId || entry.type),
+          matchId: entry && entry.matchId,
+          usageUnit: entry && entry.usageUnit,
+          brand: entry && entry.suggestedBrand,
+          aliases: entry && entry.suggestedAliases,
+          entry: entry
         })
       : { ok: false };
 
