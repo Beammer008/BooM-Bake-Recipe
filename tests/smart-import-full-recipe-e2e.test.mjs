@@ -106,7 +106,7 @@ try {
     const p=window.parseSmartRecipeContent(source);
     return {name:p.recipeName,ingredients:p.ingredients.map(x=>({name:x.name,used:x.used})),components:(p.components||[]).map(x=>x.title),method:p.instructions||""};
    },fixture.source);
-   assert.equal(parsed.ingredients.length,fixture.count,fixture.name+": full source ingredient count. Actual rows: "+JSON.stringify(parsed.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName}))));
+   assert.equal(parsed.ingredients.length,fixture.count,fixture.name+": full source ingredient count. Actual rows: "+JSON.stringify(parsed.ingredients.map(x=>({name:x.name,used:x.used,unit:x.usageUnit,group:x.groupName,source:x.sourceOriginalText||x.sourceText||"",note:x.preparationNote||""}))));
    if(fixture.measured!=null)assert.equal(parsed.ingredients.filter(x=>Number(x.used)>0).length,fixture.measured,fixture.name+": quantified rows");
    for(const c of fixture.components)assert.ok(parsed.components.includes(c),fixture.name+": parsed component "+c);
    for(const m of fixture.markers)assert.ok(parsed.method.includes(m),fixture.name+": parser method "+m);
