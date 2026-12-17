@@ -1,6 +1,9 @@
 name: Cleanup merged PR branches
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       action:
@@ -24,7 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          ACTION: ${{ inputs.action }}
+          ACTION: ${{ inputs.action || 'preview' }}
         shell: bash
         run: |
           set -euo pipefail
