@@ -234,8 +234,8 @@ assert.equal(parentheticalBreakdowns.ingredients.length, 3,
   "Parenthetical quantity breakdowns must remain notes, not nested subrecipes");
 assert.ok(parentheticalBreakdowns.ingredients.every(item => !item.subRecipeName));
 assert.ok(parentheticalBreakdowns.ingredients.some(item => normalize(item.name) === "gelatin" && /6 g water/.test(item.preparationNote)));
-assert.ok(parentheticalBreakdowns.ingredients.some(item => item.name === "cream" && /80 g to heat/.test(item.preparationNote)));
-assert.ok(parentheticalBreakdowns.ingredients.some(item => item.name === "sugar" && /10 g hot water/.test(item.preparationNote)));
+assert.ok(parentheticalBreakdowns.ingredients.some(item => normalize(item.name) === "cream" && /80 g to heat/.test(item.preparationNote)));
+assert.ok(parentheticalBreakdowns.ingredients.some(item => normalize(item.name) === "sugar" && /10 g hot water/.test(item.preparationNote)));
 
 const nestedSubrecipes = parse([
   "Nested Entremet",
