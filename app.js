@@ -1352,7 +1352,7 @@ function importSmartIngredients(){
     const sourceEvidence=[item.sourceOriginalText,item.sourceText,item.preparationNote].filter(Boolean).join(" ");
     const hasButterSpecification=/unsalted|salted|เนยจืด|เนยเค็ม/i.test(sourceEvidence)||/^(?:unsalted|salted)\s+butter$/i.test(sourceName);
     const genericButterSource=!hasButterSpecification&&/^(?:(?:cold|melted|softened|room[- ]temperature)\s+)*butter$|^เนย(?:ละลาย|เย็น)?$/i.test(sourceName||item.name);
-    const candidateSource=hasButterSpecification?item.name:(genericButterSource||recognition&&recognition.brand)?(sourceName||item.name):item.name;
+    const candidateSource=recognition&&recognition.brand?(sourceName||item.name):hasButterSpecification?item.name:genericButterSource?(sourceName||item.name):item.name;
     const exactCandidates=(isChoice||item.forceManualMatch)?[]:pureCandidates(candidateSource).filter(x=>!x.hidden);
     const butterCandidates=db.ingredients.filter(lib=>!lib.hidden&&[lib.name,lib.nameTh,lib.nameEn].filter(Boolean).some(value=>/^(?:(?:unsalted|salted)\s+)?butter$/i.test(String(value).trim())||/^(?:เนย|เนยสด|เนยจืด|เนยเค็ม)$/.test(String(value).trim())));
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
