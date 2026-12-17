@@ -130,8 +130,14 @@ try {
       });
       assert.deepEqual(applied.rows.map(item => normalize(item.used)), parsed.ingredients.map(item => normalize(item.used)),
         fixture.name + ": Apply ingredient quantities");
+      const unitMismatches = applied.rows.map((item, index) => ({
+        name: parsed.ingredients[index].name,
+        sourceText: parsed.ingredients[index].sourceText || "",
+        parsedUnit: normalize(parsed.ingredients[index].usageUnit),
+        appliedUnit: normalize(item.usageUnit)
+      })).filter(item => item.parsedUnit !== item.appliedUnit);
       assert.deepEqual(applied.rows.map(item => normalize(item.usageUnit)), parsed.ingredients.map(item => normalize(item.usageUnit)),
-        fixture.name + ": Apply ingredient units");
+        fixture.name + ": Apply ingredient units; mismatches=" + JSON.stringify(unitMismatches));
       assert.ok(applied.rows.every(item => item.sourceText), fixture.name + ": Apply source trace");
       for (const component of fixture.components) {
         assert.ok(applied.rows.some(item => item.groupName === component),
