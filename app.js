@@ -7855,6 +7855,7 @@ renderLibrary=function(){
     if(/^(?:lime\s+zest|zest\s+of\s+lime|grated\s+lime\s+zest)$/i.test(base)){note.push("Zest");base="Lime";}
     const sugarPart=base.match(/^(sugar)\s*(?:n\s*)?([12])$/i);
     if(sugarPart){base="Sugar";note.push("N"+sugarPart[2]);}
+    if(/^water\s+for\s+(?:the\s+)?gelatin$/i.test(base)){note.push("For gelatin");base="Water";}
     const bloom=base.match(/\b(\d{2,3})\s*bloom\b/i);
     if(bloom){note.push(bloom[1]+" Bloom");base=base.replace(bloom[0]," ").replace(/\s+/g," ").trim();}
     if(/\bmilk\s+chocolate\s+\d{1,3}\s*%/i.test(base)){
