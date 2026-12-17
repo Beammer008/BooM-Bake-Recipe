@@ -45,12 +45,14 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  }
  function normalizeIngredientName(value){
    const source=clean(value);let name=source,ingredientId="",preparationNote="";
+   const normalizedSource=source.replace(/^(?:warm|warmed|heated)\\s+/i,"");
+   const prefixNote=normalizedSource!==source?"Warm":"";
    try{
      const parser=window.rbIngredientCore;
-     const parsed=parser&&typeof parser.parseName==="function"?parser.parseName(source):null;
+     const parsed=parser&&typeof parser.parseName==="function"?parser.parseName(normalizedSource):null;
      if(parsed&&parsed.base){
        name=parsed.base;
-       preparationNote=Array.isArray(parsed.note)?parsed.note.join("; "):"";
+       preparationNote=[prefixNote,...(Array.isArray(parsed.note)?parsed.note:[])].filter(Boolean).join("; ");
        let candidates=[];
        if(typeof window.rbPureSmartCandidates==="function"){
          try{candidates=window.rbPureSmartCandidates(parsed.base)||[];}catch(_){candidates=[];}
