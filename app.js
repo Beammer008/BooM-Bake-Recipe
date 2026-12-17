@@ -8383,7 +8383,11 @@ renderLibrary=function(){
       :resolve(next.name);
     if(item){const parsed=parseName(next.name);next.ingredientId=item.id;next.name=shownName(item);next.preparationNote=[next.preparationNote,...parsed.note].filter(Boolean).join("; ");}
     baseAddRow(next);
-    const row=$("ingredientRows")?.lastElementChild;if(row&&item)row.dataset.libraryId=String(item.id);
+    const row=$("ingredientRows")?.lastElementChild;
+    if(row){
+      row.dataset.libraryId=item?String(item.id):"";
+      row.dataset.ingredientId=item?String(item.id):"";
+    }
   };
   const baseParser=parseSmartRecipeContent;
   parseSmartRecipeContent=function(raw){
