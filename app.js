@@ -1348,7 +1348,8 @@ function importSmartIngredients(){
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
     const sourceName=String(item.originalName||"");
-    const hasButterSpecification=/unsalted|salted/i.test(String(item.preparationNote||""))||/^(?:unsalted|salted)\s+butter$/i.test(sourceName);
+    const sourceEvidence=[item.sourceOriginalText,item.sourceText,item.sourceGroupText,item.preparationNote].filter(Boolean).join(" ");
+    const hasButterSpecification=/unsalted|salted|เนยจืด|เนยเค็ม/i.test(sourceEvidence)||/^(?:unsalted|salted)\s+butter$/i.test(sourceName);
     const candidateSource=hasButterSpecification?item.name:(sourceName||item.name);
     const exactCandidates=(isChoice||item.forceManualMatch)?[]:pureCandidates(candidateSource).filter(x=>!x.hidden);
     const recognition=(isChoice||item.forceManualMatch)?null:recognizeRebelIngredient(item.originalName||item.name);
