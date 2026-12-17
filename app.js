@@ -1400,8 +1400,10 @@ function renderSmartImportReview(){
     }
     options+='<option value="new">เพิ่มเป็นวัตถุดิบใหม่ใน Library</option>';
     options+='<option value="skip">ไม่ใส่รายการนี้</option>';
-    db.ingredients.filter(lib=>!lib.hidden).forEach(lib=>{
-      options+='<option value="lib:'+esc(lib.id)+'">ใช้ '+esc(lib.name)+' แทน</option>';
+    const candidateIds=new Set((item.candidateIds||[]).map(String));
+    const suggestedLibrary=db.ingredients.filter(lib=>!lib.hidden&&candidateIds.has(String(lib.id)));
+    suggestedLibrary.forEach(lib=>{
+      options+='<option value="lib:'+esc(lib.id)+'">เลือก '+esc(lib.name)+' จากตัวเลือกที่ตรงประเภท</option>';
     });
     const optionLabels=Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length
       ?item.alternativeDetails.map(x=>x.name+(x.preparationNote?' ('+x.preparationNote+')':''))
