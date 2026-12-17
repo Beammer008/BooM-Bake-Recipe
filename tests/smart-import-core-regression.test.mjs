@@ -11,7 +11,15 @@ const library = [
   { id: "granulated-sugar", name: "น้ำตาลทราย", nameTh: "น้ำตาลทราย", nameEn: "Granulated Sugar", aliases: ["น้ำตาล"] },
   { id: "palm-sugar", name: "น้ำตาลโตนด", nameTh: "น้ำตาลโตนด", nameEn: "Palm Sugar", aliases: ["น้ำตาลโตนด"] },
   { id: "almond", name: "Almond", nameTh: "อัลมอนด์", nameEn: "Almond", aliases: ["Almond", "อัลมอนด์"] },
-  { id: "coffee", name: "Coffee", nameTh: "กาแฟ", nameEn: "Coffee", aliases: ["Coffee", "กาแฟ", "Espresso"] }
+  { id: "coffee", name: "Coffee", nameTh: "กาแฟ", nameEn: "Coffee", aliases: ["Coffee", "กาแฟ", "Espresso"] },
+  { id: "sugar", name: "Sugar", nameTh: "น้ำตาล", nameEn: "Sugar", aliases: ["granulated sugar", "caster sugar"] },
+  { id: "salt", name: "Salt", nameTh: "เกลือ", nameEn: "Salt", aliases: ["sea salt"] },
+  { id: "flour", name: "Flour", nameTh: "แป้ง", nameEn: "Flour", aliases: ["bread flour", "all-purpose flour"] },
+  { id: "cream", name: "Cream", nameTh: "ครีม", nameEn: "Cream", aliases: ["whipping cream", "double cream"] },
+  { id: "egg", name: "Egg", nameTh: "ไข่", nameEn: "Egg", aliases: ["eggs"] },
+  { id: "gelatin", name: "Gelatin", nameTh: "เจลาติน", nameEn: "Gelatin", aliases: ["gelatine"] },
+  { id: "orange", name: "Orange", nameTh: "ส้ม", nameEn: "Orange", aliases: ["fresh orange"] },
+  { id: "vanilla", name: "Vanilla Extract", nameTh: "กลิ่นวานิลลา", nameEn: "Vanilla Extract", aliases: ["vanilla extract"] }
 ];
 const normalize = value => String(value || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}%]+/gu, " ").trim();
 const ingredientCore = {
@@ -306,5 +314,20 @@ assert.ok(!equipmentAndAssembly.components.some(component => component.title ===
 assert.match(equipmentAndAssembly.instructions, /Assembly/);
 assert.match(equipmentAndAssembly.instructions, /Assemble the cake/);
 assert.match(equipmentAndAssembly.productionDetails, /Total/);
+
+
+const realRecipeIdFixtures = [
+  { name: "Paris-Brest Entremets — Julien Alvarez / Sosa", source: ["Paris-Brest Entremets","Crunchy Base","Ingredients","Sea salt 2.5 g","Water 30 g","Choux Pastry Sponge","Ingredients","Bread flour 45 g","Whole egg 90 g","Method","Prepare the choux pastry dough."].join("\n"), ids: ["salt","water","flour","egg"] },
+  { name: "Bouche Entremet — Francisco Migoya / Cacao Barry", source: ["Bouche Entremet","Hazelnut praline cake","Ingredients","Salt 10 g","Bread flour 300 g","Egg yolks 490 g","Method","Add the flour and baking powder."].join("\n"), ids: ["salt","flour","egg"] },
+  { name: "Amacuma Entremets — Valrhona", source: ["Amacuma Entremets","Orange & turmeric confit","Ingredients","Orange 470 g","Sugar 10 g","Water 50 g","Moist vanilla sponge cake","Ingredients","Eggs 350 g","Whipping cream 340 g"].join("\n"), ids: ["orange","sugar","water","egg","cream"] },
+  { name: "Vanilla & Praline Entremet — Treats Homemade", source: ["Vanilla & Praline Entremet","Vanilla Insert","Ingredients","3 egg yolks","30 g Sugar","50 ml Milk","150 g Double cream","1 tsp Vanilla extract","2 g Gelatin"].join("\n"), ids: ["egg","sugar","milk","cream","vanilla","gelatin"] }
+];
+for (const fixture of realRecipeIdFixtures) {
+  const parsed = parse(fixture.source);
+  const actualIds = Array.from(parsed.ingredients, item => item.ingredientId);
+  for (const id of fixture.ids) {
+    assert.ok(actualIds.includes(id), fixture.name + ": expected Ingredient ID " + id);
+  }
+}
 
 console.log("PASS: Smart Import core classification, Thai quantities, canonical matching, method recovery and connectors.");
