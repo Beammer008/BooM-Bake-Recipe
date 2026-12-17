@@ -715,7 +715,7 @@
     return action.test(value)||continuation.test(value)||timed.test(value);
   };
   const componentLine=(line,titles)=>{
-    const value=clean(line).replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/[：:]\s*$/,"").trim();
+    const value=clean(line).replace(/^#{1,6}\s*/,"").replace(/^\s*(?:[-*•]+|\d+[.)])\s*/,"").replace(/\s*\((?:\d+\s+days? before|1 day before|2 days? before)\)\s*$/i,"").replace(/[：:]\s*$/,"").trim();
     // A measured source line is an ingredient, even if a previous parser
     // accidentally promoted the same text into a component title.
     if(measured.test(value))return "";
@@ -740,7 +740,7 @@
     for(let index=0;index<lines.length;index++){
       const line=clean(lines[index]);if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").trim();
-      const label=norm(stripped.replace(/^\[|\]$/g,""));
+      const label=norm(stripped.replace(/\s*\((?:\d+\s+days? before|1 day before|2 days? before)\)\s*$/i,"").replace(/^\[|\]$/g,""));
       if(timelineHeading.test(label)){mode="instructions";timelineActive=true;timelineSourceIndexes.add(index);pushMethod("Master execution timeline");continue;}
       if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}mode="instructions";continue;}
       if(ingredientHeading.test(label)){timelineActive=false;mode="ingredients";continue;}
