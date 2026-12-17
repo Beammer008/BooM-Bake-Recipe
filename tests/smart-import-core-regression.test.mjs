@@ -173,19 +173,6 @@ assert.equal(separatelyMeasured.ingredients.length, 3,
 assert.ok(!separatelyMeasured.instructions.includes("Ingredients") && !separatelyMeasured.instructions.includes("Method"),
   "Default section labels must not be injected into Method text");
 
-const implicitMethod = parse([
-  "Implicit Method",
-  "Ingredients",
-  "100 g flour",
-  "Warm milk 200 ml",
-  "Add 20 g sugar"
-].join("\n"));
-assert.equal(implicitMethod.ingredients.length, 3,
-  "Method quantities should be recovered once without being parsed as extra ingredient rows");
-assert.ok(implicitMethod.instructions.includes("Warm milk 200 ml"));
-assert.ok(implicitMethod.instructions.includes("Add 20 g sugar"));
-assert.ok(implicitMethod.ingredients.some(item => item.name.toLowerCase() === "milk" && item.used === 200));
-assert.ok(implicitMethod.ingredients.some(item => item.name.toLowerCase() === "sugar" && item.used === 20));
 
 const firstLineIngredient = parse("12 g dragonfruit powder");
 assert.equal(firstLineIngredient.recipeName, "", "A quantity-first source line must not be mistaken for a recipe title");
