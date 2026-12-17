@@ -1382,8 +1382,8 @@ function importSmartIngredients(){
       alternativeDetails,
       matchId:match?match.id:'',
       candidateIds:candidates.map(x=>x.id),
-      exactCandidateIds:exactCandidates.map(x=>x.id),
-      choice:match?'matched':exactCandidates.length>1?'ambiguous':'recipe',
+      exactCandidateIds:genericButterSource?butterCandidates.map(x=>x.id):exactCandidates.map(x=>x.id),
+      choice:match?'matched':(genericButterSource||exactCandidates.length>1)?'ambiguous':'recipe',
       suggestedType:recognition?recognition.type:'Others',
       suggestedBrand:recognition?recognition.brand:'',
       suggestedAliases:recognition?recognition.aliases:[]
