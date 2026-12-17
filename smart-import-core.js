@@ -45,7 +45,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  }
  function normalizeIngredientName(value){
    const source=clean(value);let name=source,ingredientId="",preparationNote="";
-   const normalizedSource=source.replace(/^(?:warm|warmed|heated)\\s+/i,"");
+   const normalizedSource=source.replace(/^(?:warm|warmed|heated)\s+/i,"");
    const prefixNote=normalizedSource!==source?"Warm":"";
    try{
      const parser=window.rbIngredientCore;
