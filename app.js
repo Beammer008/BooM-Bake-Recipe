@@ -5460,11 +5460,8 @@ function applySmartImportReview() {
     }
   }
   // Preserve the user's purchase data while adding bilingual category IDs.
+  // Seed/migrate defaults once during startup; persist() remains save-only.
   seedDefaults();
-  const oldPersist = persist;
-  if (typeof oldPersist === "function") {
-    persist = oldPersist;
-  }
   // Keep category selector and localized list in sync at startup.
   renderIngredientTypes($("libType")?$("libType").value:"others");
   renderOptions();
