@@ -188,6 +188,8 @@ assert.deepEqual(Array.from(nestedSubrecipes.ingredients, item => item.subRecipe
 assert.deepEqual(Array.from(nestedSubrecipes.ingredients.filter(item => item.name === "Gelatin"), item => item.groupName),
   ["Yuzu Insert", "Almond Crunch"]);
 assert.ok(nestedSubrecipes.ingredients.every(item => item.sourceGroupText && item.sourceText));
+assert.match(nestedSubrecipes.instructions, /Bloom gelatin and chill/);
+assert.doesNotMatch(nestedSubrecipes.instructions, />>\\s*Method:/);
 
 const frenchRecipe = parse([
   "Entremets vanille",

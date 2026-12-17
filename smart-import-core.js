@@ -48,7 +48,7 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
  let mode="ingredients",activeTitle="",firstContent=true,creditPending=false,composition=false,blocks=[],block=null;
  function getComponent(title){title=clean(title).replace(/^for the /i,"").replace(/[:：]$/,"").replace(/\s*\((?:\d+\s+days? before|1 day before|2 days? before)\)\s*$/i,"").trim();if(!title)return null;let c=out.components.find(x=>norm(x.title)===norm(title));if(!c){c={title,ingredients:[],instructions:[],subheadings:[]};out.components.push(c);}activeTitle=c.title;return c;}
  function current(){return getComponent(activeTitle||"Ingredients");}
- function addMethod(line){if(!block||block.title!==activeTitle){block={title:activeTitle||"Method",lines:[]};blocks.push(block);}block.lines.push(clean(line));current().instructions.push(clean(line));recoverMethodIngredients(line);}
+ function addMethod(line){const content=clean(line).replace(/^>>\s*(?:method|directions?|instructions?|วิธีทำ)\s*[:：]\s*/i,"").replace(/^[-*•]\s*/,"");if(!content)return;if(!block||block.title!==activeTitle){block={title:activeTitle||"Method",lines:[]};blocks.push(block);}block.lines.push(content);current().instructions.push(content);recoverMethodIngredients(content);}
  function splitConnector(value,kind){
    const text=clean(value),parts=[];let depth=0,start=0;
    for(let i=0;i<text.length;i++){
