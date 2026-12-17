@@ -3,30 +3,81 @@ import { chromium } from "playwright";
 
 const fixtures = [
 {
-name:"Entremets vanille",count:25,components:["Crémeux vanille","Biscuit caramel","Caramel beurre salé","Dacquoise noisettes","Croustillant speculoos"],markers:["Faire le crémeux.","Réserver au froid."],
+name:"Paris-Brest Entremets — Julien Alvarez / Sosa",count:45,
+components:["Crunchy Base","Hazelnut Sablé","Choux Pastry Sponge","Hazelnut Crémeux","Homemade 70/30 Hazelnut Praline","Light Hazelnut Praline Mousse","Gelatine Mass","Caramelia Azelia Glaze"],
+markers:["Melt the cocoa fat.","Bake for 20 minutes at 160 °C.","Bake for 9 to 11 minutes at 170 °C.","Bring to the boil.","Mix both products unheated."],
 source:[
-"Entremets vanille","Crémeux vanille","Ingrédients","1g de gélatine (6g d'eau)","220g de crème liquide (80g à chauffer + 140g froide)","50g de chocolat blanc","1/2 gousse de vanille","Biscuit caramel","20g de sucre pour faire un caramel liquide (+10g d'eau chaude à la fin)","2 oeufs","75g de sucre en poudre","55g de farine","1 pincée de levure chimique","Caramel beurre salé","40g de crème liquide","1/2 gousse de vanille","10g de glucose","80g de sucre en poudre","60g de beurre","2g de fleur de sel","Dacquoise noisettes","70g de poudre de noisettes torréfiées","70g de sucre glace","10g de farine","110g de blancs d'oeufs","40g de sucre en poudre","Croustillant speculoos","50g de speculoos émiettés","10g de pâte de noisettes","10g de beurre de cacao fondu","45g de praliné noisettes","15g de feuilletine ou crêpes dentelle","Préparation","Faire le crémeux. Réserver au froid."
+"Paris-Brest Entremets",
+"COMPONENT 1: Crunchy Base","Ingredients",
+"Hazelnut sablé 400 g","Homemade 70/30 hazelnut praline 75 g","Roasted hazelnut paste 75 g","Valrhona hazelnut praline 60% caramelized 2258 200 g","Sea salt 2.5 g","Sosa deodorized coconut fat 43295 25 g",
+"HAZELNUT SABLÉ","Ingredients",
+"Brown sugar 190 g","T55 flour 170 g","Almond flour Sosa 41409 95 g","Raw ground almonds 95 g","Sea salt 3.5 g","Water 30 g","Sosa deodorized coconut fat 43295 155 g","Sosa Procrunx 40413 18 g",
+"CHOUX PASTRY SPONGE","Ingredients",
+"Unsalted butter 45 g","Long-life whole milk 35 g","T55 flour 45 g","T45 flour 30 g","Liquid whole egg 90 g","Liquid egg yolk 75 g","Sosa Albuwhip Free Range 55028 13 g","600-micron granulated sugar 55 g","Water 130 g","Sosa Flaxfiber 42151 1 g",
+"HAZELNUT CRÉMEUX","Ingredients",
+"Sosa dark Muscovado sugar 53543 20 g","Sosa Inulin Cold 50063 4 g","Sosa acid-free pectin 41543 1 g","Almond-based plant drink 115 g","Roasted hazelnut paste 115 g","Sosa Flaxfiber 42151 0.75 g",
+"COMPONENT 4: Homemade 70/30 Hazelnut Praline","Ingredients",
+"Peeled Roman hazelnuts 13/15 500 g","600-micron granulated sugar 215 g",
+"LIGHT HAZELNUT PRALINE MOUSSE","Ingredients",
+"Water 135 g","Gelatine mass 30 g","Homemade 70/30 hazelnut praline 160 g","Sosa Flaxfiber 42151 1.75 g","35% fat long-life cream 100 g","Fresh liquid egg white 50 g","Sosa Oligofructose 41551 25 g",
+"COMPONENT 7: Gelatine Mass","Ingredients",
+"Sosa bovine gelatine 220 bloom 48655 8.3 g","Water 50 g",
+"CARAMELIA AZELIA GLAZE","Ingredients",
+"Valrhona Azelia 35% couverture 11603 430 g","Valrhona Caramelia 36% couverture 7098 430 g","Valrhona cocoa butter 160 43 g","Grape seed oil 87 g",
+"Method","Melt the cocoa fat. Add the hazelnut paste and the praline to obtain a uniform emulsion, then gently mix with the shortbread.","Bake for 20 minutes at 160 °C.","Bake for 9 to 11 minutes at 170 °C.","Bring to the boil.","Mix both products unheated."
 ].join("\n")
 },
 {
-name:"GLAZ — So'Choc, almond and lime entremet",count:41,components:["Almond Crumble","Almond Joconde Biscuit","Lime Cream","Lemon Simple Syrup","Almond and Almond Milk Mousse","So'Choc Chocolate Mousse","Mirror Glaze"],markers:["Mix the crumble base until cohesive.","Heat the citrus mixture to 103°C.","Cook the custard base to 83°C and strain.","Insert the frozen almond-lime centre into the chocolate mousse.","Freeze before glazing."],
+name:"Bouche - entremet — Francisco Migoya / Cacao Barry",count:29,
+components:["Hazelnut praline cake (base)","Hazelnut Praline Shell","Caramel Insert","Dark Chocolate Mousse","Shiny Dark Chocolate Glaze"],
+markers:["Add the flour and baking powder and mix to obtain a homogenous mix.","Bake at 180ºC/ 355ºF.","Add the gelatin and stir to melt completely.","Pasteurize Eggs and Sugar over a double boiler.","Whisk in cocoa powder"],
 source:[
-"GLAZ — So'Choc, almond and lime entremet","Yield: six 16 cm entremets","COMPONENT 1: Almond Crumble","Ingredients","Butter 270 g","Sugar 300 g","White almond powder 300 g","Flour 360 g","Salt 12 g","Lemon zest 1 each","Preparation","Mix the crumble base until cohesive.","Roll the dough thinly and bake the discs.","COMPONENT 2: Almond Joconde Biscuit","Ingredients","White almond powder 380 g","Sugar 380 g","Whole eggs 500 g","Flour 100 g","Melted butter 80 g","Egg whites 330 g","Sugar 50 g","Preparation","Whip the almond mixture with eggs.","Fold in flour and cooled butter, then meringue.","COMPONENT 3: Lime Cream","Ingredients","Glucose 100 g","Lime juice 50 g","Lemon juice 50 g","Lime zest 2 each","Butter 135 g","Sugar 100 g","Whole eggs 170 g","Preparation","Heat the citrus mixture to 103°C.","Add the egg mixture and cook; strain and blend smooth.","COMPONENT 4: Lemon Simple Syrup","Ingredients","Water 100 g","Sugar 90 g","Lemon juice 50 g","Preparation","Boil water and sugar, then add lemon juice and cool.","COMPONENT 5: Almond and Almond Milk Mousse","Ingredients","Almond praline paste 120 g","Almond milk 120 g","Whole milk 120 g","Gelatin sheets 6 g","Whipping cream 360 g","Preparation","Warm the milks with praline.","Add hydrated gelatin, then fold in whipped cream.","COMPONENT 6: So'Choc Chocolate Mousse","Ingredients","Dark chocolate 320 g","Whole milk 80 g","Fresh cream 85 g","Egg yolks 180 g","Whole eggs 80 g","Invert sugar 170 g","Whipping cream 600 g","Preparation","Cook the custard base to 83°C and strain.","Emulsify with melted chocolate and fold through cream.","COMPONENT 7: Mirror Glaze","Ingredients","Dark chocolate 200 g","Milk chocolate 700 g","Neutral mirror glaze 1000 g","Whole milk 300 g","Glucose 500 g","Gelatin sheets 30 g","Preparation","Boil milk and glucose, then emulsify with chocolates.","Add gelatin and glaze; blend and sieve.","FINAL ASSEMBLY","Insert the frozen almond-lime centre into the chocolate mousse.","Freeze before glazing."
+"Bouche - entremet",
+"Hazelnut praline cake (base)","Used products",
+"1000 g","Prn-ha50cby","490 g","Eggs yolks","10 g","Salt","195 g","Hazelnut oil","15 g","Yeast","300 g","Bread flour",
+"Hazelnut Praline Shell","Used products",
+"500 g","Prn-ha50cby","150 g","Tsk-gua01","300 g","Candied hazelnuts, coarsely chopped","150 g","Cocoa butter melted",
+"Caramel Insert","Used products",
+"10 g","Powdered gelatine (180 bloom)","60 g","Water","25 g","Maiz starch","145 g","Milk","290 g","35% cream","95 g","Glucose syrup","90 g","Sugar 1","2 pods","Vanilla beans - split, seeds scraped","285 g","Sugar 2",
+"Dark Chocolate Mousse","Used products",
+"340 g","Eggs yolks","750 g","35% cream","450 g","Tsk-gua01","140 g","Sugar",
+"Shiny Dark Chocolate Glaze","Used products",
+"1020 g","Sugar","540 g","Water","310 g","Dcp-22exbru","310 g","Crème fraiche 38%","40 g","Gelatin sheets, silver. bloom in cold water; ring excess water off","225 g","Dark chocolate, coarsely chopped",
+"Method","Add the flour and baking powder and mix to obtain a homogenous mix.","Bake at 180ºC/ 355ºF.","Add the gelatin and stir to melt completely.","Pasteurize Eggs and Sugar over a double boiler.","Whisk in cocoa powder"
 ].join("\n")
 },
 {
-name:"Double Chocolate Kouign Amann",count:16,measured:14,components:["Laminated Dough","72% Chocolate Ganache","Chocolate Kouign Amann Assembly"],ingredientComponents:["Laminated Dough","72% Chocolate Ganache"],markers:["Mix to moderate gluten development","Laminate with three single folds","Bring cream and glucose to a boil","Emulsify the hot liquid with chocolate","Enclose chocolate pieces","garnish with the 72% chocolate ganache"],
+name:"Amacuma Entremets — Valrhona",count:26,
+components:["ORANGE & TURMERIC CONFIT","CARAMELIZED ALMOND & HAZELNUT PRALINÉ INTENSE CRÉMEUX","MOIST VANILLA SPONGE CAKE","IVOIRE & VANILLA LIGHT MOUSSE","ABSOLU SPRAY GLAZE"],
+markers:["Heat to 115°F (45°C), add the sugar and pectin mixture and bring to a boil.","Leave to set in the refrigerator, ideally for 12 hours at 40°F (4°C).","When the mixture reaches 85°F (30°C), pour it into the whipped cream.","Use it immediately in a spray gun at approx. 175°F (80°C)."],
 source:[
-"Double Chocolate Kouign Amann","Total dough weight: 2660 g","Total détrempe weight: 1400 g","Yield: 24 pieces","COMPONENT 1: Laminated Dough","Ingredients","711 g bread flour","377 g water","21 g milk powder","16 g salt","14 g osmotolerant instant yeast","57 g granulated sugar","60 g salted butter","43 g prefermented dough","700 g roll-in salted butter","560 g roll-in sugar","Spreadable butter, as needed","Sugar, as needed","Method","Mix to moderate gluten development while keeping the dough extensible.","Ferment briefly at room temperature, then retard cold.","Laminate with three single folds, adding sugar during later folds.","Rest between turns, sheet to 4 mm, cut, proof and bake.","COMPONENT 2: 72% Chocolate Ganache","Ingredients","300 g heavy cream","50 g glucose syrup","300 g Guittard Coucher du Soleil 72% Dark Chocolate","50 g unsalted butter, softened","Method","Bring cream and glucose to a boil.","Emulsify the hot liquid with chocolate, then add butter.","COMPONENT 3: Chocolate Kouign Amann Assembly","Method","Enclose chocolate pieces in the laminated dough.","Cool completely, then garnish with the 72% chocolate ganache."
+"Amacuma Entremets",
+"ORANGE & TURMERIC CONFIT","470g Orange","470g Diced orange confit","10g Turmeric","235g Adamance 100% Moro & Tarocco blood orange purée","10g Sugar","10g Pectin NH",
+"CARAMELIZED ALMOND & HAZELNUT PRALINÉ INTENSE CRÉMEUX","540g Semi-skimmed milk","10g Powdered gelatin 220 Bloom","50g Water for the gelatin","695g Caramelized 50% almond & hazelnut praliné","110g Cocoa butter",
+"MOIST VANILLA SPONGE CAKE","340g Extra-fine almond flour","50g Corn starch","390g Sugar","5g Baking powder","30g Tahitian vanilla beans","340g Whipping cream","350g Eggs",
+"IVOIRE & VANILLA LIGHT MOUSSE","745g Whole milk","10g Organic Madagascan vanilla beans","10g Powdered gelatin 220 Bloom","50g Water for the gelatin","955g IVOIRE 35%","1030g Whipping cream",
+"ABSOLU SPRAY GLAZE","475g Absolu Cristal","25g Water",
+"Method","Heat to 115°F (45°C), add the sugar and pectin mixture and bring to a boil.","Leave to set in the refrigerator, ideally for 12 hours at 40°F (4°C).","When the mixture reaches 85°F (30°C), pour it into the whipped cream.","Use it immediately in a spray gun at approx. 175°F (80°C)."
 ].join("\n")
 },
 {
-name:"Royal Recipe: Gâteau Opéra",count:17,measured:16,components:["Joconde Sponge Sheets","Chocolate Ganache","Coffee Buttercream","Coffee Soaking Syrup"],markers:["Preheat the oven to 200°C.","Beat eggs, icing sugar, almonds and flour","Boil the cream and whisk it into the chocolate","Boil sugar and water to 120°C","Mix coffee with water and sugar","alternate ganache with buttercream","Trim with a hot dry knife"],
+name:"Vanilla & Praline Entremet — Treats Homemade",count:25,
+components:["Vanilla Insert","Hazelnut-Almond Dacquoise","Crunch","Milk Chocolate & Praline Mousse","Mirror glaze"],
+markers:["The mixture, which is crème anglaise, should reach 82°C.","Bake the daquoise for 10 minutes in a preheated oven at 180°C.","Let the mixture cool down to 35°C.","Put the water, glucose and sugar in a sauce pan and bring to 103°C."],
 source:[
-"Royal Recipe: Gâteau Opéra","Yield: one rectangular cake","Joconde Sponge Sheets","Ingredients","2 free-range eggs","60 g icing sugar","60 g ground almonds","25 g plain flour","20 g unsalted butter, melted","175 g free-range egg whites","40 g unrefined caster sugar","Chocolate Ganache","Ingredients","350 g dark chocolate 54% cocoa solids","350 ml whipping cream","Coffee Buttercream","Ingredients","3 free-range eggs","325 g unrefined caster sugar","500 g unsalted butter, diced and softened","6.5 tbsp water","Coffee extract to flavour","Coffee Soaking Syrup","Ingredients","150 ml fresh coffee","75 g unrefined caster sugar","75 ml water","Equipment","Electric mixer","Two Swiss roll baking trays","Palette knife","Thermometer","Method","Preheat the oven to 200°C.","Joconde Sponge Sheets","Beat eggs, icing sugar, almonds and flour until pale and aerated.","Whisk egg whites with caster sugar to stiff peaks, fold into the batter and bake.","Chocolate Ganache","Boil the cream and whisk it into the chocolate until smooth.","Coffee Buttercream","Boil sugar and water to 120°C, pour into whisking eggs, cool, then incorporate butter.","Coffee Soaking Syrup","Mix coffee with water and sugar, then allow it to cool.","Assembly","Cut the sponge into even strips, soak with syrup and alternate ganache with buttercream.","Chill until firm, release the frame and finish with a thin ganache layer.","Portion and Present","Trim with a hot dry knife and decorate with gold leaf."
+"Vanilla & Praline Entremet",
+"Vanilla Insert (2 days before)","[Input]3 egg yolks","[Input]30g of sugar","[Input]50ml of milk","[Input]150g of double cream","[Input]1 tsp of vanilla extract","[Input]2g of gelatin",
+"Rehydrate the gelatin. If you are using gelatin powder, rehydrate in 10ml of cold water for 10 minutes.","Bring the milk with double cream to a boil.","Mix the egg yolks and sugar, then add the boiling milk and cream gradually and whisk.","Add the vanilla extract.","Put the mixture on medium heat, and stir continuously.","The mixture, which is crème anglaise, should reach 82°C.","Remove from heat then add the rehydrated gelatin and mix well.",
+"Hazelnut-Almond Dacquoise (1 day before)","[Input]3 egg whites","[Input]25g of sugar","[Input]50g of icing sugar","[Input]75g of hazelnut and almond powder (mixed)","[Input]15g (1 tbsp) of flour",
+"Beat the egg whites then add sugar until soft peaks form.","In a separate bowl, sift the icing sugar with flour and hazelnut and almond powder.","Bake the daquoise for 10 minutes in a preheated oven at 180°C.",
+"Crunch (1 day before)","[Input]30g of milk chocolate","[Input]75g of praline paste","[Input]50g of feuilletines",
+"Milk Chocolate & Praline Mousse (1 day before)","[Input]200g of milk chocolate","[Input]125ml of milk","[Input]250g of double cream","[Input]4g of gelatin","[Input]25g of praline paste",
+"Let the mixture cool down to 35°C.",
+"Mirror glaze (1 day before)","[Input]40ml of water","[Input]75g of glucose","[Input]75g of sugar","[Input]50g of sweetened condensed milk","[Input]75g of milk chocolate, finely chopped","[Input]5g of gelatin",
+"Put the water, glucose and sugar in a sauce pan and bring to 103°C."
 ].join("\n")
 }
-];
+];;
 
 const browser=await chromium.launch({headless:true});
 try {
