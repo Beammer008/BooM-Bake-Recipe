@@ -428,7 +428,7 @@ Storage
       labels: [...node.querySelectorAll(".smart-review-group")].map(label => label.textContent.trim())
     }))
   );
-  assert.equal(nestedReview.length, 6, "Both nested subrecipes must expand into their six measured ingredient rows.");
+  assert.equal(nestedReview.length, 6, "Both nested subrecipes must expand into their six measured ingredient rows. Actual rows: "+JSON.stringify(nestedReview));
   assert.deepEqual(nestedReview.filter(row => row.name === "Gelatin").map(row => row.labels[1]),
     ["Citrus Gel", "Almond Cream"], "Repeated ingredients must keep the correct nested subrecipe label.");
   assert.ok(nestedReview.every(row => row.labels.length === 2),
