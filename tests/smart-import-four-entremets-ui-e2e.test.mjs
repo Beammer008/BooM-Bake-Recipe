@@ -72,7 +72,9 @@ try {
         sourceText: item.sourceText || item.sourceOriginalText || item.sourceGroupText || "",
         groupName: item.groupName || "",
         choiceType: item.choiceType || "",
-        alternatives: item.alternatives || []
+        alternatives: item.alternatives || [],
+        matchId: item.matchId || "",
+        libraryName: item.matchId ? (db.ingredients.find(lib => String(lib.id) === String(item.matchId))?.name || "") : ""
       })));
       assert.equal(review.length, parsed.ingredients.length, fixture.name + ": Review row count");
       assert.deepEqual(review.map(item => item.name), parsed.ingredients.map(item => item.name),
@@ -81,7 +83,13 @@ try {
       assert.ok(review.every(item => Number(item.used) === Number(parsed.ingredients[review.indexOf(item)].used) &&
         normalize(item.usageUnit) === normalize(parsed.ingredients[review.indexOf(item)].usageUnit)),
         fixture.name + ": Review quantities and units");
-      assert.ok(review.every(item => item.choiceType !== "skip"), fixture.name + ": no skipped ingredient choices");
+      const reviewChoices = await page.locator("#smartImportReviewList select[data-smart-index]").evaluateAll(nodes => nodes.map(node => node.value));
+      assert.ok(reviewChoices.every(choice => choice === "matched" || choice === "recipe"),
+        fixture.name + ": every ingredient remains selected for import");
+      assert.ok(review.every(item => item.choiceType !== "skip"), fixture.name + ": no skipped ingredient metadata");
+      for (const item of review.filter(value => value.choiceType === "one-of")) {
+        assert.ok(item.alternatives.length >= 2, fixture.name + ": OR alternatives remain selectable");
+      }
 
       const libraryBefore = await page.evaluate(() => db.ingredients.length);
       await page.locator("#smartImportReview button.primary").click();
@@ -107,8 +115,9 @@ try {
 
       assert.equal(applied.draft.name, parsed.name, fixture.name + ": Apply recipe title");
       assert.equal(applied.rows.length, parsed.ingredients.length, fixture.name + ": Apply row count");
-      assert.deepEqual(applied.rows.map(item => item.name), parsed.ingredients.map(item => item.name),
-        fixture.name + ": Apply ingredient names/order");
+      assert.deepEqual(applied.rows.map(item => item.name),
+        review.map(item => item.matchId ? item.libraryName : item.name),
+        fixture.name + ": Apply names must resolve to the selected Library item while preserving source order");
       assert.deepEqual(applied.rows.map(item => normalize(item.used)), parsed.ingredients.map(item => normalize(item.used)),
         fixture.name + ": Apply ingredient quantities");
       assert.deepEqual(applied.rows.map(item => normalize(item.usageUnit)), parsed.ingredients.map(item => normalize(item.usageUnit)),
@@ -176,7 +185,7 @@ try {
           }))
       }));
       assert.equal(reopened.name, parsed.name, fixture.name + ": reopened recipe title");
-      assert.deepEqual(reopened.rows.map(item => item.name), parsed.ingredients.map(item => item.name),
+      assert.deepEqual(reopened.rows.map(item => item.name), savedBeforeReload.ingredients.map(item => item.name),
         fixture.name + ": reopened ingredient rows");
       assert.equal(reopened.method, savedBeforeReload.instructions,
         fixture.name + ": reopened Method");
