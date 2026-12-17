@@ -170,6 +170,25 @@ assert.deepEqual(Array.from(canonicalAliases.ingredients, item => item.name), ["
   "Ground almond and espresso must use their canonical Library terms");
 assert.deepEqual(Array.from(canonicalAliases.ingredients, item => item.ingredientId), ["almond", "coffee"]);
 
+const nestedSubrecipes = parse([
+  "Nested Entremet",
+  "[LAYER 1: Yuzu Insert]",
+  "- Citrus Gel (Gelatin 8g + Yuzu juice 45g + sugar 12g)",
+  ">> Method: Bloom gelatin and chill.",
+  "[LAYER 2: Almond Crunch]",
+  "- Almond Cream (Gelatin 8g & Almond milk 80g and sugar 8g)",
+  ">> Method: Mix almond cream and set.",
+  "[DECORATION & ASSEMBLY]",
+  "- Assemble the layers and freeze."
+].join("\n"));
+assert.equal(nestedSubrecipes.ingredients.length, 6,
+  "Nested subrecipe ingredient lists must expand into separate ingredient rows");
+assert.deepEqual(Array.from(nestedSubrecipes.ingredients, item => item.subRecipeName),
+  ["Citrus Gel", "Citrus Gel", "Citrus Gel", "Almond Cream", "Almond Cream", "Almond Cream"]);
+assert.deepEqual(Array.from(nestedSubrecipes.ingredients.filter(item => item.name === "Gelatin"), item => item.groupName),
+  ["Yuzu Insert", "Almond Crunch"]);
+assert.ok(nestedSubrecipes.ingredients.every(item => item.sourceGroupText && item.sourceText));
+
 const frenchRecipe = parse([
   "Entremets vanille",
   "Crémeux vanille",

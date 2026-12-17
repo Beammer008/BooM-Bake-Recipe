@@ -116,9 +116,26 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    return part;
  }
  function addIngredient(line,unquantified){
-   const raw=clean(line).replace(/^[*•]\s*/,"").replace(/^\d+[.)]\s+/,"");
+   const raw=clean(line).replace(/^[-*•]\s*/,"").replace(/^\d+[.)]\s+/,"");
    if(!raw||meta.test(raw)||/^total\s+.*weight\b/i.test(raw)||ingredientHead.test(raw))return false;
-   const q=getQty(raw),actionLine=isAction(raw.replace(/^[*•-]\s*/,""));
+   const nested=raw.match(/^(.+?)\s*\(([^()]*)\)\s*$/);
+   if(nested){
+     const parts=nested[2].split(/\s*(?:\+|&|\band\b|และ|\bet\b)\s*/i).map(clean).filter(Boolean);
+     const nestedItems=parts.map(part=>({part,quantity:getQty(part)}));
+     if(nestedItems.length&&nestedItems.every(entry=>entry.quantity)){
+       nestedItems.forEach(entry=>{
+         const quantity=entry.quantity,normalized=normalizeIngredientName(quantity.name);
+         const item={name:normalized.name,used:quantity.used||"",usageUnit:quantity.usageUnit||"",
+           groupName:activeTitle||"Ingredients",subRecipeName:clean(nested[1]),
+           sourceText:entry.part,sourceOriginalText:raw,sourceGroupText:raw,originalName:quantity.name,
+           ingredientId:normalized.ingredientId,preparationNote:normalized.preparationNote,
+           quantityNote:quantity.quantityNote||"",quantityRange:quantity.quantityRange||null,reviewRequired:true};
+         out.ingredients.push(item);current().ingredients.push(item);
+       });
+       return true;
+     }
+   }
+   const q=getQty(raw),actionLine=isAction(raw.replace(/^[-*•]\s*/,""));
    const compact=raw.match(/^(.+?)\s*(?:\+|&|\band\b|และ)\s*(.+?)\s+([0-9๐-๙]+(?:[.,][0-9๐-๙]+)?)\s*\+\s*([0-9๐-๙]+(?:[.,][0-9๐-๙]+)?)$/i);
    if(compact){
      [compact[1],compact[2]].forEach((part,index)=>{
