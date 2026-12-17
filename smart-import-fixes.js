@@ -243,6 +243,7 @@
     result.rawSource=original;
     return result;
   };
+  window.parseSmartRecipeContent.parserId=previous.parserId;
 })();
 
 
