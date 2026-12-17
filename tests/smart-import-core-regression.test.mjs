@@ -28,6 +28,11 @@ const ingredientCore = {
     const note = [];
     base = base.replace(/\s+(?:approximately|approx\.?|about|around|roughly)$/i, "");
     if(/^water\s+for\s+(?:the\s+)?gelatin$/i.test(base))base="Water";
+    if(/^(?:fresh\s+)?liquid\s+whole\s+eggs?$/i.test(base)||/^whole\s+eggs?$/i.test(base))base="Egg";
+    base=base.replace(/\bfat\s+long[- ]life\s+cream\b/i,"Cream")
+      .replace(/\blong[- ]life\s+(?=(?:(?:whole|semi[- ]skimmed|skimmed)\s+)?milk\b)/i,"")
+      .replace(/\bsemi[- ]skimmed\s+milk\b/i,"Milk")
+      .replace(/\bskimmed\s+milk\b/i,"Milk");
     base=base.replace(/\b\d{2,3}\s*bloom\b/i,"").trim();
     if(/\b(yolk|white)\b/i.test(base)&&/\begg\b/i.test(base)){note.push(/\byolk\b/i.test(base)?"Yolk":"White");base="Egg";}
     if(/^(?:powdered|powder)\s+gelatin(?:e)?$/i.test(base)||/^gelatin(?:e)?\s+sheets?$/i.test(base))base="Gelatin";
