@@ -197,12 +197,29 @@ try {
           .map(row => ({
             name: row.querySelector(".name-input").value.trim(),
             used: row.querySelector(".used-qty").value,
-            usageUnit: row.querySelector(".used-unit").value
+            usageUnit: row.querySelector(".used-unit").value,
+            libraryId: row.dataset.libraryId || "",
+            libraryName: (() => { const item = db.ingredients.find(value => String(value.id) === String(row.dataset.libraryId || "")); return item ? (item.nameTh || item.name) : ""; })(),
+            sourceText: row.dataset.sourceText || ""
           }))
       }));
       assert.equal(reopened.name, parsed.name, fixture.name + ": reopened recipe title");
-      assert.deepEqual(reopened.rows.map(item => item.name), savedBeforeReload.ingredients.map(item => item.name),
-        fixture.name + ": reopened ingredient rows");
+      assert.equal(reopened.rows.length, savedBeforeReload.ingredients.length, fixture.name + ": reopened ingredient row count");
+      reopened.rows.forEach((item, index) => {
+        if (item.libraryId) {
+          assert.ok(item.libraryName, fixture.name + ": reopened matched row retains Library identity");
+          assert.equal(item.name, item.libraryName, fixture.name + ": reopened row uses the current Thai Library display name");
+        } else {
+          assert.equal(item.name, savedBeforeReload.ingredients[index].name,
+            fixture.name + ": reopened recipe-only ingredient name");
+        }
+        assert.equal(normalize(item.used), normalize(savedBeforeReload.ingredients[index].used),
+          fixture.name + ": reopened ingredient quantity");
+        assert.equal(normalize(item.usageUnit), normalize(savedBeforeReload.ingredients[index].usageUnit),
+          fixture.name + ": reopened ingredient unit");
+        assert.equal(item.sourceText, savedBeforeReload.ingredients[index].sourceText || "",
+          fixture.name + ": reopened ingredient source trace");
+      });
       assert.equal(reopened.method, savedBeforeReload.instructions,
         fixture.name + ": reopened Method");
       assert.deepEqual(errors, [], fixture.name + ": no browser exceptions");
