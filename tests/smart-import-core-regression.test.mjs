@@ -199,6 +199,7 @@ const equipmentAndAssembly = parse([
   "Opera Test",
   "Ingredients",
   "100 g flour",
+  "Total dough weight: 100 g",
   "Equipment",
   "Electric mixer",
   "Palette knife",
