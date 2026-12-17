@@ -763,10 +763,11 @@
     const mergedIngredientRows=[];
     for(let index=0;index<ingredientRows.length;index++){
       const row=ingredientRows[index],next=ingredientRows[index+1];
+      const nextStartsWithMeasure=!!(next&&leadingMeasureSourceLine.test(next.line));
+      const percentDescriptor=!!(next&&/^\d+(?:[.,]\d+)?\s*%\s+/i.test(next.line));
       if(amountOnlySourceLine.test(row.line)&&next&&row.group===next.group
         &&!amountOnlySourceLine.test(next.line)
-        &&!leadingMeasureSourceLine.test(next.line)
-        &&!/^\\d+(?:[.,]\\d+)?\\s*%\\s+/i.test(next.line)===false
+        &&(!nextStartsWithMeasure||percentDescriptor)
         &&!ingredientHeading.test(norm(next.line))
         &&!methodHeading.test(norm(next.line))
         &&!stopHeading.test(norm(next.line))
