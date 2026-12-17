@@ -124,8 +124,9 @@ try {
    const applied=await page.evaluate(()=>({
     draft:getRecipeDraftData(),
     rows:[...document.querySelectorAll("#ingredientRows .ingredient-data-row")].filter(r=>r.querySelector(".name-input")?.value.trim()).map(r=>({
-     name:r.querySelector(".name-input").value.trim(),group:ingredientGroupForRow(r),source:r.dataset.sourceText||""
+     name:r.querySelector(".name-input").value.trim(),group:ingredientGroupForRow(r),source:r.dataset.sourceText||"",libraryId:r.dataset.libraryId||""
     })),
+    library:db.ingredients.map(lib=>({id:String(lib.id),name:lib.name})),
     libraryCount:db.ingredients.length
    }));
    assert.equal(applied.draft.name,parsed.name,fixture.name+": Apply recipe title");
@@ -137,6 +138,9 @@ try {
    assert.ok(positions.every((p,i)=>i===0||positions[i-1]<p),fixture.name+": Method source order after Apply");
    for(const c of fixture.ingredientComponents||fixture.components)assert.ok(applied.rows.some(x=>x.group===c),fixture.name+": Apply ingredient group "+c);
    assert.ok(applied.rows.every(x=>x.source),fixture.name+": applied source provenance");
+   const libraryById=new Map(applied.library.map(item=>[item.id,item.name]));
+   assert.ok(applied.rows.every(x=>!x.libraryId||libraryById.get(x.libraryId)===x.name),fixture.name+": every stored Ingredient ID must resolve to the exact displayed Library ingredient");
+   assert.deepEqual(applied.rows.map(x=>!!x.libraryId),review.map(x=>x.choice==="matched"),fixture.name+": matched review choices must persist their exact Ingredient IDs and recipe-only choices must not receive IDs");
    assert.equal(applied.libraryCount,libraryBefore,fixture.name+": recipe-only rows must not mutate Library");
    assert.deepEqual(errors,[],fixture.name+": no browser exceptions");
    console.log("PASS FULL RECIPE UI IMPORT + REVIEW + APPLY: "+fixture.name+" ("+applied.rows.length+" rows, "+fixture.components.length+" components, "+matched+" Library matches).");
