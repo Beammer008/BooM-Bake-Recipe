@@ -297,7 +297,7 @@ const executionTimeline = parse([
   "Method",
   "1. Mix flour with the remaining ingredients.",
   "2. Bake until set and cool completely."
-].join("\\n"));
+].join("\n"));
 assert.deepEqual(Array.from(executionTimeline.ingredients, item => item.name), ["flour"],
   "Execution timeline headings and Day steps must never become ingredients");
 assert.ok(executionTimeline.ingredients.every(item => item.groupName !== "Master Execution timeline"),
