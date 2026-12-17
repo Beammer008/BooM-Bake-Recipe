@@ -5,7 +5,7 @@ import vm from "node:vm";
 const source = await readFile("smart-import-core.js", "utf8");
 const library = [
   { id: "baking-powder", name: "ผงฟู", nameTh: "ผงฟู", nameEn: "Baking Powder", aliases: ["baking powder"] },
-  { id: "milk", name: "Milk", nameTh: "นม", nameEn: "Milk", aliases: ["whole milk", "long-life whole milk", "นมสด"] },
+  { id: "milk", name: "Milk", nameTh: "นม", nameEn: "Milk", aliases: ["whole milk", "long-life whole milk", "semi-skimmed milk", "นมสด"] },
   { id: "cinnamon", name: "Cinnamon", nameTh: "อบเชย", nameEn: "Cinnamon", aliases: ["อบเชยผง"] },
   { id: "water", name: "Water", nameTh: "น้ำ", nameEn: "Water", aliases: ["น้ำเปล่า"] },
   { id: "granulated-sugar", name: "น้ำตาลทราย", nameTh: "น้ำตาลทราย", nameEn: "Granulated Sugar", aliases: ["น้ำตาล"] },
@@ -15,11 +15,11 @@ const library = [
   { id: "sugar", name: "Sugar", nameTh: "น้ำตาล", nameEn: "Sugar", aliases: ["granulated sugar", "caster sugar", "brown sugar", "600-micron granulated sugar"] },
   { id: "salt", name: "Salt", nameTh: "เกลือ", nameEn: "Salt", aliases: ["sea salt"] },
   { id: "flour", name: "Flour", nameTh: "แป้ง", nameEn: "Flour", aliases: ["bread flour", "all-purpose flour", "T55 flour", "T45 flour"] },
-  { id: "cream", name: "Cream", nameTh: "ครีม", nameEn: "Cream", aliases: ["whipping cream", "double cream"] },
+  { id: "cream", name: "Cream", nameTh: "ครีม", nameEn: "Cream", aliases: ["whipping cream", "double cream", "35% cream", "35% fat long-life cream"] },
   { id: "egg", name: "Egg", nameTh: "ไข่", nameEn: "Egg", aliases: ["eggs", "egg yolk", "egg yolks", "egg white", "egg whites", "whole egg", "whole eggs", "liquid whole egg"] },
   { id: "gelatin", name: "Gelatin", nameTh: "เจลาติน", nameEn: "Gelatin", aliases: ["gelatine"] },
   { id: "orange", name: "Orange", nameTh: "ส้ม", nameEn: "Orange", aliases: ["fresh orange"] },
-  { id: "vanilla", name: "Vanilla Extract", nameTh: "กลิ่นวานิลลา", nameEn: "Vanilla Extract", aliases: ["vanilla extract"] }
+  { id: "vanilla", name: "Vanilla Extract", nameTh: "กลิ่นวานิลลา", nameEn: "Vanilla Extract", aliases: ["vanilla extract", "vanilla beans", "Tahitian vanilla beans", "Organic Madagascan vanilla beans"] }
 ];
 const normalize = value => String(value || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}%]+/gu, " ").trim();
 const ingredientCore = {
