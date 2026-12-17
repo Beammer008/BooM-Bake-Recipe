@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { onlineEntremetFixtures } from "./smart-import-core-regression.test.mjs";
+
+const expectedCounts = [45, 29, 30, 28];
+const browser = await chromium.launch({ headless: true });
+const normalize = value => String(value ?? "").trim();
+
+try {
+  for (const [fixtureIndex, fixture] of onlineEntremetFixtures.entries()) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("dialog", dialog => dialog.accept());
+
+    try {
+      const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+      assert.equal(response.status(), 200, fixture.name + ": app shell");
+      await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+
+      const parsed = await page.evaluate(source => {
+        const result = window.parseSmartRecipeContent(source);
+        return {
+          name: result.recipeName,
+          ingredients: result.ingredients.map(item => ({
+            name: item.name,
+            used: item.used,
+            usageUnit: item.usageUnit,
+            groupName: item.groupName || "",
+            subRecipeName: item.subRecipeName || "",
+            sourceText: item.sourceText || "",
+            choiceType: item.choiceType || "",
+            alternatives: item.alternatives || []
+          })),
+          components: (result.components || []).map(item => item.title),
+          method: result.instructions || ""
+        };
+      }, fixture.source);
+
+      assert.equal(parsed.ingredients.length, expectedCounts[fixtureIndex],
+        fixture.name + ": parser ingredient count");
+      for (const component of fixture.components) {
+        assert.ok(parsed.components.includes(component), fixture.name + ": parser component " + component);
+        assert.ok(parsed.method.includes(component), fixture.name + ": Method component heading " + component);
+      }
+      for (const marker of fixture.markers) {
+        assert.ok(parsed.method.includes(marker), fixture.name + ": parser Method text " + marker);
+      }
+      assert.ok(!parsed.ingredients.some(item =>
+        /^(?:melt|bake|heat|whip|fold|freeze|cut|bring|combine|emulsify|ตี|ผสม|อบ|อุ่น|ละลาย)\\b/i.test(item.name)
+      ), fixture.name + ": Method action leaked into parser ingredients");
+
+      // Import through the real Recipe editor and Smart Import review UI.
+      await page.evaluate(() => newRecipe());
+      await page.locator("#editor").waitFor({ state: "visible" });
+      await page.locator(".smart-import-launch button").click();
+      await page.locator("#smartImportModal").waitFor({ state: "visible" });
+      await page.locator("#smartImportText").fill(fixture.source);
+      await page.locator("#smartImportEntry button.primary").click();
+      await page.locator("#smartImportReview").waitFor({ state: "visible" });
+
+      const review = await page.evaluate(() => pendingSmartIngredients.map(item => ({
+        name: item.name,
+        used: item.used,
+        usageUnit: item.usageUnit,
+        sourceText: item.sourceText || item.sourceOriginalText || item.sourceGroupText || "",
+        groupName: item.groupName || "",
+        choiceType: item.choiceType || "",
+        alternatives: item.alternatives || []
+      })));
+      assert.equal(review.length, parsed.ingredients.length, fixture.name + ": Review row count");
+      assert.deepEqual(review.map(item => item.name), parsed.ingredients.map(item => item.name),
+        fixture.name + ": Review names and order");
+      assert.ok(review.every(item => item.sourceText), fixture.name + ": every Review row retains source trace");
+      assert.ok(review.every(item => Number(item.used) === Number(parsed.ingredients[review.indexOf(item)].used) &&
+        normalize(item.usageUnit) === normalize(parsed.ingredients[review.indexOf(item)].usageUnit)),
+        fixture.name + ": Review quantities and units");
+      assert.ok(review.every(item => item.choiceType !== "skip"), fixture.name + ": no skipped ingredient choices");
+
+      const libraryBefore = await page.evaluate(() => db.ingredients.length);
+      await page.locator("#smartImportReview button.primary").click();
+      await page.waitForFunction(count =>
+        [...document.querySelectorAll("#ingredientRows .ingredient-data-row")]
+          .filter(row => row.querySelector(".name-input")?.value.trim()).length === count,
+        parsed.ingredients.length
+      );
+
+      const applied = await page.evaluate(() => ({
+        draft: getRecipeDraftData(),
+        rows: [...document.querySelectorAll("#ingredientRows .ingredient-data-row")]
+          .filter(row => row.querySelector(".name-input")?.value.trim())
+          .map(row => ({
+            name: row.querySelector(".name-input").value.trim(),
+            used: row.querySelector(".used-qty").value,
+            usageUnit: row.querySelector(".used-unit").value,
+            groupName: ingredientGroupForRow(row),
+            sourceText: row.dataset.sourceText || ""
+          })),
+        libraryCount: db.ingredients.length
+      }));
+
+      assert.equal(applied.draft.name, parsed.name, fixture.name + ": Apply recipe title");
+      assert.equal(applied.rows.length, parsed.ingredients.length, fixture.name + ": Apply row count");
+      assert.deepEqual(applied.rows.map(item => item.name), parsed.ingredients.map(item => item.name),
+        fixture.name + ": Apply ingredient names/order");
+      assert.deepEqual(applied.rows.map(item => normalize(item.used)), parsed.ingredients.map(item => normalize(item.used)),
+        fixture.name + ": Apply ingredient quantities");
+      assert.deepEqual(applied.rows.map(item => normalize(item.usageUnit)), parsed.ingredients.map(item => normalize(item.usageUnit)),
+        fixture.name + ": Apply ingredient units");
+      assert.ok(applied.rows.every(item => item.sourceText), fixture.name + ": Apply source trace");
+      for (const component of fixture.components) {
+        assert.ok(applied.rows.some(item => item.groupName === component),
+          fixture.name + ": applied ingredient Component " + component);
+      }
+      for (const marker of fixture.markers) {
+        assert.ok(applied.draft.instructions.includes(marker), fixture.name + ": Apply Method " + marker);
+      }
+      const methodPositions = fixture.markers.map(marker => applied.draft.instructions.indexOf(marker));
+      assert.ok(methodPositions.every((position, index) => index === 0 || methodPositions[index - 1] < position),
+        fixture.name + ": Method order after Apply");
+      assert.equal(applied.libraryCount, libraryBefore, fixture.name + ": recipe-only import must not mutate Library");
+
+      // Save the imported recipe, reload the app, then reopen the saved recipe.
+      await page.locator('button[onclick="saveRecipe()"]').click();
+      await page.waitForFunction(name => db.recipes.some(recipe => recipe.name === name), parsed.name);
+      const savedBeforeReload = await page.evaluate(name => {
+        const recipe = db.recipes.find(item => item.name === name);
+        return {
+          id: recipe.id,
+          ingredients: recipe.ingredients.map(item => ({
+            name: item.name, used: item.used, usageUnit: item.usageUnit,
+            groupName: item.groupName || "", sourceText: item.sourceText || ""
+          })),
+          instructions: recipe.instructions
+        };
+      }, parsed.name);
+      assert.equal(savedBeforeReload.ingredients.length, parsed.ingredients.length,
+        fixture.name + ": saved ingredient count");
+
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+      const afterReload = await page.evaluate(id => {
+        const recipe = db.recipes.find(item => String(item.id) === String(id));
+        return recipe ? {
+          name: recipe.name,
+          ingredients: recipe.ingredients.map(item => ({
+            name: item.name, used: item.used, usageUnit: item.usageUnit,
+            groupName: item.groupName || "", sourceText: item.sourceText || ""
+          })),
+          instructions: recipe.instructions
+        } : null;
+      }, savedBeforeReload.id);
+      assert.ok(afterReload, fixture.name + ": saved recipe survives reload");
+      assert.deepEqual(afterReload.ingredients, savedBeforeReload.ingredients,
+        fixture.name + ": ingredient data survives reload");
+      assert.equal(afterReload.instructions, savedBeforeReload.instructions,
+        fixture.name + ": Method survives reload");
+
+      await page.evaluate(id => editRecipe(id), savedBeforeReload.id);
+      await page.locator("#editor").waitFor({ state: "visible" });
+      const reopened = await page.evaluate(() => ({
+        name: document.querySelector("#rName").value,
+        method: document.querySelector("#rInstructions").value,
+        rows: [...document.querySelectorAll("#ingredientRows .ingredient-data-row")]
+          .filter(row => row.querySelector(".name-input")?.value.trim())
+          .map(row => ({
+            name: row.querySelector(".name-input").value.trim(),
+            used: row.querySelector(".used-qty").value,
+            usageUnit: row.querySelector(".used-unit").value
+          }))
+      }));
+      assert.equal(reopened.name, parsed.name, fixture.name + ": reopened recipe title");
+      assert.deepEqual(reopened.rows.map(item => item.name), parsed.ingredients.map(item => item.name),
+        fixture.name + ": reopened ingredient rows");
+      assert.equal(reopened.method, savedBeforeReload.instructions,
+        fixture.name + ": reopened Method");
+      assert.deepEqual(errors, [], fixture.name + ": no browser exceptions");
+
+      console.log("PASS MOBILE UI IMPORT → REVIEW → APPLY → SAVE → RELOAD: " +
+        fixture.name + " (" + afterReload.ingredients.length + " ingredients, " +
+        fixture.components.length + " components).");
+    } finally {
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
