@@ -80,6 +80,17 @@ const thaiAction=/^(?:ตี(?=(?:ไข่|เนย|ครีม|วิป|ส
    const raw=clean(line).replace(/^[*•]\s*/,"").replace(/^\d+[.)]\s+/,"");
    if(!raw||meta.test(raw)||/^total\s+(?:weight|dough weight|laminated dough weight)\b/i.test(raw)||ingredientHead.test(raw))return false;
    const q=getQty(raw),actionLine=isAction(raw.replace(/^[*•-]\s*/,""));
+   const compact=raw.match(/^(.+?)\s*(?:\+|&|\band\b|และ)\s*(.+?)\s+([0-9๐-๙]+(?:[.,][0-9๐-๙]+)?)\s*\+\s*([0-9๐-๙]+(?:[.,][0-9๐-๙]+)?)$/i);
+   if(compact){
+     [compact[1],compact[2]].forEach((part,index)=>{
+       const normalized=normalizeIngredientName(clean(part));
+       const item={name:normalized.name,used:number(compact[index+3]),usageUnit:"",groupName:activeTitle||"Ingredients",
+         sourceText:raw,sourceOriginalText:raw,originalName:clean(part),ingredientId:normalized.ingredientId,
+         preparationNote:normalized.preparationNote,reviewRequired:true};
+       out.ingredients.push(item);current().ingredients.push(item);
+     });
+     return true;
+   }
    if(q){
      const ors=splitConnector(q.name,"or");
      if(ors.length>1){

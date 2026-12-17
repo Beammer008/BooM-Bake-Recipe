@@ -7,7 +7,9 @@ const library = [
   { id: "baking-powder", name: "ผงฟู", nameTh: "ผงฟู", nameEn: "Baking Powder", aliases: ["baking powder"] },
   { id: "milk", name: "Milk", nameTh: "นม", nameEn: "Milk", aliases: ["whole milk", "นมสด"] },
   { id: "cinnamon", name: "Cinnamon", nameTh: "อบเชย", nameEn: "Cinnamon", aliases: ["อบเชยผง"] },
-  { id: "water", name: "Water", nameTh: "น้ำ", nameEn: "Water", aliases: ["น้ำเปล่า"] }
+  { id: "water", name: "Water", nameTh: "น้ำ", nameEn: "Water", aliases: ["น้ำเปล่า"] },
+  { id: "granulated-sugar", name: "น้ำตาลทราย", nameTh: "น้ำตาลทราย", nameEn: "Granulated Sugar", aliases: ["น้ำตาล"] },
+  { id: "palm-sugar", name: "น้ำตาลโตนด", nameTh: "น้ำตาลโตนด", nameEn: "Palm Sugar", aliases: ["น้ำตาลโตนด"] }
 ];
 const normalize = value => String(value || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim();
 const ingredientCore = {
@@ -103,6 +105,16 @@ assert.ok(recoveredOnly.ingredients.some(item => item.name === "น้ำ" && it
   "An explicitly measured Thai ingredient in a Method sentence must be recovered");
 assert.match(recoveredOnly.instructions, /Warm milk 200 ml/);
 assert.match(recoveredOnly.instructions, /อุ่นน้ำ 50 มล/);
+
+const compactConnector = parse([
+  "Palm Sugar Blend",
+  "Ingredients",
+  "น้ำตาล+น้ำตาลโตนด 50+50"
+].join("\n"));
+assert.deepEqual(Array.from(compactConnector.ingredients, item => item.used), [50, 50]);
+assert.deepEqual(Array.from(compactConnector.ingredients, item => item.usageUnit), ["", ""]);
+assert.equal(compactConnector.ingredients.length, 2);
+assert.ok(compactConnector.ingredients.every(item => item.sourceText === "น้ำตาล+น้ำตาลโตนด 50+50"));
 
 const storageNotes = parse([
   "Storage Notes",
