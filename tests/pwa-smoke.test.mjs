@@ -771,8 +771,8 @@ Storage
   await page.locator("#editor.active").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "",
     "Saving the ingredient must return to the same in-progress recipe editor");
-  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Unsalted Butter|เนยจืด)$/,
-    "Returning from Ingredient Library must retain the canonical ingredient name in the selected display language");
+  assert.equal(await page.locator("#ingredientRows .name-input").first().inputValue(), "Butter",
+    "Returning from Ingredient Library must preserve the original recipe ingredient label while saving Library purchase data");
   assert.equal(await page.locator(".cost-missing-summary").count(), 0,
     "The missing-purchase checklist must disappear after its purchase data is completed");
   assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,
