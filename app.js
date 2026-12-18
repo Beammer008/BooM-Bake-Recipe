@@ -6341,9 +6341,7 @@ function applySmartImportReview() {
     persist();
     renderLibrary();
     calculate();
-    const modal=$("smartImportModal");
-    if(modal)modal.classList.remove("open");
-    pendingSmartIngredients=[];
+    closeSmartImport();
     if(typeof updateImportStatus==="function")updateImportStatus();
 
     }
