@@ -396,9 +396,7 @@ assert.ok(app.includes("ใช้เฉพาะสูตรนี้ ไม่�
   "Unmatched and alternative ingredients must default to recipe-only, not auto-create Library records.");
 assert.ok(app.includes("alternativeDetails:JSON.parse(tr.dataset.alternativeDetails||'[]')"),
   "Alternative metadata must survive recipe save and reload.");
-assert.ok(app.includes('choiceType:"",alternatives:[],alternativeDetails:[]'),
 assert.match(app, /const nextChoiceType=lib\?"":\(item\.choiceType\|\|""\);[\s\S]*?const nextAlternatives=lib\?\[\]:/, "An explicitly selected Library option must become a single canonical ingredient.");
-assert.ok(app.includes('v.ingredientId ? db.ingredients.find'),
 assert.match(app, /if\(mapped\)\{[\s\S]*?db\.ingredients\.find\(function\(x\)\{return String\(x\.id\)===String\(parts\[2\]\)/, "Explicit Library selection must be linked even when the source was an alternative choice.");
 console.log("PASS: Thai attached quantities, compound egg-wash lines, one-of choices, and safe Library defaults.");
 
