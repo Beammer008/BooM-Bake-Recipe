@@ -1427,7 +1427,7 @@ function renderSmartImportReview(){
   }
 }
 
-function applySmartImportReview(){
+applySmartImportReview=function(){
   const selects=[...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")];
   const chosen=[],stagedLibraryItems=[];
   let invalidLibraryChoice=false;
@@ -1438,7 +1438,11 @@ function applySmartImportReview(){
     if(!item||choice==="skip")return;
     if(choice==="recipe"){
       const recipeId=String(item.ingredientId||item.libraryId||"").trim();
-      chosen.push(Object.assign({},item,{ingredientId:recipeId,libraryId:recipeId,choiceType:item.choiceType||""}));
+      chosen.push(Object.assign({},item,{
+        ingredientId:recipeId,
+        libraryId:recipeId,
+        choiceType:item.choiceType||""
+      }));
       return;
     }
 
@@ -1459,23 +1463,30 @@ function applySmartImportReview(){
       }
       if(create){
         const added=rbApplyImportRowToState({
-          name:detail.name||detail.source,libraryChoice:"create",
-          categoryId:item.categoryId||item.type,usageUnit:item.usageUnit,
-          suggestedBrand:item.suggestedBrand,suggestedAliases:item.suggestedAliases,
+          name:detail.name||detail.source,
+          libraryChoice:"create",
+          categoryId:item.categoryId||item.type,
+          usageUnit:item.usageUnit,
+          suggestedBrand:item.suggestedBrand,
+          suggestedAliases:item.suggestedAliases,
           choiceType:item.choiceType||""
         },stagedLibraryItems);
         lib=added.libraryItem;
         if(!lib){invalidLibraryChoice=true;return;}
       }
       const sourceName=detail.source||detail.name||"";
-      if(lib&&detail.ingredientId&&String(detail.ingredientId)===String(lib.id))rbAppendUniqueAlias(lib,sourceName);
+      if(lib&&detail.ingredientId&&String(detail.ingredientId)===String(lib.id)){
+        rbAppendUniqueAlias(lib,sourceName);
+      }
       const altId=lib?String(lib.id):"";
       const nextChoiceType=lib?"":(item.choiceType||"");
       chosen.push(Object.assign({},item,{
         name:lib?displayName(lib):(detail.name||detail.source||item.name),
-        ingredientId:altId,libraryId:altId,
+        ingredientId:altId,
+        libraryId:altId,
         preparationNote:detail.preparationNote||"",
-        sourceText:sourceName||item.sourceText,originalName:sourceName,
+        sourceText:sourceName||item.sourceText,
+        originalName:sourceName,
         choiceType:nextChoiceType,
         alternatives:lib?[]:(Array.isArray(item.alternatives)?item.alternatives.slice():[]),
         alternativeDetails:lib?[]:(Array.isArray(item.alternativeDetails)?item.alternativeDetails.slice():[])
@@ -1484,13 +1495,17 @@ function applySmartImportReview(){
     }
 
     const applied=rbApplyImportRowToState({
-      name:item.name,libraryChoice:choice,matchId:item.matchId,
+      name:item.name,
+      libraryChoice:choice,
+      matchId:item.matchId,
       categoryId:typeof window.rbSmartImportCategory==="function"
         ? window.rbSmartImportCategory(item.name,item)
         : (item.categoryId||item.type||""),
-      usageUnit:item.usageUnit,suggestedBrand:item.suggestedBrand,
-      suggestedAliases:item.suggestedAliases,choiceType:item.choiceType||"",
-      alias:choice==="matched"?item.originalName:""
+      usageUnit:item.usageUnit,
+      suggestedBrand:item.suggestedBrand,
+      suggestedAliases:item.suggestedAliases,
+      choiceType:item.choiceType||"",
+      alias:choice==="matched" ? item.originalName : ""
     },stagedLibraryItems);
 
     if(choice==="matched"||choice.indexOf("lib:")===0||choice==="create"){
@@ -1498,10 +1513,14 @@ function applySmartImportReview(){
     }
     const resolvedId=String(applied.ingredientId||"");
     const rowItem=Object.assign({},item,{
-      name:applied.name||item.name,ingredientId:resolvedId,libraryId:resolvedId,
+      name:applied.name||item.name,
+      ingredientId:resolvedId,
+      libraryId:resolvedId,
       choiceType:item.choiceType||""
     });
-    if(choice==="matched"&&applied.libraryItem)rowItem.name=displayName(applied.libraryItem)||rowItem.name;
+    if(choice==="matched"&&applied.libraryItem){
+      rowItem.name=displayName(applied.libraryItem)||rowItem.name;
+    }
     chosen.push(rowItem);
   });
 
@@ -1509,15 +1528,15 @@ function applySmartImportReview(){
     alert("ตัวเลือกใน Library เปลี่ยนแปลงหรือไม่อยู่ในหมวดวัตถุดิบนี้แล้ว กรุณาตรวจสอบและเลือกใหม่");
     return;
   }
-  if(!chosen.length){
-    alert("ไม่มีรายการที่เลือกให้นำเข้า");
-    return;
-  }
 
   const hasRows=[...$('ingredientRows').rows].filter(row=>row.classList.contains('ingredient-data-row')).some(row=>
-    row.querySelector('.name-input').value.trim()||row.querySelector('.used-qty').value.trim()
+    row.querySelector('.name-input').value.trim() ||
+    row.querySelector('.used-qty').value.trim()
   );
-  if(hasRows&&!confirm('แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?'))return;
+
+  if(hasRows && !confirm('แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?')){
+    return;
+  }
 
   if(!Array.isArray(db.ingredients))db.ingredients=[];
   const existingIds=new Set(db.ingredients.map(function(x){return x&&String(x.id);}));
@@ -1530,6 +1549,8 @@ function applySmartImportReview(){
       if(idStr)existingIds.add(idStr);
     }
   });
+
+  persist();
 
   $('ingredientRows').innerHTML='';
   chosen.forEach(item=>addIngredientRow(item));
@@ -1563,7 +1584,7 @@ function applySmartImportReview(){
   alert('นำเข้า '+chosen.length+' รายการเรียบร้อยแล้ว'+
     (newCount?'\nมีวัตถุดิบใหม่ '+newCount+' รายการ ซึ่งยังต้องกรอกขนาดบรรจุและราคาซื้อใน Ingredient Library':'')+
     '\nกรุณาตรวจสอบรายการใน Recipe Editor');
-}
+};
 function clearIngredientForm(){
   ['libName','libPackQty','libPackPrice','libDensity','libDensitySource','libTspGrams','libTspSource','libBrand','libAliases','libKcalPer100g','libCarbsPer100g','libProteinPer100g','libFatPer100g','libNutritionSource'].forEach(id=>{
     const el=$(id); if(el) el.value='';
@@ -2891,113 +2912,6 @@ function renderSmartImportReview() {
   }).join("");
 }
 
-function applySmartImportReview() {
-  const selects = [...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")];
-  const decisions = [];
-
-  for (const select of selects) {
-    const index = Number(select.dataset.smartIndex);
-    const item = pendingSmartIngredients[index];
-    const choice = select.value;
-
-    if (!item || choice === "skip") continue;
-
-    if (item.choice === "ambiguous" && !choice) {
-      alert('กรุณาเลือกวัตถุดิบให้ตรงกับ "' + item.name + '" หรือเลือกเพิ่มเป็นรายการใหม่');
-      select.focus();
-      return;
-    }
-
-    if (choice === "matched") {
-      decisions.push({ item: item, choice: "matched", id: item.matchId });
-    } else if (choice.startsWith("lib:")) {
-      decisions.push({ item: item, choice: "library", id: choice.slice(4) });
-    } else if (choice === "new") {
-      decisions.push({ item: item, choice: "new" });
-    }
-  }
-
-  if (!decisions.length) {
-    alert("ไม่มีรายการที่เลือกให้นำเข้า");
-    return;
-  }
-
-  const hasRows = [...$("ingredientRows").rows].filter(function(row) { return row.classList.contains("ingredient-data-row"); }).some(function(row) {
-    return row.querySelector(".name-input").value.trim() ||
-      row.querySelector(".used-qty").value.trim();
-  });
-
-  if (hasRows && !confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?")) {
-    return;
-  }
-
-  const chosen = [];
-
-  decisions.forEach(function(decision) {
-    const item = decision.item;
-    let libraryItem = null;
-    let wasNew = false;
-
-    if (decision.choice === "matched" || decision.choice === "library") {
-      libraryItem = db.ingredients.find(x => x.id === decision.id) || null;
-      if (!libraryItem) return;
-      rebelLearnAlias(libraryItem, item.name);
-    } else {
-      libraryItem = db.ingredients.find(function(x) {
-        return rebelNormalize(x.name) === rebelNormalize(item.name);
-      }) || null;
-
-      if (!libraryItem) {
-        libraryItem = {
-          id: uid(),
-          name: item.name,
-          type: item.suggestedType || "Others",
-          brand: "",
-          aliases: (item.suggestedAliases || []).slice(),
-          packQty: 0,
-          packUnit: (item.usageUnit === "ml" || item.usageUnit === "L") ? "ml" : "g",
-          packPrice: 0,
-          density: 0,
-          tspGrams: 0,
-          densitySource: "",
-          densityReliability: "unknown",
-          tspSource: "",
-          tspReliability: "unknown"
-        };
-        db.ingredients.push(libraryItem);
-        wasNew = true;
-      }
-      rebelLearnAlias(libraryItem, item.name);
-    }
-
-    chosen.push({
-      ...item,
-      name: libraryItem.name,
-      ingredientId: libraryItem.id,
-      wasNew: wasNew
-    });
-  });
-
-  if (!chosen.length) {
-    alert("ไม่พบวัตถุดิบที่เลือกใน Library");
-    return;
-  }
-
-  $("ingredientRows").innerHTML = "";
-  chosen.forEach(function(item) { addIngredientRow(item); });
-  addIngredientRow();
-
-  persist();
-  renderLibrary();
-  calculate();
-  closeSmartImport();
-
-  const newCount = chosen.filter(x => x.wasNew).length;
-  alert("นำเข้า " + chosen.length + " รายการเรียบร้อยแล้ว" +
-    (newCount ? "\nมีวัตถุดิบใหม่ " + newCount +
-      " รายการ ซึ่งยังต้องกรอกขนาดบรรจุและราคาซื้อใน Ingredient Library" : "") +
-    "\nระบบบันทึกชื่อที่ยืนยันแล้วเป็น Alias เพื่อช่วยจับคู่ครั้งต่อไป");
-}
 
 // ============================================================
 // REBEL BAKER 10.3.14 KEYBOARD
@@ -3194,152 +3108,6 @@ function renderSmartImportReview() {
 // Apply Smart Recipe import
 // ------------------------------------------------------------
 
-function applySmartImportReview() {
-  const controls = [
-    ...$("smartImportReviewList")
-      .querySelectorAll("[data-smart-index]")
-  ];
-
-  const decisions = [];
-
-  for (const control of controls) {
-    const index = Number(control.dataset.smartIndex);
-    const item = pendingSmartIngredients[index];
-    const choice = control.value;
-
-    if (!item || choice === "skip") continue;
-
-    if (!choice && item.choice !== "matched") {
-      alert('กรุณาตรวจสอบวัตถุดิบ "' +
-        item.name + '" แล้วเลือก Library หรือเพิ่มเป็นรายการใหม่');
-      control.focus();
-      return;
-    }
-
-    if (choice === "matched") {
-      decisions.push({
-        item: item,
-        choice: "matched",
-        id: item.matchId
-      });
-    } else if (choice.startsWith("lib:")) {
-      decisions.push({
-        item: item,
-        choice: "library",
-        id: choice.slice(4)
-      });
-    } else if (choice === "new") {
-      decisions.push({
-        item: item,
-        choice: "new"
-      });
-    }
-  }
-
-  if (!decisions.length) {
-    alert("ไม่มีรายการที่เลือกให้นำเข้า");
-    return;
-  }
-
-  const hasRows = [...$("ingredientRows").rows].filter(function(row) { return row.classList.contains("ingredient-data-row"); }).some(function(row) {
-    return row.querySelector(".name-input").value.trim() ||
-      row.querySelector(".used-qty").value.trim();
-  });
-
-  if (hasRows && !confirm(
-    "แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"
-  )) return;
-
-  const chosen = [];
-
-  decisions.forEach(function(decision) {
-    const item = decision.item;
-    let libraryItem = null;
-    let wasNew = false;
-
-    if (decision.choice === "matched" ||
-        decision.choice === "library") {
-
-      libraryItem = db.ingredients.find(function(x) {
-        return x.id === decision.id;
-      }) || null;
-
-      if (!libraryItem) return;
-
-      rebelLearnAlias(libraryItem, item.name);
-
-    } else {
-      libraryItem = db.ingredients.find(function(x) {
-        return rebelNormalize(x.name) ===
-          rebelNormalize(item.name);
-      }) || null;
-
-      if (!libraryItem) {
-        libraryItem = {
-          id: uid(),
-          name: item.name,
-          type: item.suggestedType || "Others",
-          brand: "",
-          aliases: (item.suggestedAliases || []).slice(),
-          packQty: 0,
-          packUnit:
-            (item.usageUnit === "ml" || item.usageUnit === "L")
-              ? "ml" : "g",
-          packPrice: 0,
-          density: 0,
-          tspGrams: 0,
-          densitySource: "",
-          densityReliability: "unknown",
-          tspSource: "",
-          tspReliability: "unknown"
-        };
-
-        db.ingredients.push(libraryItem);
-        wasNew = true;
-      }
-
-      rebelLearnAlias(libraryItem, item.name);
-    }
-
-    chosen.push({
-      ...item,
-      name: libraryItem.name,
-      ingredientId: libraryItem.id,
-      wasNew: wasNew
-    });
-  });
-
-  if (!chosen.length) {
-    alert("ไม่พบวัตถุดิบที่เลือกใน Library");
-    return;
-  }
-
-  $("ingredientRows").innerHTML = "";
-
-  chosen.forEach(function(item) {
-    addIngredientRow(item);
-  });
-
-  addIngredientRow();
-
-  persist();
-  renderLibrary();
-  calculate();
-  closeSmartImport();
-
-  const newCount = chosen.filter(function(x) {
-    return x.wasNew;
-  }).length;
-
-  alert(
-    "นำเข้า " + chosen.length + " รายการเรียบร้อยแล้ว" +
-    (newCount
-      ? "\nมีวัตถุดิบใหม่ " + newCount +
-        " รายการ ซึ่งยังต้องกรอกขนาดบรรจุและราคาซื้อใน Ingredient Library"
-      : "") +
-    "\nระบบบันทึกชื่อที่ยืนยันแล้วเป็น Alias เพื่อช่วยจับคู่ครั้งต่อไป"
-  );
-}
 
 
 // ============================================================
@@ -6173,162 +5941,7 @@ function applySmartImportReview() {
       .some(function(value){return norm(value)===key;});
   }
 
-  applySmartImportReview=function(){
-    const selects=[...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")];
-    const chosen=[],stagedLibraryItems=[];
-    let invalidLibraryChoice=false;
 
-    selects.forEach(function(select){
-      const item=pendingSmartIngredients[Number(select.dataset.smartIndex)];
-      const choice=select.value;
-      if(!item||choice==="skip")return;
-      if(choice==="recipe"){
-        const recipeId=String(item.ingredientId||item.libraryId||"").trim();
-        chosen.push(Object.assign({},item,{
-          ingredientId:recipeId,
-          libraryId:recipeId,
-          choiceType:item.choiceType||""
-        }));
-        return;
-      }
-
-      if(choice.indexOf("alternative:")===0||choice.indexOf("alternative-new:")===0||choice.indexOf("alternative-lib:")===0){
-        const create=choice.indexOf("alternative-new:")===0;
-        const mapped=choice.indexOf("alternative-lib:")===0;
-        const parts=choice.split(":");
-        const optionIndex=Number(parts[1]);
-        const detail=(item.alternativeDetails||[])[optionIndex];
-        if(!detail)return;
-
-        let lib=detail.ingredientId
-          ? db.ingredients.find(function(x){return String(x.id)===String(detail.ingredientId)&&!x.hidden;})||null
-          : null;
-        if(mapped){
-          lib=db.ingredients.find(function(x){return String(x.id)===String(parts[2])&&!x.hidden;})||null;
-          if(!lib){invalidLibraryChoice=true;return;}
-        }
-        if(create){
-          const added=rbApplyImportRowToState({
-            name:detail.name||detail.source,
-            libraryChoice:"create",
-            categoryId:item.categoryId||item.type,
-            usageUnit:item.usageUnit,
-            suggestedBrand:item.suggestedBrand,
-            suggestedAliases:item.suggestedAliases,
-            choiceType:item.choiceType||""
-          },stagedLibraryItems);
-          lib=added.libraryItem;
-          if(!lib){invalidLibraryChoice=true;return;}
-        }
-        const sourceName=detail.source||detail.name||"";
-        if(lib&&detail.ingredientId&&String(detail.ingredientId)===String(lib.id)){
-          rbAppendUniqueAlias(lib,sourceName);
-        }
-        const altId=lib?String(lib.id):"";
-        const nextChoiceType=lib?"":(item.choiceType||"");
-        const nextAlternatives=lib?[]:(Array.isArray(item.alternatives)?item.alternatives.slice():[]);
-        const nextAlternativeDetails=lib?[]:(Array.isArray(item.alternativeDetails)?item.alternativeDetails.slice():[]);
-        chosen.push(Object.assign({},item,{
-          name:lib?displayName(lib):(detail.name||detail.source||item.name),
-          ingredientId:altId,
-          libraryId:altId,
-          preparationNote:detail.preparationNote||"",
-          sourceText:sourceName||item.sourceText,
-          originalName:sourceName,
-          choiceType:nextChoiceType,
-          alternatives:nextAlternatives,
-          alternativeDetails:nextAlternativeDetails
-        }));
-        return;
-      }
-
-      const applied=rbApplyImportRowToState({
-        name:item.name,
-        libraryChoice:choice,
-        matchId:item.matchId,
-        categoryId:typeof window.rbSmartImportCategory==="function"
-          ? window.rbSmartImportCategory(item.name,item)
-          : (item.categoryId||item.type||""),
-        usageUnit:item.usageUnit,
-        suggestedBrand:item.suggestedBrand,
-        suggestedAliases:item.suggestedAliases,
-        choiceType:item.choiceType||"",
-        alias:choice==="matched" ? item.originalName : ""
-      },stagedLibraryItems);
-
-      if(choice==="matched"||choice.indexOf("lib:")===0||choice==="create"){
-        if(!applied.libraryItem){invalidLibraryChoice=true;return;}
-      }
-      const resolvedId=String(applied.ingredientId||"");
-      const rowItem=Object.assign({},item,{
-        name:applied.name||item.name,
-        ingredientId:resolvedId,
-        libraryId:resolvedId,
-        choiceType:item.choiceType||""
-      });
-      if(choice==="matched"&&applied.libraryItem){
-        rowItem.name=displayName(applied.libraryItem)||rowItem.name;
-      }
-      chosen.push(rowItem);
-    });
-
-    if(invalidLibraryChoice){
-      alert("ตัวเลือกใน Library เปลี่ยนแปลงหรือไม่อยู่ในหมวดวัตถุดิบนี้แล้ว กรุณาตรวจสอบและเลือกใหม่");
-      return;
-    }
-    if(!chosen.length){alert("ไม่มีรายการที่เลือกให้นำเข้า");return;}
-    const hasRows=[...$("ingredientRows").rows].filter(function(row){
-      return row.classList.contains("ingredient-data-row");
-    }).some(function(row){
-      return row.querySelector(".name-input").value.trim()||row.querySelector(".used-qty").value.trim();
-    });
-    if(hasRows&&!confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"))return;
-
-    // Commit staged Library records only after replacement is confirmed.
-    if(!Array.isArray(db.ingredients))db.ingredients=[];
-    const existingIds=new Set(db.ingredients.map(function(x){return x&&String(x.id);}));
-    stagedLibraryItems.forEach(function(item){
-      if(!item)return;
-      const idStr=String(item.id||"");
-      const duplicate=(idStr&&existingIds.has(idStr))||rbFindExistingOrStagedIngredient(item.name,db.ingredients);
-      if(!duplicate){
-        db.ingredients.push(item);
-        if(idStr)existingIds.add(idStr);
-      }
-    });
-    persist();
-
-    $("ingredientRows").innerHTML="";
-    chosen.forEach(function(item){addIngredientRow(item);});
-    addIngredientRow();
-    const content=pendingSmartRecipeContent||{};
-    if(content.recipeName&&!$("rName").value.trim())$("rName").value=content.recipeName;
-    if(content.yieldValue&&Number(content.yieldValue)>0)$("rYield").value=content.yieldValue;
-    if(content.instructions){
-      const old=$("rInstructions").value.trim();
-      if(!old)$("rInstructions").value=content.instructions;
-      else if(!old.includes(content.instructions))$("rInstructions").value=old+"\n\n"+content.instructions;
-    }
-    if(content.notes){
-      const old=$("rNotes").value.trim();
-      if(!old)$("rNotes").value=content.notes;
-      else if(!old.includes(content.notes))$("rNotes").value=old+"\n\n"+content.notes;
-    }
-    if(content.productionDetails){
-      const old=$("rProductionDetails").value.trim();
-      if(!old)$("rProductionDetails").value=content.productionDetails;
-      else if(!old.includes(content.productionDetails))$("rProductionDetails").value=old+"\n\n"+content.productionDetails;
-    }
-    if(content.website&&!$("rWebsite").value.trim())$("rWebsite").value=content.website;
-    if(content.youtube&&!$("rYoutube").value.trim())$("rYoutube").value=content.youtube;
-    persist();
-    renderLibrary();
-    calculate();
-    const modal=$("smartImportModal");
-    if(modal)modal.classList.remove("open");
-    pendingSmartIngredients=[];
-    if(typeof updateImportStatus==="function")updateImportStatus();
-  };
 
   // Mark manually created Library records as user-owned and persist stable category IDs.
   const saveLibraryRecord=addLibraryIngredient;
