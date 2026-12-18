@@ -17,7 +17,7 @@ assert.doesNotMatch(html, /id="libPackQty"[^>]*placeholder="\\d+/i, "Ingredient 
 assert.match(html, /id="ingredientEnglishOptions"/, "English ingredient autocomplete must exist");
 assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+6ch\s+6ch\s+36px/, "Mobile ingredient selector, quantity, unit and remove control must share one row");
 assert.match(app, /maxlength="4"/, "Recipe quantity field must cap entry at four characters");
-assert.match(app, /addBtn\.textContent="＋"/, "Add-to-library action must remain compact");
+assert.match(app, /addBtn\.textContent\s*=\s*["']＋["']/, "Add-to-library action must remain compact");
 assert.match(app, /aria-label","Add to Ingredient Library"/, "Inline add-to-library control must remain accessible");
 assert.match(app, /legacyType\s*\|\|\s*window\.rbIngredientClassify\(field\.value\)/, "New ingredients must be classified into canonical category IDs using the shared matcher");
 assert.match(app, /inferredType !== "others"/, "Unknown names must not overwrite a user's chosen category");

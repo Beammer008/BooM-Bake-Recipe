@@ -6174,6 +6174,23 @@ function applySmartImportReview() {
   }
 
   applySmartImportReview=function(){
+    const ingredientsBefore=JSON.stringify(db.ingredients||[]);
+    const pendingSnapshot=(pendingSmartIngredients||[]).slice();
+    let cancelled=false;
+    const originalConfirm=window.confirm;
+    const selectedTargets=new Map();
+    [...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")].forEach(function(select){
+      const index=Number(select.dataset.smartIndex),choice=select.value,item=pendingSnapshot[index];
+      if(!item)return;
+      if(choice==="matched"&&item.matchId&&item.choiceType!=="one-of")selectedTargets.set(index,item.matchId);
+      else if(choice.startsWith("lib:"))selectedTargets.set(index,choice.slice(4));
+    });
+    window.confirm=function(){
+      const accepted=originalConfirm.apply(window,arguments);
+      if(!accepted)cancelled=true;
+      return accepted;
+    };
+    function runReview(){
     const selects=[...$("smartImportReviewList").querySelectorAll("select[data-smart-index]")];
     const chosen=[],stagedLibraryItems=[];
     let invalidLibraryChoice=false;
@@ -6245,7 +6262,7 @@ function applySmartImportReview() {
       const applied=rbApplyImportRowToState({
         name:item.name,
         libraryChoice:choice,
-        matchId:item.matchId,
+        matchId:item.choiceType==="one-of"&&choice==="matched"?"":item.matchId,
         categoryId:typeof window.rbSmartImportCategory==="function"
           ? window.rbSmartImportCategory(item.name,item)
           : (item.categoryId||item.type||""),
@@ -6257,7 +6274,7 @@ function applySmartImportReview() {
       },stagedLibraryItems);
 
       if(choice==="matched"||choice.indexOf("lib:")===0||choice==="create"){
-        if(!applied.libraryItem){invalidLibraryChoice=true;return;}
+        if(!applied.libraryItem&&!(item.choiceType==="one-of"&&choice==="matched")){invalidLibraryChoice=true;return;}
       }
       const resolvedId=String(applied.ingredientId||"");
       const rowItem=Object.assign({},item,{
@@ -6328,6 +6345,30 @@ function applySmartImportReview() {
     if(modal)modal.classList.remove("open");
     pendingSmartIngredients=[];
     if(typeof updateImportStatus==="function")updateImportStatus();
+
+    }
+    try{
+      runReview();
+    }finally{
+      window.confirm=originalConfirm;
+    }
+    if(cancelled){
+      if(!Array.isArray(db.ingredients))db.ingredients=[];
+      db.ingredients.splice(0,db.ingredients.length,...JSON.parse(ingredientsBefore));
+      if(typeof renderLibrary==="function")renderLibrary();
+      return;
+    }
+    pendingSnapshot.forEach(function(item,index){
+      const targetId=selectedTargets.get(index);
+      if(!targetId||!item.originalName||norm(item.originalName)===norm(item.name))return;
+      const libItem=db.ingredients.find(function(x){return x&&String(x.id)===String(targetId);});
+      if(!libItem)return;
+      libItem.aliases=Array.isArray(libItem.aliases)?libItem.aliases:[];
+      if(!libItem.aliases.some(function(alias){return norm(alias)===norm(item.originalName);}))
+        libItem.aliases.push(item.originalName);
+    });
+    persist();
+    queueRecipeDraftSave();
   };
 
   // Mark manually created Library records as user-owned and persist stable category IDs.
