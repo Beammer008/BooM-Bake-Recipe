@@ -564,11 +564,11 @@ function runAlternativeApply(selection){
   const rbUiFakeDb={ingredients:reviewDb.ingredients.map(x=>({...x}))};
   const rbUiFakeWindow={rbIngredientClassify:()=>"dairy"};
   const applyFn=new Function("$","pendingSmartIngredients","db","displayName","norm","recipeNameMatch","uid","window",
-    "addIngredientRow","persist","renderLibrary","calculate","closeSmartImport","queueRecipeDraftSave","alert","confirm",
+    "addIngredientRow","persist","renderLibrary","calculate","closeSmartImport","queueRecipeDraftSave","alert","confirm","rbAppendUniqueAlias",
     "let pendingSmartRecipeContent={};"+app.slice(applyStart,applyEnd)+";return applySmartImportReview;")(
       id=>elements[id]||null,reviewPending,rbUiFakeDb,reviewDisplayName,normCore,
       name=>rbUiFakeDb.ingredients.find(x=>normCore(x.name)===normCore(name)),()=>"test-new-id",rbUiFakeWindow,
-      item=>{if(item&&item.name)added.push(item);},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>true);
+       item=>{if(item&&item.name)added.push(item);},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>true,(lib,alias)=>{lib.aliases=Array.isArray(lib.aliases)?lib.aliases:[];if(!lib.aliases.includes(alias))lib.aliases.push(alias);});
   applyFn();
   return added[0];
 }
