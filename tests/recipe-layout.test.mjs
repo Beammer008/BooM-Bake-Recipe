@@ -23,12 +23,12 @@ assert.match(app, /legacyType\s*\|\|\s*window\.rbIngredientClassify\(field\.valu
 assert.match(app, /inferredType !== "others"/, "Unknown names must not overwrite a user's chosen category");
 assert.match(app, /\{id:"fats_oils",en:"Fats & Oils"/, "Fats & Oils must be a supported ingredient category");
 assert.match(app, /\{id:"eggs",en:"Eggs"/, "Eggs must remain a supported ingredient category");
-assert.match(app, /if\(choice==='recipe'\)/, "Unmatched Smart Import items must remain recipe-only by default");
-assert.match(app, /if\(choice==='create'\|\|choice==='new'\)/, "Explicit Create choice must create an Ingredient Library item");
+assert.match(app, /if\(choice==="recipe"\)/, "Unmatched Smart Import items must remain recipe-only by default");
+assert.match(app, /choice\s*===\s*["']create["']\s*\|\|\s*choice\s*===\s*["']new["']/, "Explicit Create choice must create an Ingredient Library item");
 assert.match(app, /window\.rbIngredientClassify\(rawName\)/, "Smart Import-created ingredients must use canonical category IDs");
 assert.match(app, /selectedTargets\.set\(index,item\.matchId\)/, "Smart Import must remember only explicitly linked existing items for alias updates");
-assert.match(app, /if\(!targetId\|\|!x\.originalName/, "Skipped and recipe-only items must not mutate Library aliases");
-assert.match(app, /if\(c\)\{[\s\S]*queueRecipeDraftSave\(\)/, "Ingredient-only Smart Import must still autosave the recipe draft");
+assert.match(app, /if\(!targetId\|\|!item\.originalName/, "Skipped and recipe-only items must not mutate Library aliases");
+assert.match(app, /const content=pendingSmartRecipeContent\|\|\{\};[\s\S]*queueRecipeDraftSave\(\)/, "Ingredient-only Smart Import must still autosave the recipe draft");
 assert.match(app, /\["peanut_butter","เนยถั่ว","Peanut Butter","nuts_seeds"/, "Peanut Butter must be a distinct canonical ingredient, not a Butter alias");
 
 assert.match(app, /\["caster_sugar","น้ำตาลป่นละเอียด","Caster Sugar"/, "Bakery Sugar must display as Caster Sugar / น้ำตาลป่นละเอียด");
