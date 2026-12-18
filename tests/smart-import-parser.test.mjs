@@ -390,7 +390,7 @@ assert.match(app, /matchId:item\.choiceType==="one-of"&&choice==="matched"\?"":i
   "One-of matched suggestions must clear the automatic match ID at the apply call site.");
 assert.match(app, /!applied\.libraryItem&&!\(item\.choiceType==="one-of"&&choice==="matched"\)/,
   "A deliberately unmatched one-of row must not trigger invalid Library choice validation.");
-assert.match(app, /const explicitId=String\(next\.ingredientId\|\|next\.libraryId\|\|"\)\.trim\(\);[\s\S]*?const item=explicitId[\s\S]*?list\.find/,
+assert.match(app, /const explicitId=String\\(next\\.ingredientId\\|\\|next\\.libraryId\\|\\|""\\)\\.trim\\(\\);[\s\S]*?const item=explicitId[\s\S]*?list\.find/,
   "An explicit Library ID must still resolve before the one-of auto-match guard.");
 assert.ok(app.includes("ใช้เฉพาะสูตรนี้ ไม่เพิ่ม Library"),
   "Unmatched and alternative ingredients must default to recipe-only, not auto-create Library records.");
