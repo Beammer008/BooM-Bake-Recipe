@@ -6134,7 +6134,9 @@ function applySmartImportReview() {
         stagedLibraryItems.push(target);
       }
     } else if (resolved.mode === "existing") {
-      const aliasCandidate = String(entry && (entry.alias || rawName) || "").trim();
+      const aliasCandidate = entry && Object.prototype.hasOwnProperty.call(entry, "alias")
+        ? String(entry.alias || "").trim()
+        : rawName;
       if (aliasCandidate && typeof rbAppendUniqueAlias === "function") {
         rbAppendUniqueAlias(target, aliasCandidate);
       }
@@ -6291,15 +6293,15 @@ function applySmartImportReview() {
 
     if(invalidLibraryChoice){
       alert("ตัวเลือกใน Library เปลี่ยนแปลงหรือไม่อยู่ในหมวดวัตถุดิบนี้แล้ว กรุณาตรวจสอบและเลือกใหม่");
-      return;
+      return false;
     }
-    if(!chosen.length){alert("ไม่มีรายการที่เลือกให้นำเข้า");return;}
+    if(!chosen.length){alert("ไม่มีรายการที่เลือกให้นำเข้า");return false;}
     const hasRows=[...$("ingredientRows").rows].filter(function(row){
       return row.classList.contains("ingredient-data-row");
     }).some(function(row){
       return row.querySelector(".name-input").value.trim()||row.querySelector(".used-qty").value.trim();
     });
-    if(hasRows&&!confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"))return;
+    if(hasRows&&!confirm("แทนที่รายการวัตถุดิบที่มีอยู่ด้วยรายการที่นำเข้าหรือไม่?"))return false;
 
     // Commit staged Library records only after replacement is confirmed.
     if(!Array.isArray(db.ingredients))db.ingredients=[];
@@ -6343,14 +6345,15 @@ function applySmartImportReview() {
     calculate();
     closeSmartImport();
     if(typeof updateImportStatus==="function")updateImportStatus();
-
+    return true;
     }
+    let applied=false;
     try{
-      runReview();
+      applied=runReview();
     }finally{
       window.confirm=originalConfirm;
     }
-    if(cancelled){
+    if(cancelled||!applied){
       if(!Array.isArray(db.ingredients))db.ingredients=[];
       db.ingredients.splice(0,db.ingredients.length,...JSON.parse(ingredientsBefore));
       if(typeof renderLibrary==="function")renderLibrary();
@@ -6366,7 +6369,15 @@ function applySmartImportReview() {
         libItem.aliases.push(item.originalName);
     });
     persist();
-    queueRecipeDraftSave();
+    const coreWrite = typeof window.rbWaitForCorePersistence === "function"
+      ? window.rbWaitForCorePersistence()
+      : Promise.resolve(true);
+    Promise.resolve(coreWrite).then(function(){
+      queueRecipeDraftSave();
+    }).catch(function(error){
+      console.error("Smart Import Library persistence failed; recipe draft was not queued",error);
+      alert("บันทึกคลังวัตถุดิบลงฐานข้อมูลไม่สำเร็จ จึงยังไม่บันทึกฉบับร่าง กรุณาตรวจสอบพื้นที่จัดเก็บและลองอีกครั้ง");
+    });
   };
 
   // Mark manually created Library records as user-owned and persist stable category IDs.
