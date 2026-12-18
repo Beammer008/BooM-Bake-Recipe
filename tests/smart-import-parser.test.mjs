@@ -384,15 +384,32 @@ assert.deepEqual(thaiAdjacentMeasure.ingredients.map(x=>[x.name,x.used,x.usageUn
 assert.deepEqual(thaiAdjacentMeasure.ingredients[1].alternatives,["น้ำ","นม"],
   "A mixed wash alternative must be retained as one-of, not treated as one ingredient name.");
 assert.equal(thaiAdjacentMeasure.ingredients[1].choiceType,"one-of");
-assert.ok(app.includes('choiceType==="one-of" ? null'),"One-of choices must bypass automatic Library matching.");
+const hasResolveChoiceGuard =
+  /function\s+rbResolveImportLibraryChoice[\s\S]*?choiceType\s*===\s*["']one-of["'][\s\S]{0,120}!isExplicitLibraryChoice[\s\S]{0,80}!isExplicitCreateChoice/.test(app);
+
+const hasBoundRowMatchGuard =
+  /(?:choiceType\s*!==?\s*["']one-of["'][\s\S]{0,140}(?:recipeNameMatch|resolve\s*\(|db\??\.ingredients\.find)|choiceType\s*===\s*["']one-of["'][\s\S]{0,140}\?\s*null)/.test(app);
+
+assert.ok(
+  hasResolveChoiceGuard && hasBoundRowMatchGuard,
+  "One-of choices must bypass automatic Library matching."
+);
 assert.ok(app.includes("ใช้เฉพาะสูตรนี้ ไม่เพิ่ม Library"),
   "Unmatched and alternative ingredients must default to recipe-only, not auto-create Library records.");
 assert.ok(app.includes("alternativeDetails:JSON.parse(tr.dataset.alternativeDetails||'[]')"),
   "Alternative metadata must survive recipe save and reload.");
-assert.ok(app.includes('choiceType:"",alternatives:[],alternativeDetails:[]'),
-  "An explicitly selected Library option must become a single canonical ingredient.");
-assert.ok(app.includes('v.ingredientId ? db.ingredients.find'),
-  "Explicit Library selection must be linked even when the source was an alternative choice.");
+assert.ok(
+  app.includes('const nextChoiceType=lib?"":(item.choiceType||"");') &&
+    app.includes("alternatives:lib?[]:") &&
+    app.includes("alternativeDetails:lib?[]:"),
+  "An explicitly selected Library option must become a single canonical ingredient."
+);
+assert.ok(
+  app.includes('const explicitId = String(v.ingredientId || v.libraryId || "").trim();') &&
+    app.includes('const linked = byId || (canAutoMatch ? recipeNameMatch(rawName) : null);') &&
+    app.includes('String(x.id)===String(parts[2])&&!x.hidden'),
+  "Explicit Library selection must be linked even when the source was an alternative choice."
+);
 console.log("PASS: Thai attached quantities, compound egg-wash lines, one-of choices, and safe Library defaults.");
 
 
@@ -522,7 +539,7 @@ for(const id of ["wheat_flour","coconut_sugar","coconut_milk","pandan_juice","gr
 console.log("PASS: independent Thai alternative matching, coconut milk types, cold modifiers, butter preparation notes, and new default Library coverage.");
 
 const reviewStart=app.indexOf("renderSmartImportReview=function(){",230000);
-const reviewEnd=app.indexOf("\n  applySmartImportReview=function(){",reviewStart);
+const reviewEnd=app.indexOf("\n  function rbAppendUniqueAlias",reviewStart);
 assert.ok(reviewStart>=0&&reviewEnd>reviewStart,"Alternative review renderer must exist.");
 const reviewList={innerHTML:""},reviewPreview={innerHTML:"",hidden:false};
 const reviewPending=[{
@@ -545,8 +562,8 @@ assert.ok(reviewList.innerHTML.includes('value="alternative:0"')&&reviewList.inn
 assert.ok(reviewList.innerHTML.includes("หัวกะทิ (Thick coconut cream")&&reviewList.innerHTML.includes("หางกะทิ (Thin coconut milk"),
   "Alternatives that map to the same Library item must retain their distinct preparation notes.");
 
-const applyStart=app.indexOf("applySmartImportReview=function(){",reviewStart);
-const applyEnd=app.indexOf("\n  // Mark manually created Library records",applyStart);
+const applyStart=app.indexOf("applySmartImportReview=function(){");
+const applyEnd=app.indexOf("\nfunction clearIngredientForm(){",applyStart);
 assert.ok(applyStart>=0&&applyEnd>applyStart,"Alternative apply handler must exist.");
 function runAlternativeApply(selection){
   const selected={dataset:{smartIndex:"0"},value:selection},added=[];
@@ -559,11 +576,11 @@ function runAlternativeApply(selection){
   const rbUiFakeDb={ingredients:reviewDb.ingredients.map(x=>({...x}))};
   const rbUiFakeWindow={rbIngredientClassify:()=>"dairy"};
   const applyFn=new Function("$","pendingSmartIngredients","db","displayName","norm","recipeNameMatch","uid","window",
-    "addIngredientRow","persist","renderLibrary","calculate","closeSmartImport","queueRecipeDraftSave","alert","confirm",
+    "addIngredientRow","persist","renderLibrary","calculate","closeSmartImport","queueRecipeDraftSave","alert","confirm","rbAppendUniqueAlias",
     "let pendingSmartRecipeContent={};"+app.slice(applyStart,applyEnd)+";return applySmartImportReview;")(
       id=>elements[id]||null,reviewPending,rbUiFakeDb,reviewDisplayName,normCore,
       name=>rbUiFakeDb.ingredients.find(x=>normCore(x.name)===normCore(name)),()=>"test-new-id",rbUiFakeWindow,
-      item=>{if(item&&item.name)added.push(item);},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>true);
+      item=>{if(item&&item.name)added.push(item);},()=>{},()=>{},()=>{},()=>{},()=>{},()=>{},()=>true,()=>{});
   applyFn();
   return added[0];
 }

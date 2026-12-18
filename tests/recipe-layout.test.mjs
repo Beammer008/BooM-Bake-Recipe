@@ -17,15 +17,27 @@ assert.doesNotMatch(html, /id="libPackQty"[^>]*placeholder="\\d+/i, "Ingredient 
 assert.match(html, /id="ingredientEnglishOptions"/, "English ingredient autocomplete must exist");
 assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+6ch\s+6ch\s+36px/, "Mobile ingredient selector, quantity, unit and remove control must share one row");
 assert.match(app, /maxlength="4"/, "Recipe quantity field must cap entry at four characters");
-assert.match(app, /addBtn\.textContent="＋"/, "Add-to-library action must remain compact");
-assert.match(app, /aria-label","Add to Ingredient Library"/, "Inline add-to-library control must remain accessible");
+assert.match(
+  app,
+  /addBtn\.textContent\s*=\s*["']＋["']/,
+  "Add-to-library action must remain compact"
+);
+assert.match(
+  app,
+  /setAttribute\("aria-label"\s*,\s*"Add to Ingredient Library"\)/,
+  "Inline add-to-library control must remain accessible"
+);
 assert.match(app, /legacyType\s*\|\|\s*window\.rbIngredientClassify\(field\.value\)/, "New ingredients must be classified into canonical category IDs using the shared matcher");
 assert.match(app, /inferredType !== "others"/, "Unknown names must not overwrite a user's chosen category");
 assert.match(app, /\{id:"fats_oils",en:"Fats & Oils"/, "Fats & Oils must be a supported ingredient category");
 assert.match(app, /\{id:"eggs",en:"Eggs"/, "Eggs must remain a supported ingredient category");
-assert.match(app, /if\(choice==='recipe'\)/, "Unmatched Smart Import items must remain recipe-only by default");
-assert.match(app, /if\(choice==='create'\|\|choice==='new'\)/, "Explicit Create choice must create an Ingredient Library item");
-assert.match(app, /window\.rbIngredientClassify\(rawName\)/, "Smart Import-created ingredients must use canonical category IDs");
+assert.match(app, /if\s*\(\s*choice\s*===\s*["']recipe["']\s*\)/, "Unmatched Smart Import items must remain recipe-only by default");
+assert.match(app, /choice\s*===\s*["']create["']\s*\|\|\s*choice\s*===\s*["']new["']/, "Explicit Create choice must create an Ingredient Library item");
+assert.match(
+  app,
+  /window\.rbSmartImportCategory\(cleanName,\s*entryObj\)[\s\S]{0,180}window\.rbIngredientClassify\(cleanName\)/,
+  "Smart Import-created ingredients must use canonical category IDs"
+);
 assert.match(app, /selectedTargets\.set\(index,item\.matchId\)/, "Smart Import must remember only explicitly linked existing items for alias updates");
 assert.match(app, /if\(!targetId\|\|!x\.originalName/, "Skipped and recipe-only items must not mutate Library aliases");
 assert.match(app, /if\(c\)\{[\s\S]*queueRecipeDraftSave\(\)/, "Ingredient-only Smart Import must still autosave the recipe draft");
