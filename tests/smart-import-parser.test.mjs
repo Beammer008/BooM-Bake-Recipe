@@ -540,10 +540,10 @@ const reviewPending=[{
 const reviewDb={ingredients:[{id:"coconut",name:"Coconut Milk",nameTh:"กะทิ",nameEn:"Coconut Milk"},{id:"coconut-cream",name:"Coconut Cream",nameTh:"หัวกะทิเข้มข้น",nameEn:"Coconut Cream"}]};
 const escapeHtml=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const reviewDisplayName=item=>item.nameTh||item.name;
-const reviewRenderer=new Function("$","pendingSmartIngredients","db","esc","displayName","pendingSmartRecipeContent",
+const reviewRenderer=new Function("$","pendingSmartIngredients","db","window","esc","displayName","pendingSmartRecipeContent",
   "let renderSmartImportReview;"+app.slice(reviewStart,reviewEnd)+";return renderSmartImportReview;")(
     id=>id==="smartImportReviewList"?reviewList:reviewPreview,
-    reviewPending,reviewDb,escapeHtml,reviewDisplayName,{});
+     reviewPending,reviewDb,{},escapeHtml,reviewDisplayName,{});
 reviewRenderer();
 assert.ok(reviewList.innerHTML.includes('value="alternative:0"')&&reviewList.innerHTML.includes('value="alternative:1"'),
   "Each alternative must have its own selectable review option.");
