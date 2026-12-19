@@ -1386,7 +1386,8 @@ function parseSmartRecipeContent(raw){
       group=label;mode='ingredients';previousBlank=false;continue;
     }
     const normalizedIngredientLine=clean.replace(/^["'“”‘’]+|["'“”‘’]+$/g,'').trim();
-    const directMeasured=/^(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s/.test(normalizedIngredientLine)
+    const hasTrailingPrep=/,\s*(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|toasted|roasted|cooled|divided|drained|rinsed|dried|room[- ]temperature)\b/i.test(normalizedIngredientLine);
+    const directMeasured=hasTrailingPrep&&/^(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s/.test(normalizedIngredientLine)
       ?parseIngredientPart(normalizedIngredientLine,group):null;
     if(directMeasured){
       result.ingredients.push(directMeasured);seenIngredient=true;previousBlank=false;continue;
