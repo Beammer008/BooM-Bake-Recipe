@@ -100,6 +100,15 @@ assert.deepEqual(inlineMetadata.ingredients.map(item=>item.name.toLowerCase()),[
   "Metadata lines inside the ingredient section must be removed before parsing so they cannot poison the following ingredient group.");
 assert.equal(inlineMetadata.content.servings,"8–10");
 assert.equal(inlineMetadata.content.prepTime,"5 minutes");
+const firstLayerSplit=splitWindow.rbSplitSmartImportSections([
+  "Emerald Layer Cake","Serves: 8–10","Prep time: 5 minutes",
+  "Layer 1: Pandan Joconde Biscuit","Ingredients","100 g cake flour",
+  "Method","Bake until set.","Layer 2: Almond Crunch","Ingredients","80 g almond flour"
+].join("\n"),parse);
+assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Pandan Joconde Biscuit"),
+  "The structural gate must preserve the first component heading without turning header lines into ingredients.");
+assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Almond Crunch"),
+  "Subsequent component headings must remain attached to their ingredient rows.");
 
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([
