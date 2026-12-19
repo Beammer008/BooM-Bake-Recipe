@@ -2049,6 +2049,8 @@ Storage
   assert.equal(mixedCommandImport.reviewHidden,false,"A valid ingredient list should open the review screen.");
   await page.evaluate(()=>closeSmartImport());
 
+  await page.evaluate(()=>newRecipe());
+
   const sourceMetadataImport = await page.evaluate(() => {
     openSmartImport();
     $("smartImportText").value=["Website: https://example.com/recipe","Chocolate Chip Banana Bread","Ingredients","200 g flour","80 g sugar","Method","Mix the ingredients and bake.","Website: https://example.com/footer"].join("\n");
