@@ -1505,7 +1505,9 @@ function importSmartIngredients(){
     };
     const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(isValidCategory);
     const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
-    const categoryCandidates=category&&normalizeMatchCategory(category)!=="others"?db.ingredients.filter(isValidCategory):[];
+    const categoryCandidates=category?db.ingredients.filter(lib=>
+      normalizeMatchCategory(category)!=="others"&&isValidCategory(lib)
+    ):[];
     const coreAliasKeys=value=>{
       const ignored=new Set(["ripe","golden","unsalted","salted","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw"]);
       const sourceTokens=String(value||"").normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;:]/g," ")
