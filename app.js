@@ -1487,7 +1487,14 @@ function importSmartIngredients(){
   const pureCandidates=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates:()=>[];
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const sourceName=String(item.originalName||item.name||"").trim();
+    const originalSourceName=String(item.originalName||"").trim();
+    const rawSourceName=originalSourceName&&originalSourceName.toLowerCase()!==String(item.name||"").trim().toLowerCase()
+      ?originalSourceName:String(item.sourceText||item.sourceOriginalText||originalSourceName||item.name||"");
+    const sourceName=rawSourceName.replace(/^[-*•]\s*/,"")
+      .replace(/^["'“”‘’]+|["'“”‘’]+$/g,"")
+      .replace(/^(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|grams?|kg|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|กรัม|มล\.?|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)?\s+/i,"")
+      .replace(/,\s*(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|toasted|roasted|cooled|divided|drained|rinsed|dried|room[- ]temperature).*$/i,"")
+      .replace(/^(?:a\s+)?pinch\s+of\s+/i,"").replace(/\s+/g," ").trim();
     const categorySource=sourceName.replace(/^(?:unsalted|salted|ripe|golden|softened|melted|beaten|peeled|chopped|mashed|fresh|large|small|medium|organic|raw)\s+/i,"");
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(categorySource):"";
