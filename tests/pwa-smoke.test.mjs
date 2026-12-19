@@ -478,8 +478,15 @@ Storage
     }))
   );
   assert.equal(reviewRows.length, 2, "Both ingredients joined by + must appear as separate review rows.");
+  const matchDebug=await page.evaluate(()=>pendingSmartIngredients.map(item=>({
+    name:item.name,category:window.rbIngredientClassify?.(item.name)||"",
+    matchId:item.matchId||"",candidateIds:item.candidateIds||[],
+    candidates:(window.rbPureSmartCandidates?.(item.name)||[]).map(lib=>({
+      id:lib.id,name:lib.name,categoryId:lib.categoryId||"",type:lib.type||""
+    }))
+  })));
   assert.deepEqual(reviewRows.map(row => row.choice), ["matched", "matched"],
-    "Granulated Sugar and Palm Sugar must both be pre-matched to the default Library.");
+    "Granulated Sugar and Palm Sugar must both be pre-matched to the default Library. Debug: "+JSON.stringify(matchDebug));
   assert.ok(reviewRows.every(row => /พบชื่อหลักใน Library/.test(row.text || "")),
     "The real review UI must visibly show both successful Library matches.");
   await page.locator("#smartImportReview button.primary").click();
