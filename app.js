@@ -1420,6 +1420,8 @@ function importSmartIngredients(){
     const value=String(line||'').trim();
     if(/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\s*[:：-]?/i.test(value))return '';
     return line.replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi,' ')
+      .replace(/^\s*(?:website|recipe\s*source|source|reference|link|url|ที่มา|ลิงก์)\s*[:：-]?\s*/i,' ')
+      .replace(/\s*(?:website|recipe\s*source|source|reference|link|url|ที่มา|ลิงก์)\s*[:：-]?\s*$/i,' ')
       .replace(/\s*(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\s*[:：-]?.*$/i,'')
       .trim();
   }).filter(Boolean).join('\n');
@@ -8453,7 +8455,7 @@ const numberedMethod=rawLine.match(/^\s*\d+[.)]\s*(.+)$/);
 }
 window.parseSmartRecipeContent=parseSmartRecipeContent;
 const oldImport=importSmartIngredients;
-importSmartIngredients=function(){const rawSource=$("smartImportText").value||"";const existing=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;window.rbPendingRecipeSourceText=[existing&&existing.sourceText||"",rawSource].filter(Boolean).join("\n\n");const parsed=parseSmartRecipeContent(rawSource);if(parsed.recipeName&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();if(typeof window.renderSmartImportReview==="function")window.renderSmartImportReview();};
+importSmartIngredients=function(){const rawSource=$("smartImportText").value||"";const existing=editing?db.recipes.find(x=>String(x.id)===String(editing)):null;window.rbPendingRecipeSourceText=[existing&&existing.sourceText||"",rawSource].filter(Boolean).join("\n\n");const titleSource=rawSource.replace(/\r/g,"").split("\n").map(line=>String(line||"").replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi," ").replace(/^\s*(?:website|recipe\s*source|source|reference|link|url|ที่มา|ลิงก์)\s*[:：-]?\s*/i," ").trim()).filter(line=>line&&!/^(?:website|recipe\s*source|source|reference|link|url|ที่มา|ลิงก์)\s*[:：-]?$/i.test(line)&&!/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\b/i.test(line)).join("\n");const parsed=parseSmartRecipeContent(titleSource);if(parsed.recipeName&&!/^https?:\/\//i.test(parsed.recipeName)&&!trim($("rName").value))$("rName").value=parsed.recipeName;if(parsed.recipeName&&/cake|เค้ก/i.test(parsed.recipeName))$("rCategory").value="Cake";else if(parsed.recipeName&&/bread|ขนมปัง/i.test(parsed.recipeName))$("rCategory").value="Bread";else if(parsed.recipeName&&/cookie/i.test(parsed.recipeName))$("rCategory").value="Cookies";else if(parsed.recipeName&&/pastry|danish|croissant|พาย/i.test(parsed.recipeName))$("rCategory").value="Pastry";oldImport();if(typeof window.renderSmartImportReview==="function")window.renderSmartImportReview();};
 const oldRender=renderLibrary;
 renderLibrary=function(){
  const list=$("ingredientLibrary");if(!list)return oldRender.apply(this,arguments);
