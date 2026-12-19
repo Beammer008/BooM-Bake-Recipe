@@ -983,6 +983,22 @@
     const content=parse(source)||{};
     const lines=source.replace(/\r/g,"").split("\n");
     const ingredientHeading=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?(?:ingredients?|วัตถุดิบ|ส่วนผสม)\s*[:：]?\s*$/i.test(String(line||"").trim()));
+    if(ingredientHeading>=0){
+      const headerMeta=/^(serves|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)\s*[:：]\s*(.+)$/i;
+      lines.slice(0,ingredientHeading).forEach(line=>{
+        const value=String(line||"").trim().replace(/^[-*•]\s*/,"").replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").trim();
+        const match=value.match(headerMeta);if(!match)return;
+        const key=match[1].toLowerCase().replace(/\s+/g,"_"),metaValue=match[2].trim();
+        content.recipeMetadata=content.recipeMetadata||{};content.recipeMetadata[key]=metaValue;
+        if(/^(?:serves|servings?|yield|makes|จำนวนที่|ทำได้)$/i.test(match[1])){
+          content.yieldValue=metaValue;content.servings=metaValue;
+        }
+        if(/^prep\s*time|^preparation\s*time|^เวลาเตรียม/i.test(match[1]))content.prepTime=metaValue;
+        if(/^cook\s*time|^bake\s*time|^เวลาอบ/i.test(match[1]))content.cookTime=metaValue;
+        if(/^total\s*time/i.test(match[1]))content.totalTime=metaValue;
+        if(/^website|^source|^url|^reference/i.test(match[1])&&/^(?:https?:\/\/|www\.)/i.test(metaValue))content.website=content.website||metaValue;
+      });
+    }
     const ingredientSource=ingredientHeading>=0?lines.slice(ingredientHeading+1).join("\n"):source;
     const ingredientContent=ingredientHeading>=0?(parse(ingredientSource)||{}):content;
     const rows=Array.isArray(ingredientContent.ingredients)?ingredientContent.ingredients:[];
