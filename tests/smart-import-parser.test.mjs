@@ -1852,3 +1852,33 @@ for(const phrase of ["Preheat the oven","Beat eggs, icing sugar","Boil the cream
   assert.ok(operaRoyal.instructions.includes(phrase),"Royal Opéra method/assembly text lost: "+phrase);
 }
 console.log("PASS: independent Royal Collection Trust Gâteau Opéra stress fixture (16 measured rows/4 components).");
+
+ 
+// Chocolate chip banana bread parser regression: bullets/quotes, prep notes and vague quantities.
+const parserLibrary={ingredients:[
+  {id:"fixture-banana",name:"Banana",nameEn:"Banana",categoryId:"fruit",type:"fruit"},
+  {id:"fixture-salt",name:"Salt",nameEn:"Salt",categoryId:"seasoning",type:"seasoning"},
+  {id:"fixture-caster-sugar",name:"Caster Sugar",nameEn:"Caster Sugar",categoryId:"sugar",type:"sugar"},
+  {id:"fixture-sugar",name:"Sugar",nameEn:"Sugar",categoryId:"sugar",type:"sugar"},
+  {id:"fixture-butter",name:"Butter",nameEn:"Butter",categoryId:"dairy",type:"dairy"}
+]};
+new Function("window","db","REBEL_INGREDIENT_DICTIONARY",smartIntelligence)(window,parserLibrary,[]);
+parse=window.parseSmartRecipeContent;
+const bananaPrep=parse(["Chocolate Chip Banana Bread","Ingredients",'* "3 ripe bananas, peeled and mashed"'].join("\n"));
+assert.equal(bananaPrep.ingredients.length,1,"Prep descriptors must stay attached to one banana ingredient.");
+assert.equal(bananaPrep.ingredients[0].used,3,"Three ripe bananas must retain quantity 3.");
+assert.equal(bananaPrep.ingredients[0].usageUnit,"pcs","Banana count must normalize to pcs.");
+assert.ok(/banana/i.test(bananaPrep.ingredients[0].name),"Banana ingredient name must remain the core ingredient.");
+assert.match(bananaPrep.ingredients[0].preparationNote,/peeled and mashed/i,"Prep descriptors must be retained as a note.");
+assert.ok(!bananaPrep.ingredients.some(item=>/^mashed$/i.test(item.name)),"Mashed must never become a separate ingredient.");
+assert.ok(!bananaPrep.components.some(component=>/^mashed$/i.test(component.title)),"MASHED must never become a component heading.");
+const pinchSalt=parse(["Ingredients",'* "A pinch of salt (ระบุในขั้นตอนวิธีทำ)"'].join("\n"));
+assert.equal(pinchSalt.ingredients.length,1,"A pinch of salt must produce exactly one ingredient.");
+assert.ok(/salt/i.test(pinchSalt.ingredients[0].name),"Pinch quantity phrase must be separated from the core salt name.");
+assert.equal(pinchSalt.ingredients[0].used,"","A vague pinch must not become a fabricated numeric quantity.");
+assert.match(pinchSalt.ingredients[0].quantityNote,/pinch/i,"The approximate pinch quantity must be preserved as a note.");
+const casterSugar=parse(["Ingredients",'* "140g golden caster sugar"'].join("\n"));
+assert.equal(casterSugar.ingredients.length,1,"Golden caster sugar must remain a single ingredient.");
+assert.equal(casterSugar.ingredients[0].used,140,"Attached metric quantity must be parsed.");
+assert.match(casterSugar.ingredients[0].name,/golden caster sugar/i,"The original descriptive ingredient name must be retained before Library matching.");
+console.log("PASS: banana prep notes, quoted/bulleted lines, pinch quantities and caster-sugar source parsing.");
