@@ -35,7 +35,7 @@ if(measured)return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.gr
 if(ctx.mode==="ingredients"&&v.length<=100&&!/[.!?。]$/.test(v)&&!promptNoise.test(v)&&!/^https?:/i.test(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 return {type:"noise",raw:line,text:v};
 }
-const ignored=new Set(["ripe","golden","ground","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw","fine","finely","roughly","toasted","roasted","sifted","divided","diced","sliced","grated","crushed","minced"]);
+const ignored=new Set(["ripe","golden","ground","ตี","นิ่ม","ละลาย","สับ","หั่นเต๋า","หั่น","บด","ร่อน","เย็น","อุ่น","คั่ว","ปอก","แกะ","ลวก","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw","fine","finely","roughly","toasted","roasted","sifted","divided","diced","sliced","grated","crushed","minced"]);
 function titleCaseName(v){return clean(v).replace(/(^|[\s/-])([\p{L}])/gu,(_,sep,letter)=>sep+letter.toLocaleUpperCase());}
 function coreNameOf(v){const t=norm(v).split(" ").filter(x=>x&&!ignored.has(x));if(t.length&&t[t.length-1].length>3&&t[t.length-1].endsWith("s")&&!t[t.length-1].endsWith("ss"))t[t.length-1]=t[t.length-1].slice(0,-1);return t.join(" ");}
 function extractIngredient(raw,groupName){
@@ -43,6 +43,7 @@ const original=clean(raw),source=stripMarkers(original);if(!source)return null;l
 body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
 const comma=body.match(/,\s*(.+)$/);if(comma&&prepWords.test(comma[1].trim())){prep.push(comma[1].trim().replace(/^(?:and|&)\s*/i,""));body=body.slice(0,comma.index).trim();}
 const trailingPrep=body.match(/\s+((?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded)(?:\s+(?:and|&|then)\s+(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded))*)$/i);if(trailingPrep){prep.push(trailingPrep[1]);body=body.slice(0,trailingPrep.index).trim();}
+const thaiPrep=body.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก)$/);if(thaiPrep){prep.push(thaiPrep[1]);body=body.slice(0,-thaiPrep[1].length).trim();}
 const purpose=body.match(/\s+(สำหรับ.+)$/);if(purpose){prep.push(purpose[1].trim());body=body.slice(0,purpose.index).trim();}
 const approximate=body.match(/(?:\s+approximately|\s+approx\.?|\s+about|\s+around|\s+roughly|ประมาณ)$/i);if(approximate)body=body.slice(0,approximate.index).trim();
 let quantityNote="",used="",usageUnit="",name="";
@@ -59,7 +60,7 @@ if(used!==""&&!usageUnit){if(countable.test(name))usageUnit="pcs";else return nu
 name=clean(name).replace(/^(?:of|the)\s+/i,"").replace(/[,:;]+$/,"");if(!name||name.length>120||/^https?:/i.test(name))return null;name=titleCaseName(name);
 return {name,coreName:coreNameOf(name),used,usageUnit:quantityNote?"":(usageUnit||""),groupName:groupName||"",quantityNote,preparationNote:prep.join("; "),sourceText:original,sourceOriginalText:original};
 }
-const aliases={"golden caster sugar":"caster sugar","ripe banana":"banana","ripe bananas":"banana","แป้งขนมปัง":"bread flour","น้ำมันมะกอก":"olive oil","เกลือ":"salt","น้ำ":"water","น้ำเปล่า":"water","น้ำอุ่น":"water","อัลมอนด์ป่น":"almond","espresso":"coffee","espresso เข้มข้น":"coffee","น้ำตาลไอซิ่ง":"icing sugar","ไข่ไก่":"egg","แป้งเค้ก":"cake flour","ไข่ขาว":"egg white","เนยจืด":"unsalted butter","เนยจืดละลาย":"unsalted butter","เนยจืดนิ่ม":"unsalted butter","caster sugar":"caster sugar","salt":"salt","water":"water"};
+const aliases={"golden caster sugar":"caster sugar","ripe banana":"banana","ripe bananas":"banana","แป้งขนมปัง":"bread flour","น้ำมันมะกอก":"olive oil","เกลือ":"salt","น้ำ":"water","น้ำเปล่า":"water","น้ำอุ่น":"water","อัลมอนด์ป่น":"almond","espresso":"coffee","espresso เข้มข้น":"coffee","น้ำตาลไอซิ่ง":"icing sugar","ไข่ไก่":"egg","แป้งเค้ก":"cake flour","ไข่ขาว":"egg white","เนยจืด":"unsalted butter","เนยจืดละลาย":"unsalted butter","เนยจืดนิ่ม":"unsalted butter","วิปปิ้งครีม":"whipping cream","วิปครีม":"whipping cream","caster sugar":"caster sugar","salt":"salt","water":"water"};
 function categoryKey(v){const k=norm(v).replace(/\s+/g,"_");const map={sugar:"sweeteners",sugars:"sweeteners",sweetener:"sweeteners",fruit:"fruits","fats_oils":"fats_oils","fats_and_oils":"fats_oils","flour_and_starch":"flour_grains",seasonings:"spices_seasonings",spices:"spices_seasonings"};return map[k]||k;}
 function categoryOf(v){try{return categoryKey(typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(v):"");}catch(e){return "";}}
 function libraryCategory(x){return categoryKey(x&&(x.systemCategoryId||x.categoryId||x.type||""));}
