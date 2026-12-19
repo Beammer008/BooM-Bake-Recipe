@@ -1489,8 +1489,13 @@ function importSmartIngredients(){
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(item.name):"";
-    const isValidCategory=lib=>!!lib&&!lib.hidden&&(!category||
-      String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase());
+    const isValidCategory=lib=>{
+      if(!lib||lib.hidden)return false;
+      if(!category)return true;
+      const record=db.ingredients.find(entry=>String(entry.id)===String(lib.id))||lib;
+      const actualCategory=record.categoryId||record.type||lib.categoryId||lib.type||"";
+      return !actualCategory||String(actualCategory).toLowerCase()===String(category).toLowerCase();
+    };
     const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(isValidCategory);
     const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
     const categoryCandidates=category?db.ingredients.filter(isValidCategory):[];
