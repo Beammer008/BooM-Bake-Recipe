@@ -1487,8 +1487,9 @@ function importSmartIngredients(){
   const pureCandidates=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates:()=>[];
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
+    const categorySource=String(item.name||"").replace(/^(?:unsalted|salted|ripe|golden|softened|melted|beaten|peeled|chopped|mashed|fresh|large|small|medium|organic|raw)\s+/i,"");
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
-      ?window.rbIngredientClassify(item.name):"";
+      ?window.rbIngredientClassify(categorySource):"";
     const normalizeMatchCategory=value=>{
       const key=String(value||"").toLowerCase().replace(/[ &-]+/g,"_").trim();
       const aliases={sugar:"sweeteners",sugars:"sweeteners",sweetener:"sweeteners",fruit:"fruits",
