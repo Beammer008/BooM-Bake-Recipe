@@ -87,7 +87,7 @@ const previousParser=window.parseSmartRecipeContent;if(typeof previousParser!=="
 function parserLibraryPool(){
 const actual=typeof db!=="undefined"&&Array.isArray(db.ingredients)?db.ingredients:[];
 let dictionary=[];try{if(typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"&&Array.isArray(REBEL_INGREDIENT_DICTIONARY))dictionary=REBEL_INGREDIENT_DICTIONARY;else if(Array.isArray(window.REBEL_INGREDIENT_DICTIONARY))dictionary=window.REBEL_INGREDIENT_DICTIONARY;}catch(e){}
-const existing=new Set(actual.map(x=>norm(x&&x.name)).filter(Boolean));
+const existing=new Set(actual.filter(x=>x&&!x.hidden).map(x=>norm(x.name)).filter(Boolean));
 const fallback=dictionary.filter(x=>x&&x.name&&!existing.has(norm(x.name))).map((x,index)=>Object.assign({},x,{id:x.id||"system:"+norm(x.name)+":"+index,aliases:(Array.isArray(x.aliases)?x.aliases:[]).concat(Array.isArray(x.terms)?x.terms:[])}));
 return actual.concat(fallback);
 }
