@@ -209,7 +209,7 @@
     const result=previous(parseInput)||{};
     if(!Array.isArray(result.ingredients))result.ingredients=[];
     if(!Array.isArray(result.components))result.components=[];
-    const terms=libraryTerms();
+    const lines=parseInput.split("\n"),terms=libraryTerms();
     prepRecords.forEach(record=>{
       const item=result.ingredients.find(candidate=>{
         const source=clean(candidate.sourceOriginalText||candidate.sourceText||candidate.sourceGroupText);
