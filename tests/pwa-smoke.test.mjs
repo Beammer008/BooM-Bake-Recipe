@@ -1067,7 +1067,8 @@ Storage
   assert.equal(bananaRow.unit,"pcs","Banana quantity unit must be pcs.");
   assert.match(bananaRow.prep,/peeled and mashed/i,"Banana preparation note must be retained.");
   const bananaDebug=await page.evaluate(()=>pendingSmartIngredients.map(item=>({
-    name:item.name,category:window.rbIngredientClassify?.(String(item.name||"").replace(/^(?:ripe|golden|unsalted|salted)\s+/i,""))||"",
+    name:item.name,originalName:item.originalName||"",sourceText:item.sourceText||"",preparationNote:item.preparationNote||"",
+    category:window.rbIngredientClassify?.(String(item.originalName||item.sourceText||item.name||"").replace(/^(?:ripe|golden|unsalted|salted)\s+/i,""))||"",
     matchId:item.matchId||"",candidateIds:item.candidateIds||[],
     candidates:(window.rbPureSmartCandidates?.(item.name)||[]).map(lib=>({id:lib.id,name:lib.name,categoryId:lib.categoryId||"",systemCategoryId:lib.systemCategoryId||""}))
   })));
