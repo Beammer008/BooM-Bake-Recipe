@@ -1227,7 +1227,7 @@ function parseSmartRecipeContent(raw){
   const normalizeFractions=value=>String(value||'')
     .replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,whole,f)=>whole+' '+fractions[f])
     .replace(/[½⅓⅔¼¾⅛⅜⅝⅞]/g,ch=>fractions[ch]||ch);
-  const result={recipeName:'',yieldValue:'',ingredients:[],instructions:'',productionDetails:'',notes:'',website:'',youtube:'',sourceCredit:'',composition:''};
+  const result={recipeName:'',yieldValue:'',yieldText:'',recipeMetadata:{},ingredients:[],instructions:'',productionDetails:'',notes:'',website:'',youtube:'',sourceCredit:'',composition:''};
   let compositionMode=false,sourceCreditPending=false;
   const lines=String(raw||'').replace(/\r/g,'').split('\n');
   const groupWords=/(?:crumble|filling|topping|cake batter|cookie cake|batter|dough|frosting|icing|glaze|sauce|streusel|crust|base|decoration|garnish|assembly|opera|joconde|sponge|genoise|dacquoise|feuilletine|praline|praliné|buttercream|butter cream|ganache|mousse|cremeux|crémeux|curd|compote|confit|insert|entremet|mirror glaze|chocolate layer|coffee syrup|syrup|caramel|meringue|shortcrust|sablé|sable|choux pastry|pâte|pastry cream|diplomat|chantilly|namelaka|cake layer|layer|ส่วนผสม|ส่วนที่|ไส้|หน้าเค้ก|หน้าขนม|ท็อปปิ้ง|ตัวเค้ก|เนื้อเค้ก|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส|ฐาน|ครัมเบิล|ครัมบ์|ตกแต่ง)/i;
@@ -1333,8 +1333,27 @@ function parseSmartRecipeContent(raw){
       previousBlank=false;
       continue;
     }
-    const yieldMatch=clean.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);
-    if(yieldMatch){result.yieldValue=yieldMatch[1];previousBlank=false;continue;}
+    // Recipe metadata belongs to the recipe/draft, never to pendingSmartIngredients.
+    // Keep the full human-readable value (including ranges and units) and expose
+    // a numeric yield only when the source begins with a parseable quantity.
+    const metadataMatch=clean.match(/^(serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill(?:ing)?\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาทำอาหาร|เวลาปรุง|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่(?:ได้)?|ทำได้)\s*[:：-]?\s*(.*?)\s*$/i);
+    if(metadataMatch){
+      const key=metadataMatch[1].toLowerCase().replace(/\s+/g," ").trim();
+      const value=metadataMatch[2].trim();
+      result.recipeMetadata[key]=value;
+      if(/^(?:serves?|servings?|yield|makes|จำนวนที่(?:ได้)?|ทำได้)$/i.test(key)){
+        result.yieldText=value;
+        const quantity=value.match(/\d+(?:[.,]\d+)?/);
+        if(quantity)result.yieldValue=quantity[0].replace(",",".");
+      }else if(/^(?:prep(?:aration)?\s*time|เวลาเตรียม)$/i.test(key))result.prepTime=value;
+      else if(/^(?:cook(?:ing)?\s*time|เวลาทำอาหาร|เวลาปรุง)$/i.test(key))result.cookTime=value;
+      else if(/^(?:bake\s*time|เวลาอบ)$/i.test(key))result.bakeTime=value;
+      else if(/^(?:total\s*time|เวลารวม)$/i.test(key))result.totalTime=value;
+      else if(/^(?:rest\s*time|เวลาพัก)$/i.test(key))result.restTime=value;
+      else if(/^(?:chill(?:ing)?\s*time|เวลาแช่เย็น)$/i.test(key))result.chillTime=value;
+      else if(/^(?:calories|nutrition)$/i.test(key))result.nutrition=value;
+      previousBlank=false;continue;
+    }
     if(/^(?:main recipe|for\s+\d+\s+servings?|specific material|specific equipment)\b/i.test(clean)){previousBlank=false;continue;}
     if(/^assembly(?: and finishing)?\s*[:：]?$/i.test(label)){mode='instructions';previousBlank=false;continue;}
     if(/^step by step instruction(?:s)?\s*[:：]?$/i.test(label)){mode="instructions";previousBlank=false;continue;}
@@ -1448,6 +1467,7 @@ function importSmartIngredients(){
     return {...item,name:cleanName};
   }).filter(item=>item.name&&
     !/^(?:https?:\/\/|www\.)/i.test(item.name)&&
+    !/^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill(?:ing)?\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาทำอาหาร|เวลาปรุง|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่(?:ได้)?|ทำได้)\s*[:：-]?/i.test(item.name)&&
     !/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)(?:\s|[:：-]|$)/i.test(item.name));
   pendingSmartRecipeContent=content;
   if(!parsed.length){
