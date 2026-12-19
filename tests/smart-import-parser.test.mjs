@@ -81,6 +81,17 @@ const mixedSplit=splitWindow.rbSplitSmartImportSections("fixture",()=>({
 assert.deepEqual(mixedSplit.ingredients.map(item=>item.name),["Unsalted Butter","Flour","น้ำตาลทราย"],
   "URL fragments and instruction/source notes must be excluded before ingredient review.");
 assert.match(mixedSplit.content.instructions,/Mix the ingredients/);
+const structuralHeader=splitWindow.rbSplitSmartImportSections([
+  "Serves: 8–10","Prep time: 5 minutes","Website: https://example.com/recipe",
+  "Chocolate Chip Banana Bread","Ingredients","140g golden caster sugar",
+  "Method","Mix and bake."
+].join("\n"),parse);
+assert.equal(structuralHeader.ingredients.length,1,"Only lines after the Ingredients heading may become ingredient candidates.");
+assert.equal(structuralHeader.ingredients[0].name.toLowerCase(),"golden caster sugar");
+assert.equal(structuralHeader.content.servings,"8–10","Serving range must remain recipe metadata.");
+assert.equal(structuralHeader.content.prepTime,"5 minutes","Prep time must remain recipe metadata.");
+assert.equal(structuralHeader.content.website,"https://example.com/recipe","Source URL must remain recipe metadata.");
+assert.ok(!structuralHeader.ingredients.some(item=>/serves|prep time|website/i.test(item.name)));
 
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([
