@@ -97,6 +97,18 @@ assert.match(app,/ยังไม่รองรับการดึงสู�
 
 const simple=parse(["Chocolate Chip Cookies","Ingredients","225 g unsalted butter, softened","200 g brown sugar","100 g white sugar","2 eggs","350 g all-purpose flour","5 g baking soda","3 g salt","Method","Cream butter and sugars.","Add eggs one at a time.","Fold in dry ingredients.","Scoop and bake at 180°C for 12 minutes.","Yield: 18 cookies"].join("\n"));
 assert.equal(simple.recipeName,"Chocolate Chip Cookies"); assert.equal(simple.ingredients.length,7); assert.equal(simple.yieldValue,"18"); assert.match(simple.instructions,/Cream butter and sugars/); assert.doesNotMatch(simple.instructions,/^Method\n/); assert.match(simple.instructions,/bake at 180°C for 12 minutes/);
+const recipeMetadata=parse(["Metadata Test Cake","Serves: 8–10","Prep time: 5 minutes","Cook time: 30 minutes","Calories: 250","Ingredients","200 g flour","80 g sugar","Method","Mix and bake."].join("\n"));
+assert.equal(recipeMetadata.ingredients.length,2,"Recipe metadata must never become ingredient rows.");
+assert.equal(recipeMetadata.yieldText,"8–10","Yield range must be retained as recipe metadata.");
+assert.equal(recipeMetadata.yieldValue,"8","Numeric yield handoff must use the first range value without losing the full range.");
+assert.equal(recipeMetadata.prepTime,"5 minutes","Prep time must be retained separately from ingredients.");
+assert.equal(recipeMetadata.cookTime,"30 minutes");
+assert.equal(recipeMetadata.nutrition,"250");
+assert.doesNotMatch(recipeMetadata.ingredients.map(item=>item.name).join(" "),/Serves|Prep time|Cook time|Calories/i);
+const thaiRecipeMetadata=parse(["เค้กทดลอง","จำนวนที่: 8–10 ชิ้น","เวลาเตรียม: 5 นาที","เวลาอบ: 25 นาที","ทำได้: 10 ชิ้น","ส่วนผสม","แป้ง 100 กรัม"].join("\n"));
+assert.equal(thaiRecipeMetadata.ingredients.length,1,"Thai yield/timing metadata must not become ingredient rows.");
+assert.equal(thaiRecipeMetadata.prepTime,"5 นาที");
+assert.equal(thaiRecipeMetadata.bakeTime,"25 นาที");
 const opera=parse(["Opera Cake","1. Almond Joconde Sponge","Ingredients","120 g almond flour","100 g icing sugar","3 eggs","30 g flour","2 egg whites","25 g sugar","25 g butter","2. Coffee Syrup","Ingredients","100 g coffee","80 g sugar","3. Coffee Buttercream","Ingredients","100 g sugar","30 g water","3 egg yolks","180 g butter","4. Chocolate Ganache","Ingredients","150 g dark chocolate","120 g cream","5. Chocolate Glaze","Ingredients","100 g chocolate","80 g cream","6. Assembly","Method","Layer sponge with syrup, buttercream and ganache.","Finish with chocolate glaze.","Storage","Refrigerate in an airtight container."].join("\n"));
 const titles=opera.components.map(c=>c.title); for(const title of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze","Assembly"])assert.ok(titles.includes(title),"Missing Opera component "+title);
 assert.equal(opera.ingredients.length,17); assert.match(opera.notes,/Storage/); assert.match(opera.notes,/Refrigerate in an airtight container/); assert.match(opera.instructions,/Layer sponge with syrup/); assert.match(opera.instructions,/Finish with chocolate glaze/);
