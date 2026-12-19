@@ -995,7 +995,7 @@ Storage
     ).map(item => ({id:item.id,name:item.name,nameTh:item.nameTh,nameEn:item.nameEn,aliases:item.aliases}))
   }));
   const liveMatches = await page.evaluate(() => pendingSmartIngredients.map(item => ({
-    name: item.name, matched: !!item.matchId, brand: item.suggestedBrand || "",
+    name: item.name, coreName:item.coreName, categoryId:item.categoryId, originalName:item.originalName, sourceText:item.sourceText, matchReason:item.matchReason, matched: !!item.matchId, brand: item.suggestedBrand || "",
     candidateIds: item.candidateIds || [], aliases: item.suggestedAliases || []
   })));
   for (const [name, pattern] of [
