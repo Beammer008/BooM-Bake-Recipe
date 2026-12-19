@@ -1035,6 +1035,7 @@ Storage
   });
   await page.locator(".smart-import-launch button").click();
   const bananaBreadAcceptance=[
+    "Serves: 8–10","Prep time: 5 minutes","Website: https://example.com/banana-bread",
     "Chocolate Chip Banana Bread","Ingredients",
     '* "3 ripe bananas, peeled and mashed"',
     '* "A pinch of salt (ระบุในขั้นตอนวิธีทำ)"',
@@ -1047,7 +1048,9 @@ Storage
     name:item.name,used:item.used,unit:item.usageUnit,matched:!!item.matchId,
     matchId:String(item.matchId||""),prep:item.preparationNote||"",quantityNote:item.quantityNote||"",group:item.groupName||""
   })));
-  assert.equal(bananaBreadRows.length,3,"Banana bread import must produce exactly three ingredient rows.");
+  assert.equal(bananaBreadRows.length,3,"Banana bread import must produce exactly three ingredient rows; recipe header metadata must never become cards.");
+  assert.ok(!bananaBreadRows.some(item=>/serves|prep time|website|8–10|5 minutes/i.test(item.name)),
+    "Serving, timing and source metadata must not become ingredient cards.");
   const bananaRow=bananaBreadRows.find(item=>/banana/i.test(item.name));
   assert.ok(bananaRow,"The banana ingredient must be present.");
   assert.equal(Number(bananaRow.used),3,"Banana quantity must be 3.");
