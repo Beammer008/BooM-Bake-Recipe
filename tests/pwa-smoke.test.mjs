@@ -442,7 +442,7 @@ Storage
 * เก็บในตู้เย็นในภาชนะปิดสนิท
 * ก่อนเสิร์ฟพักที่อุณหภูมิห้องประมาณ 10–15 นาที`;
     const parsed=window.parseSmartRecipeContent(source);
-    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name)};
+    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name),debug:parsed.ingredients.filter(x=>/almond|อัลมอนด์/i.test(String(x.name||"")+" "+String(x.sourceText||""))).map(x=>({name:x.name,coreName:x.coreName,sourceText:x.sourceText,sourceOriginalText:x.sourceOriginalText,categoryId:x.categoryId})),dbAlmond:typeof db!=="undefined"?db.ingredients.filter(x=>/almond/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,aliases:x.aliases})):null,dictionaryAlmond:typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY.filter(x=>/almond/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms})):null};
   });
   for (const section of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze"]) {
     assert.ok(thaiOpera.groups.includes(section), "Thai Opera ingredient section missing: "+section);
@@ -451,7 +451,7 @@ Storage
   assert.ok(thaiOpera.method.includes("Assembly"), "Assembly heading must remain in Method");
   assert.ok(!thaiOpera.groups.includes("เรียงชั้นตามลำดับ"), "Thai assembly instructions must not become ingredient components.");
   assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
-  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term");
+  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.debug,db:thaiOpera.dbAlmond,dictionary:thaiOpera.dictionaryAlmond}));
   assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term");
 
   // End-to-end Smart Import: compact Thai connector quantities must stay separate,
