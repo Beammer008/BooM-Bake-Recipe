@@ -591,7 +591,7 @@ Storage
   assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
     "The original Thai preparation wording must remain visible in review.");
   const heavyOptions = await whippedSelect.locator("option").allTextContents();
-  assert.ok(heavyOptions.some(x=>/Heavy Cream/.test(x)),"Heavy Cream must be present in the same-category alternatives. Debug: "+JSON.stringify(whippedDebug));
+  assert.ok(heavyOptions.some(x=>/Heavy Cream/.test(x)),"Heavy Cream must be present in the same-category alternatives.");
   const heavyAlternative = await whippedSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
   assert.ok(heavyAlternative?.startsWith("lib:"), "An automatic match must still offer editable same-category alternatives.");
   await whippedSelect.selectOption(heavyAlternative);
