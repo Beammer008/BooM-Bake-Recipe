@@ -8352,7 +8352,7 @@ const unitPattern=units.map(x=>x[0]).sort((a,b)=>b.length-a.length).map(x=>x.rep
 const amountPattern="(?:(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞])(?:\\s*(?:to|[-–])\\s*(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\d+\\s*[½⅓⅔¼¾⅛⅜⅝⅞]))?)";
 function amount(v){let s=trim(v).replace(/(\d+)\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g,(_,n,f)=>Number(n)+({"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875}[f]));const range=s.match(/^(.+?)\s*(?:to|[-–])\s*(.+)$/i);if(range)s=range[1];const m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);const f=s.match(/^(\d+)\/(\d+)$/);return f?+f[1]/+f[2]:Number(s);}
 function parseSmartRecipeContent(raw){
- const lines=String(raw||"").replace(/\r/g,"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).split("\n"),out={recipeName:"",yieldValue:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",sourceCredit:"",composition:"",components:[],rawSource:String(raw||"")};
+ const lines=String(raw||"").replace(/\r/g,"").replace(/[๐-๙]/g,ch=>String("๐๑๒๓๔๕๖๗๘๙".indexOf(ch))).split("\n"),out={recipeName:"",yieldValue:"",yieldText:"",recipeMetadata:{},prepTime:"",cookTime:"",bakeTime:"",totalTime:"",restTime:"",chillTime:"",nutrition:"",ingredients:[],instructions:"",productionDetails:"",notes:"",website:"",youtube:"",sourceCredit:"",composition:"",components:[],rawSource:String(raw||"")};
  const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|dates?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|cashews?|nuts?|beans?|oeufs?)\b|ไข่|ฟอง|ชิ้น|เม็ด|ฝัก/i;
  const componentWords=/opera|joconde|layers?|layer|sponge|syrup|buttercream|butter cream|caramel|toffee|topping|frosting|icing|filling|crumble|streusel|glaze|sauce|dough|preferment|poolish|starter|levain|custard|ganache|cream|pastry|fruit|cheese|assembly|assemble|garnish|decoration|base|crust|pralin[eé]|feuilletine|crunch|mousse|cremeux|crèmeux|biscuit|dacquoise|genoise|génoise|compote|curd|insert|mirror|sablé|sable|choux pastry|ส่วนที่|ตัวเค้ก|เนื้อเค้ก|หน้าเค้ก|ไส้|ท็อปปิ้ง|ชั้น|ครีม|กานาช|มูส|คาราเมล|ซอส|ทาหน้า|สำหรับทาหน้า/i;
  let mode="ingredients",component="",subgroup="",seen=false,method=[],compositionMode=false,sourceCreditPending=false;
@@ -8426,7 +8426,21 @@ function parseSmartRecipeContent(raw){
   if(compositionMode){if(/^(?:ingredients?|ingredient list|ส่วนผสม|ส่วนประกอบ|วัตถุดิบ)\s*[:：]?$/i.test(label)||isComponentHeading(label)||/^component\s+\d+\s*[:.)-]/i.test(label)||/^part\s*\d+\s*[:.)-]/i.test(label)){compositionMode=false;}else{out.composition+=(out.composition?"\n":"")+rawLine;continue;}}
   const servings=line.match(/^for\s+(\d+)\s+servings?/i);if(servings){out.yieldValue=servings[1];continue;}
   if(/^(?:main recipe|specific material|specific equipment)\b/i.test(label))continue;
-  const y=line.match(/^(?:yield|makes|servings?|จำนวนที่ได้)\s*[:：]?\s*(\d+(?:\.\d+)?)/i);if(y){out.yieldValue=y[1];continue;}
+  // Yield, timing and nutrition labels are recipe metadata, never ingredient rows.
+  const metadata=line.match(/^(serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill(?:ing)?\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาทำอาหาร|เวลาปรุง|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่(?:ได้)?|ทำได้)\s*[:：-]?\s*(.*?)\s*$/i);
+  if(metadata){
+   const key=metadata[1].toLowerCase().replace(/\s+/g," ").trim(),value=metadata[2].trim();
+   out.recipeMetadata[key]=value;
+   if(/^(?:serves?|servings?|yield|makes|จำนวนที่(?:ได้)?|ทำได้)$/i.test(key)){out.yieldText=value;const qty=value.match(/\d+(?:[.,]\d+)?/);if(qty)out.yieldValue=qty[0].replace(",",".");}
+   else if(/^(?:prep(?:aration)?\s*time|เวลาเตรียม)$/i.test(key))out.prepTime=value;
+   else if(/^(?:cook(?:ing)?\s*time|เวลาทำอาหาร|เวลาปรุง)$/i.test(key))out.cookTime=value;
+   else if(/^(?:bake\s*time|เวลาอบ)$/i.test(key))out.bakeTime=value;
+   else if(/^(?:total\s*time|เวลารวม)$/i.test(key))out.totalTime=value;
+   else if(/^(?:rest\s*time|เวลาพัก)$/i.test(key))out.restTime=value;
+   else if(/^(?:chill(?:ing)?\s*time|เวลาแช่เย็น)$/i.test(key))out.chillTime=value;
+   else if(/^(?:calories|nutrition)$/i.test(key))out.nutrition=value;
+   continue;
+  }
   const inlineMeta=label.match(/^(difficulty|preparation|assembly|equipment|pan|mold|tin|storage)\s*[:：]\s*(.+)$/i);
   if(inlineMeta){if(/^storage$/i.test(inlineMeta[1]))out.notes+=(out.notes?"\n":"")+rawLine;else out.productionDetails+=(out.productionDetails?"\n":"")+rawLine;continue;}
   if(/^(?:prep(?:aration)? time|cook(?:ing)? time|total time|hands[- ]on|bake time)\b/i.test(label))continue;
