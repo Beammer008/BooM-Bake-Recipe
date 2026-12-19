@@ -65,7 +65,7 @@ const libs=(Array.isArray(library)?library:[]).filter(x=>x&&!x.hidden),source=no
 const terms=x=>[x.name,x.nameTh,x.nameEn].concat(Array.isArray(x.aliases)?x.aliases:[]).filter(Boolean).map(norm);
 libs.forEach(lib=>{
 const ts=terms(lib),same=!category||category==="others"||!libraryCategory(lib)||libraryCategory(lib)===category;
-if(ts.includes(source))ranked.push({lib,score:100,reason:"exact"});
+if(ts.includes(source)&&same)ranked.push({lib,score:100,reason:"exact"});
 const alias=aliases[source]||aliases[core];if(alias&&ts.includes(norm(alias))&&same)ranked.push({lib,score:96,reason:"bilingual_alias"});
 const libCore=coreNameOf(lib.nameEn||lib.name||lib.nameTh||"");if(core&&libCore===core&&same)ranked.push({lib,score:92,reason:"normalized_core"});
 const st=new Set(core.split(" ").filter(Boolean)),lt=new Set(libCore.split(" ").filter(Boolean)),overlap=st.size?[...st].filter(t=>lt.has(t)).length/st.size:0;
