@@ -586,11 +586,13 @@ Storage
   assert.equal(await smartReview.count(), 2, "Both source ingredients must remain visible in review.");
   const whippedRow = smartReview.nth(0);
   const whippedSelect = whippedRow.locator("select[data-smart-index]");
-  const whippedDebug = await page.evaluate(() => ({pending:pendingSmartIngredients.map(x=>({name:x.name,coreName:x.coreName,categoryId:x.categoryId,matchId:x.matchId,choice:x.choice,candidateIds:x.candidateIds,sourceText:x.sourceText})),library:db.ingredients.filter(x=>/whipping cream/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,hidden:x.hidden,aliases:x.aliases})),dictionary:REBEL_INGREDIENT_DICTIONARY.filter(x=>/whipping cream/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms}))}));
+  const whippedDebug = await page.evaluate(() => ({pending:pendingSmartIngredients.map(x=>({name:x.name,coreName:x.coreName,categoryId:x.categoryId,matchId:x.matchId,choice:x.choice,candidateIds:x.candidateIds,sourceText:x.sourceText})),library:db.ingredients.filter(x=>/whipping cream|heavy cream/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,hidden:x.hidden,aliases:x.aliases})),category:window.rbIngredientClassify(pendingSmartIngredients[0].name),dictionary:REBEL_INGREDIENT_DICTIONARY.filter(x=>/whipping cream/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms}))}));
   assert.equal(await whippedSelect.inputValue(), "matched",
     "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item. Debug: "+JSON.stringify(whippedDebug));
   assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
     "The original Thai preparation wording must remain visible in review.");
+  const heavyOptions = await whippedSelect.locator("option").allTextContents();
+  assert.ok(heavyOptions.some(x=>/Heavy Cream/.test(x)),"Heavy Cream must be present in the same-category alternatives. Debug: "+JSON.stringify(whippedDebug));
   const heavyAlternative = await whippedSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
   assert.ok(heavyAlternative?.startsWith("lib:"), "An automatic match must still offer editable same-category alternatives.");
   await whippedSelect.selectOption(heavyAlternative);
