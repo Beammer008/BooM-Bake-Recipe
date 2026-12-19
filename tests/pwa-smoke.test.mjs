@@ -1066,7 +1066,13 @@ Storage
   assert.equal(Number(bananaRow.used),3,"Banana quantity must be 3.");
   assert.equal(bananaRow.unit,"pcs","Banana quantity unit must be pcs.");
   assert.match(bananaRow.prep,/peeled and mashed/i,"Banana preparation note must be retained.");
-  assert.ok(bananaRow.matched&&bananaRow.matchId===coreAliasFixture.Banana,"Ripe bananas must auto-match the Banana Library record.");
+  const bananaDebug=await page.evaluate(()=>pendingSmartIngredients.map(item=>({
+    name:item.name,category:window.rbIngredientClassify?.(String(item.name||"").replace(/^(?:ripe|golden|unsalted|salted)\s+/i,""))||"",
+    matchId:item.matchId||"",candidateIds:item.candidateIds||[],
+    candidates:(window.rbPureSmartCandidates?.(item.name)||[]).map(lib=>({id:lib.id,name:lib.name,categoryId:lib.categoryId||"",systemCategoryId:lib.systemCategoryId||""}))
+  })));
+  assert.ok(bananaRow.matched&&bananaRow.matchId===coreAliasFixture.Banana,
+    "Ripe bananas must auto-match the Banana Library record. Debug: "+JSON.stringify(bananaDebug));
   assert.notEqual(bananaRow.matchId,coreAliasFixture.WrongCategory,
     "A fuzzy or alias candidate from another category must never override the valid Banana match.");
   const saltRow=bananaBreadRows.find(item=>/salt/i.test(item.name));
