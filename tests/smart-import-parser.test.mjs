@@ -56,10 +56,10 @@ assert.equal(urlOnly.ingredients.length,0,"A URL alone must not create ingredien
 assert.equal(urlOnly.website,"https://example.com/recipes/chocolate-cake","A source URL should remain metadata.");
 const sourceLabel=parse(["Website: https://example.com/recipe","Chocolate Chip Banana Bread","Ingredients","200 g flour","Method","Mix and bake.","Website: https://example.com/footer"].join("\n"));
 assert.equal(sourceLabel.recipeName,"Chocolate Chip Banana Bread","A leading Website URL must never become the recipe title.");
-assert.doesNotMatch(sourceLabel.instructions,/Website|https?:\\/\\//i,"Website labels and URLs must not leak into Method.");
+assert.doesNotMatch(sourceLabel.instructions,/Website|https?:\/\//i,"Website labels and URLs must not leak into Method.");
 const leadingUrl=parse(["https://example.com/recipe","Banana Bread","Ingredients","200 g flour","Method","Mix and bake."].join("\n"));
 assert.equal(leadingUrl.recipeName,"Banana Bread","A leading URL must be skipped when selecting the recipe title.");
-assert.doesNotMatch(leadingUrl.instructions,/Website|https?:\\/\\//i);
+assert.doesNotMatch(leadingUrl.instructions,/Website|https?:\/\//i);
 
 // Exercise the shared section splitter used by importSmartIngredients().
 const splitterStart=smartFixes.indexOf("window.rbSplitSmartImportSections=function");
