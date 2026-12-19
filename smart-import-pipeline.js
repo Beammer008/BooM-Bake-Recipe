@@ -78,7 +78,7 @@ return {match:sorted[0].score>=90?sorted[0].lib:null,candidates:sorted.map(x=>x.
 }
 const previousParser=window.parseSmartRecipeContent;if(typeof previousParser!=="function")return;
 function parsePipeline(raw){
-const source=String(raw||""),base=previousParser(source)||{},priorRows=Array.isArray(base.ingredients)?base.ingredients.slice():[],lines=source.replace(/\r/g,"").split("\n");
+const source=String(raw||""),base=previousParser(source)||{},priorRows=Array.isArray(base.ingredients)?base.ingredients.slice():[],priorComponents=Array.isArray(base.components)?base.components.slice():[],lines=source.replace(/\r/g,"").split("\n");
 let mode="auto",group="",seen=false;const rows=[],methods=[],metadata={...(base.recipeMetadata||{})},classified=[];
 lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
@@ -86,6 +86,7 @@ if(br){group=br[1].trim();mode=/method|วิธีทำ|directions?/i.test(gro
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
 if(methodHeading.test(heading)){mode="method";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
+const priorComponent=priorComponents.find(component=>norm(component.title)===norm(heading));if(priorComponent){group=clean(priorComponent.title);mode="ingredients";classified.push({index,type:"section_header",raw:rawLine,text:heading,groupName:group});return;}
 const item=classifyLine(rawLine,{mode,groupName:group});classified.push({index,...item});
 if(item.type==="metadata"&&item.key){metadata[norm(item.key).replace(/\s+/g,"_")]=item.value;if(/^(?:serves?|servings?|yield|makes|จำนวนที่|ทำได้)$/i.test(item.key)){base.yieldValue=item.value;base.servings=item.value;}if(/^prep/i.test(item.key))base.prepTime=item.value;if(/^(?:cook|bake)/i.test(item.key))base.cookTime=item.value;if(/^total/i.test(item.key))base.totalTime=item.value;if(/^website|^source|^url|^reference/i.test(item.key)&&/^(?:https?:\/\/|www\.)/i.test(item.value))base.website=base.website||item.value;}
 if(item.type==="method"){methods.push(clean(rawLine));mode="method";return;}
