@@ -997,7 +997,14 @@
       if(/^total\s*time/i.test(match[1]))content.totalTime=metaValue;
       if(/^website|^source|^url|^reference/i.test(match[1])&&/^(?:https?:\/\/|www\.)/i.test(metaValue))content.website=content.website||metaValue;
     });
-    const ingredientLines=ingredientHeading>=0?lines.slice(ingredientHeading+1):lines;
+    const firstComponentHeader=ingredientHeading>=0
+      ?lines.slice(0,ingredientHeading).reverse().find(line=>
+        /^(?:layer|component|part|ส่วนที่)\s*#?\s*\d+\s*[:：.-]\s*.+$/i.test(String(line||"").trim())
+      )||""
+      :"";
+    const ingredientLines=ingredientHeading>=0
+      ?(firstComponentHeader?[firstComponentHeader]:[]).concat(lines.slice(ingredientHeading+1))
+      :lines;
     const ingredientSource=ingredientLines.filter(line=>{
       const value=String(line||"").trim().replace(/^[-*•]\s*/,"").replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").trim();
       return !metadataLine.test(value);
