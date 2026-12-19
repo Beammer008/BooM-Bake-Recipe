@@ -1487,13 +1487,13 @@ function importSmartIngredients(){
   const pureCandidates=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates:()=>[];
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(x=>!x.hidden);
-    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(item.name):"";
-    const categoryCandidates=category?db.ingredients.filter(lib=>
-      !lib.hidden&&String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase()
-    ):[];
+    const isValidCategory=lib=>!!lib&&!lib.hidden&&(!category||
+      String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase());
+    const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(isValidCategory);
+    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
+    const categoryCandidates=category?db.ingredients.filter(isValidCategory):[];
     const coreAliasKeys=value=>{
       const ignored=new Set(["ripe","golden","unsalted","salted","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw"]);
       const sourceTokens=String(value||"").normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;:]/g," ")
@@ -1529,7 +1529,7 @@ function importSmartIngredients(){
     const candidates=recognition&&recognition.brand?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.ingredientId
-      ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&!x.hidden)
+      ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&isValidCategory(x))
       :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:coreAliasMatch);
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)&&!x.hidden):pureCandidates(detail.name||detail.source)[0];
