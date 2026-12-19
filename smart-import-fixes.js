@@ -1003,7 +1003,7 @@
       )||""
       :"";
     const ingredientLines=ingredientHeading>=0
-      ?(firstComponentHeader?[firstComponentHeader]:[]).concat(lines.slice(ingredientHeading+1))
+      ?(firstComponentHeader?[firstComponentHeader]:[]).concat(lines.slice(ingredientHeading))
       :lines;
     const ingredientSource=ingredientLines.filter(line=>{
       const value=String(line||"").trim().replace(/^[-*•]\s*/,"").replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").trim();
