@@ -104,6 +104,14 @@ const item=classifyLine(rawLine,{mode,groupName:group});classified.push({index,.
 if(item.type==="metadata"&&item.key){metadata[norm(item.key).replace(/\s+/g,"_")]=item.value;if(/^(?:serves?|servings?|yield|makes|จำนวนที่|ทำได้)$/i.test(item.key)){base.yieldValue=item.value;base.servings=item.value;}if(/^prep/i.test(item.key))base.prepTime=item.value;if(/^(?:cook|bake)/i.test(item.key))base.cookTime=item.value;if(/^total/i.test(item.key))base.totalTime=item.value;if(/^website|^source|^url|^reference/i.test(item.key)&&/^(?:https?:\/\/|www\.)/i.test(item.value))base.website=base.website||item.value;}
 if(item.type==="method"){methods.push(clean(rawLine));mode="method";return;}
 if(item.type==="ingredient_candidate"){
+const nestedLine=rawLine.trim().replace(/^[-*•]\s*/,"").match(/^([^()]+?)\s*\((.*)\)\s*$/);
+if(nestedLine&&/\d/.test(nestedLine[2])&&/[+&]/.test(nestedLine[2])){
+const nestedRows=priorRows.filter(old=>norm(old.subRecipeName)===norm(nestedLine[1])&&Number(old.used)>0);
+if(nestedRows.length>=2){
+nestedRows.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||"";copy.sourceGroupText=rawLine.trim();copy.sourceOriginalText=rawLine.trim();copy.sourceText=rawLine.trim();copy.coreName=coreNameOf(copy.name);rows.push(copy);});
+seen=true;return;
+}
+}
 const priorSpecial=priorRows.filter(old=>{
 const groupedSource=old.sourceGroupText||old.sourceOriginalText||"";
 const oneOf=old.choiceType==="one-of"||(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||(Array.isArray(old.alternatives)&&old.alternatives.length>1);
