@@ -1501,7 +1501,7 @@ function importSmartIngredients(){
       if(!lib||lib.hidden)return false;
       if(!category||normalizeMatchCategory(category)==="others")return true;
       const record=db.ingredients.find(entry=>String(entry.id)===String(lib.id))||lib;
-      const actualCategory=record.categoryId||record.type||lib.categoryId||lib.type||"";
+      const actualCategory=record.systemCategoryId||record.categoryId||record.type||lib.systemCategoryId||lib.categoryId||lib.type||"";
       return !actualCategory||normalizeMatchCategory(actualCategory)===normalizeMatchCategory(category);
     };
     const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(isValidCategory);
