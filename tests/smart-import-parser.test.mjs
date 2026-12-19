@@ -92,6 +92,14 @@ assert.equal(structuralHeader.content.servings,"8–10","Serving range must rema
 assert.equal(structuralHeader.content.prepTime,"5 minutes","Prep time must remain recipe metadata.");
 assert.equal(structuralHeader.content.website,"https://example.com/recipe","Source URL must remain recipe metadata.");
 assert.ok(!structuralHeader.ingredients.some(item=>/serves|prep time|website/i.test(item.name)));
+const inlineMetadata=splitWindow.rbSplitSmartImportSections([
+  "Chocolate Chip Banana Bread","Ingredients","Serves: 8–10","Prep time: 5 minutes",
+  "Website: https://example.com/recipe","140g golden caster sugar","Method","Mix and bake."
+].join("\n"),parse);
+assert.deepEqual(inlineMetadata.ingredients.map(item=>item.name.toLowerCase()),["golden caster sugar"],
+  "Metadata lines inside the ingredient section must be removed before parsing so they cannot poison the following ingredient group.");
+assert.equal(inlineMetadata.content.servings,"8–10");
+assert.equal(inlineMetadata.content.prepTime,"5 minutes");
 
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([
