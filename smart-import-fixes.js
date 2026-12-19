@@ -985,7 +985,7 @@
     const ingredientHeading=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?(?:ingredients?|วัตถุดิบ|ส่วนผสม)\s*[:：]?\s*$/i.test(String(line||"").trim()));
     if(ingredientHeading>=0){
       const headerMeta=/^(serves|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)\s*[:：]\s*(.+)$/i;
-      lines.slice(0,ingredientHeading).forEach(line=>{
+      lines.forEach(line=>{
         const value=String(line||"").trim().replace(/^[-*•]\s*/,"").replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").trim();
         const match=value.match(headerMeta);if(!match)return;
         const key=match[1].toLowerCase().replace(/\s+/g,"_"),metaValue=match[2].trim();
@@ -1009,10 +1009,16 @@
         .replace(/\s*(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\s*[:：-]?.*$/i,"")
         .replace(/\s+/g," ").replace(/^[\s:：,;.-]+|[\s:：,;.-]+$/g,"").trim();
       return Object.assign({},item,{name});
-    }).filter(item=>item.name&&
-      !/^(?:https?:\/\/|www\.)/i.test(item.name)&&
-      !/^(?:serves?|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)\s*[:：]/i.test(item.name)&&
-      !/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)(?:\s|[:：-]|$)/i.test(item.name));
+    }).filter(item=>{
+      const metadataKey=/^(?:serves?|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)\s*[:：]/i;
+      const metadataGroup=/^(?:serves?|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)$/i;
+      const sourceLine=String(item.sourceText||item.sourceOriginalText||"").trim();
+      return !!item.name&&
+        !/^(?:https?:\/\/|www\.)/i.test(item.name)&&
+        !metadataKey.test(item.name)&&!metadataKey.test(sourceLine)&&
+        !metadataGroup.test(String(item.groupName||"").trim())&&
+        !/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)(?:\s|[:：-]|$)/i.test(item.name);
+    });
     return {content,ingredients};
   };
 
