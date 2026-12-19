@@ -2119,6 +2119,39 @@ Storage
   assert.equal(sourceMetadataImport.website,"https://example.com/recipe","The first source URL must remain available as recipe metadata.");
   await page.evaluate(()=>closeSmartImport());
 
+  // End-to-end Recipe Metadata filter: serving range and prep time never become review cards.
+  const metadataImport = await page.evaluate(() => {
+    openSmartImport();
+    $("smartImportText").value=[
+      "Chocolate Chip Banana Bread",
+      "Serves: 8–10",
+      "Prep time: 5 minutes",
+      "Ingredients",
+      "140 g butter",
+      "100 g chocolate chips",
+      "Method",
+      "Mix the ingredients."
+    ].join("\n");
+    importSmartIngredients();
+    return {
+      names: pendingSmartIngredients.map(item => item.name),
+      details: pendingSmartRecipeContent?.productionDetails || "",
+      yieldValue: pendingSmartRecipeContent?.yieldValue || "",
+      preview: $("smartImportContentPreview").innerText
+    };
+  });
+  assert.deepEqual(metadataImport.names, ["Butter", "chocolate chips"],
+    "Only actual ingredients may enter pendingSmartIngredients; Serves and Prep time must be excluded.");
+  assert.match(metadataImport.details, /Serves: 8–10/,
+    "Serving range must be preserved in recipe metadata instead of being converted to an ingredient.");
+  assert.match(metadataImport.details, /Prep time: 5 minutes/,
+    "Prep time must be preserved in Production Details.");
+  assert.equal(metadataImport.yieldValue, "",
+    "A serving range must not be coerced into the numeric yield field.");
+  assert.match(metadataImport.preview, /Serves: 8–10/);
+  assert.match(metadataImport.preview, /Prep time: 5 minutes/);
+  await page.evaluate(() => closeSmartImport());
+
   const timelineCheck = await page.evaluate(() => {
     const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
     const parsed = window.parseSmartRecipeContent(source);
