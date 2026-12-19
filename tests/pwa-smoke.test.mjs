@@ -1012,19 +1012,26 @@ Storage
   await page.locator("#smartImportModal").waitFor({ state: "hidden" });
 
   // Smart Import ingredient core-alias matching from the banana bread acceptance case.
-  await page.evaluate(()=>{
+  const coreAliasFixture=await page.evaluate(()=>{
     const specs=[
       {id:"smoke-core-banana",name:"Banana"},
       {id:"smoke-core-salt",name:"Salt"},
       {id:"smoke-core-caster-sugar",name:"Caster Sugar"},
       {id:"smoke-core-sugar",name:"Sugar"}
     ];
+    const ids={};
     specs.forEach(spec=>{
-      if(db.ingredients.some(item=>String(item.id)===spec.id))return;
-      const category=window.rbIngredientClassify(spec.name)||"";
-      db.ingredients.push({id:spec.id,name:spec.name,nameEn:spec.name,nameTh:"",aliases:[],categoryId:category,type:category,hidden:false});
+      let record=db.ingredients.find(item=>!item.hidden&&
+        [item.name,item.nameEn,item.nameTh].some(value=>String(value||"").trim().toLowerCase()===spec.name.toLowerCase()));
+      if(!record){
+        const category=window.rbIngredientClassify(spec.name)||"";
+        record={id:spec.id,name:spec.name,nameEn:spec.name,nameTh:"",aliases:[],categoryId:category,type:category,hidden:false};
+        db.ingredients.push(record);
+      }
+      ids[spec.name]=String(record.id);
     });
     persist();
+    return ids;
   });
   await page.locator(".smart-import-launch button").click();
   const bananaBreadAcceptance=[
@@ -1046,12 +1053,12 @@ Storage
   assert.equal(Number(bananaRow.used),3,"Banana quantity must be 3.");
   assert.equal(bananaRow.unit,"pcs","Banana quantity unit must be pcs.");
   assert.match(bananaRow.prep,/peeled and mashed/i,"Banana preparation note must be retained.");
-  assert.ok(bananaRow.matched&&bananaRow.matchId==="smoke-core-banana","Ripe bananas must auto-match the Banana Library record.");
+  assert.ok(bananaRow.matched&&bananaRow.matchId===coreAliasFixture.Banana,"Ripe bananas must auto-match the Banana Library record.");
   const saltRow=bananaBreadRows.find(item=>/salt/i.test(item.name));
-  assert.ok(saltRow&&saltRow.matched&&saltRow.matchId==="smoke-core-salt","A pinch of salt must auto-match Salt.");
+  assert.ok(saltRow&&saltRow.matched&&saltRow.matchId===coreAliasFixture.Salt,"A pinch of salt must auto-match Salt.");
   assert.match(saltRow.quantityNote,/pinch/i,"Pinch must remain an approximate quantity note.");
   const casterSugarRow=bananaBreadRows.find(item=>/caster sugar/i.test(item.name));
-  assert.ok(casterSugarRow&&casterSugarRow.matched&&casterSugarRow.matchId==="smoke-core-caster-sugar",
+  assert.ok(casterSugarRow&&casterSugarRow.matched&&casterSugarRow.matchId===coreAliasFixture["Caster Sugar"],
     "Golden caster sugar must prefer the longer Caster Sugar core alias over generic Sugar.");
   assert.ok(!bananaBreadRows.some(item=>/^mashed$/i.test(item.name)||/^mashed$/i.test(item.group)),
     "MASHED must not become a separate ingredient or category.");
