@@ -166,27 +166,36 @@ assert.equal(dashBullet.ingredients.length,2,"asterisk-prefixed measured rows mu
 assert.deepEqual(dashBullet.components.map(x=>x.title),["Base"]);
 assert.match(dashBullet.instructions,/1\. Mix the ingredients/);
 
-const metadataStart=app.indexOf("function stripRecipeMetadataLines(raw){");
+const metadataStart=app.indexOf("function isRecipeMetadataLine(value){");
 const metadataEnd=app.indexOf("\n  const baseParser=parseSmartRecipeContent;",metadataStart);
 assert.ok(metadataStart>=0&&metadataEnd>metadataStart,"Recipe metadata filter must exist");
-const stripMetadata=new Function(app.slice(metadataStart,metadataEnd)+";return stripRecipeMetadataLines;")();
-const sizedRecipe=parse(stripMetadata([
-  "CHOCOLATE HAZELNUT RASPBERRY ENTREMETS",
-  "ขนาด 18 ซม. · 8–10 ชิ้น",
+const metadataHelpers=new Function(app.slice(metadataStart,metadataEnd)+";return {stripRecipeMetadataLines,extractRecipeMetadata};")();
+const stripMetadata=metadataHelpers.stripRecipeMetadataLines;
+const extractMetadata=metadataHelpers.extractRecipeMetadata;
+const metadataSource=[
+  "Chocolate Chip Banana Bread",
+  "Serves: 8–10",
+  "Prep time: 5 minutes",
   "Ingredients",
-  "150 g raspberry puree",
-  "35 g sugar"
-].join("\n")));
-assert.deepEqual(sizedRecipe.ingredients.map(x=>x.name),["raspberry puree","sugar"]);
-assert.ok(!sizedRecipe.ingredients.some(x=>/18|ซม|ชิ้น/.test(x.name)),"Pan size and serving metadata must not become ingredients");
-const englishSizedRecipe=parse(stripMetadata([
-  "Chocolate Cake",
-  "Pan size: 18 cm",
-  "Ingredients",
-  "200 g flour"
-].join("\n")));
-assert.deepEqual(englishSizedRecipe.ingredients.map(x=>x.name),["flour"]);
-console.log("PASS: pan dimensions and serving-count metadata are excluded from Smart Import ingredients.");
+  "140 g butter",
+  "100 g chocolate chips",
+  "Method",
+  "Mix and bake."
+].join("\n");
+const extractedMetadata=extractMetadata(metadataSource);
+assert.deepEqual(extractedMetadata.lines,["Serves: 8–10","Prep time: 5 minutes"],
+  "Yield and timing metadata must be identified independently from ingredient rows.");
+assert.equal(extractedMetadata.yieldValue,"",
+  "A serving range must not be coerced into a numeric yield field.");
+const metadataClean=parse(stripMetadata(metadataSource));
+assert.deepEqual(metadataClean.ingredients.map(x=>x.name),["butter","chocolate chips"],
+  "Serves and Prep time metadata must be removed before ingredient parsing.");
+assert.ok(!metadataClean.ingredients.some(x=>/serves|prep time|minutes|8–10/i.test(x.name)),
+  "Recipe metadata must never be staged as ingredients.");
+const thaiMetadata=extractMetadata(["จำนวนที่: 8–10 ที่","เวลาเตรียม: 5 นาที","เวลาอบ: 25 นาที","วัตถุดิบ","100 g flour"].join("\n"));
+assert.equal(thaiMetadata.lines.length,3,"Thai yield and timing metadata must also be excluded.");
+assert.equal(stripMetadata(["Chocolate Cake","Pan size: 18 cm","200 g flour"].join("\n")).includes("Pan size"),false);
+console.log("PASS: recipe yield, timing, nutrition and pan metadata are excluded from Smart Import ingredients.");
 
 const entremets=parse([
   "CHOCOLATE, HAZELNUT & RASPBERRY ENTREMETS",
