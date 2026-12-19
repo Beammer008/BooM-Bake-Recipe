@@ -63,7 +63,8 @@ const aliases={"golden caster sugar":"caster sugar","ripe banana":"banana","ripe
 function categoryKey(v){const k=norm(v).replace(/\s+/g,"_");const map={sugar:"sweeteners",sugars:"sweeteners",sweetener:"sweeteners",fruit:"fruits","fats_oils":"fats_oils","fats_and_oils":"fats_oils","flour_and_starch":"flour_grains",seasonings:"spices_seasonings",spices:"spices_seasonings"};return map[k]||k;}
 function categoryOf(v){try{return categoryKey(typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(v):"");}catch(e){return "";}}
 function libraryCategory(x){return categoryKey(x&&(x.systemCategoryId||x.categoryId||x.type||""));}
-function displayLibraryName(lib,source){const thai=/[\\u0E00-\\u0E7F]/.test(String(source||""));return thai?(lib.nameTh||lib.name||lib.nameEn||""):(lib.nameEn||lib.name||lib.nameTh||"");}\nfunction matchLibrary(name,library){
+function displayLibraryName(lib,source){const thai=/[\u0E00-\u0E7F]/.test(String(source||""));return thai?(lib.nameTh||lib.name||lib.nameEn||""):(lib.nameEn||lib.name||lib.nameTh||"");}
+function matchLibrary(name,library){
 const libs=(Array.isArray(library)?library:[]).filter(x=>x&&!x.hidden),source=norm(name),core=coreNameOf(name),category=categoryOf(core||name),ranked=[];
 const terms=x=>[x.name,x.nameTh,x.nameEn].concat(Array.isArray(x.aliases)?x.aliases:[]).filter(Boolean).map(norm);
 libs.forEach(lib=>{
