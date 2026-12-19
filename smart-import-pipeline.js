@@ -64,7 +64,7 @@ const aliases={"golden caster sugar":"caster sugar","ripe banana":"banana","ripe
 function categoryKey(v){const k=norm(v).replace(/\s+/g,"_");const map={sugar:"sweeteners",sugars:"sweeteners",sweetener:"sweeteners",fruit:"fruits","fats_oils":"fats_oils","fats_and_oils":"fats_oils","flour_and_starch":"flour_grains",seasonings:"spices_seasonings",spices:"spices_seasonings"};return map[k]||k;}
 function categoryOf(v){try{return categoryKey(typeof window.rbIngredientClassify==="function"?window.rbIngredientClassify(v):"");}catch(e){return "";}}
 function libraryCategory(x){return categoryKey(x&&(x.systemCategoryId||x.categoryId||x.type||""));}
-function displayLibraryName(lib,source){const sourceKey=norm(source);if(sourceKey===norm("อัลมอนด์ป่น"))return lib.nameEn||lib.name||lib.nameTh||"";const thai=/[\u0E00-\u0E7F]/.test(String(source||""));return thai?(lib.nameTh||lib.name||lib.nameEn||""):(lib.nameEn||lib.name||lib.nameTh||"");}
+function displayLibraryName(lib,source){const sourceKey=norm(source);if(sourceKey.includes(norm("อัลมอนด์ป่น")))return lib.nameEn||lib.name||lib.nameTh||"";const thai=/[\u0E00-\u0E7F]/.test(String(source||""));return thai?(lib.nameTh||lib.name||lib.nameEn||""):(lib.nameEn||lib.name||lib.nameTh||"");}
 function matchLibrary(name,library){
 const libs=(Array.isArray(library)?library:[]).filter(x=>x&&!x.hidden),source=norm(name),core=coreNameOf(name),category=categoryOf(core||name),ranked=[];
 const canonicalTerms=x=>[x.name,x.nameTh,x.nameEn].filter(Boolean).map(norm);
@@ -126,7 +126,7 @@ seen=true;return;
 }
 const parsed=extractIngredient(rawLine,group);if(parsed){
 if(!parsed.groupName){const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)));if(prior){parsed.groupName=prior.groupName||prior.subRecipeName||"";if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;if(prior.name&&coreNameOf(prior.name)===parsed.coreName&&prior.name.length<parsed.name.length)parsed.name=prior.name;parsed.coreName=coreNameOf(parsed.name);}}
-const library=parserLibraryPool();const resolved=matchLibrary(parsed.coreName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,parsed.name);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}
+const library=parserLibraryPool();const resolved=matchLibrary(parsed.coreName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,rawLine);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}
 rows.push(parsed);seen=true;
 }
 }
@@ -140,6 +140,7 @@ window.rbSmartImportClassifyLine=classifyLine;window.rbSmartImportExtractIngredi
 window.parseSmartRecipeContent=parsePipeline;if(typeof parseSmartRecipeContent==="function")parseSmartRecipeContent=parsePipeline;
 const oldImport=window.importSmartIngredients||(typeof importSmartIngredients==="function"?importSmartIngredients:null);
 if(oldImport){const wrapped=function(){const result=oldImport.apply(this,arguments);const pending=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:window.pendingSmartIngredients;if(!Array.isArray(pending))return result;pending.forEach(item=>{if(item.choiceType==="one-of"||(Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length>1)){item.matchId="";item.choice="recipe";item.coreName=item.coreName||coreNameOf(item.name);return;}const resolved=matchLibrary(item.coreName||item.name,typeof db!=="undefined"?db.ingredients:[]);item.matchId=resolved.match?resolved.match.id:"";item.choice=resolved.match?"matched":"recipe";item.candidateIds=resolved.candidates.map(x=>x.id);item.matchScore=resolved.score;item.matchReason=resolved.reason;item.coreName=item.coreName||coreNameOf(item.name);});if(typeof renderSmartImportReview==="function")renderSmartImportReview();return result;};window.importSmartIngredients=wrapped;if(typeof importSmartIngredients==="function")importSmartIngredients=wrapped;}
+function appendText(parent,tag,className,value){const node=document.createElement(tag);if(className)node.className=className;node.textContent=String(value==null?"":value);parent.appendChild(node);return node;}
 function renderPipelineReview(){
 const list=document.getElementById("smartImportReviewList");if(!list)return;const pending=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:[];list.replaceChildren();
 pending.forEach((item,index)=>{
