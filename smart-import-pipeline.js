@@ -114,13 +114,14 @@ nestedRows.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||
 seen=true;return;
 }
 }
-const priorSpecial=priorRows.filter(old=>{
+const groupedRows=priorRows.filter(old=>{
 const groupedSource=old.sourceGroupText||old.sourceOriginalText||"";
-const oneOf=old.choiceType==="one-of"||(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||(Array.isArray(old.alternatives)&&old.alternatives.length>1);
-const nestedCompound=/\([^)]*\d[^)]*(?:[+&]|\band\b|และ)[^)]*\)/i.test(rawLine);
-const connector=/[+&]/.test(rawLine)||!!old.sourceConnectorBefore;
-return !!groupedSource&&norm(groupedSource)===norm(rawLine)&&(oneOf||nestedCompound||connector);
+return !!groupedSource&&norm(groupedSource)===norm(rawLine);
 });
+const oneOf=groupedRows.some(old=>old.choiceType==="one-of"||(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||(Array.isArray(old.alternatives)&&old.alternatives.length>1));
+const nestedCompound=/\([^)]*\d[^)]*(?:[+&]|\band\b|และ)[^)]*\)/i.test(rawLine);
+const connector=/[+&]/.test(rawLine)||groupedRows.some(old=>!!old.sourceConnectorBefore);
+const priorSpecial=(oneOf||nestedCompound||connector)?groupedRows:[];
 if(priorSpecial.length){
 priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||copy.subRecipeName||"";copy.coreName=coreNameOf(copy.name);rows.push(copy);});
 seen=true;return;
