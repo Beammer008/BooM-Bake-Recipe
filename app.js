@@ -1467,11 +1467,38 @@ function importSmartIngredients(){
     const categoryCandidates=category?db.ingredients.filter(lib=>
       !lib.hidden&&String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase()
     ):[];
+    const coreAliasKeys=value=>{
+      const ignored=new Set(["ripe","golden","unsalted","salted","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw"]);
+      const tokens=String(value||"").normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;:]/g," ")
+        .split(/\s+/).filter(Boolean).filter(token=>!ignored.has(token));
+      const variants=[];
+      for(let start=0;start<tokens.length;start++){
+        variants.push(tokens.slice(start).join(" "));
+        const last=tokens[tokens.length-1];
+        if(start===tokens.length-1&&last.length>3&&last.endsWith("s")&&!last.endsWith("ss"))variants.push(last.slice(0,-1));
+      }
+      return [...new Set(variants)].sort((a,b)=>b.length-a.length);
+    };
+    const findCoreAliasMatch=(name,scopedLibrary)=>{
+      const variants=coreAliasKeys(name),ranked=[];
+      scopedLibrary.forEach(lib=>{
+        const terms=[lib.name,lib.nameTh,lib.nameEn].concat(Array.isArray(lib.aliases)?lib.aliases:[])
+          .filter(Boolean).map(value=>String(value).normalize("NFKC").toLowerCase().replace(/[.,()]/g," ").replace(/\s+/g," ").trim());
+        let score=0;
+        variants.forEach(variant=>{if(terms.includes(variant))score=Math.max(score,variant.length);});
+        if(score)ranked.push({lib,score});
+      });
+      if(!ranked.length)return null;
+      ranked.sort((a,b)=>b.score-a.score);
+      const best=ranked.filter(entry=>entry.score===ranked[0].score);
+      return best.length===1?best[0].lib:null;
+    };
+    const coreAliasMatch=isChoice?null:findCoreAliasMatch(item.name,categoryCandidates);
     const candidates=recognition&&recognition.brand?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&!x.hidden)
-      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:null);
+      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:coreAliasMatch);
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)&&!x.hidden):pureCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
