@@ -106,10 +106,10 @@ if(item.type==="method"){methods.push(clean(rawLine));mode="method";return;}
 if(item.type==="ingredient_candidate"){
 const priorSpecial=priorRows.filter(old=>{
 const groupedSource=old.sourceGroupText||old.sourceOriginalText||"";
-return !!groupedSource&&norm(groupedSource)===norm(rawLine)&&
-(!!old.sourceGroupText||!!old.sourceConnectorBefore||old.choiceType==="one-of"||
-(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||
-(Array.isArray(old.alternatives)&&old.alternatives.length>1));
+const oneOf=old.choiceType==="one-of"||(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||(Array.isArray(old.alternatives)&&old.alternatives.length>1);
+const nestedCompound=/\([^)]*\d[^)]*(?:[+&]|\band\b|และ)[^)]*\)/i.test(rawLine);
+const connector=/[+&]/.test(rawLine)||!!old.sourceConnectorBefore;
+return !!groupedSource&&norm(groupedSource)===norm(rawLine)&&(oneOf||nestedCompound||connector);
 });
 if(priorSpecial.length){
 priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||copy.subRecipeName||"";copy.coreName=coreNameOf(copy.name);rows.push(copy);});
