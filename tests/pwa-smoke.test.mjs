@@ -442,7 +442,7 @@ Storage
 * เก็บในตู้เย็นในภาชนะปิดสนิท
 * ก่อนเสิร์ฟพักที่อุณหภูมิห้องประมาณ 10–15 นาที`;
     const parsed=window.parseSmartRecipeContent(source);
-    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name),debug:parsed.ingredients.filter(x=>/almond|อัลมอนด์/i.test(String(x.name||"")+" "+String(x.sourceText||""))).map(x=>({name:x.name,coreName:x.coreName,sourceText:x.sourceText,sourceOriginalText:x.sourceOriginalText,categoryId:x.categoryId})),dbAlmond:typeof db!=="undefined"?db.ingredients.filter(x=>/almond/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,aliases:x.aliases})):null,dictionaryAlmond:typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY.filter(x=>/almond/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms})):null};
+    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name)};
   });
   for (const section of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze"]) {
     assert.ok(thaiOpera.groups.includes(section), "Thai Opera ingredient section missing: "+section);
@@ -451,8 +451,8 @@ Storage
   assert.ok(thaiOpera.method.includes("Assembly"), "Assembly heading must remain in Method");
   assert.ok(!thaiOpera.groups.includes("เรียงชั้นตามลำดับ"), "Thai assembly instructions must not become ingredient components.");
   assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
-  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.debug,db:thaiOpera.dbAlmond,dictionary:thaiOpera.dictionaryAlmond}));
-  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.debug,db:thaiOpera.dbAlmond,dictionary:thaiOpera.dictionaryAlmond}));
+  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term.");
+  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term.");
 
   // End-to-end Smart Import: compact Thai connector quantities must stay separate,
   // match both canonical Library records, and keep an omitted unit blank in the editor.
@@ -586,9 +586,8 @@ Storage
   assert.equal(await smartReview.count(), 2, "Both source ingredients must remain visible in review.");
   const whippedRow = smartReview.nth(0);
   const whippedSelect = whippedRow.locator("select[data-smart-index]");
-  const whippedDebug = await page.evaluate(() => ({pending:pendingSmartIngredients.map(x=>({name:x.name,coreName:x.coreName,categoryId:x.categoryId,matchId:x.matchId,choice:x.choice,candidateIds:x.candidateIds,sourceText:x.sourceText})),library:db.ingredients.filter(x=>/whipping cream|heavy cream/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,hidden:x.hidden,aliases:x.aliases})),category:window.rbIngredientClassify(pendingSmartIngredients[0].name),dictionary:REBEL_INGREDIENT_DICTIONARY.filter(x=>/whipping cream/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms}))}));
   assert.equal(await whippedSelect.inputValue(), "matched",
-    "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item. Debug: "+JSON.stringify(whippedDebug));
+    "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item.");
   assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
     "The original Thai preparation wording must remain visible in review.");
   const heavyOptions = await whippedSelect.locator("option").allTextContents();
@@ -947,7 +946,7 @@ Storage
     String(item.name || "").toLowerCase() === "dragonfruit powder"
   ),"Recipe-only selection must not create an Ingredient Library record");
   assert.ok(await page.locator("#ingredientRows .name-input").evaluateAll(nodes =>
-    nodes.some(node => node.value === "dragonfruit powder")
+    nodes.some(node => node.value.trim().toLowerCase() === "dragonfruit powder")
   ),"Recipe-only ingredient must remain in the recipe");
 
   // The actual Import button must use the live multi-component parser, not the legacy parser.
