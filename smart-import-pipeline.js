@@ -66,11 +66,13 @@ function libraryCategory(x){return categoryKey(x&&(x.systemCategoryId||x.categor
 function displayLibraryName(lib,source){const thai=/[\u0E00-\u0E7F]/.test(String(source||""));return thai?(lib.nameTh||lib.name||lib.nameEn||""):(lib.nameEn||lib.name||lib.nameTh||"");}
 function matchLibrary(name,library){
 const libs=(Array.isArray(library)?library:[]).filter(x=>x&&!x.hidden),source=norm(name),core=coreNameOf(name),category=categoryOf(core||name),ranked=[];
-const terms=x=>[x.name,x.nameTh,x.nameEn].concat(Array.isArray(x.aliases)?x.aliases:[],Array.isArray(x.terms)?x.terms:[]).filter(Boolean).map(norm);
+const canonicalTerms=x=>[x.name,x.nameTh,x.nameEn].filter(Boolean).map(norm);
+const aliasTerms=x=>(Array.isArray(x.aliases)?x.aliases:[]).concat(Array.isArray(x.terms)?x.terms:[]).filter(Boolean).map(norm);
 libs.forEach(lib=>{
-const ts=terms(lib),same=!category||category==="others"||!libraryCategory(lib)||libraryCategory(lib)===category;
-if(ts.includes(source)&&same)ranked.push({lib,score:100,reason:"exact"});
-const aliasEntry=Object.entries(aliases).find(([key])=>norm(key)===source||norm(key)===core);const alias=aliasEntry&&aliasEntry[1];if(alias&&ts.includes(norm(alias)))ranked.push({lib,score:96,reason:"bilingual_alias"});
+const canonical=canonicalTerms(lib),aliasesForLib=aliasTerms(lib),same=!category||category==="others"||!libraryCategory(lib)||libraryCategory(lib)===category;
+if(canonical.includes(source)&&same)ranked.push({lib,score:100,reason:"exact"});
+if(aliasesForLib.includes(source)&&same)ranked.push({lib,score:94,reason:"library_alias"});
+const aliasEntry=Object.entries(aliases).find(([key])=>norm(key)===source||norm(key)===core);const alias=aliasEntry&&aliasEntry[1];if(alias&&canonical.includes(norm(alias)))ranked.push({lib,score:96,reason:"bilingual_alias"});
 const libCore=coreNameOf(lib.nameEn||lib.name||lib.nameTh||"");if(core&&libCore===core&&same)ranked.push({lib,score:92,reason:"normalized_core"});
 const st=new Set(core.split(" ").filter(Boolean)),lt=new Set(libCore.split(" ").filter(Boolean)),overlap=st.size?[...st].filter(t=>lt.has(t)).length/st.size:0;
 if(st.size&&st.size===lt.size&&overlap===1&&same)ranked.push({lib,score:90,reason:"token_overlap"});
