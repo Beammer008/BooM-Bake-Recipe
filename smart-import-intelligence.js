@@ -47,10 +47,10 @@
     const source=clean(segment).replace(/^(?:remaining|the|some|additional|extra)\s+/i,"");
     const eggPart=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*eggs?\s+(yolks?|whites?)$/i);
     if(eggPart)return {text:"egg "+eggPart[2].replace(/s$/i,""),used:numericAmount(eggPart[1]),unit:"pcs"};
-    const countable=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?)$/i);
+    const countable=source.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:(ripe|large|small|medium)\s+)?(eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pods?)$/i);
     if(countable){
-      const plural=countable[2].toLowerCase(),singular={eggs:"egg",bananas:"banana",apples:"apple",oranges:"orange",lemons:"lemon",limes:"lime",cloves:"clove",slices:"slice",sheets:"sheet",leaves:"leaf",sprigs:"sprig",sticks:"stick",pods:"pod"};
-      return {text:singular[plural]||plural,used:numericAmount(countable[1]),unit:"pcs"};
+      const plural=countable[3].toLowerCase(),singular={eggs:"egg",bananas:"banana",apples:"apple",oranges:"orange",lemons:"lemon",limes:"lime",cloves:"clove",slices:"slice",sheets:"sheet",leaves:"leaf",sprigs:"sprig",sticks:"stick",pods:"pod"};
+      return {text:[countable[2],singular[plural]||plural].filter(Boolean).join(" "),used:numericAmount(countable[1]),unit:"pcs"};
     }
     const leading=source.match(new RegExp("^(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\\s*("+units+")\\s+(.+)$","i"));
     if(leading)return {text:clean(leading[3]),used:numericAmount(leading[1]),unit:unitMap[leading[2].toLowerCase()]||leading[2].toLowerCase()};
@@ -175,10 +175,52 @@
     return exact?exact.title:current;
   }
   window.parseSmartRecipeContent=function(raw){
-    const original=String(raw||""),result=previous(original)||{};
+    const original=String(raw||"");
+    const prepRecords=[];
+    const preparation=/^(?:(?:and|&|,|\s)+)?(?:peeled|mashed|beaten|softened|melted|chopped|diced|sifted|grated|crushed|minced|drained|rinsed|toasted|roasted)(?:\s+(?:(?:and|&|,|then)\s+)?(?:peeled|mashed|beaten|softened|melted|chopped|diced|sifted|grated|crushed|minced|drained|rinsed|toasted|roasted))*$/i;
+    const parseInput=original.replace(/\r/g,"").split("\n").map(line=>{
+      const originalLine=line.trim();
+      const bullet=(line.match(/^\s*(?:[-*•]\s*)+/)||[""])[0];
+      let body=line.slice(bullet.length).trim();
+      body=body.replace(/^[\"'“”‘’]+\s*/,"").replace(/\s*[\"'“”‘’]+$/,"").trim();
+      if(/^(?:peeled|mashed|beaten|softened|melted|chopped|diced|sifted|grated|crushed|minced|drained|rinsed|toasted|roasted)$/i.test(body))return "";
+      const pinch=body.match(/^(?:a\s+)?(pinch|dash)\s+of\s+(.+?)(?:\s*\(([^)]*)\))?$/i);
+      if(pinch){
+        const ingredient=clean(pinch[2]).replace(/[.,;:]+$/,"");
+        const rewritten=bullet+"1 g "+ingredient;
+        prepRecords.push({original:originalLine,cleaned:rewritten.trim(),name:ingredient,quantityNote:clean(pinch[1])+" of (approximate quantity)"+(pinch[3]?" · "+clean(pinch[3]):""),pinch:true});
+        return rewritten;
+      }
+      const comma=body.lastIndexOf(",");
+      if(comma>=0){
+        const note=body.slice(comma+1).trim();
+        if(preparation.test(note)){
+          body=body.slice(0,comma).trim();
+          const ingredientName=body.replace(/^\d+(?:[.,]\d+)?\s*(?:g|grams?|kg|ml|l|tsp|tbsp|cups?)?\s*/i,"");
+          prepRecords.push({original:originalLine,cleaned:(bullet+body).trim(),name:ingredientName,preparationNote:note.replace(/^(?:and|&)\s*/i,"")});
+        }
+      }
+      const normalized=(bullet+body).trim();
+      if(normalized!==originalLine&&!prepRecords.some(record=>record.original===originalLine)){
+        prepRecords.push({original:originalLine,cleaned:normalized,name:body});
+      }
+      return normalized;
+    }).join("\n");
+    const result=previous(parseInput)||{};
     if(!Array.isArray(result.ingredients))result.ingredients=[];
     if(!Array.isArray(result.components))result.components=[];
-    const lines=original.replace(/\r/g,"").split("\n"),terms=libraryTerms();
+    const lines=parseInput.split("\n"),terms=libraryTerms();
+    prepRecords.forEach(record=>{
+      const item=result.ingredients.find(candidate=>{
+        const source=clean(candidate.sourceOriginalText||candidate.sourceText||candidate.sourceGroupText);
+        return source===record.cleaned||norm(candidate.name)===norm(record.name)||norm(candidate.name).includes(norm(record.name));
+      });
+      if(!item)return;
+      item.sourceText=record.original;item.sourceOriginalText=record.original;item.sourceGroupText=record.original;
+      if(record.preparationNote)item.preparationNote=[item.preparationNote,record.preparationNote].filter(Boolean).join("; ");
+      if(record.quantityNote){item.used="";item.usageUnit="";item.quantityNote=record.quantityNote;}
+      if(record.pinch)item.originalName=record.name;
+    });
     if(!terms.length){result.rawSource=original;return result;}
     const methodKeys=new Set(String(result.instructions||"").split(/\r?\n/).map(methodEvidence).filter(Boolean));
     lines.forEach((line,index)=>{
