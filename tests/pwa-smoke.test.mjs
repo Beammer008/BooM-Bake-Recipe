@@ -2183,7 +2183,9 @@ Storage
   assert.doesNotMatch(pipelineCardTexts[0],/butter|golden caster sugar/i,"A later card's name must not leak into the first card.");
   assert.match(pipelineCardTexts[3],/butter/i,"The last card must display its own ingredient name.");
   assert.match(pipelineCardTexts[3],/softened/i,"The last card must retain its own prep note.");
-  assert.doesNotMatch(pipelineCardTexts.join(" "),/Serves:|8×8|MASHED/i,"Metadata and prep fragments must never become Review cards or groups.");
+  assert.doesNotMatch(pipelineCardTexts.join(" "),/Serves:|8×8/i,"Metadata and pan dimensions must never become Review cards.");
+  const pipelineGroups = await pipelineCards.locator(".smart-review-group").allTextContents();
+  assert.ok(!pipelineGroups.some(group => /MASHED/i.test(group)),"A preparation word must never become a standalone group heading.");
   const pipelineBananaCard = pipelineCards.nth(0);
   const originalBananaChoice = await pipelineBananaCard.locator("select[data-smart-index]").inputValue();
   await pipelineBananaCard.locator("button.rb-smart-skip").click();
