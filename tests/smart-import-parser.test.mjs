@@ -50,6 +50,44 @@ assert.ok(app.includes("window.parseSmartRecipeContent=function(raw)"),"The live
 const liveImportStart=app.indexOf("function importSmartIngredients()");
 const liveImportEnd=app.indexOf("\nfunction renderSmartImportReview",liveImportStart);
 assert.ok(liveImportStart>=0&&liveImportEnd>liveImportStart&&/window\.parseSmartRecipeContent/.test(app.slice(liveImportStart,liveImportEnd)),"The Import button must call the active parser, not the legacy parser.");
+// URL-only input must never be interpreted as ingredient data.
+const urlOnly=parse("https://example.com/recipes/chocolate-cake");
+assert.equal(urlOnly.ingredients.length,0,"A URL alone must not create ingredient rows.");
+assert.equal(urlOnly.website,"https://example.com/recipes/chocolate-cake","A source URL should remain metadata.");
+
+// Exercise the shared section splitter used by importSmartIngredients().
+const splitterStart=smartFixes.indexOf("window.rbSplitSmartImportSections=function");
+const splitterEnd=smartFixes.indexOf("\n  };",splitterStart)+5;
+assert.ok(splitterStart>=0&&splitterEnd>splitterStart,"The shared Method/Ingredients splitter must be exported.");
+const splitWindow={};
+new Function("window",smartFixes.slice(splitterStart,splitterEnd))(splitWindow);
+const mixedSplit=splitWindow.rbSplitSmartImportSections("fixture",()=>({
+  ingredients:[
+    {name:"Unsalted Butter"},
+    {name:"Flour https://example.com/source"},
+    {name:"ห้ามคัดลอกข้อความนี้"},
+    {name:"ให้ทดสอบผ่านแอป"},
+    {name:"น้ำตาลทราย"}
+  ],
+  instructions:"Mix the ingredients and bake."
+}));
+assert.deepEqual(mixedSplit.ingredients.map(item=>item.name),["Unsalted Butter","Flour","น้ำตาลทราย"],
+  "URL fragments and instruction/source notes must be excluded before ingredient review.");
+assert.match(mixedSplit.content.instructions,/Mix the ingredients/);
+
+// Real parser separation: ingredient rows remain distinct from Method instructions.
+const methodIngredients=parse([
+  "Test Cake","Ingredients","200 g cake flour","100 g sugar","2 eggs",
+  "Method","ห้ามคัดลอกสูตรนี้","ให้ทดสอบผ่านแอปก่อน","Mix the batter and bake."
+].join("\n"));
+assert.equal(methodIngredients.ingredients.length,3,"Only the three measured ingredient rows should remain.");
+assert.ok(!methodIngredients.ingredients.some(item=>/ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป/.test(item.name)), "Command text must not be staged as an ingredient.");
+assert.match(methodIngredients.instructions,/Mix the batter and bake/);
+assert.ok(app.includes("window.rbSplitSmartImportSections(parserInput,activeParser)"),
+  "The Import button must call the shared splitter before pendingSmartIngredients is created.");
+assert.match(app,/ยังไม่รองรับการดึงสูตรจาก URL อัตโนมัติ/,
+  "URL-only input must show a clear unsupported automatic-fetch message.");
+
 const simple=parse(["Chocolate Chip Cookies","Ingredients","225 g unsalted butter, softened","200 g brown sugar","100 g white sugar","2 eggs","350 g all-purpose flour","5 g baking soda","3 g salt","Method","Cream butter and sugars.","Add eggs one at a time.","Fold in dry ingredients.","Scoop and bake at 180°C for 12 minutes.","Yield: 18 cookies"].join("\n"));
 assert.equal(simple.recipeName,"Chocolate Chip Cookies"); assert.equal(simple.ingredients.length,7); assert.equal(simple.yieldValue,"18"); assert.match(simple.instructions,/Cream butter and sugars/); assert.doesNotMatch(simple.instructions,/^Method\n/); assert.match(simple.instructions,/bake at 180°C for 12 minutes/);
 const opera=parse(["Opera Cake","1. Almond Joconde Sponge","Ingredients","120 g almond flour","100 g icing sugar","3 eggs","30 g flour","2 egg whites","25 g sugar","25 g butter","2. Coffee Syrup","Ingredients","100 g coffee","80 g sugar","3. Coffee Buttercream","Ingredients","100 g sugar","30 g water","3 egg yolks","180 g butter","4. Chocolate Ganache","Ingredients","150 g dark chocolate","120 g cream","5. Chocolate Glaze","Ingredients","100 g chocolate","80 g cream","6. Assembly","Method","Layer sponge with syrup, buttercream and ganache.","Finish with chocolate glaze.","Storage","Refrigerate in an airtight container."].join("\n"));

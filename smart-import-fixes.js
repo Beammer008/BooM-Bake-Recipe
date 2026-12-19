@@ -974,4 +974,23 @@
     result.rawSource=original;
     return result;
   };
+  // Shared Smart Import section handoff. The active parser chain separates
+  // Ingredients from Method/Notes; only its ingredient collection is returned.
+  window.rbSplitSmartImportSections=function(raw,parser){
+    const parse=typeof parser==="function"?parser:window.parseSmartRecipeContent;
+    if(typeof parse!=="function")return {content:{},ingredients:[]};
+    const content=parse(String(raw||""))||{};
+    const rows=Array.isArray(content.ingredients)?content.ingredients:[];
+    const ingredients=rows.map(item=>{
+      const name=String(item&&item.name||"")
+        .replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi," ")
+        .replace(/\s*(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\s*[:：-]?.*$/i,"")
+        .replace(/\s+/g," ").replace(/^[\s:：,;.-]+|[\s:：,;.-]+$/g,"").trim();
+      return Object.assign({},item,{name});
+    }).filter(item=>item.name&&
+      !/^(?:https?:\/\/|www\.)/i.test(item.name)&&
+      !/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)(?:\s|[:：-]|$)/i.test(item.name));
+    return {content,ingredients};
+  };
+
 })();

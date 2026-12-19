@@ -2006,6 +2006,49 @@ Storage
     "Cancelling replacement must preserve the existing recipe ingredient rows.");
   await page.evaluate(()=>{closeSmartImport();showPage("dashboard");clearRecipeDraft();});
 
+  // Smart Import must reject URL-only input and exclude source instructions from review cards.
+  const urlOnlyImport = await page.evaluate(() => {
+    const originalAlert=window.alert;
+    window.__smartImportAlert="";
+    window.alert=message=>{window.__smartImportAlert=String(message||"");};
+    try{
+      openSmartImport();
+      $("smartImportText").value="https://example.com/recipes/chocolate-cake";
+      importSmartIngredients();
+      return {
+        alert:window.__smartImportAlert,
+        pending:pendingSmartIngredients.length,
+        reviewHidden:$("smartImportReview").hidden,
+        entryHidden:$("smartImportEntry").hidden
+      };
+    }finally{window.alert=originalAlert;}
+  });
+  assert.match(urlOnlyImport.alert,/ยังไม่รองรับการดึงสูตรจาก URL อัตโนมัติ/);
+  assert.equal(urlOnlyImport.pending,0,"URL-only input must not create pending ingredient cards.");
+  assert.equal(urlOnlyImport.reviewHidden,true,"URL-only input must stay out of the review screen.");
+
+  const mixedCommandImport = await page.evaluate(() => {
+    openSmartImport();
+    $("smartImportText").value=[
+      "Test Cake","Ingredients","100 g cake flour","80 g sugar",
+      "ห้ามคัดลอกข้อความนี้","ให้ทดสอบผ่านแอปก่อน",
+      "Method","Mix the ingredients and bake."
+    ].join("\n");
+    importSmartIngredients();
+    return {
+      names:pendingSmartIngredients.map(item=>item.name),
+      instructions:pendingSmartRecipeContent?.instructions||"",
+      reviewHidden:$("smartImportReview").hidden
+    };
+  });
+  assert.equal(mixedCommandImport.names.length,2,"Only the two real ingredient rows should reach review.");
+  assert.ok(!mixedCommandImport.names.some(name=>/ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป/.test(name)),
+    "Operational instructions must never become ingredient cards.");
+  assert.match(mixedCommandImport.instructions,/Mix the ingredients and bake/,
+    "Method text must remain in the recipe content preview.");
+  assert.equal(mixedCommandImport.reviewHidden,false,"A valid ingredient list should open the review screen.");
+  await page.evaluate(()=>closeSmartImport());
+
   const timelineCheck = await page.evaluate(() => {
     const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
     const parsed = window.parseSmartRecipeContent(source);
