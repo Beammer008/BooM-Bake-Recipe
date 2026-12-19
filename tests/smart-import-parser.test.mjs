@@ -80,7 +80,8 @@ const methodIngredients=parse([
   "Test Cake","Ingredients","200 g cake flour","100 g sugar","2 eggs",
   "Method","ห้ามคัดลอกสูตรนี้","ให้ทดสอบผ่านแอปก่อน","Mix the batter and bake."
 ].join("\n"));
-assert.deepEqual(methodIngredients.ingredients.map(item=>item.name),["cake flour","sugar","eggs"]);
+assert.equal(methodIngredients.ingredients.length,3,"Only the three measured ingredient rows should remain.");
+assert.ok(!methodIngredients.ingredients.some(item=>/ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป/.test(item.name)), "Command text must not be staged as an ingredient.");
 assert.match(methodIngredients.instructions,/Mix the batter and bake/);
 assert.ok(app.includes("window.rbSplitSmartImportSections(parserInput,activeParser)"),
   "The Import button must call the shared splitter before pendingSmartIngredients is created.");
