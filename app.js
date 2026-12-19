@@ -9851,6 +9851,21 @@ parseSmartRecipeContent=window.parseSmartRecipeContent;
     }
     const transformed=out.join("\n");
     const result=previous(transformed);
+    result.recipeMetadata=result.recipeMetadata||{};
+    original.replace(/\r/g,"").split("\n").forEach(function(sourceLine){
+      const metadata=String(sourceLine||"").trim().replace(/^[-*•]+\s*/,"").match(/^(serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill(?:ing)?\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาทำอาหาร|เวลาปรุง|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่(?:ได้)?|ทำได้)\s*[:：-]?\s*(.*?)\s*$/i);
+      if(!metadata)return;
+      const key=metadata[1].toLowerCase().replace(/\s+/g," ").trim(),value=metadata[2].trim();
+      result.recipeMetadata[key]=value;
+      if(/^(?:serves?|servings?|yield|makes|จำนวนที่(?:ได้)?|ทำได้)$/i.test(key)){result.yieldText=value;const quantity=value.match(/\d+(?:[.,]\d+)?/);if(quantity)result.yieldValue=quantity[0].replace(",",".");}
+      else if(/^(?:prep(?:aration)?\s*time|เวลาเตรียม)$/i.test(key))result.prepTime=value;
+      else if(/^(?:cook(?:ing)?\s*time|เวลาทำอาหาร|เวลาปรุง)$/i.test(key))result.cookTime=value;
+      else if(/^(?:bake\s*time|เวลาอบ)$/i.test(key))result.bakeTime=value;
+      else if(/^(?:total\s*time|เวลารวม)$/i.test(key))result.totalTime=value;
+      else if(/^(?:rest\s*time|เวลาพัก)$/i.test(key))result.restTime=value;
+      else if(/^(?:chill(?:ing)?\s*time|เวลาแช่เย็น)$/i.test(key))result.chillTime=value;
+      else if(/^(?:calories|nutrition)$/i.test(key))result.nutrition=value;
+    });
     const componentList=result.components||[];
     if(methodBlocks.length){
       const sections=[];
