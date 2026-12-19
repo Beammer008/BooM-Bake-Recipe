@@ -6020,24 +6020,40 @@ function applySmartImportReview() {
   };
 
   // Canonicalize source wording without discarding preparation or quantity notes.
+  function isRecipeMetadataLine(value){
+    const line=String(value||"").trim()
+      .replace(/^[-*•]\s*/,"")
+      .replace(/^\*{1,2}(.*?)\*{1,2}$/,"$1")
+      .trim();
+    return /^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาปรุง|เวลาทำอาหาร|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)(?:\s|:|：|-|$).*$/i.test(line) ||
+      /^(?:size|pan size|mold size|tin size|ขนาด(?:พิมพ์|ถาด)?|เส้นผ่านศูนย์กลาง)\s*(?::|：)?\s*.*\d/i.test(line) ||
+      /^\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)\s*(?:[x×]\s*\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)?)?(?:\s*(?:diameter|round|square|พิมพ์กลม|พิมพ์เหลี่ยม))?$/i.test(line) ||
+      /^\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)\s*[|·•,].*(?:pieces?|servings?|ชิ้น|ที่)\s*$/i.test(line);
+  }
+  function extractRecipeMetadata(raw){
+    const labels="serves?|servings?|yield|makes|prep(?:aration)?\\s*time|cook(?:ing)?\\s*time|bake\\s*time|total\\s*time|rest\\s*time|chill\\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาปรุง|เวลาทำอาหาร|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ";
+    const pattern=new RegExp("^("+labels+")\\s*(?::|：|-)\\s*(.+)$","i");
+    const lines=String(raw||"").split(/\r?\n/).filter(line=>isRecipeMetadataLine(line));
+    const values=lines.map(line=>{const clean=String(line).trim().replace(/^[-*•]\s*/,"").replace(/^\*{1,2}(.*?)\*{1,2}$/,"$1");const match=clean.match(pattern);return {label:match?match[1]:"",value:match?match[2].trim():"",line:clean};});
+    const yieldEntry=values.find(item=>/^(?:serves?|servings?|yield|makes|จำนวนที่|ทำได้)$/i.test(item.label));
+    const numericYield=yieldEntry&&yieldEntry.value.match(/^\d+(?:\.\d+)?$/);
+    return {lines:values.map(item=>item.line),yieldValue:numericYield?numericYield[0]:""};
+  }
   function stripRecipeMetadataLines(raw){
     return String(raw||"").split(/\r?\n/).filter(function(line){
-      const value=String(line||"").trim()
-        .replace(/^[-*•]\s*/,"")
-        .replace(/^\*{1,2}(.*?)\*{1,2}$/,"$1")
-        .trim();
-      // Pan / mold / recipe-size metadata is never an ingredient.
-      if(/^(?:size|pan size|mold size|tin size|ขนาด(?:พิมพ์|ถาด)?|เส้นผ่านศูนย์กลาง)\s*(?::|：)?\s*.*\d/i.test(value))return false;
-      // Standalone dimensions such as 18 cm, 18 ซม., or 9 x 13 inches.
-      if(/^\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)\s*(?:[x×]\s*\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)?)?(?:\s*(?:diameter|round|square|พิมพ์กลม|พิมพ์เหลี่ยม))?$/i.test(value))return false;
-      // Compact recipe header metadata: 18 cm · 8–10 pieces / 18 ซม. | 8–10 ชิ้น.
-      if(/^\d+(?:\.\d+)?\s*(?:cm|mm|inches?|นิ้ว|ซม\.?)\s*[|·•,].*(?:pieces?|servings?|ชิ้น|ที่)\s*$/i.test(value))return false;
-      return true;
+      return !isRecipeMetadataLine(line);
     }).join("\n");
   }
   const baseParser=parseSmartRecipeContent;
   parseSmartRecipeContent=function(raw){
+    const metadata=extractRecipeMetadata(raw);
     const result=baseParser(stripRecipeMetadataLines(raw));
+    if(metadata.yieldValue&&!result.yieldValue)result.yieldValue=metadata.yieldValue;
+    if(metadata.lines.length){
+      const existing=String(result.productionDetails||"").trim();
+      const extra=metadata.lines.join("\n");
+      result.productionDetails=existing?(existing+"\n"+extra):extra;
+    }
     result.ingredients=(result.ingredients||[]).map(function(item){
       let name=String(item.name||"").trim(),extra=[];name=name.replace(/\s*(?:ประมาณ|approximately|approx\.?|about|around|roughly|a little|to taste)\s*$/i,"").trim();
       const approx=name.match(/\s+(approximately|approx\.?|about|around|roughly)$/i)||name.match(/(ประมาณ)$/i);
