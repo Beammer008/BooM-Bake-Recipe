@@ -78,7 +78,7 @@ return {match:sorted[0].score>=90?sorted[0].lib:null,candidates:sorted.map(x=>x.
 }
 const previousParser=window.parseSmartRecipeContent;if(typeof previousParser!=="function")return;
 function parsePipeline(raw){
-const source=String(raw||""),base=previousParser(source)||{},lines=source.replace(/\r/g,"").split("\n");
+const source=String(raw||""),base=previousParser(source)||{},priorRows=Array.isArray(base.ingredients)?base.ingredients.slice():[],lines=source.replace(/\r/g,"").split("\n");
 let mode="auto",group="",seen=false;const rows=[],methods=[],metadata={...(base.recipeMetadata||{})},classified=[];
 lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
@@ -89,7 +89,7 @@ if(methodHeading.test(heading)){mode="method";classified.push({index,...classify
 const item=classifyLine(rawLine,{mode,groupName:group});classified.push({index,...item});
 if(item.type==="metadata"&&item.key){metadata[norm(item.key).replace(/\s+/g,"_")]=item.value;if(/^(?:serves?|servings?|yield|makes|จำนวนที่|ทำได้)$/i.test(item.key)){base.yieldValue=item.value;base.servings=item.value;}if(/^prep/i.test(item.key))base.prepTime=item.value;if(/^(?:cook|bake)/i.test(item.key))base.cookTime=item.value;if(/^total/i.test(item.key))base.totalTime=item.value;if(/^website|^source|^url|^reference/i.test(item.key)&&/^(?:https?:\/\/|www\.)/i.test(item.value))base.website=base.website||item.value;}
 if(item.type==="method"){methods.push(clean(rawLine));mode="method";return;}
-if(item.type==="ingredient_candidate"){const parsed=extractIngredient(rawLine,group);if(parsed){rows.push(parsed);seen=true;}}
+if(item.type==="ingredient_candidate"){const parsed=extractIngredient(rawLine,group);if(parsed){if(!parsed.groupName){const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)));if(prior){parsed.groupName=prior.groupName||prior.subRecipeName||"";if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;}}rows.push(parsed);seen=true;}}
 });
 base.recipeMetadata=metadata;base.ingredients=rows;
 if(Array.isArray(base.components)){base.components=base.components.filter(c=>!ingredientHeading.test(clean(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
