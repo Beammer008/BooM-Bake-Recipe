@@ -8617,6 +8617,24 @@ renderLibrary=function(){
     }).join("\n");
     const parsed=priorParser(normalized);
     parsed.rawSource=original;
+    parsed.recipeMetadata=parsed.recipeMetadata||{};
+    original.replace(/\\r/g,"").split("\\n").forEach(function(sourceLine){
+      const metadata=String(sourceLine||"").trim().replace(/^[-*•]+\\s*/,"").match(/^(serves?|servings?|yield|makes|prep(?:aration)?\\s*time|cook(?:ing)?\\s*time|bake\\s*time|total\\s*time|rest\\s*time|chill(?:ing)?\\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาทำอาหาร|เวลาปรุง|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่(?:ได้)?|ทำได้)\\s*[:：-]?\\s*(.*?)\\s*$/i);
+      if(!metadata)return;
+      const key=metadata[1].toLowerCase().replace(/\\s+/g," ").trim(),value=metadata[2].trim();
+      parsed.recipeMetadata[key]=value;
+      if(/^(?:serves?|servings?|yield|makes|จำนวนที่(?:ได้)?|ทำได้)$/i.test(key)){
+        parsed.yieldText=value;
+        const quantity=value.match(/\\d+(?:[.,]\\d+)?/);
+        if(quantity)parsed.yieldValue=quantity[0].replace(",",".");
+      }else if(/^(?:prep(?:aration)?\\s*time|เวลาเตรียม)$/i.test(key))parsed.prepTime=value;
+      else if(/^(?:cook(?:ing)?\\s*time|เวลาทำอาหาร|เวลาปรุง)$/i.test(key))parsed.cookTime=value;
+      else if(/^(?:bake\\s*time|เวลาอบ)$/i.test(key))parsed.bakeTime=value;
+      else if(/^(?:total\\s*time|เวลารวม)$/i.test(key))parsed.totalTime=value;
+      else if(/^(?:rest\\s*time|เวลาพัก)$/i.test(key))parsed.restTime=value;
+      else if(/^(?:chill(?:ing)?\\s*time|เวลาแช่เย็น)$/i.test(key))parsed.chillTime=value;
+      else if(/^(?:calories|nutrition)$/i.test(key))parsed.nutrition=value;
+    });
     (parsed.ingredients||[]).forEach(function(item){
       const key=rebelNormalize(item.name);
       if(["almond flour","almond meal","ground almond","ground almonds","almond powder","อัลมอนด์ป่น","ผงอัลมอนด์"].includes(key)){
