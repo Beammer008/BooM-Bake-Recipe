@@ -1930,7 +1930,9 @@ const pipelineDb={ingredients:[
   {id:"p-bread",name:"Bread Flour",nameEn:"Bread Flour",nameTh:"แป้งขนมปัง",categoryId:"flour_grains"},
   {id:"p-oil",name:"Olive Oil",nameEn:"Olive Oil",nameTh:"น้ำมันมะกอก",categoryId:"fats_oils"},
   {id:"p-salt",name:"Salt",nameEn:"Salt",nameTh:"เกลือ",categoryId:"spices_seasonings"},
-  {id:"p-water",name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others"}
+  {id:"p-water",name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others"},
+  {id:"p-almond",name:"Almond",nameEn:"Almond",nameTh:"อัลมอนด์",categoryId:"others"},
+  {id:"p-coffee",name:"Coffee",nameEn:"Coffee",nameTh:"กาแฟ",categoryId:"others"}
 ]};
 new Function("window","db",smartPipeline)(window,pipelineDb);
 parse=window.parseSmartRecipeContent;
@@ -1963,7 +1965,7 @@ assert.equal(window.rbSmartImportClassifyLine("Serves: 8").type,"metadata");
 assert.equal(window.rbSmartImportClassifyLine("https://example.com/recipe").type,"noise");
 assert.equal(window.rbSmartImportClassifyLine("Mix the batter and bake.").type,"method");
 assert.equal(window.rbSmartImportClassifyLine("100 g bread flour").type,"ingredient_candidate");
-for(const [source,id] of [["ripe bananas","p-banana"],["golden caster sugar","p-caster"],["แป้งขนมปัง","p-bread"],["น้ำมันมะกอก","p-oil"],["salt","p-salt"],["water","p-water"]]){
+for(const [source,id] of [["ripe bananas","p-banana"],["golden caster sugar","p-caster"],["แป้งขนมปัง","p-bread"],["น้ำมันมะกอก","p-oil"],["salt","p-salt"],["water","p-water"],["อัลมอนด์ป่น","p-almond"],["espresso","p-coffee"]]){
   assert.equal(window.rbSmartImportMatchLibrary(source,pipelineDb.ingredients).match?.id,id,"Expected confidence-scored Library match for "+source);
 }
 const ambiguousSalt=window.rbSmartImportMatchLibrary("salt",[
