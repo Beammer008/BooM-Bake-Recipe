@@ -442,7 +442,7 @@ Storage
 * เก็บในตู้เย็นในภาชนะปิดสนิท
 * ก่อนเสิร์ฟพักที่อุณหภูมิห้องประมาณ 10–15 นาที`;
     const parsed=window.parseSmartRecipeContent(source);
-    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name)};
+    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name),debug:parsed.ingredients.filter(x=>/almond|อัลมอนด์/i.test(String(x.name||"")+" "+String(x.sourceText||""))).map(x=>({name:x.name,coreName:x.coreName,sourceText:x.sourceText,sourceOriginalText:x.sourceOriginalText,categoryId:x.categoryId})),dbAlmond:typeof db!=="undefined"?db.ingredients.filter(x=>/almond/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,aliases:x.aliases})):null,dictionaryAlmond:typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY.filter(x=>/almond/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms})):null};
   });
   for (const section of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze"]) {
     assert.ok(thaiOpera.groups.includes(section), "Thai Opera ingredient section missing: "+section);
@@ -451,8 +451,8 @@ Storage
   assert.ok(thaiOpera.method.includes("Assembly"), "Assembly heading must remain in Method");
   assert.ok(!thaiOpera.groups.includes("เรียงชั้นตามลำดับ"), "Thai assembly instructions must not become ingredient components.");
   assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
-  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term");
-  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term");
+  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.debug,db:thaiOpera.dbAlmond,dictionary:thaiOpera.dictionaryAlmond}));
+  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.debug,db:thaiOpera.dbAlmond,dictionary:thaiOpera.dictionaryAlmond}));
 
   // End-to-end Smart Import: compact Thai connector quantities must stay separate,
   // match both canonical Library records, and keep an omitted unit blank in the editor.
@@ -2152,6 +2152,48 @@ Storage
   assert.match(timelineCheck.instructions, /Day 1: Prepare the sponge/);
   assert.match(timelineCheck.instructions, /Day 2: Whip the cream/);
   assert.ok(timelineCheck.instructions.indexOf("Day 1:") < timelineCheck.instructions.indexOf("Day 2:"), "Execution timeline steps must preserve source order.");
+
+  // Four-layer Smart Import: grouped rows, metadata and prep notes stay isolated in Review.
+  await page.evaluate(() => {
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill([
+    "Four Layer Pipeline Smoke",
+    "Serves: 8",
+    "สำหรับถาด 8×8 นิ้ว ใช้กระดาษรองอบ",
+    "[ส่วนผสมตัวแป้ง]",
+    '* "3 ripe bananas, peeled and mashed"',
+    "140 g golden caster sugar",
+    "A pinch of salt",
+    "[ส่วนผสมทาถาดและแต่งหน้า]",
+    "1 tsp butter, softened",
+    "Method",
+    "Mix the batter and bake until set."
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const pipelineCards = page.locator("#smartImportReviewList .smart-review-item");
+  assert.equal(await pipelineCards.count(),4,"Only four real ingredient candidates should appear in Review.");
+  const pipelineCardTexts = await pipelineCards.allTextContents();
+  assert.match(pipelineCardTexts[0],/ripe bananas/,"The first card must retain its own source name.");
+  assert.match(pipelineCardTexts[0],/peeled and mashed/i,"Prep notes must remain attached to the banana card.");
+  assert.doesNotMatch(pipelineCardTexts[0],/butter|golden caster sugar/i,"A later card's name must not leak into the first card.");
+  assert.match(pipelineCardTexts[3],/butter/i,"The last card must display its own ingredient name.");
+  assert.match(pipelineCardTexts[3],/softened/i,"The last card must retain its own prep note.");
+  assert.doesNotMatch(pipelineCardTexts.join(" "),/Serves:|8×8/i,"Metadata and pan dimensions must never become Review cards.");
+  const pipelineGroups = await pipelineCards.locator(".smart-review-group").allTextContents();
+  assert.ok(!pipelineGroups.some(group => /MASHED/i.test(group)),"A preparation word must never become a standalone group heading.");
+  const pipelineBananaCard = pipelineCards.nth(0);
+  const originalBananaChoice = await pipelineBananaCard.locator("select[data-smart-index]").inputValue();
+  await pipelineBananaCard.locator("button.rb-smart-skip").click();
+  assert.equal(await pipelineBananaCard.locator("select[data-smart-index]").inputValue(),"skip","Skip must immediately mark the selected row to be ignored on Apply.");
+  assert.ok((await pipelineBananaCard.getAttribute("class")).includes("is-skipped"),"Skipped rows must be visibly isolated.");
+  await pipelineBananaCard.locator("button.rb-smart-skip").click();
+  assert.equal(await pipelineBananaCard.locator("select[data-smart-index]").inputValue(),originalBananaChoice,"Undo Skip must restore the row's original Review choice.");
+  await page.evaluate(() => closeSmartImport());
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {

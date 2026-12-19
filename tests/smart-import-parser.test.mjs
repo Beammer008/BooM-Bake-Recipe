@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 const app = await readFile("app.js", "utf8");
 const smartFixes = await readFile("smart-import-fixes.js", "utf8");
 const smartIntelligence = await readFile("smart-import-intelligence.js", "utf8");
+const smartPipeline = await readFile("smart-import-pipeline.js", "utf8");
 const window = {};
 const a12=app.indexOf("/* REBEL BAKER 10.4.12 · multi-component recipe parser");
 const cut12=app.indexOf("const oldImport=importSmartIngredients;",a12);
@@ -1910,3 +1911,67 @@ assert.equal(casterSugar.ingredients.length,1,"Golden caster sugar must remain a
 assert.equal(casterSugar.ingredients[0].used,140,"Attached metric quantity must be parsed.");
 assert.match(casterSugar.ingredients[0].name,/golden caster sugar/i,"The original descriptive ingredient name must be retained before Library matching.");
 console.log("PASS: banana prep notes, quoted/bulleted lines, pinch quantities and caster-sugar source parsing.");
+
+
+/* Four-layer Smart Import acceptance: structural classification, safe extraction,
+   confidence-scored bilingual matching, and unresolved ambiguity. */
+window.rbIngredientClassify=name=>{
+  const s=String(name||"").toLowerCase();
+  if(/banana|กล้วย/.test(s))return "fruits";
+  if(/sugar|น้ำตาล/.test(s))return "sweeteners";
+  if(/flour|แป้ง/.test(s))return "flour_grains";
+  if(/oil|น้ำมัน/.test(s))return "fats_oils";
+  if(/salt|เกลือ/.test(s))return "spices_seasonings";
+  return "others";
+};
+const pipelineDb={ingredients:[
+  {id:"p-banana",name:"Banana",nameEn:"Banana",nameTh:"กล้วย",categoryId:"fruits"},
+  {id:"p-caster",name:"Caster Sugar",nameEn:"Caster Sugar",categoryId:"sweeteners"},
+  {id:"p-bread",name:"Bread Flour",nameEn:"Bread Flour",nameTh:"แป้งขนมปัง",categoryId:"flour_grains"},
+  {id:"p-oil",name:"Olive Oil",nameEn:"Olive Oil",nameTh:"น้ำมันมะกอก",categoryId:"fats_oils"},
+  {id:"p-salt",name:"Salt",nameEn:"Salt",nameTh:"เกลือ",categoryId:"spices_seasonings"},
+  {id:"p-water",name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others"},
+  {id:"p-almond",name:"Almond",nameEn:"Almond",nameTh:"อัลมอนด์",categoryId:"others"},
+  {id:"p-coffee",name:"Coffee",nameEn:"Coffee",nameTh:"กาแฟ",categoryId:"others"}
+]};
+new Function("window","db",smartPipeline)(window,pipelineDb);
+parse=window.parseSmartRecipeContent;
+const fourLayerSource=[
+  "Pipeline Layer Cake","Serves: 8","สำหรับถาด 8×8 นิ้ว ใช้กระดาษรองอบ",
+  "[ส่วนผสมตัวแป้ง]",
+  '* "3 ripe bananas, peeled and mashed"',
+  "140 g golden caster sugar",
+  "A pinch of salt",
+  "[ส่วนผสมทาถาดและแต่งหน้า]",
+  "1 tsp butter, softened",
+  "Method","Mix the batter and bake until set.",
+  "https://example.com/recipe"
+].join("\n");
+const fourLayer=parse(fourLayerSource);
+assert.equal(fourLayer.ingredients.length,4,"Only four ingredient candidates should be emitted; headers, metadata, Method and URL must be excluded.");
+assert.equal(fourLayer.ingredients[0].used,3,"Bullet and quote cleanup must preserve the count of ripe bananas.");
+assert.equal(fourLayer.ingredients[0].coreName,"banana","Prep descriptors must not contaminate the canonical core name.");
+assert.match(fourLayer.ingredients[0].preparationNote,/peeled and mashed/i,"Comma preparation descriptors must remain attached to the same row.");
+assert.equal(fourLayer.ingredients[1].coreName,"caster sugar","Golden is a descriptor, not part of the core ingredient identity.");
+assert.equal(fourLayer.ingredients[2].quantityNote,"A pinch","A pinch must remain a non-numeric quantity note.");
+assert.equal(fourLayer.ingredients[3].preparationNote,"softened","Softened must remain a prep note on the butter row.");
+assert.equal(fourLayer.ingredients[0].groupName,"ส่วนผสมตัวแป้ง");
+assert.equal(fourLayer.ingredients[3].groupName,"ส่วนผสมทาถาดและแต่งหน้า");
+assert.equal(fourLayer.yieldValue,"8","Serves metadata must be retained as recipe metadata.");
+assert.match(fourLayer.instructions,/Mix the batter and bake/,"Method text must remain in instructions.");
+assert.ok(!fourLayer.ingredients.some(x=>/mashed|serves|ถาด|https?:/i.test(x.name)),"No prep fragment, metadata, pan size or URL may become a card.");
+assert.equal(window.rbSmartImportClassifyLine("[ส่วนผสมตัวแป้ง]").type,"section_header");
+assert.equal(window.rbSmartImportClassifyLine("Serves: 8").type,"metadata");
+assert.equal(window.rbSmartImportClassifyLine("https://example.com/recipe").type,"noise");
+assert.equal(window.rbSmartImportClassifyLine("Mix the batter and bake.").type,"method");
+assert.equal(window.rbSmartImportClassifyLine("100 g bread flour").type,"ingredient_candidate");
+for(const [source,id] of [["ripe bananas","p-banana"],["golden caster sugar","p-caster"],["แป้งขนมปัง","p-bread"],["น้ำมันมะกอก","p-oil"],["salt","p-salt"],["water","p-water"],["อัลมอนด์ป่น","p-almond"],["espresso","p-coffee"]]){
+  assert.equal(window.rbSmartImportMatchLibrary(source,pipelineDb.ingredients).match?.id,id,"Expected confidence-scored Library match for "+source);
+}
+const ambiguousSalt=window.rbSmartImportMatchLibrary("salt",[
+  {id:"salt-a",name:"Salt",categoryId:"spices_seasonings"},
+  {id:"salt-b",name:"Salt",categoryId:"spices_seasonings"}
+]);
+assert.equal(ambiguousSalt.match,null,"Ambiguous exact matches must remain unresolved rather than auto-selecting.");
+assert.equal(ambiguousSalt.reason,"ambiguous");
+console.log("PASS: four-layer Smart Import structural gate, non-fragmenting extraction, bilingual confidence matching and ambiguity quarantine.");
