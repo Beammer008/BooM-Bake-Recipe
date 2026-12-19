@@ -26,6 +26,10 @@ function persist(){localStorage.setItem(KEY,JSON.stringify(db));refresh()}
 const RECIPE_DRAFT_KEY='rebel_baker_v10_recipe_draft';
 const RECIPE_DRAFT_DELETED_KEY='rebel_baker_v10_recipe_draft_deleted';
 let draftSaveTimer=null;
+let recipeDraftSaveRevision=0;
+let recipeDraftSaveHandoffDepth=0;
+let recipeDraftSaveApprovedRevision=0;
+let recipeDraftSaveDeferred=false;
 let activeDraftId=null;
 let activeDraftDeleted=false;
 let suppressRecipeDraftSave=false;
@@ -211,7 +215,30 @@ function recipeDraftHasChanges(d){
   return JSON.stringify(current)!==JSON.stringify(original);
 }
 
+function invalidateRecipeDraftSave(){
+  recipeDraftSaveRevision++;
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer=null;
+  return recipeDraftSaveRevision;
+}
+function beginRecipeDraftSaveHandoff(){
+  const revision=invalidateRecipeDraftSave();
+  recipeDraftSaveHandoffDepth++;
+  recipeDraftSaveApprovedRevision=0;
+  return revision;
+}
+function finishRecipeDraftSaveHandoff(revision,succeeded){
+  if(succeeded&&revision===recipeDraftSaveRevision)recipeDraftSaveApprovedRevision=revision;
+  else if(!succeeded&&revision===recipeDraftSaveRevision)recipeDraftSaveApprovedRevision=0;
+  recipeDraftSaveHandoffDepth=Math.max(0,recipeDraftSaveHandoffDepth-1);
+  if(recipeDraftSaveHandoffDepth)return;
+  const approved=recipeDraftSaveApprovedRevision===recipeDraftSaveRevision;
+  recipeDraftSaveApprovedRevision=0;
+  recipeDraftSaveDeferred=false;
+  if(approved)queueRecipeDraftSave(recipeDraftSaveRevision);
+}
 function saveRecipeDraft(){
+  if(recipeDraftSaveHandoffDepth){recipeDraftSaveDeferred=true;return;}
   if(activeDraftDeleted||!$('editor')?.classList.contains('active'))return;
 
   const d=getRecipeDraftData();
@@ -235,9 +262,16 @@ function saveRecipeDraft(){
   activeDraftId=d.draftId;
 }
 
-function queueRecipeDraftSave(){
+function queueRecipeDraftSave(expectedRevision){
+  const revision=Number.isInteger(expectedRevision)?expectedRevision:invalidateRecipeDraftSave();
   clearTimeout(draftSaveTimer);
-  draftSaveTimer=setTimeout(saveRecipeDraft,250);
+  draftSaveTimer=null;
+  if(revision!==recipeDraftSaveRevision)return;
+  if(recipeDraftSaveHandoffDepth){recipeDraftSaveDeferred=true;return;}
+  draftSaveTimer=setTimeout(function(){
+    draftSaveTimer=null;
+    if(revision===recipeDraftSaveRevision&&!recipeDraftSaveHandoffDepth)saveRecipeDraft();
+  },250);
 }
 
 function restoreRecipeDraft(draftId){
@@ -6176,6 +6210,9 @@ function applySmartImportReview() {
   }
 
   applySmartImportReview=function(){
+    const draftSaveHandoffRevision=typeof beginRecipeDraftSaveHandoff==="function"
+      ? beginRecipeDraftSaveHandoff()
+      : null;
     const ingredientsBefore=JSON.stringify(db.ingredients||[]);
     const pendingSnapshot=(pendingSmartIngredients||[]).slice();
     let cancelled=false;
@@ -6267,7 +6304,9 @@ function applySmartImportReview() {
         matchId:item.choiceType==="one-of"&&choice==="matched"?"":item.matchId,
         categoryId:typeof window.rbSmartImportCategory==="function"
           ? window.rbSmartImportCategory(item.name,item)
-          : (item.categoryId||item.type||""),
+          : (typeof window.rbIngredientClassify==="function"
+            ? window.rbIngredientClassify(item.name)
+            : (item.categoryId||item.type||"")),
         usageUnit:item.usageUnit,
         suggestedBrand:item.suggestedBrand,
         suggestedAliases:item.suggestedAliases,
@@ -6357,6 +6396,8 @@ function applySmartImportReview() {
       if(!Array.isArray(db.ingredients))db.ingredients=[];
       db.ingredients.splice(0,db.ingredients.length,...JSON.parse(ingredientsBefore));
       if(typeof renderLibrary==="function")renderLibrary();
+      if(draftSaveHandoffRevision!==null&&typeof finishRecipeDraftSaveHandoff==="function")
+        finishRecipeDraftSaveHandoff(draftSaveHandoffRevision,false);
       return;
     }
     pendingSnapshot.forEach(function(item,index){
@@ -6373,8 +6414,11 @@ function applySmartImportReview() {
       ? window.rbWaitForCorePersistence()
       : Promise.resolve(true);
     Promise.resolve(coreWrite).then(function(){
-      queueRecipeDraftSave();
+      if(draftSaveHandoffRevision!==null&&typeof finishRecipeDraftSaveHandoff==="function")
+        finishRecipeDraftSaveHandoff(draftSaveHandoffRevision,true);
     }).catch(function(error){
+      if(draftSaveHandoffRevision!==null&&typeof finishRecipeDraftSaveHandoff==="function")
+        finishRecipeDraftSaveHandoff(draftSaveHandoffRevision,false);
       console.error("Smart Import Library persistence failed; recipe draft was not queued",error);
       alert("บันทึกคลังวัตถุดิบลงฐานข้อมูลไม่สำเร็จ จึงยังไม่บันทึกฉบับร่าง กรุณาตรวจสอบพื้นที่จัดเก็บและลองอีกครั้ง");
     });
@@ -6903,6 +6947,10 @@ function applySmartImportReview() {
   }
 
   window.rbWaitForCorePersistence = function () {
+    // The synchronous localStorage mirror is the active backend after an
+    // IndexedDB initialization failure; a stale IndexedDB error must not
+    // reject a successful fallback write.
+    if (window.rbCoreStorageMode === "localStorage-fallback") return Promise.resolve(true);
     return writeQueue.then(function () {
       if (writeError) throw writeError;
       return true;
