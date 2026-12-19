@@ -989,6 +989,7 @@
       return Object.assign({},item,{name});
     }).filter(item=>item.name&&
       !/^(?:https?:\/\/|www\.)/i.test(item.name)&&
+      !/^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill(?:ing)?\s*time|calories|nutrition|เวลาเตรียม|เวลาอบ|เวลาทำอาหาร|เวลาปรุง|เวลารวม|เวลาพัก|เวลาแช่เย็น|จำนวนที่(?:ได้)?|ทำได้)\s*[:：-]?/i.test(item.name)&&
       !/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)(?:\s|[:：-]|$)/i.test(item.name));
     return {content,ingredients};
   };
