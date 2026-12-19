@@ -127,7 +127,17 @@ priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group
 seen=true;return;
 }
 const parsed=extractIngredient(rawLine,group);if(parsed){const sourceIngredientName=parsed.name;
-if(!parsed.groupName){const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)));if(prior){parsed.groupName=prior.groupName||prior.subRecipeName||"";if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;if(prior.name&&coreNameOf(prior.name)===parsed.coreName&&prior.name.length<parsed.name.length)parsed.name=prior.name;parsed.coreName=coreNameOf(parsed.name);}}
+const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)));
+if(prior){
+if(!parsed.groupName)parsed.groupName=prior.groupName||prior.subRecipeName||"";
+if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;
+if(prior.originalName)parsed.originalName=prior.originalName;
+if(prior.suggestedBrand)parsed.suggestedBrand=prior.suggestedBrand;
+if(Array.isArray(prior.suggestedAliases)&&prior.suggestedAliases.length)parsed.suggestedAliases=prior.suggestedAliases.slice();
+if(prior.categoryId)parsed.categoryId=prior.categoryId;
+if(prior.name&&(prior.suggestedBrand||(prior.suggestedAliases&&prior.suggestedAliases.length)||(prior.originalName&&norm(prior.name)!==norm(parsed.name))))parsed.name=prior.name;
+parsed.coreName=coreNameOf(parsed.name);
+}
 const library=parserLibraryPool();const resolved=matchLibrary(parsed.coreName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,sourceIngredientName);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}
 rows.push(parsed);seen=true;
 }
