@@ -452,7 +452,7 @@ Storage
   assert.ok(!thaiOpera.groups.includes("เรียงชั้นตามลำดับ"), "Thai assembly instructions must not become ingredient components.");
   assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
   assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.debug,db:thaiOpera.dbAlmond,dictionary:thaiOpera.dictionaryAlmond}));
-  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.ingredients.filter(x=>/espresso|coffee/i.test(String(x.name||"")+" "+String(x.sourceText||""))),db:typeof db!=="undefined"?db.ingredients.filter(x=>/coffee/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,aliases:x.aliases})):null,dictionary:typeof REBEL_INGREDIENT_DICTIONARY!=="undefined"?REBEL_INGREDIENT_DICTIONARY.filter(x=>/coffee/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms})):null}));
+  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term. Debug: "+JSON.stringify({names:thaiOpera.names,items:thaiOpera.debug,db:thaiOpera.dbAlmond,dictionary:thaiOpera.dictionaryAlmond}));
 
   // End-to-end Smart Import: compact Thai connector quantities must stay separate,
   // match both canonical Library records, and keep an omitted unit blank in the editor.
