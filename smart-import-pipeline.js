@@ -36,7 +36,7 @@ if(ctx.mode==="ingredients"&&v.length<=100&&!/[.!?。]$/.test(v)&&!promptNoise.t
 return {type:"noise",raw:line,text:v};
 }
 const ignored=new Set(["ripe","golden","ground","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw","fine","finely","roughly","toasted","roasted","sifted","divided","diced","sliced","grated","crushed","minced"]);
-function coreNameOf(v){const t=norm(v).split(" ").filter(x=>x&&!ignored.has(x));if(t.length&&t[t.length-1].length>3&&t[t.length-1].endsWith("s")&&!t[t.length-1].endsWith("ss"))t[t.length-1]=t[t.length-1].slice(0,-1);return t.join(" ");}
+function titleCaseName(v){return clean(v).replace(/(^|[\\s/-])([\\p{L}])/gu,(_,sep,letter)=>sep+letter.toLocaleUpperCase());}\nfunction coreNameOf(v){const t=norm(v).split(" ").filter(x=>x&&!ignored.has(x));if(t.length&&t[t.length-1].length>3&&t[t.length-1].endsWith("s")&&!t[t.length-1].endsWith("ss"))t[t.length-1]=t[t.length-1].slice(0,-1);return t.join(" ");}
 function extractIngredient(raw,groupName){
 const original=clean(raw),source=stripMarkers(original);if(!source)return null;let body=source,prep=[];
 body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
