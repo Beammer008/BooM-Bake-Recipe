@@ -1487,7 +1487,8 @@ function importSmartIngredients(){
   const pureCandidates=typeof window.rbPureSmartCandidates==="function"?window.rbPureSmartCandidates:()=>[];
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
-    const categorySource=String(item.name||"").replace(/^(?:unsalted|salted|ripe|golden|softened|melted|beaten|peeled|chopped|mashed|fresh|large|small|medium|organic|raw)\s+/i,"");
+    const sourceName=String(item.originalName||item.name||"").trim();
+    const categorySource=sourceName.replace(/^(?:unsalted|salted|ripe|golden|softened|melted|beaten|peeled|chopped|mashed|fresh|large|small|medium|organic|raw)\s+/i,"");
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(categorySource):"";
     const normalizeMatchCategory=value=>{
@@ -1504,8 +1505,8 @@ function importSmartIngredients(){
       const actualCategory=record.systemCategoryId||record.categoryId||record.type||lib.systemCategoryId||lib.categoryId||lib.type||"";
       return !actualCategory||normalizeMatchCategory(actualCategory)===normalizeMatchCategory(category);
     };
-    const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(isValidCategory);
-    const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
+    const exactCandidates=isChoice?[]:pureCandidates(sourceName).filter(isValidCategory);
+    const recognition=isChoice?null:recognizeRebelIngredient(sourceName);
     const categoryCandidates=category?db.ingredients.filter(lib=>
       normalizeMatchCategory(category)!=="others"&&isValidCategory(lib)
     ):[];
@@ -1540,12 +1541,16 @@ function importSmartIngredients(){
       const best=ranked.filter(entry=>entry.score===ranked[0].score);
       return best.length===1?best[0].lib:null;
     };
-    const coreAliasMatch=isChoice?null:findCoreAliasMatch(item.name,categoryCandidates);
+    const coreAliasMatch=isChoice?null:findCoreAliasMatch(sourceName,categoryCandidates);
     const candidates=recognition&&recognition.brand?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&isValidCategory(x))
       :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:coreAliasMatch);
+    if(match&&match.name&&String(item.name||"")!==String(match.name)){
+      item.originalName=item.originalName||item.name;
+      item.name=match.name;
+    }
     const alternativeDetails=isChoice?(item.alternativeDetails||item.alternatives.map(name=>({source:name,name,ingredientId:"",preparationNote:""}))).map(detail=>{
       const found=detail.ingredientId?db.ingredients.find(x=>String(x.id)===String(detail.ingredientId)&&!x.hidden):pureCandidates(detail.name||detail.source)[0];
       const raw=String(detail.source||detail.name||"");
