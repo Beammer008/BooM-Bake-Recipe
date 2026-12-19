@@ -1030,6 +1030,9 @@ Storage
       }
       ids[spec.name]=String(record.id);
     });
+    const wrongCategory={id:"smoke-core-wrong-category",name:"Banana Spice",nameEn:"Banana Spice",nameTh:"",aliases:["ripe bananas"],categoryId:"spices",type:"spices",hidden:false};
+    db.ingredients.push(wrongCategory);
+    ids.WrongCategory=String(wrongCategory.id);
     persist();
     return ids;
   });
@@ -1057,6 +1060,8 @@ Storage
   assert.equal(bananaRow.unit,"pcs","Banana quantity unit must be pcs.");
   assert.match(bananaRow.prep,/peeled and mashed/i,"Banana preparation note must be retained.");
   assert.ok(bananaRow.matched&&bananaRow.matchId===coreAliasFixture.Banana,"Ripe bananas must auto-match the Banana Library record.");
+  assert.notEqual(bananaRow.matchId,coreAliasFixture.WrongCategory,
+    "A fuzzy or alias candidate from another category must never override the valid Banana match.");
   const saltRow=bananaBreadRows.find(item=>/salt/i.test(item.name));
   assert.ok(saltRow&&saltRow.matched&&saltRow.matchId===coreAliasFixture.Salt,"A pinch of salt must auto-match Salt.");
   assert.match(saltRow.quantityNote,/pinch/i,"Pinch must remain an approximate quantity note.");
