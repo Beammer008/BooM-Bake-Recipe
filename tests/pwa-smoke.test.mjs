@@ -54,6 +54,111 @@ try {
   assert.match(await readFile("sw.js","utf8"),/10\.5\.22/,
     "The service worker cache must be versioned with the same release.");
 
+  // Regression: a failed IndexedDB initialization write selects localStorage.
+  // A stale IndexedDB error must not block successful fallback persistence, but
+  // a failure from the active localStorage backend must still reject the barrier.
+  const fallbackContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true
+  });
+  const fallbackPage = await fallbackContext.newPage();
+  await fallbackPage.addInitScript(() => {
+    const originalTransaction = IDBDatabase.prototype.transaction;
+    let coreReadwriteTransactions = 0;
+    IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
+      if (this.name === "rebel_baker_core_v1" && mode === "readwrite") {
+        coreReadwriteTransactions++;
+        if (coreReadwriteTransactions >= 2) {
+          throw new DOMException("Simulated IndexedDB write failure", "UnknownError");
+        }
+      }
+      return originalTransaction.call(this, storeNames, mode, options);
+    };
+  });
+  await fallbackPage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  await fallbackPage.locator("#rbStartupGate").waitFor({ state: "hidden", timeout: 15000 });
+  const fallbackPersistence = await fallbackPage.evaluate(async () => {
+    const modeAfterInitialization = window.rbCoreStorageMode;
+    const staleIndexedDbError = !!window.rbStorageError;
+    db.ingredients.push({
+      id: "fallback-persistence-probe",
+      name: "Fallback persistence probe",
+      packQty: 0,
+      packUnit: "g",
+      packPrice: 0
+    });
+    persist();
+    await window.rbWaitForCorePersistence();
+    const saved = JSON.parse(localStorage.getItem("rebel_baker_v10_local") || "{}");
+    const successfulFallbackWrite = (saved.ingredients || []).some(item =>
+      item.id === "fallback-persistence-probe"
+    );
+    const originalSetItem = Storage.prototype.setItem;
+    let activeBackendWriteRejected = false;
+    let activeBackendBarrierRejected = false;
+    try {
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "rebel_baker_v10_local") {
+          throw new Error("Simulated localStorage fallback write failure");
+        }
+        return originalSetItem.call(this, key, value);
+      };
+      try { persist(); } catch (error) { activeBackendWriteRejected = true; }
+      try { await window.rbWaitForCorePersistence(); } catch (error) { activeBackendBarrierRejected = true; }
+    } finally {
+      Storage.prototype.setItem = originalSetItem;
+    }
+    return {
+      modeAfterInitialization,
+      staleIndexedDbError,
+      successfulFallbackWrite,
+      activeBackendWriteRejected,
+      activeBackendBarrierRejected
+    };
+  });
+  assert.equal(fallbackPersistence.modeAfterInitialization, "localStorage-fallback",
+    "A failed startup IndexedDB write must select localStorage fallback.");
+  assert.equal(fallbackPersistence.staleIndexedDbError, true,
+    "The regression must retain a stale IndexedDB write error.");
+  assert.equal(fallbackPersistence.successfulFallbackWrite, true,
+    "A successful active localStorage write must pass the persistence barrier despite the stale IndexedDB error.");
+  assert.equal(fallbackPersistence.activeBackendWriteRejected, true,
+    "A failed write to the active localStorage backend must still be rejected.");
+  assert.equal(fallbackPersistence.activeBackendBarrierRejected, true,
+    "The persistence barrier must reject an active localStorage backend failure.");
+  await fallbackContext.close();
+
+  // Regression: a handoff must retain the outgoing editor draft and the
+  // latest edits made after switching to a different recipe identity.
+  await page.evaluate(() => {
+    showPage("dashboard");
+    localStorage.removeItem("rebel_baker_v10_recipe_draft");
+    newRecipe();
+    $("rName").value = "Deferred outgoing draft";
+    const handoff = beginRecipeDraftSaveHandoff();
+    saveRecipeDraft();
+    newRecipe();
+    $("rName").value = "Deferred current draft";
+    queueRecipeDraftSave();
+    finishRecipeDraftSaveHandoff(handoff, true);
+  });
+  const deferredDraftNames = await page.evaluate(() =>
+    readRecipeDrafts().map(draft => draft.name)
+  );
+  assert.ok(deferredDraftNames.includes("Deferred outgoing draft"),
+    "Navigation during a persistence handoff must retain the outgoing draft identity.");
+  assert.ok(deferredDraftNames.includes("Deferred current draft"),
+    "Edits made during a persistence handoff must be saved after persistence succeeds.");
+  await page.evaluate(() => {
+    showPage("dashboard");
+    localStorage.removeItem("rebel_baker_v10_recipe_draft");
+    activeDraftId = null;
+    activeDraftDeleted = false;
+  });
+
+
   const canonicalIngredients = await page.evaluate(() => ({
     unsaltedButter: window.rbIngredientFind("unsalted butter")?.systemId,
     unsaltedButterId: window.rbIngredientFind("unsalted butter")?.id,
@@ -771,8 +876,8 @@ Storage
   await page.locator("#editor.active").waitFor({ state: "visible" });
   assert.equal(await page.locator("#rName").inputValue(), "",
     "Saving the ingredient must return to the same in-progress recipe editor");
-  assert.match(await page.locator("#ingredientRows .name-input").first().inputValue(), /^(Unsalted Butter|เนยจืด)$/,
-    "Returning from Ingredient Library must retain the canonical ingredient name in the selected display language");
+  assert.equal(await page.locator("#ingredientRows .name-input").first().inputValue(), "Butter",
+    "Returning from Ingredient Library must preserve the original recipe ingredient label while saving Library purchase data");
   assert.equal(await page.locator(".cost-missing-summary").count(), 0,
     "The missing-purchase checklist must disappear after its purchase data is completed");
   assert.equal(await page.locator(".warning-line").filter({ hasText: "ข้อมูลซื้อไม่ครบ" }).count(), 0,
