@@ -103,7 +103,24 @@ const priorComponent=priorComponents.find(component=>norm(component.title)===nor
 const item=classifyLine(rawLine,{mode,groupName:group});classified.push({index,...item});
 if(item.type==="metadata"&&item.key){metadata[norm(item.key).replace(/\s+/g,"_")]=item.value;if(/^(?:serves?|servings?|yield|makes|จำนวนที่|ทำได้)$/i.test(item.key)){base.yieldValue=item.value;base.servings=item.value;}if(/^prep/i.test(item.key))base.prepTime=item.value;if(/^(?:cook|bake)/i.test(item.key))base.cookTime=item.value;if(/^total/i.test(item.key))base.totalTime=item.value;if(/^website|^source|^url|^reference/i.test(item.key)&&/^(?:https?:\/\/|www\.)/i.test(item.value))base.website=base.website||item.value;}
 if(item.type==="method"){methods.push(clean(rawLine));mode="method";return;}
-if(item.type==="ingredient_candidate"){const parsed=extractIngredient(rawLine,group);if(parsed){if(!parsed.groupName){const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)));if(prior){parsed.groupName=prior.groupName||prior.subRecipeName||"";if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;if(prior.name&&coreNameOf(prior.name)===parsed.coreName&&prior.name.length<parsed.name.length)parsed.name=prior.name;parsed.coreName=coreNameOf(parsed.name);}}const library=parserLibraryPool();const resolved=matchLibrary(parsed.coreName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,parsed.name);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}rows.push(parsed);seen=true;}}
+if(item.type==="ingredient_candidate"){
+const priorSpecial=priorRows.filter(old=>{
+const groupedSource=old.sourceGroupText||old.sourceOriginalText||"";
+return !!groupedSource&&norm(groupedSource)===norm(rawLine)&&
+(!!old.sourceGroupText||!!old.sourceConnectorBefore||old.choiceType==="one-of"||
+(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||
+(Array.isArray(old.alternatives)&&old.alternatives.length>1));
+});
+if(priorSpecial.length){
+priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||copy.subRecipeName||"";copy.coreName=coreNameOf(copy.name);rows.push(copy);});
+seen=true;return;
+}
+const parsed=extractIngredient(rawLine,group);if(parsed){
+if(!parsed.groupName){const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)));if(prior){parsed.groupName=prior.groupName||prior.subRecipeName||"";if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;if(prior.name&&coreNameOf(prior.name)===parsed.coreName&&prior.name.length<parsed.name.length)parsed.name=prior.name;parsed.coreName=coreNameOf(parsed.name);}}
+const library=parserLibraryPool();const resolved=matchLibrary(parsed.coreName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,parsed.name);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}
+rows.push(parsed);seen=true;
+}
+}
 });
 base.recipeMetadata=metadata;base.ingredients=rows;
 if(Array.isArray(base.components)){base.components=base.components.filter(c=>!ingredientHeading.test(clean(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
@@ -113,7 +130,7 @@ base.rawSource=source;base.pipeline={layers:4,classifiedLines:classified};return
 window.rbSmartImportClassifyLine=classifyLine;window.rbSmartImportExtractIngredient=extractIngredient;window.rbSmartImportMatchLibrary=matchLibrary;window.rbSmartImportPipeline={classifyLine,extractIngredient,matchLibrary,coreNameOf,parse:parsePipeline};
 window.parseSmartRecipeContent=parsePipeline;if(typeof parseSmartRecipeContent==="function")parseSmartRecipeContent=parsePipeline;
 const oldImport=window.importSmartIngredients||(typeof importSmartIngredients==="function"?importSmartIngredients:null);
-if(oldImport){const wrapped=function(){const result=oldImport.apply(this,arguments);const pending=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:window.pendingSmartIngredients;if(!Array.isArray(pending))return result;pending.forEach(item=>{const resolved=matchLibrary(item.coreName||item.name,typeof db!=="undefined"?db.ingredients:[]);item.matchId=resolved.match?resolved.match.id:"";item.choice=resolved.match?"matched":"recipe";item.candidateIds=resolved.candidates.map(x=>x.id);item.matchScore=resolved.score;item.matchReason=resolved.reason;item.coreName=item.coreName||coreNameOf(item.name);});if(typeof renderSmartImportReview==="function")renderSmartImportReview();return result;};window.importSmartIngredients=wrapped;if(typeof importSmartIngredients==="function")importSmartIngredients=wrapped;}
+if(oldImport){const wrapped=function(){const result=oldImport.apply(this,arguments);const pending=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:window.pendingSmartIngredients;if(!Array.isArray(pending))return result;pending.forEach(item=>{if(item.choiceType==="one-of"||(Array.isArray(item.alternativeDetails)&&item.alternativeDetails.length>1)){item.matchId="";item.choice="recipe";item.coreName=item.coreName||coreNameOf(item.name);return;}const resolved=matchLibrary(item.coreName||item.name,typeof db!=="undefined"?db.ingredients:[]);item.matchId=resolved.match?resolved.match.id:"";item.choice=resolved.match?"matched":"recipe";item.candidateIds=resolved.candidates.map(x=>x.id);item.matchScore=resolved.score;item.matchReason=resolved.reason;item.coreName=item.coreName||coreNameOf(item.name);});if(typeof renderSmartImportReview==="function")renderSmartImportReview();return result;};window.importSmartIngredients=wrapped;if(typeof importSmartIngredients==="function")importSmartIngredients=wrapped;}
 function renderPipelineReview(){
 const list=document.getElementById("smartImportReviewList");if(!list)return;const pending=typeof pendingSmartIngredients!=="undefined"?pendingSmartIngredients:[];list.replaceChildren();
 pending.forEach((item,index)=>{
