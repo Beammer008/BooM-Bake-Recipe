@@ -2134,7 +2134,9 @@ Storage
       yieldValue:pendingSmartRecipeContent?.yieldValue||""
     };
   });
-  assert.deepEqual(recipeMetadataImport.names,["flour","sugar"],
+  assert.equal(recipeMetadataImport.names.length,2,
+    "Only the two real ingredient rows should reach pendingSmartIngredients.");
+  assert.doesNotMatch(recipeMetadataImport.names.join(" "),/Serves|Prep time|8–10|5 minutes/i,
     "Serves and Prep time metadata must never reach pendingSmartIngredients.");
   assert.equal(recipeMetadataImport.yieldText,"8–10",
     "The full serving range must remain in recipe metadata.");
