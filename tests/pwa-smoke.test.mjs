@@ -2049,6 +2049,18 @@ Storage
   assert.equal(mixedCommandImport.reviewHidden,false,"A valid ingredient list should open the review screen.");
   await page.evaluate(()=>closeSmartImport());
 
+  const sourceMetadataImport = await page.evaluate(() => {
+    openSmartImport();
+    $("smartImportText").value=["Website: https://example.com/recipe","Chocolate Chip Banana Bread","Ingredients","200 g flour","80 g sugar","Method","Mix the ingredients and bake.","Website: https://example.com/footer"].join("\\n");
+    importSmartIngredients();
+    return {name:$("rName").value,names:pendingSmartIngredients.map(item=>item.name),instructions:pendingSmartRecipeContent?.instructions||"",website:pendingSmartRecipeContent?.website||""};
+  });
+  assert.equal(sourceMetadataImport.name,"Chocolate Chip Banana Bread","A leading Website URL must not populate the recipe title.");
+  assert.equal(sourceMetadataImport.names.length,2,"Only measured ingredients should reach review.");
+  assert.doesNotMatch(sourceMetadataImport.instructions,/Website|https?:\\/\\//i,"Source metadata must not enter Method.");
+  assert.equal(sourceMetadataImport.website,"https://example.com/recipe","The first source URL must remain available as recipe metadata.");
+  await page.evaluate(()=>closeSmartImport());
+
   const timelineCheck = await page.evaluate(() => {
     const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
     const parsed = window.parseSmartRecipeContent(source);
