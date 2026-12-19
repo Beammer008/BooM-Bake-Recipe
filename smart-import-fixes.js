@@ -974,4 +974,14 @@
     result.rawSource=original;
     return result;
   };
+  // Shared Smart Import section handoff. The active parser chain separates
+  // Ingredients from Method/Notes; only its ingredient collection is returned.
+  window.rbSplitSmartImportSections=function(raw,parser){
+    const parse=typeof parser==="function"?parser:window.parseSmartRecipeContent;
+    if(typeof parse!=="function")return {content:{},ingredients:[]};
+    const content=parse(String(raw||""))||{};
+    const ingredients=Array.isArray(content.ingredients)?content.ingredients:[];
+    return {content,ingredients};
+  };
+
 })();
