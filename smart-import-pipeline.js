@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const clean=v=>String(v==null?"":v).trim();
-const norm=v=>clean(v).normalize("NFKC").toLocaleLowerCase().replace(/[‐‑‒–—]/g,"-").replace(/[×✕]/g,"x").replace(/[()[\]{}]/g," ").replace(/[.,;:!?]/g," ").replace(/[^\p{L}\p{N}%]+/gu," ").replace(/\s+/g," ").trim();
+const norm=v=>clean(v).normalize("NFKC").toLocaleLowerCase().replace(/[‐‑‒–—]/g,"-").replace(/[×✕]/g,"x").replace(/[()[\]{}]/g," ").replace(/[.,;:!?]/g," ").replace(/[^\p{L}\p{M}\p{N}%]+/gu," ").replace(/\s+/g," ").trim();
 const metadataKey=/^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|proof(?:ing)?\s*time|temperature|oven\s*temperature|calories|nutrition|website|source|recipe\s*source|url|reference|author|difficulty|equipment|tools|pan|pan\s*size|tray\s*size|tin\s*size|mold\s*size|batch\s*weight|dough\s*weight|total\s*dough\s*weight|total\s*d[eé]trempe\s*weight|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|อุณหภูมิ|แคลอรี|โภชนาการ|อุปกรณ์|พิมพ์|ถาด|ที่มา)$/i;
 const methodHeading=/^(?:method|directions?|instructions?|steps?|preparation|procedure|assembly|final assembly|decoration\s*(?:&|and)\s*assembly|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
 const ingredientHeading=/^(?:ingredients?|ingredient list|วัตถุดิบ|ส่วนผสม|ส่วนประกอบ)$/i;
@@ -57,6 +57,7 @@ else{const count=new RegExp("^("+amountPattern+")\\s+(.+)$","i").exec(body);if(c
 if(used!==""&&(!Number.isFinite(Number(used))||Number(used)<=0))return null;
 if(used!==""&&!usageUnit){if(countable.test(name))usageUnit="pcs";else return null;}
 }
+const thaiNamePrep=name.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก)$/);if(thaiNamePrep){prep.push(thaiNamePrep[1]);name=name.slice(0,-thaiNamePrep[1].length).trim();}
 name=clean(name).replace(/^(?:of|the)\s+/i,"").replace(/[,:;]+$/,"");if(!name||name.length>120||/^https?:/i.test(name))return null;name=titleCaseName(name);
 return {name,coreName:coreNameOf(name),used,usageUnit:quantityNote?"":(usageUnit||""),groupName:groupName||"",quantityNote,preparationNote:prep.join("; "),sourceText:original,sourceOriginalText:original};
 }
