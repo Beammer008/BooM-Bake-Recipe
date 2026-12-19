@@ -1489,12 +1489,19 @@ function importSmartIngredients(){
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(item.name):"";
+    const normalizeMatchCategory=value=>{
+      const key=String(value||"").toLowerCase().replace(/[ &-]+/g,"_").trim();
+      const aliases={sugar:"sweeteners",sugars:"sweeteners",sweetener:"sweeteners",fruit:"fruits",
+        "fats_and_oils":"fats_oils","fat_oils":"fats_oils","seasonings":"spices_seasonings",
+        "spices":"spices_seasonings","flour_and_starch":"flour_grains"};
+      return aliases[key]||key;
+    };
     const isValidCategory=lib=>{
       if(!lib||lib.hidden)return false;
       if(!category)return true;
       const record=db.ingredients.find(entry=>String(entry.id)===String(lib.id))||lib;
       const actualCategory=record.categoryId||record.type||lib.categoryId||lib.type||"";
-      return !actualCategory||String(actualCategory).toLowerCase()===String(category).toLowerCase();
+      return !actualCategory||normalizeMatchCategory(actualCategory)===normalizeMatchCategory(category);
     };
     const exactCandidates=isChoice?[]:pureCandidates(item.name).filter(isValidCategory);
     const recognition=isChoice?null:recognizeRebelIngredient(item.originalName||item.name);
