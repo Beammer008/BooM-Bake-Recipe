@@ -1011,6 +1011,55 @@ Storage
   await page.locator("#smartImportModal .smart-modal-close").click();
   await page.locator("#smartImportModal").waitFor({ state: "hidden" });
 
+  // Smart Import ingredient core-alias matching from the banana bread acceptance case.
+  await page.evaluate(()=>{
+    const specs=[
+      {id:"smoke-core-banana",name:"Banana"},
+      {id:"smoke-core-salt",name:"Salt"},
+      {id:"smoke-core-caster-sugar",name:"Caster Sugar"},
+      {id:"smoke-core-sugar",name:"Sugar"}
+    ];
+    specs.forEach(spec=>{
+      if(db.ingredients.some(item=>String(item.id)===spec.id))return;
+      const category=window.rbIngredientClassify(spec.name)||"";
+      db.ingredients.push({id:spec.id,name:spec.name,nameEn:spec.name,nameTh:"",aliases:[],categoryId:category,type:category,hidden:false});
+    });
+    persist();
+  });
+  await page.locator(".smart-import-launch button").click();
+  const bananaBreadAcceptance=[
+    "Chocolate Chip Banana Bread","Ingredients",
+    '* "3 ripe bananas, peeled and mashed"',
+    '* "A pinch of salt (ระบุในขั้นตอนวิธีทำ)"',
+    '* "140g golden caster sugar"'
+  ].join("\n");
+  await page.locator("#smartImportText").fill(bananaBreadAcceptance);
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const bananaBreadRows=await page.evaluate(()=>pendingSmartIngredients.map(item=>({
+    name:item.name,used:item.used,unit:item.usageUnit,matched:!!item.matchId,
+    matchId:String(item.matchId||""),prep:item.preparationNote||"",quantityNote:item.quantityNote||"",group:item.groupName||""
+  })));
+  assert.equal(bananaBreadRows.length,3,"Banana bread import must produce exactly three ingredient rows.");
+  const bananaRow=bananaBreadRows.find(item=>/banana/i.test(item.name));
+  assert.ok(bananaRow,"The banana ingredient must be present.");
+  assert.equal(Number(bananaRow.used),3,"Banana quantity must be 3.");
+  assert.equal(bananaRow.unit,"pcs","Banana quantity unit must be pcs.");
+  assert.match(bananaRow.prep,/peeled and mashed/i,"Banana preparation note must be retained.");
+  assert.ok(bananaRow.matched&&bananaRow.matchId==="smoke-core-banana","Ripe bananas must auto-match the Banana Library record.");
+  const saltRow=bananaBreadRows.find(item=>/salt/i.test(item.name));
+  assert.ok(saltRow&&saltRow.matched&&saltRow.matchId==="smoke-core-salt","A pinch of salt must auto-match Salt.");
+  assert.match(saltRow.quantityNote,/pinch/i,"Pinch must remain an approximate quantity note.");
+  const casterSugarRow=bananaBreadRows.find(item=>/caster sugar/i.test(item.name));
+  assert.ok(casterSugarRow&&casterSugarRow.matched&&casterSugarRow.matchId==="smoke-core-caster-sugar",
+    "Golden caster sugar must prefer the longer Caster Sugar core alias over generic Sugar.");
+  assert.ok(!bananaBreadRows.some(item=>/^mashed$/i.test(item.name)||/^mashed$/i.test(item.group)),
+    "MASHED must not become a separate ingredient or category.");
+  const bananaBreadReview=await page.locator("#smartImportReviewList").innerText();
+  assert.doesNotMatch(bananaBreadReview,/^\s*MASHED\s*$/mi,"MASHED must not appear as a section label.");
+  await page.evaluate(()=>closeSmartImport());
+  await page.evaluate(()=>{db.ingredients=db.ingredients.filter(item=>!/^smoke-core-/.test(String(item.id)));persist();});
+
   // Recipe save and reload persistence.
   await page.locator("#rName").fill("Playwright Recipe Persistence");
   await page.locator("#rYield").fill("10");
