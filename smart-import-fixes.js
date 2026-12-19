@@ -983,7 +983,7 @@
     const content=parse(source)||{};
     const lines=source.replace(/\r/g,"").split("\n");
     const ingredientHeading=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?(?:ingredients?|วัตถุดิบ|ส่วนผสม)\s*[:：]?\s*$/i.test(String(line||"").trim()));
-    const metadataLine=/^(?:serves|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)\s*[:：]\s*(.+)$/i;
+    const metadataLine=/^(serves|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)\s*[:：]\s*(.+)$/i;
     lines.forEach(line=>{
       const value=String(line||"").trim().replace(/^[-*•]\s*/,"").replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").trim();
       const match=value.match(metadataLine);if(!match)return;
