@@ -36,7 +36,8 @@ if(ctx.mode==="ingredients"&&v.length<=100&&!/[.!?。]$/.test(v)&&!promptNoise.t
 return {type:"noise",raw:line,text:v};
 }
 const ignored=new Set(["ripe","golden","ground","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw","fine","finely","roughly","toasted","roasted","sifted","divided","diced","sliced","grated","crushed","minced"]);
-function titleCaseName(v){return clean(v).replace(/(^|[\\s/-])([\\p{L}])/gu,(_,sep,letter)=>sep+letter.toLocaleUpperCase());}\nfunction coreNameOf(v){const t=norm(v).split(" ").filter(x=>x&&!ignored.has(x));if(t.length&&t[t.length-1].length>3&&t[t.length-1].endsWith("s")&&!t[t.length-1].endsWith("ss"))t[t.length-1]=t[t.length-1].slice(0,-1);return t.join(" ");}
+function titleCaseName(v){return clean(v).replace(/(^|[\s/-])([\p{L}])/gu,(_,sep,letter)=>sep+letter.toLocaleUpperCase());}
+function coreNameOf(v){const t=norm(v).split(" ").filter(x=>x&&!ignored.has(x));if(t.length&&t[t.length-1].length>3&&t[t.length-1].endsWith("s")&&!t[t.length-1].endsWith("ss"))t[t.length-1]=t[t.length-1].slice(0,-1);return t.join(" ");}
 function extractIngredient(raw,groupName){
 const original=clean(raw),source=stripMarkers(original);if(!source)return null;let body=source,prep=[];
 body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
@@ -55,7 +56,7 @@ else{const count=new RegExp("^("+amountPattern+")\\s+(.+)$","i").exec(body);if(c
 if(used!==""&&(!Number.isFinite(Number(used))||Number(used)<=0))return null;
 if(used!==""&&!usageUnit){if(countable.test(name))usageUnit="pcs";else return null;}
 }
-name=clean(name).replace(/^(?:of|the)\s+/i,"").replace(/[,:;]+$/,"");if(!name||name.length>120||/^https?:/i.test(name))return null;
+name=clean(name).replace(/^(?:of|the)\s+/i,"").replace(/[,:;]+$/,"");if(!name||name.length>120||/^https?:/i.test(name))return null;name=titleCaseName(name);
 return {name,coreName:coreNameOf(name),used,usageUnit:quantityNote?"":(usageUnit||""),groupName:groupName||"",quantityNote,preparationNote:prep.join("; "),sourceText:original,sourceOriginalText:original};
 }
 const aliases={"golden caster sugar":"caster sugar","ripe banana":"banana","ripe bananas":"banana","แป้งขนมปัง":"bread flour","น้ำมันมะกอก":"olive oil","เกลือ":"salt","น้ำ":"water","น้ำเปล่า":"water","น้ำอุ่น":"water","caster sugar":"caster sugar","salt":"salt","water":"water"};
