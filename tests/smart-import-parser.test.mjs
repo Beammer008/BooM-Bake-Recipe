@@ -81,6 +81,34 @@ const mixedSplit=splitWindow.rbSplitSmartImportSections("fixture",()=>({
 assert.deepEqual(mixedSplit.ingredients.map(item=>item.name),["Unsalted Butter","Flour","น้ำตาลทราย"],
   "URL fragments and instruction/source notes must be excluded before ingredient review.");
 assert.match(mixedSplit.content.instructions,/Mix the ingredients/);
+const structuralHeader=splitWindow.rbSplitSmartImportSections([
+  "Serves: 8–10","Prep time: 5 minutes","Website: https://example.com/recipe",
+  "Chocolate Chip Banana Bread","Ingredients","140g golden caster sugar",
+  "Method","Mix and bake."
+].join("\n"),parse);
+assert.equal(structuralHeader.ingredients.length,1,"Only lines after the Ingredients heading may become ingredient candidates.");
+assert.equal(structuralHeader.ingredients[0].name.toLowerCase(),"golden caster sugar");
+assert.equal(structuralHeader.content.servings,"8–10","Serving range must remain recipe metadata.");
+assert.equal(structuralHeader.content.prepTime,"5 minutes","Prep time must remain recipe metadata.");
+assert.equal(structuralHeader.content.website,"https://example.com/recipe","Source URL must remain recipe metadata.");
+assert.ok(!structuralHeader.ingredients.some(item=>/serves|prep time|website/i.test(item.name)));
+const inlineMetadata=splitWindow.rbSplitSmartImportSections([
+  "Chocolate Chip Banana Bread","Ingredients","Serves: 8–10","Prep time: 5 minutes",
+  "Website: https://example.com/recipe","140g golden caster sugar","Method","Mix and bake."
+].join("\n"),parse);
+assert.deepEqual(inlineMetadata.ingredients.map(item=>item.name.toLowerCase()),["golden caster sugar"],
+  "Metadata lines inside the ingredient section must be removed before parsing so they cannot poison the following ingredient group.");
+assert.equal(inlineMetadata.content.servings,"8–10");
+assert.equal(inlineMetadata.content.prepTime,"5 minutes");
+const firstLayerSplit=splitWindow.rbSplitSmartImportSections([
+  "Emerald Layer Cake","Serves: 8–10","Prep time: 5 minutes",
+  "[LAYER 1: Pandan Joconde Biscuit]","Ingredients","100 g cake flour",
+  "Method","Bake until set.","[LAYER 2: Almond Crunch]","Ingredients","80 g almond flour"
+].join("\n"),parse);
+assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Pandan Joconde Biscuit"),
+  "The structural gate must preserve the first component heading without turning header lines into ingredients.");
+assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Almond Crunch"),
+  "Subsequent component headings must remain attached to their ingredient rows.");
 
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([

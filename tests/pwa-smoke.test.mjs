@@ -478,8 +478,15 @@ Storage
     }))
   );
   assert.equal(reviewRows.length, 2, "Both ingredients joined by + must appear as separate review rows.");
+  const matchDebug=await page.evaluate(()=>pendingSmartIngredients.map(item=>({
+    name:item.name,category:window.rbIngredientClassify?.(item.name)||"",
+    matchId:item.matchId||"",candidateIds:item.candidateIds||[],
+    candidates:(window.rbPureSmartCandidates?.(item.name)||[]).map(lib=>({
+      id:lib.id,name:lib.name,categoryId:lib.categoryId||"",type:lib.type||""
+    }))
+  })));
   assert.deepEqual(reviewRows.map(row => row.choice), ["matched", "matched"],
-    "Granulated Sugar and Palm Sugar must both be pre-matched to the default Library.");
+    "Granulated Sugar and Palm Sugar must both be pre-matched to the default Library. Debug: "+JSON.stringify(matchDebug));
   assert.ok(reviewRows.every(row => /พบชื่อหลักใน Library/.test(row.text || "")),
     "The real review UI must visibly show both successful Library matches.");
   await page.locator("#smartImportReview button.primary").click();
@@ -1030,11 +1037,15 @@ Storage
       }
       ids[spec.name]=String(record.id);
     });
+    const wrongCategory={id:"smoke-core-wrong-category",name:"Banana Spice",nameEn:"Banana Spice",nameTh:"",aliases:["ripe bananas"],categoryId:"spices",type:"spices",hidden:false};
+    db.ingredients.push(wrongCategory);
+    ids.WrongCategory=String(wrongCategory.id);
     persist();
     return ids;
   });
   await page.locator(".smart-import-launch button").click();
   const bananaBreadAcceptance=[
+    "Serves: 8–10","Prep time: 5 minutes","Website: https://example.com/banana-bread",
     "Chocolate Chip Banana Bread","Ingredients",
     '* "3 ripe bananas, peeled and mashed"',
     '* "A pinch of salt (ระบุในขั้นตอนวิธีทำ)"',
@@ -1047,13 +1058,24 @@ Storage
     name:item.name,used:item.used,unit:item.usageUnit,matched:!!item.matchId,
     matchId:String(item.matchId||""),prep:item.preparationNote||"",quantityNote:item.quantityNote||"",group:item.groupName||""
   })));
-  assert.equal(bananaBreadRows.length,3,"Banana bread import must produce exactly three ingredient rows.");
+  assert.equal(bananaBreadRows.length,3,"Banana bread import must produce exactly three ingredient rows; recipe header metadata must never become cards.");
+  assert.ok(!bananaBreadRows.some(item=>/serves|prep time|website|8–10|5 minutes/i.test(item.name)),
+    "Serving, timing and source metadata must not become ingredient cards.");
   const bananaRow=bananaBreadRows.find(item=>/banana/i.test(item.name));
   assert.ok(bananaRow,"The banana ingredient must be present.");
   assert.equal(Number(bananaRow.used),3,"Banana quantity must be 3.");
   assert.equal(bananaRow.unit,"pcs","Banana quantity unit must be pcs.");
   assert.match(bananaRow.prep,/peeled and mashed/i,"Banana preparation note must be retained.");
-  assert.ok(bananaRow.matched&&bananaRow.matchId===coreAliasFixture.Banana,"Ripe bananas must auto-match the Banana Library record.");
+  const bananaDebug=await page.evaluate(()=>pendingSmartIngredients.map(item=>({
+    name:item.name,originalName:item.originalName||"",sourceText:item.sourceText||"",preparationNote:item.preparationNote||"",
+    category:window.rbIngredientClassify?.(String(item.originalName||item.sourceText||item.name||"").replace(/^(?:ripe|golden|unsalted|salted)\s+/i,""))||"",
+    matchId:item.matchId||"",candidateIds:item.candidateIds||[],
+    candidates:(window.rbPureSmartCandidates?.(item.name)||[]).map(lib=>({id:lib.id,name:lib.name,categoryId:lib.categoryId||"",systemCategoryId:lib.systemCategoryId||""}))
+  })));
+  assert.ok(bananaRow.matched&&bananaRow.matchId===coreAliasFixture.Banana,
+    "Ripe bananas must auto-match the Banana Library record. Debug: "+JSON.stringify(bananaDebug));
+  assert.notEqual(bananaRow.matchId,coreAliasFixture.WrongCategory,
+    "A fuzzy or alias candidate from another category must never override the valid Banana match.");
   const saltRow=bananaBreadRows.find(item=>/salt/i.test(item.name));
   assert.ok(saltRow&&saltRow.matched&&saltRow.matchId===coreAliasFixture.Salt,"A pinch of salt must auto-match Salt.");
   assert.match(saltRow.quantityNote,/pinch/i,"Pinch must remain an approximate quantity note.");
