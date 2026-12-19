@@ -979,8 +979,14 @@
   window.rbSplitSmartImportSections=function(raw,parser){
     const parse=typeof parser==="function"?parser:window.parseSmartRecipeContent;
     if(typeof parse!=="function")return {content:{},ingredients:[]};
-    const content=parse(String(raw||""))||{};
-    const rows=Array.isArray(content.ingredients)?content.ingredients:[];
+    const source=String(raw||"");
+    const content=parse(source)||{};
+    const lines=source.replace(/\r/g,"").split("\n");
+    const ingredientHeading=lines.findIndex(line=>/^\s*(?:#{1,6}\s*)?(?:ingredients?|วัตถุดิบ|ส่วนผสม)\s*[:：]?\s*$/i.test(String(line||"").trim()));
+    const ingredientSource=ingredientHeading>=0?lines.slice(ingredientHeading+1).join("\n"):source;
+    const ingredientContent=ingredientHeading>=0?(parse(ingredientSource)||{}):content;
+    const rows=Array.isArray(ingredientContent.ingredients)?ingredientContent.ingredients:[];
+    if(ingredientHeading>=0)content.ingredients=rows;
     const ingredients=rows.map(item=>{
       const name=String(item&&item.name||"")
         .replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi," ")
@@ -989,6 +995,7 @@
       return Object.assign({},item,{name});
     }).filter(item=>item.name&&
       !/^(?:https?:\/\/|www\.)/i.test(item.name)&&
+      !/^(?:serves?|servings?|yield|makes|prep\s*time|preparation\s*time|cook\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|calories|nutrition|website|source|url|reference|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|แคลอรี|โภชนาการ)\s*[:：]/i.test(item.name)&&
       !/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)(?:\s|[:：-]|$)/i.test(item.name));
     return {content,ingredients};
   };
