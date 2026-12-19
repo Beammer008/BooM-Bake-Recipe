@@ -69,7 +69,7 @@ const terms=x=>[x.name,x.nameTh,x.nameEn].concat(Array.isArray(x.aliases)?x.alia
 libs.forEach(lib=>{
 const ts=terms(lib),same=!category||category==="others"||!libraryCategory(lib)||libraryCategory(lib)===category;
 if(ts.includes(source)&&same)ranked.push({lib,score:100,reason:"exact"});
-const alias=aliases[source]||aliases[core];if(alias&&ts.includes(norm(alias))&&same)ranked.push({lib,score:96,reason:"bilingual_alias"});
+const aliasEntry=Object.entries(aliases).find(([key])=>norm(key)===source||norm(key)===core);const alias=aliasEntry&&aliasEntry[1];if(alias&&ts.includes(norm(alias))&&same)ranked.push({lib,score:96,reason:"bilingual_alias"});
 const libCore=coreNameOf(lib.nameEn||lib.name||lib.nameTh||"");if(core&&libCore===core&&same)ranked.push({lib,score:92,reason:"normalized_core"});
 const st=new Set(core.split(" ").filter(Boolean)),lt=new Set(libCore.split(" ").filter(Boolean)),overlap=st.size?[...st].filter(t=>lt.has(t)).length/st.size:0;
 if(st.size&&st.size===lt.size&&overlap===1&&same)ranked.push({lib,score:90,reason:"token_overlap"});
