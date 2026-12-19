@@ -1395,27 +1395,63 @@ function parseSmartRecipeIngredients(raw){
 }
 function importSmartIngredients(){
   const raw=$('smartImportText').value.trim();
-  // Every Import attempt starts a fresh batch. A failed parse must never leave
-  // an earlier review batch available for matching or accidental application.
+  // Clear stale review state before every attempt; Cancel and handoff guards remain unchanged.
   pendingSmartIngredients=[];
   pendingSmartRecipeContent=null;
   if(!raw){
     alert('กรุณาวางสูตรที่ต้องการนำเข้าก่อน');
     return;
   }
-  // The live multi-component parser is registered by the final Smart Import module.
-  // Always use that exact parser for the actual Import button, not the legacy parser
-  // declared earlier in this file (which remains only as a compatibility fallback).
+  const urls=raw.match(/(?:https?:\/\/|www\.)[^\s<>()]+/gi)||[];
+  const firstUrl=urls.map(value=>value.replace(/[.,;]+$/,'')).find(Boolean)||'';
+  const withoutUrls=raw.replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi,' ')
+    .replace(/^\s*(?:website|source|recipe source|reference|youtube)\s*[:：]?\s*$/gim,' ')
+    .trim();
+  const noRecipeText=!withoutUrls;
+  if(noRecipeText){
+    $('smartImportReview').hidden=true;
+    $('smartImportEntry').hidden=false;
+    alert('ยังไม่รองรับการดึงสูตรจาก URL อัตโนมัติค่ะ กรุณาวางข้อความสูตรที่มีรายการวัตถุดิบ หรือเพิ่ม URL ในช่อง Website/Source');
+    return;
+  }
+  // Remove URL fragments and non-recipe instructions before parsing, while retaining
+  // the first source URL as metadata rather than allowing it into an ingredient name.
+  const parserInput=raw.split(/\r?\n/).map(line=>{
+    const value=String(line||'').trim();
+    if(/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\s*[:：-]?/i.test(value))return '';
+    return line.replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi,' ')
+      .replace(/\s*(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\s*[:：-]?.*$/i,'')
+      .trim();
+  }).filter(Boolean).join('\n');
   const activeParser=typeof window!=="undefined"&&typeof window.parseSmartRecipeContent==="function"
     ?window.parseSmartRecipeContent
     :parseSmartRecipeContent;
-  const content=activeParser(raw);
-  const parsed=content.ingredients;
+  // smart-import-fixes publishes the shared section splitter; its parser chain
+  // preserves component headings and Method text before ingredient rows are staged.
+  const split=typeof window.rbSplitSmartImportSections==="function"
+    ?window.rbSplitSmartImportSections(parserInput,activeParser)
+    :{content:activeParser(parserInput),ingredients:null};
+  const content=split.content||{};
+  if(firstUrl){
+    if(/(?:youtube\.com|youtu\.be)/i.test(firstUrl))content.youtube=content.youtube||firstUrl;
+    else content.website=content.website||firstUrl;
+  }
+  const candidates=Array.isArray(split.ingredients)?split.ingredients:
+    (Array.isArray(content.ingredients)?content.ingredients:[]);
+  const parsed=candidates.map(item=>{
+    const cleanName=String(item&&item.name||'')
+      .replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi,' ')
+      .replace(/\s*(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)\s*[:：-]?.*$/i,'')
+      .replace(/\s+/g,' ').replace(/^[\s:：,;.-]+|[\s:：,;.-]+$/g,'').trim();
+    return {...item,name:cleanName};
+  }).filter(item=>item.name&&
+    !/^(?:https?:\/\/|www\.)/i.test(item.name)&&
+    !/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|do not copy|please test|test this|source note|note)(?:\s|[:：-]|$)/i.test(item.name));
   pendingSmartRecipeContent=content;
   if(!parsed.length){
     $('smartImportReview').hidden=true;
     $('smartImportEntry').hidden=false;
-    alert('ยังไม่พบรายการวัตถุดิบที่อ่านได้\\nรองรับสูตรภาษาไทยและอังกฤษ เช่น ไข่แดง 4 ฟอง, น้ำตาล 80 กรัม, 225 g butter');
+    alert('ไม่พบรายการวัตถุดิบจริงในข้อความนี้ค่ะ ระบบยังไม่รองรับการดึงสูตรจาก URL อัตโนมัติ กรุณาวางรายการวัตถุดิบพร้อมปริมาณ');
     return;
   }
 
@@ -1429,8 +1465,6 @@ function importSmartIngredients(){
     const categoryCandidates=category?db.ingredients.filter(lib=>
       !lib.hidden&&String(lib.categoryId||lib.type||"").toLowerCase()===String(category).toLowerCase()
     ):[];
-    // Automatic matching remains strict; manual alternatives are limited to the
-    // ingredient's own Library category instead of exposing the whole Library.
     const candidates=recognition&&recognition.brand?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
     const match=item.ingredientId
