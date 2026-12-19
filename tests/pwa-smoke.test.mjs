@@ -2051,13 +2051,13 @@ Storage
 
   const sourceMetadataImport = await page.evaluate(() => {
     openSmartImport();
-    $("smartImportText").value=["Website: https://example.com/recipe","Chocolate Chip Banana Bread","Ingredients","200 g flour","80 g sugar","Method","Mix the ingredients and bake.","Website: https://example.com/footer"].join("\\n");
+    $("smartImportText").value=["Website: https://example.com/recipe","Chocolate Chip Banana Bread","Ingredients","200 g flour","80 g sugar","Method","Mix the ingredients and bake.","Website: https://example.com/footer"].join("\n");
     importSmartIngredients();
     return {name:$("rName").value,names:pendingSmartIngredients.map(item=>item.name),instructions:pendingSmartRecipeContent?.instructions||"",website:pendingSmartRecipeContent?.website||""};
   });
   assert.equal(sourceMetadataImport.name,"Chocolate Chip Banana Bread","A leading Website URL must not populate the recipe title.");
   assert.equal(sourceMetadataImport.names.length,2,"Only measured ingredients should reach review.");
-  assert.doesNotMatch(sourceMetadataImport.instructions,/Website|https?:\\/\\//i,"Source metadata must not enter Method.");
+  assert.doesNotMatch(sourceMetadataImport.instructions,/Website|https?:\/\//i,"Source metadata must not enter Method.");
   assert.equal(sourceMetadataImport.website,"https://example.com/recipe","The first source URL must remain available as recipe metadata.");
   await page.evaluate(()=>closeSmartImport());
 
