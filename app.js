@@ -1551,9 +1551,11 @@ function importSmartIngredients(){
     const coreAliasMatch=isChoice?null:findCoreAliasMatch(sourceName,categoryCandidates);
     const candidates=recognition&&recognition.brand?exactCandidates:
       Array.from(new Map([...exactCandidates,...categoryCandidates].map(lib=>[String(lib.id),lib])).values());
-    const match=item.ingredientId
+    const explicitIdMatch=item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&isValidCategory(x))
-      :(exactCandidates.length===1&&!rebelIsGenericButter(item.name)?exactCandidates[0]:coreAliasMatch);
+      :null;
+    const match=explicitIdMatch||
+      (exactCandidates.length===1&&!rebelIsGenericButter(sourceName)?exactCandidates[0]:coreAliasMatch);
     if(match&&match.name&&String(item.name||"")!==String(match.name)){
       item.originalName=item.originalName||item.name;
       item.name=match.name;
