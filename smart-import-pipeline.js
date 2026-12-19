@@ -3,7 +3,7 @@
 "use strict";
 const clean=v=>String(v==null?"":v).trim();
 const norm=v=>clean(v).normalize("NFKC").toLocaleLowerCase().replace(/[‐‑‒–—]/g,"-").replace(/[×✕]/g,"x").replace(/[()[\]{}]/g," ").replace(/[.,;:!?]/g," ").replace(/[^\p{L}\p{N}%]+/gu," ").replace(/\s+/g," ").trim();
-const metadataKey=/^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|proof(?:ing)?\s*time|temperature|oven\s*temperature|calories|nutrition|website|source|recipe\s*source|url|reference|author|difficulty|equipment|tools|pan|pan\\s*size|tray\\s*size|tin\\s*size|mold\\s*size|batch\\s*weight|dough\\s*weight|total\\s*dough\\s*weight|total\\s*d[eé]trempe\\s*weight|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|อุณหภูมิ|แคลอรี|โภชนาการ|อุปกรณ์|พิมพ์|ถาด|ที่มา)$/i;
+const metadataKey=/^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|proof(?:ing)?\s*time|temperature|oven\s*temperature|calories|nutrition|website|source|recipe\s*source|url|reference|author|difficulty|equipment|tools|pan|pan\s*size|tray\s*size|tin\s*size|mold\s*size|batch\s*weight|dough\s*weight|total\s*dough\s*weight|total\s*d[eé]trempe\s*weight|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|อุณหภูมิ|แคลอรี|โภชนาการ|อุปกรณ์|พิมพ์|ถาด|ที่มา)$/i;
 const methodHeading=/^(?:method|directions?|instructions?|steps?|preparation|procedure|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
 const ingredientHeading=/^(?:ingredients?|ingredient list|วัตถุดิบ|ส่วนผสม|ส่วนประกอบ)$/i;
 const promptNoise=/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|โปรด|กรุณา|copy this|do not copy|please test|test this|source note|instruction|introduction|here is|below is|recipe follows)\b/i;
@@ -41,7 +41,9 @@ function extractIngredient(raw,groupName){
 const original=clean(raw),source=stripMarkers(original);if(!source)return null;let body=source,prep=[];
 body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
 const comma=body.match(/,\s*(.+)$/);if(comma&&prepWords.test(comma[1].trim())){prep.push(comma[1].trim().replace(/^(?:and|&)\s*/i,""));body=body.slice(0,comma.index).trim();}
+const trailingPrep=body.match(/\s+((?:(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded)(?:\s+(?:and|&|then)\s+(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded))*)$/i);if(trailingPrep){prep.push(trailingPrep[1]);body=body.slice(0,trailingPrep.index).trim();}
 const purpose=body.match(/\s+(สำหรับ.+)$/);if(purpose){prep.push(purpose[1].trim());body=body.slice(0,purpose.index).trim();}
+const approximate=body.match(/(?:\s+approximately|\s+approx\.?|\s+about|\s+around|\s+roughly|ประมาณ)$/i);if(approximate)body=body.slice(0,approximate.index).trim();
 let quantityNote="",used="",usageUnit="",name="";
 const pinch=body.match(/^(?:a\s+)?pinch\s+of\s+(.+)$/i),thaiVague=body.match(/^(หยิบมือ|เล็กน้อย)\s*(?:ของ)?\s*(.+)$/),thaiTail=body.match(/^(.+?)\s+(หยิบมือ|เล็กน้อย)$/);
 if(pinch||thaiVague||thaiTail){name=clean((pinch&&pinch[1])||(thaiVague&&thaiVague[2])||(thaiTail&&thaiTail[1])).replace(/[,:;]+$/,"");quantityNote=pinch?(/^a\s+/i.test(body)?"A pinch":"Pinch"):(thaiVague&&thaiVague[1]||thaiTail&&thaiTail[2]);}
