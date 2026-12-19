@@ -2119,6 +2119,31 @@ Storage
   assert.equal(sourceMetadataImport.website,"https://example.com/recipe","The first source URL must remain available as recipe metadata.");
   await page.evaluate(()=>closeSmartImport());
 
+  const recipeMetadataImport = await page.evaluate(() => {
+    openSmartImport();
+    $("smartImportText").value=[
+      "Metadata Test Cake","Serves: 8–10","Prep time: 5 minutes",
+      "Ingredients","200 g flour","80 g sugar","Method","Mix and bake."
+    ].join("\n");
+    importSmartIngredients();
+    return {
+      names:pendingSmartIngredients.map(item=>item.name),
+      metadata:pendingSmartRecipeContent?.recipeMetadata||{},
+      yieldText:pendingSmartRecipeContent?.yieldText||"",
+      prepTime:pendingSmartRecipeContent?.prepTime||"",
+      yieldValue:pendingSmartRecipeContent?.yieldValue||""
+    };
+  });
+  assert.deepEqual(recipeMetadataImport.names,["flour","sugar"],
+    "Serves and Prep time metadata must never reach pendingSmartIngredients.");
+  assert.equal(recipeMetadataImport.yieldText,"8–10",
+    "The full serving range must remain in recipe metadata.");
+  assert.equal(recipeMetadataImport.yieldValue,"8",
+    "A numeric yield value must remain available for the recipe draft handoff.");
+  assert.equal(recipeMetadataImport.prepTime,"5 minutes",
+    "Prep time must be retained separately as recipe metadata.");
+  await page.evaluate(()=>closeSmartImport());
+
   const timelineCheck = await page.evaluate(() => {
     const source = ["TEST RECIPE","Ingredients","100 g flour","Master Execution timeline","Day 1: Prepare the sponge and chill overnight.","Day 2: Whip the cream and assemble the cake.","Method","1. Mix flour with the remaining ingredients.","2. Bake until set and cool completely."].join("\n");
     const parsed = window.parseSmartRecipeContent(source);
