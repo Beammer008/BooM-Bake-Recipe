@@ -67,12 +67,12 @@ function categoryOf(v){try{return categoryKey(typeof window.rbIngredientClassify
 function libraryCategory(x){return categoryKey(x&&(x.systemCategoryId||x.categoryId||x.type||""));}
 function displayLibraryName(lib,source){const sourceKey=norm(source);if(sourceKey.includes(norm("อัลมอนด์ป่น")))return lib.nameEn||lib.name||lib.nameTh||"";const thai=/[\u0E00-\u0E7F]/.test(String(source||""))&&!/[A-Za-z]/.test(String(source||""));return thai?(lib.nameTh||lib.name||lib.nameEn||""):(lib.nameEn||lib.name||lib.nameTh||"");}
 function matchLibrary(name,library){
-const libs=(Array.isArray(library)?library:[]).filter(x=>x&&!x.hidden),source=norm(name),core=coreNameOf(name),category=categoryOf(core||name),ranked=[];
+const libs=(Array.isArray(library)?library:[]).filter(x=>x&&!x.hidden),source=norm(name),core=coreNameOf(name),category=categoryOf(core||name),ranked=[];const resolverIds=new Set();try{const candidateFn=typeof window.rebelSmartCandidates==="function"?window.rebelSmartCandidates:null;const recognizer=typeof window.recognizeRebelIngredient==="function"?window.recognizeRebelIngredient:null;const inputs=[name,core];if(recognizer){const recognized=recognizer(name);if(recognized&&recognized.canonical)inputs.push(recognized.canonical);}if(candidateFn)inputs.filter(Boolean).forEach(input=>{const found=candidateFn(input);if(Array.isArray(found))found.forEach(item=>{if(item&&item.id)resolverIds.add(String(item.id));});});}catch(e){}
 const canonicalTerms=x=>[x.name,x.nameTh,x.nameEn].filter(Boolean).map(norm);
 const aliasTerms=x=>(Array.isArray(x.aliases)?x.aliases:[]).concat(Array.isArray(x.terms)?x.terms:[]).filter(Boolean).map(norm);
 libs.forEach(lib=>{
 const canonical=canonicalTerms(lib),aliasesForLib=aliasTerms(lib),same=!category||category==="others"||!libraryCategory(lib)||libraryCategory(lib)===category;
-if(canonical.includes(source)&&same)ranked.push({lib,score:100,reason:"exact"});
+if(resolverIds.has(String(lib.id))&&same)ranked.push({lib,score:97,reason:"library_resolver"});if(canonical.includes(source)&&same)ranked.push({lib,score:100,reason:"exact"});
 if(aliasesForLib.includes(source)&&same)ranked.push({lib,score:94,reason:"library_alias"});
 const aliasEntry=Object.entries(aliases).find(([key])=>norm(key)===source||norm(key)===core);const alias=aliasEntry&&aliasEntry[1];if(alias&&canonical.includes(norm(alias)))ranked.push({lib,score:96,reason:"bilingual_alias"});
 const libCore=coreNameOf(lib.nameEn||lib.name||lib.nameTh||"");if(core&&libCore===core&&same)ranked.push({lib,score:92,reason:"normalized_core"});
