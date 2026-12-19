@@ -586,8 +586,9 @@ Storage
   assert.equal(await smartReview.count(), 2, "Both source ingredients must remain visible in review.");
   const whippedRow = smartReview.nth(0);
   const whippedSelect = whippedRow.locator("select[data-smart-index]");
+  const whippedDebug = await page.evaluate(() => ({pending:pendingSmartIngredients.map(x=>({name:x.name,coreName:x.coreName,categoryId:x.categoryId,matchId:x.matchId,choice:x.choice,candidateIds:x.candidateIds,sourceText:x.sourceText})),library:db.ingredients.filter(x=>/whipping cream/i.test(String(x.name||""))).map(x=>({id:x.id,name:x.name,type:x.type,categoryId:x.categoryId,hidden:x.hidden,aliases:x.aliases})),dictionary:REBEL_INGREDIENT_DICTIONARY.filter(x=>/whipping cream/i.test(String(x.name||""))).map(x=>({name:x.name,type:x.type,terms:x.terms}))}));
   assert.equal(await whippedSelect.inputValue(), "matched",
-    "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item.");
+    "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item. Debug: "+JSON.stringify(whippedDebug));
   assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
     "The original Thai preparation wording must remain visible in review.");
   const heavyAlternative = await whippedSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
