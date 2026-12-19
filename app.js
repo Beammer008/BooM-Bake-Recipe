@@ -1469,13 +1469,18 @@ function importSmartIngredients(){
     ):[];
     const coreAliasKeys=value=>{
       const ignored=new Set(["ripe","golden","unsalted","salted","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw"]);
-      const tokens=String(value||"").normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;:]/g," ")
-        .split(/\s+/).filter(Boolean).filter(token=>!ignored.has(token));
+      const sourceTokens=String(value||"").normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;:]/g," ")
+        .split(/\s+/).filter(Boolean);
+      const tokens=sourceTokens.filter(token=>!ignored.has(token));
       const variants=[];
-      for(let start=0;start<tokens.length;start++){
-        variants.push(tokens.slice(start).join(" "));
+      if(tokens.length)variants.push(tokens.join(" "));
+      if(tokens.length===1){
+        const last=tokens[0];
+        if(last.length>3&&last.endsWith("s")&&!last.endsWith("ss"))variants.push(last.slice(0,-1));
+      }else if(tokens.length>1&&sourceTokens.some(token=>ignored.has(token))){
         const last=tokens[tokens.length-1];
-        if(start===tokens.length-1&&last.length>3&&last.endsWith("s")&&!last.endsWith("ss"))variants.push(last.slice(0,-1));
+        variants.push(last);
+        if(last.length>3&&last.endsWith("s")&&!last.endsWith("ss"))variants.push(last.slice(0,-1));
       }
       return [...new Set(variants)].sort((a,b)=>b.length-a.length);
     };
