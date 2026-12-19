@@ -54,7 +54,7 @@ assert.ok(liveImportStart>=0&&liveImportEnd>liveImportStart&&/window\.parseSmart
 const urlOnly=parse("https://example.com/recipes/chocolate-cake");
 assert.equal(urlOnly.ingredients.length,0,"A URL alone must not create ingredient rows.");
 assert.equal(urlOnly.website,"https://example.com/recipes/chocolate-cake","A source URL should remain metadata.");
-const cleanSourceText=["Website: https://example.com/recipe","Chocolate Chip Banana Bread","Ingredients","200 g flour","Method","Mix and bake.","Website: https://example.com/footer"].map(line=>line.replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi," ").replace(/^\s*(?:website|recipe\s*source|source|reference|link|url|ที่มา|ลิงก์)\s*[:：-]?\s*/i," ").trim()).filter(Boolean).join("\n");
+const cleanSourceText=["Website: https://example.com/recipe","Chocolate Chip Banana Bread","Ingredients","200 g flour","Method","Mix and bake.","Website: https://example.com/footer"].map(line=>line.replace(/(?:https?:\/\/|www\.)[^\s<>()]+/gi," ").replace(/^\s*(?:website|recipe\s*source|source|reference|link|url|ที่มา|ลิงก์)\s*[:：-]?\s*/i," ").replace(/\s*(?:website|recipe\s*source|source|reference|link|url|ที่มา|ลิงก์)\s*[:：-]?\s*$/i," ").trim()).filter(Boolean).join("\n");
 const sourceLabel=parse(cleanSourceText);
 assert.equal(sourceLabel.recipeName,"Chocolate Chip Banana Bread","A leading Website URL must never become the recipe title.");
 assert.doesNotMatch(sourceLabel.instructions,/Website|https?:\/\//i,"Website labels and URLs must not leak into Method.");
