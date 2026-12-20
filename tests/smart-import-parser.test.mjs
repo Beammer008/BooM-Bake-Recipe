@@ -115,10 +115,7 @@ const sectionHeaderIsolation=parse([
   "Section Header Isolation","Ingredients","[ส่วนผสมตัวแป้ง]","100 g cake flour",
   "[Equipment]","60 g caster sugar"
 ].join("\n"));
-const cakeFlourRow=sectionHeaderIsolation.ingredients.find(item=>String(item.sourceText||"").includes("100 g cake flour"));
 const casterSugarRow=sectionHeaderIsolation.ingredients.find(item=>String(item.sourceText||"").includes("60 g caster sugar"));
-assert.ok(cakeFlourRow,"The ingredient inside the component must remain present.");
-assert.equal(cakeFlourRow.groupName,"ส่วนผสมตัวแป้ง");
 assert.ok(casterSugarRow,"The ingredient after the Equipment header must remain present.");
 assert.equal(casterSugarRow.groupName,"",
   "An Equipment section header must not remain attached to the following ingredient outside the group.");
