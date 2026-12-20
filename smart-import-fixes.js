@@ -739,10 +739,10 @@
       const line=clean(lines[index]);if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").trim();
       const label=norm(stripped.replace(/^\[|\]$/g,""));
-      if(timelineHeading.test(label)){mode="instructions";timelineActive=true;timelineSourceIndexes.add(index);pushMethod("Master execution timeline");continue;}
-      if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}mode="instructions";continue;}
+      if(timelineHeading.test(label)){group="";mode="instructions";timelineActive=true;timelineSourceIndexes.add(index);pushMethod("Master execution timeline");continue;}
+      if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}group="";mode="instructions";continue;}
       if(ingredientHeading.test(label)){timelineActive=false;mode="ingredients";continue;}
-      if(stopHeading.test(label)){timelineActive=false;mode="notes";continue;}
+      if(stopHeading.test(label)){group="";timelineActive=false;mode="notes";continue;}
       const groupHeading=componentLine(stripped,titles);
       if(groupHeading){
         const explicit=groupHeading.match(/^(?:\[LAYER\s*\d+\s*[:：.-]\s*(.+?)\]|(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+))$/i);
@@ -776,6 +776,21 @@
     }
     const rowIdentity=item=>[norm(item&&item.name),String(item&&item.used==null?"":item.used),
       norm(item&&item.usageUnit||item&&item.unit),norm(item&&item.groupName)].join("|");
+    // Reconcile parser-assigned groups with the source section active at each row.
+    // A prior component label must not survive a Method/Notes boundary.
+    const sourceGroups=new Map();
+    ingredientRows.forEach(row=>{
+      const key=norm(row.line);if(!key)return;
+      if(!sourceGroups.has(key))sourceGroups.set(key,row.group||"");
+      else if(sourceGroups.get(key)!==(row.group||""))sourceGroups.set(key,null);
+    });
+    result.ingredients.forEach(item=>{
+      const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText].map(norm).filter(Boolean);
+      const key=sources.find(value=>sourceGroups.has(value));
+      if(!key)return;
+      const sourceGroup=sourceGroups.get(key);
+      if(sourceGroup!==null)item.groupName=sourceGroup;
+    });
     ingredientRows.forEach(row=>{
       if(norm(row.line)===norm(result.recipeName)||/^(?:original recipe|composition|yield|equipment|source|สูตรโดย|total dough weight|target dough weight|total d[eé]trempe weight|total laminated dough weight)\b/i.test(norm(row.line)))return;
       const mini=previous("REBEL BAKER source recovery\nIngredients\n"+row.line)||{};
