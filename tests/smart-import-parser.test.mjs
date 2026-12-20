@@ -122,6 +122,17 @@ assert.equal(casterSugarRow.groupName,"",
 assert.ok(!sectionHeaderIsolation.ingredients.some(item=>/equipment/i.test(item.name||"")||/equipment/i.test(item.groupName||"")),
   "An Equipment section header must never become an ingredient or group label.");
 
+const plainSectionHeaderIsolation=parse([
+  "Plain Section Header Isolation","Ingredients","[ส่วนผสมตัวแป้ง]","100 g cake flour",
+  "Equipment","60 g caster sugar"
+].join("\n"));
+const plainCasterSugarRow=plainSectionHeaderIsolation.ingredients.find(item=>String(item.sourceText||"").includes("60 g caster sugar"));
+assert.ok(plainCasterSugarRow,"The ingredient after a plain Equipment header must remain present.");
+assert.equal(plainCasterSugarRow.groupName,"",
+  "A plain Equipment section header must not remain attached to an ingredient outside the group.");
+assert.ok(!plainSectionHeaderIsolation.ingredients.some(item=>/equipment/i.test(item.name||"")||/equipment/i.test(item.groupName||"")),
+  "A plain Equipment header must never become an ingredient or group label.");
+
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([
   "Test Cake","Ingredients","200 g cake flour","100 g sugar","2 eggs",

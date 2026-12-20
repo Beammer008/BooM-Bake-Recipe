@@ -2297,15 +2297,6 @@ Storage
     clearRecipeDraft();
     newRecipe();
   },matchingSmokeIds);
-  const matchingProbe=await page.evaluate(()=>({
-    water:db.ingredients.filter(item=>/water/i.test(String(item.name||""))||String(item.nameTh||"")==="น้ำ")
-      .map(item=>({id:item.id,name:item.name,nameEn:item.nameEn,nameTh:item.nameTh,categoryId:item.categoryId,type:item.type,hidden:item.hidden})),
-    plain:window.rbSmartImportMatchLibrary("Water",db.ingredients),
-    hot:window.rbSmartImportMatchLibrary("Hot Water",db.ingredients),
-    classes:["butter","kosher salt","dutch-process cocoa powder","chocolate chips"].map(value=>[value,window.rbIngredientClassify(value)]),
-    matches:["Unsalted Butter","Kosher Salt","Dutch-Process Cocoa Powder","Chocolate Chips"].map(value=>[value,window.rbSmartImportMatchLibrary(value,db.ingredients)])
-  }));
-  console.log("SMART IMPORT MATCH PROBE",JSON.stringify(matchingProbe));
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill([
     "Ingredient Matching Smoke",
