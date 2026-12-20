@@ -90,7 +90,8 @@ libs.forEach(lib=>{
 const canonical=canonicalTerms(lib),aliasesForLib=aliasTerms(lib),same=!category||category==="others"||!libraryCategory(lib)||libraryCategory(lib)===category;
 const chocolateChipCanonical=canonical.some(term=>singularizePhrase(term)==="chocolate chip"&&!/\bdark\s+chocolate\b/i.test(term));
 if(chocolateChipSource&&!chocolateChipCanonical)return;
-if(chocolateChipSource&&chocolateChipCanonical&&same)ranked.push({lib,score:101,reason:"specific_chocolate_chips"});
+const chocolateChipScore=canonical.includes("chocolate chips")?102:101;
+if(chocolateChipSource&&chocolateChipCanonical&&same)ranked.push({lib,score:chocolateChipScore,reason:"specific_chocolate_chips"});
 if(resolverIds.has(String(lib.id))&&same)ranked.push({lib,score:97,reason:"library_resolver"});if((canonical.includes(source)||canonical.some(term=>singularizePhrase(term)===sourceSingular))&&same)ranked.push({lib,score:100,reason:"exact"});
 if((aliasesForLib.includes(source)||aliasesForLib.some(term=>singularizePhrase(term)===sourceSingular))&&same)ranked.push({lib,score:94,reason:"library_alias"});
 const aliasEntry=Object.entries(aliases).find(([key])=>norm(key)===source||norm(key)===sourceSingular||singularizePhrase(key)===sourceSingular||norm(key)===core);const alias=aliasEntry&&aliasEntry[1];if(alias&&canonical.some(term=>term===norm(alias)||singularizePhrase(term)===singularizePhrase(alias))&&same)ranked.push({lib,score:96,reason:"bilingual_alias"});

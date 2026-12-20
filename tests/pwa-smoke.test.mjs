@@ -2275,9 +2275,9 @@ Storage
 
   // Import Ingredients matching: descriptors resolve to existing Library records,
   // specific salt/cocoa types remain distinct, and selected dropdown labels are clean.
-  const matchingSmokeIds=["smoke-water-hot","smoke-butter-unsalted","smoke-kosher-salt","smoke-dutch-cocoa","smoke-generic-cocoa","smoke-chocolate-chips","smoke-dark-chocolate"];
+  const matchingSmokeIds=["smoke-water-hot","smoke-butter-unsalted","smoke-kosher-salt","smoke-dutch-cocoa","smoke-generic-cocoa","smoke-chocolate-chips","smoke-dark-chocolate","smoke-chocolate-chip-singular"];
   await page.evaluate(ids=>{
-    const matchingNames=new Set(["water","น้ำ","butter","unsalted butter","เนยจืด","kosher salt","dutch-process cocoa powder","cocoa powder","chocolate chips","dark chocolate"]);
+    const matchingNames=new Set(["water","น้ำ","butter","unsalted butter","เนยจืด","kosher salt","dutch-process cocoa powder","cocoa powder","chocolate chips","chocolate chip","dark chocolate"]);
     const matchingFields=item=>[item.name,item.nameEn,item.nameTh,...(Array.isArray(item.aliases)?item.aliases:[]),...(Array.isArray(item.terms)?item.terms:[])]
       .some(value=>matchingNames.has(String(value||"").trim().toLowerCase()));
     window.__matchingOriginals=db.ingredients.filter(matchingFields);
@@ -2289,7 +2289,8 @@ Storage
       {id:ids[3],name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
       {id:ids[4],name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"others",type:"others",hidden:false},
       {id:ids[5],name:"Chocolate Chips",nameEn:"Chocolate Chips",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
-      {id:ids[6],name:"Dark Chocolate",nameEn:"Dark Chocolate",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false}
+      {id:ids[6],name:"Dark Chocolate",nameEn:"Dark Chocolate",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
+      {id:ids[7],name:"Chocolate Chip",nameEn:"Chocolate Chip",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false}
     );
     persist();
     showPage("dashboard");

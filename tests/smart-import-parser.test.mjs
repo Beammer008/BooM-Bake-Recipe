@@ -2043,6 +2043,7 @@ console.log("PASS: Thai/English Notes and Storage sections remain isolated from 
 pipelineDb.ingredients.push(
   {id:"p-butter",name:"Unsalted Butter",nameEn:"Unsalted Butter",nameTh:"เนยจืด",categoryId:"fats_oils"},
   {id:"p-chocolate-chips",name:"Chocolate Chips",nameEn:"Chocolate Chips",categoryId:"chocolate_cocoa"},
+  {id:"p-chocolate-chip-singular",name:"Chocolate Chip",nameEn:"Chocolate Chip",categoryId:"chocolate_cocoa"},
   {id:"p-dark-chocolate",name:"Dark Chocolate",nameEn:"Dark Chocolate",categoryId:"chocolate_cocoa"},
   {id:"p-kosher-salt",name:"Kosher Salt",nameEn:"Kosher Salt",nameTh:"",categoryId:"spices_seasonings"},
   {id:"p-cocoa-generic",name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"chocolate_cocoa"},
