@@ -4,7 +4,7 @@
 const clean=v=>String(v==null?"":v).trim();
 const norm=v=>clean(v).normalize("NFKC").toLocaleLowerCase().replace(/[‐‑‒–—]/g,"-").replace(/[×✕]/g,"x").replace(/[()[\]{}]/g," ").replace(/[.,;:!?]/g," ").replace(/[^\p{L}\p{M}\p{N}%]+/gu," ").replace(/\s+/g," ").trim();
 const metadataKey=/^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|proof(?:ing)?\s*time|temperature|oven\s*temperature|calories|nutrition|website|source|recipe\s*source|url|reference|author|difficulty|equipment|tools|pan|pan\s*size|tray\s*size|tin\s*size|mold\s*size|batch\s*weight|dough\s*weight|total\s*dough\s*weight|total\s*d[eé]trempe\s*weight|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|อุณหภูมิ|แคลอรี|โภชนาการ|อุปกรณ์|พิมพ์|ถาด|ที่มา)$/i;
-const methodHeading=/^(?:method|directions?|instructions?|steps?|preparation|procedure|assembly|final assembly|decoration\s*(?:&|and)\s*assembly|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
+const methodHeading=/^(?:method(?:\s+\d+(?:\s*[-–]\s*\d+)?)?|directions?|instructions?|steps?|preparation|procedure|assembly|final assembly|decoration\s*(?:&|and)\s*assembly|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
 const ingredientHeading=/^(?:ingredients?|ingredient list|วัตถุดิบ|ส่วนผสม|ส่วนประกอบ)$/i;
  const notesHeading=/^(?:notes?|tips?|baker'?s notes|storage|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
 const promptNoise=/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|โปรด|กรุณา|copy this|do not copy|please test|test this|source note|instruction|introduction|here is|below is|recipe follows)\b/i;
@@ -35,6 +35,7 @@ if(ctx.mode==="method")return {type:"method",raw:line,text:line};
 const measured=new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")?\\s+.+$","i").test(v)||new RegExp("^.+\\s+(?:"+amountPattern+")\\s*(?:"+unitPattern+")$","i").test(v)||new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(v);
 if(/^(?:a\s+)?pinch\s+of\s+.+$/i.test(v)||/^(?:หยิบมือ|เล็กน้อย)\s*(?:ของ)?\s*.+/.test(v)||/(?:หยิบมือ|เล็กน้อย)$/.test(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 if(measured)return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
+if(ctx.mode==="ingredients"&&v.length<=80&&/[:：]\s*$/.test(v))return {type:"section_header",raw:line,text:v.replace(/[:：]\s*$/,"").trim(),section:"subgroup",groupName:ctx.groupName||""};
 if(ctx.mode==="ingredients"&&v.length<=100&&!/[.!?。]$/.test(v)&&!promptNoise.test(v)&&!/^https?:/i.test(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 return {type:"noise",raw:line,text:v};
 }
@@ -103,6 +104,7 @@ const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
 if(br){const label=br[1].trim();group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":"ingredients";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
+const partHeader=heading.match(/^(?:part|component)\s+\d+\s*[:.)-]\s*(.+)$/i);if(partHeader){group=partHeader[1].trim();mode="ingredients";seen=true;classified.push({index,type:"section_header",raw:rawLine,text:group,groupName:group});return;}
 if(methodHeading.test(heading)){mode="method";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
  if(notesHeading.test(heading)){mode="notes";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
 const priorComponent=priorComponents.find(component=>norm(component.title)===norm(heading));if(priorComponent){group=clean(priorComponent.title);mode="ingredients";classified.push({index,type:"section_header",raw:rawLine,text:heading,groupName:group});return;}
