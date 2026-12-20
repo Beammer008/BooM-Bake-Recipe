@@ -2369,7 +2369,6 @@ Storage
   assert.equal(await pluralRows.count(),5,"All five plural ingredient rows must reach Review.");
   const pluralExpected=[["smoke-plural-egg","Egg"],["smoke-plural-banana","Banana"],
     ["smoke-plural-chip","Chocolate Chip"],["smoke-plural-blueberry","Blueberry"],["smoke-plural-berry","Berry"]];
-  console.log("PLURAL MATCH DEBUG",JSON.stringify(await page.evaluate(()=>({rows:pendingSmartIngredients.map(item=>({name:item.name,originalName:item.originalName,sourceText:item.sourceText,sourceOriginalText:item.sourceOriginalText,matchId:item.matchId,matchReason:item.matchReason,matchScore:item.matchScore,candidateIds:item.candidateIds})),direct:window.rbSmartImportMatchLibrary("Berries",db.ingredients)}))));
   for(let i=0;i<pluralExpected.length;i++){
     const select=pluralRows.nth(i).locator("select[data-smart-index]");
     assert.equal(await select.inputValue(),"matched","Plural source ingredient must automatically match "+pluralExpected[i][1]);
