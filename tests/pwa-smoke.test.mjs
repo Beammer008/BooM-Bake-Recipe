@@ -442,7 +442,7 @@ Storage
 * เก็บในตู้เย็นในภาชนะปิดสนิท
 * ก่อนเสิร์ฟพักที่อุณหภูมิห้องประมาณ 10–15 นาที`;
     const parsed=window.parseSmartRecipeContent(source);
-    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name),rows:parsed.ingredients.map(x=>({name:x.name,originalName:x.originalName,sourceOriginalText:x.sourceOriginalText,sourceText:x.sourceText,used:x.used,usageUnit:x.usageUnit,groupName:x.groupName}))};
+    return {groups:Array.from(new Set(parsed.ingredients.map(x=>x.groupName))),method:parsed.instructions,notes:parsed.notes,names:parsed.ingredients.map(x=>x.name)};
   });
   for (const section of ["Almond Joconde Sponge","Coffee Syrup","Coffee Buttercream","Chocolate Ganache","Chocolate Glaze"]) {
     assert.ok(thaiOpera.groups.includes(section), "Thai Opera ingredient section missing: "+section);
@@ -451,7 +451,7 @@ Storage
   assert.ok(thaiOpera.method.includes("Assembly"), "Assembly heading must remain in Method");
   assert.ok(!thaiOpera.groups.includes("เรียงชั้นตามลำดับ"), "Thai assembly instructions must not become ingredient components.");
   assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
-  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term. Parsed: "+JSON.stringify(thaiOpera));
+  assert.ok(thaiOpera.names.includes("Almond Flour"),"Ground almond must normalize to the canonical Almond Flour Library term.");
   assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term.");
 
   // End-to-end Smart Import: compact Thai connector quantities must stay separate,
