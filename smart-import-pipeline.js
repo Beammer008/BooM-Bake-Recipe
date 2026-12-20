@@ -116,7 +116,7 @@ const source=String(raw||"");const priorParsing=!!window.rbSmartImportParsing;wi
 let mode="auto",group="",seen=false;const rows=[],methods=[],metadata={...(base.recipeMetadata||{})},classified=[];
 lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
-if(br){const label=br[1].replace(/[:：]\s*$/,"").trim(),metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":"ingredients";classified.push({index,...(mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:classifyLine(rawLine,{mode,groupName:group}))});return;}
+if(br){const label=br[1].replace(/[:：]\s*$/,"").trim(),metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":"ingredients";classified.push({index,...(mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:metadataHeader?{type:"metadata",raw:rawLine,text:rawLine,section:"metadata"}:classifyLine(rawLine,{mode,groupName:group}))});return;}
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
 const partHeader=heading.match(/^(?:part|component)\s+\d+\s*[:.)-]\s*(.+)$/i);if(partHeader){group=partHeader[1].trim();mode="ingredients";seen=true;classified.push({index,type:"section_header",raw:rawLine,text:group,groupName:group});return;}
@@ -152,7 +152,7 @@ seen=true;return;
 const parsed=extractIngredient(rawLine,group);if(parsed){const sourceIngredientName=parsed.name;
 const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)))||priorRows.find(old=>{const legacyName=old.originalName||old.name;return !!legacyName&&norm(legacyName)===norm(parsed.name)&&Number(old.used)===Number(parsed.used)&&norm(old.usageUnit||"")===norm(parsed.usageUnit||"")&&(!group||norm(old.groupName||old.subRecipeName||"")===norm(group));});
 if(prior){
-if(!parsed.groupName)parsed.groupName=prior.groupName||prior.subRecipeName||"";
+if(!parsed.groupName){const priorGroup=prior.groupName||prior.subRecipeName||"";parsed.groupName=/^(?:equipment|tools|อุปกรณ์)$/i.test(priorGroup)?"":priorGroup;}
 if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;
 if(prior.originalName)parsed.originalName=prior.originalName;
 if(prior.suggestedBrand)parsed.suggestedBrand=prior.suggestedBrand;
