@@ -2004,8 +2004,8 @@ console.log("PASS: Thai/English Notes and Storage sections remain isolated from 
 pipelineDb.ingredients.push(
   {id:"p-butter",name:"Butter",nameEn:"Butter",nameTh:"เนยจืด",categoryId:"fats_oils"},
   {id:"p-kosher-salt",name:"Kosher Salt",nameEn:"Kosher Salt",nameTh:"",categoryId:"spices_seasonings"},
-  {id:"p-cocoa-generic",name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"others"},
-  {id:"p-cocoa-dutch",name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",nameTh:"",categoryId:"others"}
+  {id:"p-cocoa-generic",name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"chocolate_cocoa"},
+  {id:"p-cocoa-dutch",name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",nameTh:"",categoryId:"chocolate_cocoa"}
 );
 const ingredientIdentityRegression=parse([
   "Library Matching Regression","Ingredients",
