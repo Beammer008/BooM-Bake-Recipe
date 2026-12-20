@@ -2285,7 +2285,7 @@ Storage
     db.ingredients.push(
       {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"water_liquids",type:"water_liquids",hidden:false},
       {id:ids[1],name:"Unsalted Butter",nameEn:"Unsalted Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
-      {id:ids[2],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"spices_seasonings",type:"spices_seasonings",hidden:false},
+      {id:ids[2],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"salt",type:"salt",hidden:false},
       {id:ids[3],name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
       {id:ids[4],name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"others",type:"others",hidden:false},
       {id:ids[5],name:"Chocolate Chips",nameEn:"Chocolate Chips",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
