@@ -1970,8 +1970,9 @@ Storage
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const hiddenHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
+  const hiddenHoneyDebug=await page.evaluate(()=>({pending:pendingSmartIngredients.map(item=>({name:item.name,originalName:item.originalName,matchId:item.matchId,choice:item.choice,reason:item.matchReason})),honey:db.ingredients.filter(item=>/honey|น้ำผึ้ง/i.test([item.name,item.nameEn,item.nameTh,...(item.aliases||[]),...(item.terms||[])].join(" "))).map(item=>({id:item.id,name:item.name,nameEn:item.nameEn,nameTh:item.nameTh,hidden:!!item.hidden,aliases:item.aliases,terms:item.terms}))}));
   assert.equal(await hiddenHoneyRow.locator("select[data-smart-index]").inputValue(),"recipe",
-    "A hidden Honey record must not be offered as an automatic Smart Import match.");
+    "A hidden Honey record must not be offered as an automatic Smart Import match. Debug: "+JSON.stringify(hiddenHoneyDebug));
   assert.equal(await hiddenHoneyRow.locator("input.rb-smart-library-search").count(),1,
     "A hidden match must remain unresolved and show the inline category-scoped search.");
   assert.equal(await page.evaluate(id=>!!db.ingredients.find(item=>String(item.id)===String(id))?.hidden,hiddenHoneyState.id),true,
