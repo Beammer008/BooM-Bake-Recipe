@@ -2180,6 +2180,35 @@ Storage
       "PWA must preserve weighted Method text in recipe instructions: " + phrase);
   }
 
+  const structuralGateSmoke = await page.evaluate(() => {
+    const parsed=window.parseSmartRecipeContent([
+      "Structural Gate Smoke","Ingredients","PHASE 1","PART 1B","Vanilla extract",
+      "150 g flour","100 g unsalted butter, softened",
+      "1/8 tsp coarse kosher salt","45 ml hot water",
+      "Mix the dough with 60 ml water and rest.",
+      "Bake at 180°C for 20 minutes.","Equipment","60 g sugar"
+    ].join("\n"));
+    return {coreNames:parsed.ingredients.map(item=>item.coreName),groups:parsed.ingredients.map(item=>item.groupName),
+      instructions:parsed.instructions,header:window.rbClassifySmartImportLine("PHASE 1").type,
+      method:window.rbClassifySmartImportLine("divide dough into 200 g portions and chill").type};
+  });
+  assert.deepEqual(structuralGateSmoke.coreNames,["flour","unsalted butter","kosher salt","water"],
+    "PWA must stage only measured ingredient lines and reject headers/methods/out-of-section rows.");
+  assert.notEqual(structuralGateSmoke.header,"ingredient_candidate","PHASE headers must not become ingredient cards.");
+  assert.equal(structuralGateSmoke.method,"method","A method verb must override a numeric amount.");
+  assert.match(structuralGateSmoke.instructions,/Mix the dough with 60 ml water and rest/);
+  assert.match(structuralGateSmoke.instructions,/Bake at 180°C for 20 minutes/);
+  const structuralGroupSmoke=await page.evaluate(()=>{
+    const parsed=window.parseSmartRecipeContent([
+      "Structural Group Smoke","[LAYER 1: Dough]","Ingredients","100 g flour",
+      "[Equipment]","60 g sugar","Method","Mix the dough."
+    ].join("\n"));
+    return {rows:parsed.ingredients.map(item=>({coreName:item.coreName,groupName:item.groupName})),instructions:parsed.instructions};
+  });
+  assert.deepEqual(structuralGroupSmoke.rows,[{coreName:"flour",groupName:"Dough"}],
+    "PWA must clear the previous group at Equipment and keep only the active component's ingredients.");
+  assert.match(structuralGroupSmoke.instructions,/Mix the dough/);
+
   await page.evaluate(()=>newRecipe());
 
   const sourceMetadataImport = await page.evaluate(() => {
@@ -2303,13 +2332,16 @@ Storage
     "Ingredients",
     "45 ml hot water",
     "60 g water",
-    "100 g Unsalted Butter",
+    "100 g Unsalted Butter, softened (room temperature)",
     "1/8 tsp coarse kosher salt",
     "12 g Dutch-Process Cocoa Powder",
     "60 g dark chocolate chips"
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const prepNoteSmoke=await page.evaluate(()=>pendingSmartIngredients.map(item=>item.prep_note||item.preparationNote||""));
+  assert.match(prepNoteSmoke[2],/softened/i,"Core noun extraction must move comma modifiers into prep_note.");
+  assert.match(prepNoteSmoke[2],/room temperature/i,"Parenthetical preparation text must be retained in prep_note.");
   const ingredientMatchRows=page.locator("#smartImportReviewList .smart-review-item");
   assert.equal(await ingredientMatchRows.count(),6,"All six ingredient matching cases must appear in Import Ingredients.");
   const expectedMatching=[

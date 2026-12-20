@@ -1347,8 +1347,9 @@ const methodSafety=fixedMethodParser([
   "Fruit Tart","Ingredients",
   "100 g mango","80 g sugar","2 eggs","Vanilla extract"
 ].join("\n"));
-assert.equal(methodSafety.ingredients.length,4,"Legitimate unmeasured ingredient names must not be removed by method detection.");
-console.log("PASS: English/Thai method continuations are recovered without dropping legitimate ingredient names.");
+assert.equal(methodSafety.ingredients.length,4,"Legacy method parser should retain unquantified candidates for the final pipeline gate.");
+assert.ok(methodSafety.ingredients.some(item=>item.name==="Vanilla extract"));
+console.log("PASS: English/Thai method continuations are recovered and unmeasured names are blocked by the strict gate.");
 
 
 // 10.5.1 regression: Thai instructions must not leak into ingredient rows.
@@ -1896,7 +1897,7 @@ for(const title of ["Joconde Sponge Sheets","Chocolate Ganache","Coffee Buttercr
   assert.ok(operaRoyal.components.some(c=>c.title===title),"Royal Opéra component missing: "+title);
 }
 assert.ok(operaRoyal.ingredients.some(x=>/coffee extract/i.test(x.name)),
-  "Unquantified coffee extract must remain visible as an ingredient requiring quantity review.");
+  "The legacy parser layer preserves this candidate; the final pipeline applies the strict measured-only gate.");
 assert.ok(!operaRoyal.ingredients.some(x=>/^(?:electric mixer|two swiss roll|palette knife|thermometer)$/i.test(x.name)),
   "Equipment must not become costable ingredients.");
 for(const phrase of ["Preheat the oven","Beat eggs, icing sugar","Boil the cream","Boil sugar and water","Mix coffee with water","alternate ganache with buttercream","Trim with a hot dry knife"]) {
@@ -2146,3 +2147,73 @@ for(const term of ["molasses","couscous","hummus","process"]){
 }
 pipelineDb.ingredients=pipelineDb.ingredients.filter(x=>!String(x.id).startsWith("plural-"));
 console.log("PASS: method-heading and no-heading isolation; plural ingredient matching and singular-safe exceptions.");
+
+
+// Structural rules are enforced by the final four-layer pipeline.
+const structuralClassifier=window.rbSmartImportClassifyLine;
+assert.equal(typeof structuralClassifier,"function","The final pipeline classifier must be published.");
+const role=line=>structuralClassifier(line,{mode:"ingredients"}).type;
+for(const header of ["PHASE 1","PART 1B","Cake Formula","Vanilla extract"])
+  assert.notEqual(role(header),"ingredient_candidate",header+" must never become an ingredient.");
+assert.equal(role("Equipment"),"metadata");
+assert.equal(role("150 g flour"),"ingredient_candidate");
+assert.equal(role("1/8 tsp coarse kosher salt"),"ingredient_candidate");
+assert.equal(role("A pinch of salt"),"ingredient_candidate");
+assert.equal(role("Salt to taste"),"ingredient_candidate");
+const coreNameOf=window.rbSmartImportPipeline.coreNameOf;
+assert.equal(coreNameOf("eggs"),"egg");
+assert.equal(coreNameOf("berries"),"berry");
+assert.equal(coreNameOf("chocolate chips"),"chocolate chip");
+assert.equal(coreNameOf("dark chocolate chips"),"chocolate chip");
+assert.equal(coreNameOf("hot water"),"water");
+assert.equal(coreNameOf("coarse kosher salt"),"kosher salt");
+assert.equal(coreNameOf("unsalted butter, softened"),"unsalted butter");
+const corePrep=window.rbSmartImportExtractIngredient("100 g Unsalted Butter, softened (room temperature)");
+assert.equal(corePrep.coreName,"unsalted butter");
+assert.match(corePrep.prep_note,/softened/i);
+assert.match(corePrep.prep_note,/room temperature/i);
+const chipsCore=window.rbSmartImportExtractIngredient("60 g dark chocolate chips");
+assert.equal(chipsCore.coreName,"chocolate chip");
+const saltCore=window.rbSmartImportExtractIngredient("1/8 tsp coarse kosher salt");
+assert.equal(saltCore.coreName,"kosher salt");
+const waterCore=window.rbSmartImportExtractIngredient("45 ml hot water");
+assert.equal(waterCore.coreName,"water");
+for(const method of [
+  "divide dough into 200 g portions and chill",
+  "Mix the dough with 60 ml water and rest.",
+  "พักแป้ง 30 นาที",
+  "รีดให้เหลือ 5 mm แล้วพัก 20 นาที",
+  "Bake at 180°C for 20 minutes.",
+  "Bake at 350°F for 20 minutes.",
+  "Mix the dough until smooth."
+]) assert.equal(role(method),"method",method+" must override its numeric quantity or time.");
+
+const structuralGateRegression=parse([
+  "Structural Gate Regression","Ingredients","PHASE 1","PART 1B","Vanilla extract",
+  "150 g flour","100 g unsalted butter, softened (room temperature)",
+  "1/8 tsp coarse kosher salt","45 ml hot water","Salt to taste","A pinch of salt",
+  "divide dough into 200 g portions and chill",
+  "Mix the dough with 60 ml water and rest.",
+  "Bake at 180°C for 20 minutes."
+].join("\n"));
+assert.deepEqual(structuralGateRegression.ingredients.map(item=>item.coreName),
+  ["flour","unsalted butter","kosher salt","water","salt","salt"],
+  "Only measured lines and explicit pinch/to-taste quantity markers may become ingredient rows.");
+const butterPrep=structuralGateRegression.ingredients.find(item=>item.coreName==="unsalted butter");
+assert.match(butterPrep.prep_note,/softened/i);
+assert.match(butterPrep.prep_note,/room temperature/i);
+for(const phrase of ["divide dough into 200 g portions and chill","Mix the dough with 60 ml water and rest.","Bake at 180°C for 20 minutes."])
+  assert.ok(structuralGateRegression.instructions.includes(phrase),"Method override must preserve the complete source line: "+phrase);
+
+const structuralGroupIsolation=parse([
+  "Structural Group Isolation","[LAYER 1: Dough]","Ingredients","100 g flour",
+  "[Equipment]","60 g sugar","Method","Mix the dough."
+].join("\n"));
+assert.equal(structuralGroupIsolation.ingredients.length,1,
+  "Measured rows outside the active Ingredients group must not become ingredient cards.");
+assert.equal(structuralGroupIsolation.ingredients[0].groupName,"Dough",
+  "The active component header must stay attached only to rows inside its group.");
+assert.doesNotMatch(JSON.stringify(structuralGroupIsolation.ingredients),/Equipment|60 g sugar/,
+  "A stop/header section must not leak its label or following rows into the prior group.");
+assert.match(structuralGroupIsolation.instructions,/Mix the dough/);
+console.log("PASS: strict measured-only gate, method override, core noun extraction, and section isolation.");

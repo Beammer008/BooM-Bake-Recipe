@@ -1488,14 +1488,34 @@ function importSmartIngredients(){
   pendingSmartIngredients=parsed.map(item=>{
     const isChoice=item.choiceType==="one-of"&&Array.isArray(item.alternatives)&&item.alternatives.length>1;
     const originalSourceName=String(item.originalName||"").trim();
-    const rawSourceName=originalSourceName&&originalSourceName.toLowerCase()!==String(item.name||"").trim().toLowerCase()
-      ?originalSourceName:String(item.sourceText||item.sourceOriginalText||originalSourceName||item.name||"");
-    const sourceName=rawSourceName.replace(/^[-*•]\s*/,"")
-      .replace(/^["'“”‘’]+|["'“”‘’]+$/g,"")
-      .replace(/^(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞])\s*(?:g|grams?|kg|ml|milliliters?|l|liters?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|กรัม|มล\.?|ช้อนชา|ช้อนโต๊ะ|ฟอง|ชิ้น)?\s+/i,"")
-      .replace(/,\s*(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|toasted|roasted|cooled|divided|drained|rinsed|dried|room[- ]temperature).*$/i,"")
-      .replace(/^(?:a\s+)?pinch\s+of\s+/i,"").replace(/\s+/g," ").trim();
-    const categorySource=sourceName.replace(/^(?:unsalted|salted|ripe|golden|softened|melted|beaten|peeled|chopped|mashed|fresh|large|small|medium|organic|raw)\s+/i,"");
+    const rawSourceName=String(item.sourceOriginalText||item.sourceText||originalSourceName||item.name||"");
+    const singularizeWord=word=>{
+      const value=String(word||"");
+      if(value.length>4&&/ies$/i.test(value))return value.replace(/ies$/i,"y");
+      if(value.length>4&&/(?:ches|shes|xes|zes|sses)$/i.test(value))return value.replace(/es$/i,"");
+      if(value.length>3&&/s$/i.test(value)&&!/(?:ss|us|is|ese)$/i.test(value))return value.slice(0,-1);
+      return value;
+    };
+    const extractCoreNoun=value=>{
+      let text=String(value||"").replace(/^[-*•]\s*/,"").replace(/^["'“”‘’]+|["'“”‘’]+$/g,"").trim();
+      const notes=[];
+      text=text.replace(/\(([^)]*)\)/g,(_,note)=>{if(note.trim())notes.push(note.trim());return " ";});
+      const comma=text.indexOf(",");
+      if(comma>=0){const note=text.slice(comma+1).trim();if(note)notes.push(note);text=text.slice(0,comma);}
+      text=text.replace(/^(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½⅓⅔¼¾⅛⅜⅝⅞]|[๐-๙]+(?:\/[๐-๙]+)?)\s*(?:g|grams?|kg|kilograms?|mg|ml|milliliters?|millilitres?|l|liters?|litres?|tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|lb|lbs|pcs?|pieces?|each|ea|batch(?:es)?|pinch(?:es)?|handfuls?|กรัม|กิโลกรัม|มล\.?|ลิตร|ช้อนชา|ชช\.?|ช้อนโต๊ะ|ชต\.?|ถ้วย|ฟอง|ชิ้น)?\s+/i,"");
+      text=text.replace(/^(?:(?:a|an|one)\s+)?(?:pinch|handful|dash|splash)\s+of\s+/i,"");
+      text=text.replace(/\s+(?:to taste|as needed|ตามชอบ|หยิบมือ|เล็กน้อย|พอประมาณ)$/i,match=>{notes.push(match.trim());return " ";});
+      text=text.replace(/เคี่ยวจนเป็นสีน้ำตาล/g,match=>{notes.push(match);return " ";});
+      text=text.replace(/\bdark(?=\s+chocolate\s+chips?\b)/ig,match=>{notes.push(match);return " ";});
+      text=text.replace(/\b(?:hot|warm|cold|softened|melted|coarse|fine|active)\b/ig,match=>{notes.push(match);return " ";});
+      text=text.replace(/\s+/g," ").trim().split(/\s+/).map(singularizeWord).join(" ");
+      return {name:text,prepNote:notes.join("; ")};
+    };
+    const core=extractCoreNoun(rawSourceName);
+    const sourceName=core.name||String(item.name||"").trim();
+    item.prep_note=[...new Set([item.prep_note,item.preparationNote,core.prepNote].filter(Boolean).flatMap(value=>String(value).split(/;\s*/).map(part=>part.trim()).filter(Boolean)))].join("; ");
+    item.preparationNote=item.prep_note;
+    const categorySource=sourceName.replace(/^(?:unsalted|salted)\s+/i,"");
     const category=!isChoice&&typeof window.rbIngredientClassify==="function"
       ?window.rbIngredientClassify(categorySource):"";
     const normalizeMatchCategory=value=>{
@@ -1518,10 +1538,11 @@ function importSmartIngredients(){
       normalizeMatchCategory(category)!=="others"&&isValidCategory(lib)
     ):[];
     const coreAliasKeys=value=>{
-      const ignored=new Set(["ripe","golden","unsalted","salted","softened","melted","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw"]);
+      const ignored=new Set(["ripe","golden","beaten","peeled","chopped","mashed","fresh","large","small","medium","organic","raw","hot","warm","cold","softened","melted","coarse","fine","active"]);
+      const singularizeToken=token=>token.length>4&&/ies$/.test(token)?token.replace(/ies$/,"y"):token.length>4&&/(?:ches|shes|xes|zes|sses)$/.test(token)?token.replace(/es$/,""):token.length>3&&/s$/.test(token)&&!/(?:ss|us|is|ese)$/.test(token)?token.slice(0,-1):token;
       const sourceTokens=String(value||"").normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;:]/g," ")
         .split(/\s+/).filter(Boolean);
-      const tokens=sourceTokens.filter(token=>!ignored.has(token));
+      const tokens=sourceTokens.filter(token=>!ignored.has(token)).map(singularizeToken);
       const variants=[];
       if(tokens.length)variants.push(tokens.join(" "));
       if(tokens.length===1){
@@ -1538,7 +1559,7 @@ function importSmartIngredients(){
       const variants=coreAliasKeys(name),ranked=[];
       scopedLibrary.forEach(lib=>{
         const terms=[lib.name,lib.nameTh,lib.nameEn].concat(Array.isArray(lib.aliases)?lib.aliases:[])
-          .filter(Boolean).map(value=>String(value).normalize("NFKC").toLowerCase().replace(/[.,()]/g," ").replace(/\s+/g," ").trim());
+          .filter(Boolean).map(value=>String(value).normalize("NFKC").toLowerCase().replace(/[.,()]/g," ").replace(/\s+/g," ").trim().split(/\s+/).map(token=>token.length>4&&/ies$/.test(token)?token.replace(/ies$/,"y"):token.length>4&&/(?:ches|shes|xes|zes|sses)$/.test(token)?token.replace(/es$/,""):token.length>3&&/s$/.test(token)&&!/(?:ss|us|is|ese)$/.test(token)?token.slice(0,-1):token).join(" "));
         let score=0;
         variants.forEach(variant=>{if(terms.includes(variant))score=Math.max(score,variant.length);});
         if(score)ranked.push({lib,score});
@@ -1554,8 +1575,8 @@ function importSmartIngredients(){
     const explicitIdMatch=item.ingredientId
       ?db.ingredients.find(x=>String(x.id)===String(item.ingredientId)&&isValidCategory(x))
       :null;
-    const match=explicitIdMatch||
-      (exactCandidates.length===1&&!rebelIsGenericButter(sourceName)?exactCandidates[0]:coreAliasMatch);
+    const match=explicitIdMatch||coreAliasMatch||
+      (exactCandidates.length===1&&!rebelIsGenericButter(sourceName)?exactCandidates[0]:null);
     if(match&&match.name&&String(item.name||"")!==String(match.name)){
       item.originalName=item.originalName||item.name;
       item.name=match.name;
