@@ -101,7 +101,7 @@ const fallback=dictionary.filter(x=>x&&x.name&&!existing.has(norm(x.name))).map(
 return actual.concat(fallback);
 }
 function parsePipeline(raw){
-const source=String(raw||""),base=previousParser(source)||{},priorRows=Array.isArray(base.ingredients)?base.ingredients.slice():[],priorComponents=Array.isArray(base.components)?base.components.slice():[],lines=source.replace(/\r/g,"").split("\n");
+const source=String(raw||"");const priorParsing=!!window.rbSmartImportParsing;window.rbSmartImportParsing=true;let base;try{base=previousParser(source)||{};}finally{window.rbSmartImportParsing=priorParsing;}const priorRows=Array.isArray(base.ingredients)?base.ingredients.slice():[],priorComponents=Array.isArray(base.components)?base.components.slice():[],lines=source.replace(/\r/g,"").split("\n");
 let mode="auto",group="",seen=false;const rows=[],methods=[],metadata={...(base.recipeMetadata||{})},classified=[];
 lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
