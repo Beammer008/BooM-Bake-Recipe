@@ -2098,7 +2098,7 @@ const noHeadingMethodRegression=parse([
 assert.deepEqual(noHeadingMethodRegression.ingredients.map(x=>x.name),
   ["Egg","Banana","Chocolate Chip","Blueberry","Berry"],
   "Method sentences without a heading must never enter the ingredient cards.");
-assert.equal(noHeadingMethodRegression.ingredients.length,4);
+assert.equal(noHeadingMethodRegression.ingredients.length,5);
 assert.match(noHeadingMethodRegression.instructions,/Preheat the oven/i);
 assert.match(noHeadingMethodRegression.instructions,/Mix the dry ingredients/i);
 assert.match(noHeadingMethodRegression.instructions,/Bake at 180°C/i);
@@ -2113,7 +2113,8 @@ assert.match(headedMethodRegression.instructions,/Mix until combined/);
 assert.match(headedMethodRegression.instructions,/อุ่นเตาอบที่ 180°C/);
 for(const [source,id,canonical] of [
   ["3 eggs","plural-egg","Egg"],["2 ripe bananas","p-banana","Banana"],
-  ["100 g chocolate chips","plural-chip","Chocolate Chip"],["150 g blueberries","plural-blueberry","Blueberry"]
+  ["100 g chocolate chips","plural-chip","Chocolate Chip"],["150 g blueberries","plural-blueberry","Blueberry"],
+  ["150 g berries","plural-berry","Berry"]
 ]){
   const parsed=parse("Plural Library Regression\nIngredients\n"+source);
   assert.equal(parsed.ingredients[0]?.name,canonical,
