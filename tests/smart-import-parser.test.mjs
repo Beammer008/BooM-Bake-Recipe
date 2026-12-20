@@ -1965,6 +1965,27 @@ assert.equal(window.rbSmartImportClassifyLine("Serves: 8").type,"metadata");
 assert.equal(window.rbSmartImportClassifyLine("https://example.com/recipe").type,"noise");
 assert.equal(window.rbSmartImportClassifyLine("Mix the batter and bake.").type,"method");
 assert.equal(window.rbSmartImportClassifyLine("100 g bread flour").type,"ingredient_candidate");
+
+assert.equal(window.rbSmartImportClassifyLine("แบ่งแป้ง 150 g พักไว้",{mode:"ingredients"}).type,"method",
+  "Thai action-first method lines must win over trailing gram measurements.");
+assert.equal(window.rbSmartImportClassifyLine("รีดให้เหลือ 5 mm แล้วพัก 20 นาที",{mode:"ingredients"}).type,"method",
+  "Thai rolling, sequence and timed-rest sentences must be classified as Method.");
+assert.equal(window.rbSmartImportClassifyLine("divide dough into 200 g portions and chill",{mode:"ingredients"}).type,"method",
+  "English divide/portion/chill instructions must remain Method despite a trailing weight.");
+assert.equal(window.rbSmartImportClassifyLine("150 g unsalted butter",{mode:"ingredients"}).type,"ingredient_candidate",
+  "Quantity-first ingredient rows must remain ingredients.");
+assert.equal(window.rbSmartImportClassifyLine("เนยจืด: 150 กรัม",{mode:"ingredients"}).type,"ingredient_candidate",
+  "Thai ingredient-name-first measured rows must remain ingredients.");
+const weightedMethodRegression=parse([
+  "Weighted Method Regression","Ingredients","150 g unsalted butter","เนยจืด: 150 กรัม",
+  "แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที",
+  "divide dough into 200 g portions and chill"
+].join("\n"));
+assert.deepEqual(weightedMethodRegression.ingredients.map(item=>item.name),["Unsalted Butter","เนยจืด"],
+  "Only the two measured ingredient lines may reach ingredient review; weighted Method sentences must be excluded.");
+for(const phrase of ["แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที","divide dough into 200 g portions and chill"])
+  assert.ok(weightedMethodRegression.instructions.includes(phrase),"Weighted method text must be retained in instructions: "+phrase);
+
 for(const [source,id] of [["ripe bananas","p-banana"],["golden caster sugar","p-caster"],["แป้งขนมปัง","p-bread"],["น้ำมันมะกอก","p-oil"],["salt","p-salt"],["water","p-water"],["อัลมอนด์ป่น","p-almond"],["espresso","p-coffee"]]){
   assert.equal(window.rbSmartImportMatchLibrary(source,pipelineDb.ingredients).match?.id,id,"Expected confidence-scored Library match for "+source);
 }
