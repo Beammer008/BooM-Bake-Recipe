@@ -2035,3 +2035,53 @@ assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",[
 assert.ok(!smartPipeline.includes("จับคู่แล้ว · "),
   "Matched dropdown labels must not include the obsolete matched prefix.");
 console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, Dutch-Process cocoa specificity and clean matched labels.");
+
+
+// Method isolation and English plural Library matching regressions.
+const pluralLibrary=[
+  {id:"plural-egg",name:"Egg",nameEn:"Egg"},
+  pipelineDb.ingredients.find(item=>String(item.id)==="p-banana"),
+  {id:"plural-chip",name:"Chocolate Chip",nameEn:"Chocolate Chip"},
+  {id:"plural-blueberry",name:"Blueberry",nameEn:"Blueberry"}
+];
+pipelineDb.ingredients.push(...pluralLibrary.filter(item=>!pipelineDb.ingredients.some(existing=>String(existing.id)===String(item.id))));
+const noHeadingMethodRegression=parse([
+  "Method Isolation Without Heading","Ingredients",
+  "3 eggs","2 ripe bananas","100 g chocolate chips","150 g blueberries",
+  "Preheat the oven to 180°C for 10 minutes.",
+  "Mix the dry ingredients until combined.",
+  "Bake at 180°C for 25 minutes."
+].join("\n"));
+assert.deepEqual(noHeadingMethodRegression.ingredients.map(x=>x.name),
+  ["Egg","Banana","Chocolate Chip","Blueberry"],
+  "Method sentences without a heading must never enter the ingredient cards.");
+assert.equal(noHeadingMethodRegression.ingredients.length,4);
+assert.match(noHeadingMethodRegression.instructions,/Preheat the oven/i);
+assert.match(noHeadingMethodRegression.instructions,/Mix the dry ingredients/i);
+assert.match(noHeadingMethodRegression.instructions,/Bake at 180°C/i);
+const headedMethodRegression=parse([
+  "Method Isolation With Heading","Ingredients","100 g flour",
+  "Instructions:","Mix until combined.","Bake at 180°C for 25 minutes.",
+  "วิธีทำ:","อุ่นเตาอบที่ 180°C เป็นเวลา 10 นาที","นำไปอบจนเข้ากัน"
+].join("\n"));
+assert.deepEqual(headedMethodRegression.ingredients.map(x=>x.name),["Flour"],
+  "Instructions and Thai วิธีทำ headings must immediately stop ingredient collection.");
+assert.match(headedMethodRegression.instructions,/Mix until combined/);
+assert.match(headedMethodRegression.instructions,/อุ่นเตาอบที่ 180°C/);
+for(const [source,id,canonical] of [
+  ["3 eggs","plural-egg","Egg"],["2 ripe bananas","p-banana","Banana"],
+  ["100 g chocolate chips","plural-chip","Chocolate Chip"],["150 g blueberries","plural-blueberry","Blueberry"]
+]){
+  const parsed=parse("Plural Library Regression\nIngredients\n"+source);
+  assert.equal(parsed.ingredients[0]?.name,canonical,
+    source+" must resolve to the singular Library canonical name.");
+  const sourceName=source.replace(/^\d+(?:\.\d+)?\s*/,"").replace(/^(?:g\s+)?/,"").replace(/^ripe\s+/,"");
+  assert.equal(window.rbSmartImportMatchLibrary(sourceName,pluralLibrary).match?.id,id,
+    source+" must match its singular Library record.");
+}
+for(const term of ["molasses","couscous","hummus","process"]){
+  assert.equal(window.rbSmartImportMatchLibrary(term,[{id:term,name:term}]).match?.id,term,
+    "Existing terminal s in "+term+" must not be stripped.");
+}
+pipelineDb.ingredients=pipelineDb.ingredients.filter(x=>!String(x.id).startsWith("plural-"));
+console.log("PASS: method-heading and no-heading isolation; plural ingredient matching and singular-safe exceptions.");
