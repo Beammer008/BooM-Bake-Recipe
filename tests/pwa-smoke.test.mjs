@@ -676,7 +676,7 @@ Storage
   // Ingredient Library: primary fields must be present in the agreed order.
   await page.locator("#ingredientAddButton").click();
   await page.locator("#libNameTh").fill("");
-  await page.locator("#libNameEn").fill("Dark Chocolate");
+  await page.locator("#libNameEn").fill("Uncatalogued PWA Test Ingredient 947");
   assert.equal(await page.locator("#libNameTh").inputValue(), "",
     "Typing an English ingredient name must not auto-fill the Thai name field");
   await page.locator("#libNameEn").fill("");
