@@ -23,7 +23,7 @@ const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_head
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading))return {type:"section_header",raw:line,text:heading,section:"ingredients",groupName:""};
 if(methodHeading.test(heading))return {type:"method",raw:line,text:line,section:"method",heading:true};
-if(notesHeading.test(heading)||/^(?:notes?|tips?|baker'?s notes|storage|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)\\s*[:：]/i.test(heading))return {type:"metadata",raw:line,text:line,section:"notes"};
+if(notesHeading.test(heading)||/^(?:notes?|tips?|baker'?s notes|storage|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)\s*[:：]/i.test(heading))return {type:"metadata",raw:line,text:line,section:"notes"};
  if(/^(?:equipment|tools|อุปกรณ์)$/i.test(heading))return {type:"metadata",raw:line,text:line,section:"metadata"};
 if(/^https?:\/\/\S+$/i.test(v)||/^www\.\S+$/i.test(v))return {type:"noise",raw:line,text:v,url:v};
 const meta=v.match(/^([^:：]{2,40})\s*[:：]\s*(.+)$/);if(meta&&metadataKey.test(meta[1].trim()))return {type:"metadata",raw:line,text:line,key:meta[1].trim(),value:meta[2].trim()};
