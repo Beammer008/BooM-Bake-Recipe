@@ -167,10 +167,11 @@ if(prior){
 if(!parsed.groupName){const priorGroup=prior.groupName||prior.subRecipeName||"";parsed.groupName=/^(?:equipment|tools|อุปกรณ์)$/i.test(priorGroup)?"":priorGroup;}
 if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;
 if(prior.originalName)parsed.originalName=prior.originalName;
-if(prior.suggestedBrand)parsed.suggestedBrand=prior.suggestedBrand;
-if(Array.isArray(prior.suggestedAliases)&&prior.suggestedAliases.length)parsed.suggestedAliases=prior.suggestedAliases.slice();
-if(prior.categoryId)parsed.categoryId=prior.categoryId;
-if(prior.name&&(prior.suggestedBrand||(prior.suggestedAliases&&prior.suggestedAliases.length)||(prior.originalName&&norm(prior.name)!==norm(parsed.name))))parsed.name=prior.name;
+const priorCoreMatches=!!prior.name&&coreNameOf(prior.name)===parsed.coreName;
+if(prior.suggestedBrand&&priorCoreMatches)parsed.suggestedBrand=prior.suggestedBrand;
+if(Array.isArray(prior.suggestedAliases)&&prior.suggestedAliases.length&&priorCoreMatches)parsed.suggestedAliases=prior.suggestedAliases.slice();
+if(prior.categoryId&&priorCoreMatches)parsed.categoryId=prior.categoryId;
+if(prior.name&&priorCoreMatches&&(prior.suggestedBrand||(prior.suggestedAliases&&prior.suggestedAliases.length)||(prior.originalName&&norm(prior.name)!==norm(parsed.name))))parsed.name=prior.name;
 parsed.coreName=coreNameOf(parsed.name);
 }
 const library=parserLibraryPool(),legacyDisplay=({"อัลมอนด์ป่น":"Almond Flour","ผงอัลมอนด์":"Almond Flour","ground almond":"Almond Flour","ground almonds":"Almond Flour","almond flour":"Almond Flour","almond meal":"Almond Flour","espresso":"Coffee","espresso เข้มข้น":"Coffee"})[norm(sourceIngredientName)]||"";const resolved=matchLibrary(parsed.coreName||sourceIngredientName||parsed.originalName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,sourceIngredientName);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}else if(legacyDisplay){parsed.name=legacyDisplay;parsed.coreName=coreNameOf(parsed.name);}
