@@ -2136,6 +2136,31 @@ Storage
   assert.equal(mixedCommandImport.reviewHidden,false,"A valid ingredient list should open the review screen.");
   await page.evaluate(()=>closeSmartImport());
 
+  // Method text must remain outside ingredient cards, with and without headings.
+  const methodIsolationSmoke = await page.evaluate(() => {
+    const headed = window.parseSmartRecipeContent([
+      "Header Method Test","Ingredients","100 g flour","Instructions:",
+      "Mix until smooth.","Bake at 180°C for 20 minutes.","วิธีทำ:",
+      "พักให้เย็นเป็นเวลา 15 นาที"
+    ].join("\n"));
+    const unheaded = window.parseSmartRecipeContent([
+      "No Header Method Test","Ingredients","3 eggs","2 ripe bananas",
+      "100 g chocolate chips","150 g blueberries",
+      "Preheat the oven to 180°C for 10 minutes.",
+      "Mix the ingredients until combined.","Bake for 25 minutes."
+    ].join("\n"));
+    return {headedNames:headed.ingredients.map(item=>item.name),headedInstructions:headed.instructions,
+      unheadedNames:unheaded.ingredients.map(item=>item.name),unheadedInstructions:unheaded.instructions};
+  });
+  assert.deepEqual(methodIsolationSmoke.headedNames,["Flour"],
+    "Instructions:/วิธีทำ: content must never become ingredient cards.");
+  assert.match(methodIsolationSmoke.headedInstructions,/Mix until smooth/);
+  assert.match(methodIsolationSmoke.headedInstructions,/พักให้เย็น/);
+  assert.deepEqual(methodIsolationSmoke.unheadedNames,["Egg","Banana","Chocolate Chip","Blueberry"],
+    "Method sentences without a heading must be filtered before ingredient cards are created.");
+  assert.match(methodIsolationSmoke.unheadedInstructions,/Preheat the oven/);
+  assert.match(methodIsolationSmoke.unheadedInstructions,/Bake for 25 minutes/);
+
   await page.evaluate(()=>newRecipe());
 
   const sourceMetadataImport = await page.evaluate(() => {
@@ -2282,6 +2307,39 @@ Storage
     showPage("dashboard");
     clearRecipeDraft();
   },matchingSmokeIds);
+
+  // Plural English ingredient names must resolve to singular Library entries in Review.
+  const pluralSmokeIds=["smoke-plural-egg","smoke-plural-banana","smoke-plural-chip","smoke-plural-blueberry"];
+  await page.evaluate(ids=>{
+    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    db.ingredients.push(
+      {id:ids[0],name:"Egg",nameEn:"Egg",hidden:false},
+      {id:ids[1],name:"Banana",nameEn:"Banana",hidden:false},
+      {id:ids[2],name:"Chocolate Chip",nameEn:"Chocolate Chip",hidden:false},
+      {id:ids[3],name:"Blueberry",nameEn:"Blueberry",hidden:false}
+    );
+    persist();showPage("dashboard");clearRecipeDraft();newRecipe();
+  },pluralSmokeIds);
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill([
+    "Plural Matching Smoke","Ingredients","3 eggs","2 ripe bananas",
+    "100 g chocolate chips","150 g blueberries"
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const pluralRows=page.locator("#smartImportReviewList .smart-review-item");
+  assert.equal(await pluralRows.count(),4,"All four plural ingredient rows must reach Review.");
+  const pluralExpected=[["smoke-plural-egg","Egg"],["smoke-plural-banana","Banana"],
+    ["smoke-plural-chip","Chocolate Chip"],["smoke-plural-blueberry","Blueberry"]];
+  for(let i=0;i<pluralExpected.length;i++){
+    const select=pluralRows.nth(i).locator("select[data-smart-index]");
+    assert.equal(await select.inputValue(),"matched","Plural source ingredient must automatically match "+pluralExpected[i][1]);
+    assert.equal((await select.locator("option:checked").textContent()).trim(),pluralExpected[i][1]);
+  }
+  await page.evaluate(ids=>{
+    closeSmartImport();db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    persist();showPage("dashboard");clearRecipeDraft();
+  },pluralSmokeIds);
 
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
