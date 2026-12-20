@@ -117,11 +117,10 @@ const recoveryEnd=smartFixes.indexOf("/* REBEL BAKER 10.5.20 · semantic role cl
 assert.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,"The source-first section recovery layer must exist.");
 const recoveryWindow={parseSmartRecipeContent:parse};
 new Function("window",smartFixes.slice(recoveryStart,recoveryEnd))(recoveryWindow);
-const groupBoundary=parseGroup=>recoveryWindow.parseSmartRecipeContent([
+const groupBoundaryResult=recoveryWindow.parseSmartRecipeContent([
   "Section Header Boundary","[LAYER 1: Sponge]","Ingredients","100 g cake flour",
   "Method","Mix the batter.","Notes","Cool completely.","Ingredients","50 g sugar"
-].join("\\n"));
-const groupBoundaryResult=groupBoundary();
+].join("\n"));
 assert.equal(groupBoundaryResult.ingredients.find(item=>/cake flour/i.test(item.name))?.groupName,"Sponge",
   "The component header must remain attached to rows inside its own group.");
 assert.equal(groupBoundaryResult.ingredients.find(item=>/^sugar$/i.test(item.name))?.groupName||"", "",
