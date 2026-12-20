@@ -2163,6 +2163,21 @@ Storage
   assert.match(methodIsolationSmoke.unheadedInstructions,/Preheat the oven/);
   assert.match(methodIsolationSmoke.unheadedInstructions,/Bake for 25 minutes/);
 
+  const weightedMethodSmoke = await page.evaluate(() => {
+    const parsed = window.parseSmartRecipeContent([
+      "Weighted Method Smoke", "Ingredients", "150 g unsalted butter", "เนยจืด: 150 กรัม",
+      "แบ่งแป้ง 150 g พักไว้", "รีดให้เหลือ 5 mm แล้วพัก 20 นาที",
+      "divide dough into 200 g portions and chill"
+    ].join("\n"));
+    return { names: parsed.ingredients.map(item => item.name), instructions: parsed.instructions };
+  });
+  assert.deepEqual(weightedMethodSmoke.names, ["Unsalted Butter", "เนยจืด"],
+    "PWA parser must stage only measured ingredients, not weighted Thai/English method sentences.");
+  for (const phrase of ["แบ่งแป้ง 150 g พักไว้", "รีดให้เหลือ 5 mm แล้วพัก 20 นาที", "divide dough into 200 g portions and chill"]) {
+    assert.ok(weightedMethodSmoke.instructions.includes(phrase),
+      "PWA must preserve weighted Method text in recipe instructions: " + phrase);
+  }
+
   await page.evaluate(()=>newRecipe());
 
   const sourceMetadataImport = await page.evaluate(() => {
