@@ -2285,22 +2285,22 @@ Storage
 
 
   // Import Ingredients matching: exact ingredient identity and selected labels.
-  const matchingSmokeIds=["smoke-water-hot","smoke-butter-unsalted","smoke-butter-generic","smoke-kosher-salt","smoke-chocolate-chips","smoke-dark-chocolate"];
-  await page.evaluate(ids=>{
-    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
-    db.ingredients.push(
-      {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others",type:"others",hidden:false},
-      {id:ids[1],name:"Unsalted Butter",nameEn:"Unsalted Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
-      {id:ids[2],name:"Butter",nameEn:"Butter",categoryId:"fats_oils",type:"fats_oils",hidden:false},
-      {id:ids[3],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"spices_seasonings",type:"spices_seasonings",hidden:false},
-      {id:ids[4],name:"Chocolate Chips",nameEn:"Chocolate Chips",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",aliases:["dark chocolate chips"],hidden:false},
-      {id:ids[5],name:"Dark Chocolate",nameEn:"Dark Chocolate",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false}
-    );
-    persist();
+  const matchingSystemIds=await page.evaluate(()=>{
+    const find=id=>db.ingredients.find(item=>String(item.id)===id);
+    return {
+      water:find("sys_water")?.id||"",
+      unsaltedButter:find("sys_butter")?.id||"",
+      kosherSalt:find("sys_kosher_salt")?.id||"",
+      chocolateChips:find("sys_chocolate_chips")?.id||"",
+      darkChocolate:find("sys_dark_chocolate")?.id||""
+    };
+  });
+  for(const [key,id] of Object.entries(matchingSystemIds))assert.ok(id,"Required seeded Library record is missing: "+key);
+  await page.evaluate(()=>{
     showPage("dashboard");
     clearRecipeDraft();
     newRecipe();
-  },matchingSmokeIds);
+  });
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill([
     "Ingredient Matching Smoke",
@@ -2313,39 +2313,32 @@ Storage
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
-  const matchingDebug = await page.evaluate(() => ({
-    rows:pendingSmartIngredients.map(item=>({name:item.name,originalName:item.originalName,sourceText:item.sourceText,sourceOriginalText:item.sourceOriginalText,matchId:item.matchId,matchReason:item.matchReason,matchScore:item.matchScore,candidateIds:item.candidateIds})),
-    direct:window.rbSmartImportMatchLibrary("Dark Chocolate Chips",db.ingredients)
-  }));
-  console.log("SMART IMPORT MATCH DEBUG",JSON.stringify(matchingDebug));
   const ingredientMatchRows=page.locator("#smartImportReviewList .smart-review-item");
   assert.equal(await ingredientMatchRows.count(),5,"All five requested ingredient matching cases must appear in Import Ingredients.");
   const expectedMatching=[
-    ["smoke-chocolate-chips","Chocolate Chips"],
-    ["smoke-water-hot","Water"],
-    ["smoke-water-hot","Water"],
-    ["smoke-butter-unsalted","Unsalted Butter"],
-    ["smoke-kosher-salt","Kosher Salt"]
+    [matchingSystemIds.chocolateChips,"Chocolate Chips"],
+    [matchingSystemIds.water,"Water"],
+    [matchingSystemIds.water,"Water"],
+    [matchingSystemIds.unsaltedButter,"Unsalted Butter"],
+    [matchingSystemIds.kosherSalt,"Kosher Salt"]
   ];
   for(let i=0;i<expectedMatching.length;i++){
     const row=ingredientMatchRows.nth(i);
     const select=row.locator("select[data-smart-index]");
-    assert.equal(await select.inputValue(),"matched","Expected an automatic Library match for "+expectedMatching[i][0]);
+    assert.equal(await select.inputValue(),"matched","Expected an automatic Library match for "+expectedMatching[i][1]);
     const selectedLabel=(await select.locator("option:checked").textContent()).trim();
     assert.equal(selectedLabel,expectedMatching[i][1],"Dropdown must show only the selected Library item name.");
     assert.doesNotMatch(selectedLabel,/จับคู่แล้ว/,"Matched dropdown labels must not contain the status prefix.");
+    assert.equal(await page.evaluate(index=>pendingSmartIngredients[index].matchId,i),expectedMatching[i][0],
+      "Source ingredient must link to the intended seeded Library record.");
   }
-  assert.equal(await ingredientMatchRows.nth(0).locator("select option:checked").textContent(),"Chocolate Chips",
+  assert.notEqual(await page.evaluate(()=>pendingSmartIngredients[0].matchId),matchingSystemIds.darkChocolate,
     "Dark Chocolate Chips must never auto-select the Dark Chocolate record.");
-  assert.equal(await page.evaluate(id=>db.ingredients.some(item=>String(item.id)===id),matchingSmokeIds[2]),true,
-    "Generic Butter remains present as a separate Library record.");
-  await page.evaluate(ids=>{
+  await page.evaluate(()=>{
     closeSmartImport();
-    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
-    persist();
     showPage("dashboard");
     clearRecipeDraft();
-  },matchingSmokeIds);
+  });
 
   // Plural English ingredient names must resolve to singular Library entries in Review.
   const pluralSmokeIds=["smoke-plural-egg","smoke-plural-banana","smoke-plural-chip","smoke-plural-blueberry","smoke-plural-berry"];
