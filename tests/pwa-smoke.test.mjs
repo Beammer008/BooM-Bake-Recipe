@@ -451,8 +451,8 @@ Storage
   assert.ok(thaiOpera.method.includes("Assembly"), "Assembly heading must remain in Method");
   assert.ok(!thaiOpera.groups.includes("เรียงชั้นตามลำดับ"), "Thai assembly instructions must not become ingredient components.");
   assert.match(thaiOpera.notes,/Storage/,"Storage heading and instructions must be preserved");
-  assert.ok(thaiOpera.names.includes("Almond"),"Ground almond must normalize to the Almond library term");
-  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term");
+  assert.ok(thaiOpera.names.includes("Almond Flour"),"Ground almond must normalize to the canonical Almond Flour Library term.");
+  assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term.");
 
   // End-to-end Smart Import: compact Thai connector quantities must stay separate,
   // match both canonical Library records, and keep an omitted unit blank in the editor.
@@ -590,6 +590,8 @@ Storage
     "วิปปิ้งครีมตี must automatically match the Whipping Cream Library item.");
   assert.match(await whippedRow.textContent(), /วิปปิ้งครีมตี/,
     "The original Thai preparation wording must remain visible in review.");
+  const heavyOptions = await whippedSelect.locator("option").allTextContents();
+  assert.ok(heavyOptions.some(x=>/Heavy Cream/.test(x)),"Heavy Cream must be present in the same-category alternatives.");
   const heavyAlternative = await whippedSelect.locator("option").filter({hasText:"Heavy Cream"}).first().getAttribute("value");
   assert.ok(heavyAlternative?.startsWith("lib:"), "An automatic match must still offer editable same-category alternatives.");
   await whippedSelect.selectOption(heavyAlternative);
@@ -944,7 +946,7 @@ Storage
     String(item.name || "").toLowerCase() === "dragonfruit powder"
   ),"Recipe-only selection must not create an Ingredient Library record");
   assert.ok(await page.locator("#ingredientRows .name-input").evaluateAll(nodes =>
-    nodes.some(node => node.value === "dragonfruit powder")
+    nodes.some(node => node.value.trim().toLowerCase() === "dragonfruit powder")
   ),"Recipe-only ingredient must remain in the recipe");
 
   // The actual Import button must use the live multi-component parser, not the legacy parser.
@@ -993,7 +995,7 @@ Storage
     ).map(item => ({id:item.id,name:item.name,nameTh:item.nameTh,nameEn:item.nameEn,aliases:item.aliases}))
   }));
   const liveMatches = await page.evaluate(() => pendingSmartIngredients.map(item => ({
-    name: item.name, matched: !!item.matchId, brand: item.suggestedBrand || "",
+    name: item.name, coreName:item.coreName, categoryId:item.categoryId, originalName:item.originalName, sourceText:item.sourceText, matchReason:item.matchReason, matched: !!item.matchId, brand: item.suggestedBrand || "",
     candidateIds: item.candidateIds || [], aliases: item.suggestedAliases || []
   })));
   for (const [name, pattern] of [
@@ -1678,8 +1680,15 @@ Storage
   assert.equal(externalParsed.recipeName, "Salted Caramel Layer Cake");
   assert.deepEqual(externalParsed.components.map(x => x.title), ["Salted Caramel", "Cake", "Crumble", "Frosting"]);
   assert.ok(externalParsed.ingredients.length >= 25, "External recipe parser must retain the multi-part ingredient list");
-  assert.ok(externalParsed.ingredients.some(x => /cream cheese/i.test(x.name)));
-  assert.ok(externalParsed.ingredients.some(x => /icing sugar/i.test(x.originalName || x.name)), "Ranged quantities must not drop ingredients when the Library uses a canonical synonym");
+  const creamCheese=externalParsed.ingredients.find(x => /cream cheese/i.test(x.name));
+  assert.ok(creamCheese, "Package quantities must not drop Cream Cheese.");
+  assert.equal(creamCheese.used,1.5);
+  assert.equal(creamCheese.usageUnit,"package");
+  const icingSugar=externalParsed.ingredients.find(x => /icing sugar/i.test(x.originalName || x.name));
+  assert.ok(icingSugar, "Ranged quantities must not drop ingredients when the Library uses a canonical synonym");
+  assert.equal(icingSugar.used,2);
+  assert.equal(icingSugar.usageUnit,"cup");
+  assert.equal(icingSugar.quantityNote,"2–3 cups");
   assert.match(externalParsed.instructions, /10\. Chill for at least 2 hours/);
 
   // A second independent external source: Danish pastry with five components.
@@ -2152,6 +2161,52 @@ Storage
   assert.match(timelineCheck.instructions, /Day 1: Prepare the sponge/);
   assert.match(timelineCheck.instructions, /Day 2: Whip the cream/);
   assert.ok(timelineCheck.instructions.indexOf("Day 1:") < timelineCheck.instructions.indexOf("Day 2:"), "Execution timeline steps must preserve source order.");
+
+  // Four-layer Smart Import: grouped rows, metadata and prep notes stay isolated in Review.
+  await page.evaluate(() => {
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  });
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill([
+    "Four Layer Pipeline Smoke",
+    "Serves: 8",
+    "สำหรับถาด 8×8 นิ้ว ใช้กระดาษรองอบ",
+    "[ส่วนผสมตัวแป้ง]",
+    '* "3 ripe bananas, peeled and mashed"',
+    "140 g golden caster sugar",
+    "A pinch of salt",
+    "หมายเหตุ",
+    "เก็บในภาชนะปิดสนิทและหลีกเลี่ยงแสงแดด",
+    "Storage",
+    "Store in a cool, dry place away from direct sunlight.",
+    "[ส่วนผสมทาถาดและแต่งหน้า]",
+    "1 tsp butter, softened",
+    "Method",
+    "Mix the batter and bake until set."
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const pipelineCards = page.locator("#smartImportReviewList .smart-review-item");
+  assert.equal(await pipelineCards.count(),4,"Only four real ingredient candidates should appear in Review.");
+  const pipelineCardTexts = await pipelineCards.allTextContents();
+  assert.match(pipelineCardTexts[0],/ripe bananas/,"The first card must retain its own source name.");
+  assert.match(pipelineCardTexts[0],/peeled and mashed/i,"Prep notes must remain attached to the banana card.");
+  assert.doesNotMatch(pipelineCardTexts[0],/butter|golden caster sugar/i,"A later card's name must not leak into the first card.");
+  assert.match(pipelineCardTexts[3],/butter/i,"The last card must display its own ingredient name.");
+  assert.match(pipelineCardTexts[3],/softened/i,"The last card must retain its own prep note.");
+  assert.doesNotMatch(pipelineCardTexts.join(" "),/Serves:|8×8/i,"Metadata and pan dimensions must never become Review cards.");
+  const pipelineGroups = await pipelineCards.locator(".smart-review-group").allTextContents();
+  assert.ok(!pipelineGroups.some(group => /MASHED/i.test(group)),"A preparation word must never become a standalone group heading.");
+  const pipelineBananaCard = pipelineCards.nth(0);
+  const originalBananaChoice = await pipelineBananaCard.locator("select[data-smart-index]").inputValue();
+  await pipelineBananaCard.locator("button.rb-smart-skip").click();
+  assert.equal(await pipelineBananaCard.locator("select[data-smart-index]").inputValue(),"skip","Skip must immediately mark the selected row to be ignored on Apply.");
+  assert.ok((await pipelineBananaCard.getAttribute("class")).includes("is-skipped"),"Skipped rows must be visibly isolated.");
+  await pipelineBananaCard.locator("button.rb-smart-skip").click();
+  assert.equal(await pipelineBananaCard.locator("select[data-smart-index]").inputValue(),originalBananaChoice,"Undo Skip must restore the row's original Review choice.");
+  await page.evaluate(() => closeSmartImport());
 
   // Saved recipes expose a confirmed DELETE action directly in the Recipe Library.
   await page.evaluate(() => {
