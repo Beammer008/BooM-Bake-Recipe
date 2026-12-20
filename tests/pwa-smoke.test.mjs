@@ -2190,7 +2190,7 @@ Storage
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const pipelineCards = page.locator("#smartImportReviewList .smart-review-item");
-  assert.equal(await pipelineCards.count(),4,"Only four real ingredient candidates should appear in Review.");
+  assert.equal(await pipelineCards.count(),4,"Only four real ingredient candidates should appear in Review. Cards: "+JSON.stringify(await pipelineCards.allTextContents()));
   const pipelineCardTexts = await pipelineCards.allTextContents();
   assert.match(pipelineCardTexts[0],/ripe bananas/,"The first card must retain its own source name.");
   assert.match(pipelineCardTexts[0],/peeled and mashed/i,"Prep notes must remain attached to the banana card.");
