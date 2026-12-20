@@ -132,7 +132,7 @@ priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group
 seen=true;return;
 }
 const parsed=extractIngredient(rawLine,group);if(parsed){const sourceIngredientName=parsed.name;
-const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)));
+const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)))||priorRows.find(old=>{const legacyName=old.originalName||old.name;return !!legacyName&&norm(legacyName)===norm(parsed.name)&&Number(old.used)===Number(parsed.used)&&norm(old.usageUnit||"")===norm(parsed.usageUnit||"")&&(!group||norm(old.groupName||old.subRecipeName||"")===norm(group));});
 if(prior){
 if(!parsed.groupName)parsed.groupName=prior.groupName||prior.subRecipeName||"";
 if(prior.subRecipeName)parsed.subRecipeName=prior.subRecipeName;
