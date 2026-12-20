@@ -6,6 +6,9 @@ const norm=v=>clean(v).normalize("NFKC").toLocaleLowerCase().replace(/[‐‑‒
 const metadataKey=/^(?:serves?|servings?|yield|makes|prep(?:aration)?\s*time|cook(?:ing)?\s*time|bake\s*time|total\s*time|rest\s*time|chill\s*time|proof(?:ing)?\s*time|temperature|oven\s*temperature|calories|nutrition|website|source|recipe\s*source|url|reference|author|difficulty|equipment|tools|pan|pan\s*size|tray\s*size|tin\s*size|mold\s*size|batch\s*weight|dough\s*weight|total\s*dough\s*weight|total\s*d[eé]trempe\s*weight|เวลาเตรียม|เวลาอบ|เวลาทำ|เวลาพัก|เวลาแช่เย็น|จำนวนที่|ทำได้|อุณหภูมิ|แคลอรี|โภชนาการ|อุปกรณ์|พิมพ์|ถาด|ที่มา)$/i;
 const methodHeading=/^(?:method(?:\s+\d+(?:\s*[-–]\s*\d+)?)?|directions?|instructions?|steps?|preparation|procedure|assembly|final assembly|decoration\s*(?:&|and)\s*assembly|master\s+execution\s+timeline|execution\s+timeline|production\s+timeline|master\s+timeline|ลำดับเวลาการทำงาน|ไทม์ไลน์การทำงาน|วิธีทำ|วิธีการทำ|ขั้นตอน(?:การทำ)?)$/i;
 const ingredientHeading=/^(?:ingredients?|ingredient list|วัตถุดิบ|ส่วนผสม|ส่วนประกอบ)$/i;
+const phasePartHeading=/^(?:phase|part|component)\s*(?:#?\s*)?(?:\d+|[ivxlcdm]+|[a-z])(?:\s*[:.)–—-]\s*(.*))?$/i;
+const categoryHeading=/^(?:for\s+(?:the\s+)?(?:cake|dough|filling|topping|frosting|icing|buttercream|ganache|syrup|sauce|crumble|biscuit|sponge|decoration|assembly|glaze|base|mousse|custard|pastry|praline|crunch|caramel|compote|insert|coating|cream)|(?:cake|dough|filling|topping|frosting|icing|buttercream|ganache|syrup|sauce|crumble|biscuit|sponge|decoration|assembly|glaze|base|mousse|custard|pastry|praline|crunch|caramel|compote|insert|coating)\s*[:：]?)$/i;
+const isCategoryHeading=value=>categoryHeading.test(value)||(/^[A-Z][A-Z0-9 &/'()-]{2,55}$/.test(value)&&/[A-Z]/.test(value));
  const notesHeading=/^(?:notes?|tips?|baker'?s notes|storage|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)$/i;
 const promptNoise=/^(?:ห้ามคัดลอก|ให้ทดสอบ|ผ่านแอป|ต้นฉบับ|หมายเหตุ|คำแนะนำ|คำสั่ง|โปรด|กรุณา|copy this|do not copy|please test|test this|source note|instruction|introduction|here is|below is|recipe follows)\b/i;
 const methodStart=/^(?:\d+[.)]\s*)?(?:(?:preheat|pre-heat|prepare|mix|combine|whisk|beat|cream|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|set aside|line|grease|cool|let|remove|place|cover|wrap|reduce|fill|insert|serve|rest|proof|roll(?:\s+out)?|shape|portion)\b|(?:อุ่นเตา|เตรียม|ผสม|ตี|คน|ละลาย|อุ่น|ร่อน|เท|ใส่|เติม|ตั้งไฟ|อบ|นึ่ง|ต้ม|เคี่ยว|แช่|พัก|แบ่ง|คลึง|พับ|หมัก|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง|ปั่น|กรอง|เคาะ|ทา|คลุม|ห่อ|ตัก|ล้าง|ปอก|หั่น|บด|คั่ว|ทอด|ย่าง|ลวก|นำไป|นำ|จากนั้น|ต่อมา|รีด|ขึ้นรูป|ตัดแบ่ง))/i;
@@ -27,6 +30,8 @@ ctx=ctx||{};const line=clean(raw),v=stripMarkers(line);if(!line)return {type:"no
 const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_header",raw:line,text:bracket[1].trim(),groupName:bracket[1].trim()};
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading))return {type:"section_header",raw:line,text:heading,section:"ingredients",groupName:""};
+const phaseMatch=phasePartHeading.exec(heading);if(phaseMatch)return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:clean(phaseMatch[1]||heading)};
+if(isCategoryHeading(heading))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading.replace(/[:：]\s*$/,"").trim()};
 if(methodHeading.test(heading))return {type:"method",raw:line,text:line,section:"method",heading:true};
 if(notesHeading.test(heading)||/^(?:notes?|tips?|baker'?s notes|storage|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)\s*[:：]/i.test(heading))return {type:"metadata",raw:line,text:line,section:"notes"};
 if(/^(?:store\b|keep\b|avoid\b|storage\b|เก็บ|ควรเก็บ|หลีกเลี่ยง|ใช้ภายใน|อายุการเก็บรักษา)/i.test(v))return {type:"metadata",raw:line,text:line,section:"notes"};
@@ -73,7 +78,7 @@ else{const count=new RegExp("^("+amountPattern+")\\s+(.+)$","i").exec(body);if(c
 if(used!==""&&(!Number.isFinite(Number(used))||Number(used)<=0))return null;
 if(used!==""&&!usageUnit){if(countable.test(name))usageUnit="pcs";else return null;}
 }
-const thaiNamePrep=name.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก|คุณภาพสูง)$/);if(thaiNamePrep){prep.push(thaiNamePrep[1]);name=name.slice(0,-thaiNamePrep[1].length).trim();}
+const beurreNoisettePrep=name.match(/^(เนยจืด|เนย)\s*(เคี่ยวจนเป็นสีน้ำตาล)$/);if(beurreNoisettePrep){name=beurreNoisettePrep[1];prep.unshift(beurreNoisettePrep[2]);}const thaiNamePrep=name.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก|คุณภาพสูง)$/);if(thaiNamePrep){prep.push(thaiNamePrep[1]);name=name.slice(0,-thaiNamePrep[1].length).trim();}
 name=clean(name).replace(/^(?:of|the)\s+/i,"").replace(/[,:;]+$/,"");if(!name||name.length>120||/^https?:/i.test(name))return null;name=titleCaseName(name);
 return {name,coreName:coreNameOf(name),used,usageUnit:quantityNote&&/^(?:A pinch|Pinch|หยิบมือ|เล็กน้อย)$/i.test(quantityNote)?"":(usageUnit||""),groupName:groupName||"",quantityNote,preparationNote:prep.join("; "),sourceText:original,sourceOriginalText:original};
 }
@@ -120,11 +125,12 @@ const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
 if(br){const label=br[1].replace(/[:：]\s*$/,"").trim(),metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":"ingredients";classified.push({index,...(mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:metadataHeader?{type:"metadata",raw:rawLine,text:rawLine,section:"metadata"}:classifyLine(rawLine,{mode,groupName:group}))});return;}
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
-const partHeader=heading.match(/^(?:part|component)\s+\d+\s*[:.)-]\s*(.+)$/i);if(partHeader){group=partHeader[1].trim();mode="ingredients";seen=true;classified.push({index,type:"section_header",raw:rawLine,text:group,groupName:group});return;}
+const phasePart=phasePartHeading.exec(heading);if(phasePart){group=clean(phasePart[1]||heading);mode="ingredients";seen=true;classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;}
 if(methodHeading.test(heading)){mode="method";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
  if(notesHeading.test(heading)){mode="notes";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
-const priorComponent=priorComponents.find(component=>norm(component.title)===norm(heading));if(priorComponent){group=clean(priorComponent.title);mode="ingredients";classified.push({index,type:"section_header",raw:rawLine,text:heading,groupName:group});return;}
+const nestedIngredientHeading=/^(?:egg yolks?|egg whites?)$/i.test(heading);if(nestedIngredientHeading){classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;}const priorComponent=priorComponents.find(component=>norm(component.title)===norm(heading));if(priorComponent){group=clean(priorComponent.title);mode="ingredients";classified.push({index,type:"section_header",raw:rawLine,text:heading,groupName:group});return;}
 const item=classifyLine(rawLine,{mode,groupName:group});classified.push({index,...item});
+if(item.type==="section_header"){group=clean(item.groupName||item.text||"");if(ingredientHeading.test(heading))group="";return;}
 if(item.type==="metadata"&&item.section==="metadata"){group="";return;}
 if(item.type==="metadata"&&item.section==="notes"){mode="notes";group="";return;}
  if(item.type==="metadata"&&item.key){metadata[norm(item.key).replace(/\s+/g,"_")]=item.value;if(/^(?:serves?|servings?|yield|makes|จำนวนที่|ทำได้)$/i.test(item.key)){const yieldMatch=String(item.value||"").replace(/^(?:approximately|about|around|roughly|ประมาณ)\s*/i,"").match(/^\d+(?:\s*[-–ถึง]\s*\d+)?/);const normalizedYield=yieldMatch?yieldMatch[0].replace(/\s+/g,""):item.value;base.yieldValue=base.yieldValue||normalizedYield;base.servings=base.servings||base.yieldValue;}if(/^prep/i.test(item.key))base.prepTime=item.value;if(/^(?:cook|bake)/i.test(item.key))base.cookTime=item.value;if(/^total/i.test(item.key))base.totalTime=item.value;if(/^website|^source|^url|^reference/i.test(item.key)&&/^(?:https?:\/\/|www\.)/i.test(item.value))base.website=base.website||item.value;}
@@ -168,7 +174,7 @@ rows.push(parsed);seen=true;
 }
 });
 base.recipeMetadata=metadata;base.ingredients=rows;
-if(Array.isArray(base.components)){base.components=base.components.filter(c=>!ingredientHeading.test(clean(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
+if(Array.isArray(base.components)){const activeGroups=new Set(rows.map(item=>norm(item.groupName)).filter(Boolean));base.components=base.components.filter(c=>activeGroups.has(norm(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
 if(methods.length){const old=String(base.instructions||"").split(/\r?\n/).map(clean).filter(Boolean),all=[...old,...methods].filter((x,i,a)=>a.findIndex(y=>norm(y)===norm(x))===i);base.instructions=all.join("\n");}
 base.rawSource=source;base.pipeline={layers:4,classifiedLines:classified};return base;
 }
