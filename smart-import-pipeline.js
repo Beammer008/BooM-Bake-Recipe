@@ -78,7 +78,7 @@ else{const count=new RegExp("^("+amountPattern+")\\s+(.+)$","i").exec(body);if(c
 if(used!==""&&(!Number.isFinite(Number(used))||Number(used)<=0))return null;
 if(used!==""&&!usageUnit){if(countable.test(name))usageUnit="pcs";else return null;}
 }
-const thaiNamePrep=name.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก|คุณภาพสูง)$/);if(thaiNamePrep){prep.push(thaiNamePrep[1]);name=name.slice(0,-thaiNamePrep[1].length).trim();}
+const beurreNoisettePrep=name.match(/^(เนยจืด|เนย)\s*(เคี่ยวจนเป็นสีน้ำตาล)$/);if(beurreNoisettePrep){name=beurreNoisettePrep[1];prep.unshift(beurreNoisettePrep[2]);}const thaiNamePrep=name.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก|คุณภาพสูง)$/);if(thaiNamePrep){prep.push(thaiNamePrep[1]);name=name.slice(0,-thaiNamePrep[1].length).trim();}
 name=clean(name).replace(/^(?:of|the)\s+/i,"").replace(/[,:;]+$/,"");if(!name||name.length>120||/^https?:/i.test(name))return null;name=titleCaseName(name);
 return {name,coreName:coreNameOf(name),used,usageUnit:quantityNote&&/^(?:A pinch|Pinch|หยิบมือ|เล็กน้อย)$/i.test(quantityNote)?"":(usageUnit||""),groupName:groupName||"",quantityNote,preparationNote:prep.join("; "),sourceText:original,sourceOriginalText:original};
 }
@@ -128,7 +128,7 @@ if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classi
 const phasePart=phasePartHeading.exec(heading);if(phasePart){group=clean(phasePart[1]||heading);mode="ingredients";seen=true;classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;}
 if(methodHeading.test(heading)){mode="method";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
  if(notesHeading.test(heading)){mode="notes";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
-const priorComponent=priorComponents.find(component=>norm(component.title)===norm(heading));if(priorComponent){group=clean(priorComponent.title);mode="ingredients";classified.push({index,type:"section_header",raw:rawLine,text:heading,groupName:group});return;}
+const nestedIngredientHeading=/^(?:egg yolks?|egg whites?)$/i.test(heading);if(nestedIngredientHeading){classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;}const priorComponent=priorComponents.find(component=>norm(component.title)===norm(heading));if(priorComponent){group=clean(priorComponent.title);mode="ingredients";classified.push({index,type:"section_header",raw:rawLine,text:heading,groupName:group});return;}
 const item=classifyLine(rawLine,{mode,groupName:group});classified.push({index,...item});
 if(item.type==="section_header"){group=clean(item.groupName||item.text||"");if(ingredientHeading.test(heading))group="";return;}
 if(item.type==="metadata"&&item.section==="metadata"){group="";return;}
@@ -174,7 +174,7 @@ rows.push(parsed);seen=true;
 }
 });
 base.recipeMetadata=metadata;base.ingredients=rows;
-if(Array.isArray(base.components)){base.components=base.components.filter(c=>!ingredientHeading.test(clean(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
+if(Array.isArray(base.components)){const activeGroups=new Set(rows.map(item=>norm(item.groupName)).filter(Boolean));base.components=base.components.filter(c=>activeGroups.has(norm(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
 if(methods.length){const old=String(base.instructions||"").split(/\r?\n/).map(clean).filter(Boolean),all=[...old,...methods].filter((x,i,a)=>a.findIndex(y=>norm(y)===norm(x))===i);base.instructions=all.join("\n");}
 base.rawSource=source;base.pipeline={layers:4,classifiedLines:classified};return base;
 }
