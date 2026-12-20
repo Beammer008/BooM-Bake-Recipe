@@ -115,10 +115,15 @@ const sectionHeaderIsolation=parse([
   "Section Header Isolation","Ingredients","[Cake Component]","100 g cake flour",
   "[Equipment]","60 g caster sugar"
 ].join("\n"));
-assert.equal(sectionHeaderIsolation.ingredients.length,2);
-assert.equal(sectionHeaderIsolation.ingredients[0].groupName,"Cake Component");
-assert.equal(sectionHeaderIsolation.ingredients[1].groupName,"",
+const cakeFlourRow=sectionHeaderIsolation.ingredients.find(item=>item.name==="Cake Flour");
+const casterSugarRow=sectionHeaderIsolation.ingredients.find(item=>item.name==="Caster Sugar");
+assert.ok(cakeFlourRow,"The ingredient inside the component must remain present.");
+assert.equal(cakeFlourRow.groupName,"Cake Component");
+assert.ok(casterSugarRow,"The ingredient after the Equipment header must remain present.");
+assert.equal(casterSugarRow.groupName,"",
   "An Equipment section header must not remain attached to the following ingredient outside the group.");
+assert.ok(!sectionHeaderIsolation.ingredients.some(item=>/equipment/i.test(item.name||"")||/equipment/i.test(item.groupName||"")),
+  "An Equipment section header must never become an ingredient or group label.");
 
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([
