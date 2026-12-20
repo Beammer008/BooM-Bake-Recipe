@@ -2313,6 +2313,11 @@ Storage
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const matchingDebug = await page.evaluate(() => ({
+    rows:pendingSmartIngredients.map(item=>({name:item.name,originalName:item.originalName,sourceText:item.sourceText,sourceOriginalText:item.sourceOriginalText,matchId:item.matchId,matchReason:item.matchReason,matchScore:item.matchScore,candidateIds:item.candidateIds})),
+    direct:window.rbSmartImportMatchLibrary("Dark Chocolate Chips",db.ingredients)
+  }));
+  console.log("SMART IMPORT MATCH DEBUG",JSON.stringify(matchingDebug));
   const ingredientMatchRows=page.locator("#smartImportReviewList .smart-review-item");
   assert.equal(await ingredientMatchRows.count(),5,"All five requested ingredient matching cases must appear in Import Ingredients.");
   const expectedMatching=[
