@@ -2175,7 +2175,7 @@ Storage
   });
   assert.deepEqual(weightedMethodSmoke.names, ["Unsalted Butter", "เนยจืด"],
     "PWA parser must stage only measured ingredients, not weighted Thai/English method sentences.");
-  for (const phrase of ["แบ่งแป้ง 150 g พักไว้", "รีดให้เหลือ 5 mm แล้วพัก 20 นาที", "divide dough into 200 g portions and chill"]) {
+  for (const phrase of ["แบ่งแป้ง 150 g พักไว้", "รีดให้เหลือ 5 mm แล้วพัก 20 นาที", "divide dough into 200 g portions and chill", "Mix the dough with 60 ml water and rest.", "Bake at 350°F for 20 minutes."]) {
     assert.ok(weightedMethodSmoke.instructions.includes(phrase),
       "PWA must preserve weighted Method text in recipe instructions: " + phrase);
   }
@@ -2277,7 +2277,11 @@ Storage
   // specific salt/cocoa types remain distinct, and selected dropdown labels are clean.
   const matchingSmokeIds=["smoke-water-hot","smoke-butter-unsalted","smoke-kosher-salt","smoke-dutch-cocoa","smoke-generic-cocoa","smoke-chocolate-chips","smoke-dark-chocolate"];
   await page.evaluate(ids=>{
-    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    const matchingNames=new Set(["water","น้ำ","butter","unsalted butter","เนยจืด","kosher salt","dutch-process cocoa powder","cocoa powder","chocolate chips","dark chocolate"]);
+    const matchingFields=item=>[item.name,item.nameEn,item.nameTh,...(Array.isArray(item.aliases)?item.aliases:[]),...(Array.isArray(item.terms)?item.terms:[])]
+      .some(value=>matchingNames.has(String(value||"").trim().toLowerCase()));
+    window.__matchingOriginals=db.ingredients.filter(matchingFields);
+    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id))&&!window.__matchingOriginals.some(original=>String(original.id)===String(item.id)));
     db.ingredients.push(
       {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others",type:"others",hidden:false},
       {id:ids[1],name:"Unsalted Butter",nameEn:"Unsalted Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
@@ -2328,6 +2332,8 @@ Storage
   await page.evaluate(ids=>{
     closeSmartImport();
     db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    db.ingredients.push(...(window.__matchingOriginals||[]));
+    delete window.__matchingOriginals;
     persist();
     showPage("dashboard");
     clearRecipeDraft();

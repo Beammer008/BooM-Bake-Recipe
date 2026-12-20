@@ -1990,11 +1990,13 @@ assert.equal(window.rbSmartImportClassifyLine("Bake at 350°F for 20 minutes.",{
 const weightedMethodRegression=parse([
   "Weighted Method Regression","Ingredients","150 g unsalted butter","เนยจืด: 150 กรัม",
   "แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที",
-  "divide dough into 200 g portions and chill"
+  "divide dough into 200 g portions and chill",
+  "Mix the dough with 60 ml water and rest.",
+  "Bake at 350°F for 20 minutes."
 ].join("\n"));
 assert.deepEqual(weightedMethodRegression.ingredients.map(item=>item.name),["Unsalted Butter","เนยจืด"],
   "Only the two measured ingredient lines may reach ingredient review; weighted Method sentences must be excluded.");
-for(const phrase of ["แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที","divide dough into 200 g portions and chill"])
+for(const phrase of ["แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที","divide dough into 200 g portions and chill","Mix the dough with 60 ml water and rest.","Bake at 350°F for 20 minutes."])
   assert.ok(weightedMethodRegression.instructions.includes(phrase),"Weighted method text must be retained in instructions: "+phrase);
 
 for(const [source,id] of [["ripe bananas","p-banana"],["golden caster sugar","p-caster"],["แป้งขนมปัง","p-bread"],["น้ำมันมะกอก","p-oil"],["salt","p-salt"],["water","p-water"],["อัลมอนด์ป่น","p-almond"],["espresso","p-coffee"]]){
