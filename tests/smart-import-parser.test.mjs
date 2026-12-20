@@ -1975,3 +1975,19 @@ const ambiguousSalt=window.rbSmartImportMatchLibrary("salt",[
 assert.equal(ambiguousSalt.match,null,"Ambiguous exact matches must remain unresolved rather than auto-selecting.");
 assert.equal(ambiguousSalt.reason,"ambiguous");
 console.log("PASS: four-layer Smart Import structural gate, non-fragmenting extraction, bilingual confidence matching and ambiguity quarantine.");
+
+
+// Notes/Storage headings are section boundaries, never ingredient groups or candidates.
+const notesIsolation=parse([
+  "Notes isolation regression","Ingredients","100 g bread flour",
+  "หมายเหตุ","เก็บแป้งในภาชนะปิดสนิทและหลีกเลี่ยงแสงแดด",
+  "Storage","Store in a cool, dry place away from direct sunlight.",
+  "[Ingredients]","20 g caster sugar"
+].join("\n"));
+assert.equal(notesIsolation.ingredients.length,2,
+  "Thai and English Notes/Storage content must never leak into ingredient cards.");
+assert.deepEqual(notesIsolation.ingredients.map(x=>x.name),["Bread Flour","Caster Sugar"],
+  "Parsing must resume when a new Ingredients section starts after Notes/Storage.");
+assert.equal(window.rbSmartImportClassifyLine("หมายเหตุ",{mode:"ingredients"}).section,"notes");
+assert.equal(window.rbSmartImportClassifyLine("เก็บในภาชนะปิดสนิท",{mode:"notes"}).type,"metadata");
+console.log("PASS: Thai/English Notes and Storage sections remain isolated from ingredient candidates.");
