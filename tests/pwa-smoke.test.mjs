@@ -2283,7 +2283,7 @@ Storage
     window.__matchingOriginals=db.ingredients.filter(matchingFields);
     db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id))&&!window.__matchingOriginals.some(original=>String(original.id)===String(item.id)));
     db.ingredients.push(
-      {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others",type:"others",hidden:false},
+      {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"water_liquids",type:"water_liquids",hidden:false},
       {id:ids[1],name:"Unsalted Butter",nameEn:"Unsalted Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
       {id:ids[2],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"spices_seasonings",type:"spices_seasonings",hidden:false},
       {id:ids[3],name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
