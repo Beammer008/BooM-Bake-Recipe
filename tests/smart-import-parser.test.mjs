@@ -2013,7 +2013,7 @@ const ingredientIdentityRegression=parse([
   "100 g Unsalted Butter",
   "1/8 tsp coarse kosher salt",
   "12 g Dutch-Process Cocoa Powder"
-].join("\\n"));
+].join("\n"));
 assert.deepEqual(ingredientIdentityRegression.ingredients.map(x=>x.name),
   ["Water","Butter","Kosher Salt","Dutch-Process Cocoa Powder"],
   "Temperature/state descriptors must match base Library ingredients without collapsing specific types.");
@@ -2035,5 +2035,3 @@ assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",[
 assert.ok(!smartPipeline.includes("จับคู่แล้ว · "),
   "Matched dropdown labels must not include the obsolete matched prefix.");
 console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, Dutch-Process cocoa specificity and clean matched labels.");
-
-// Trigger branch CI for the verified Library-matching regression commit.
