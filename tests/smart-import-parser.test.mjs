@@ -2035,3 +2035,5 @@ assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",[
 assert.ok(!smartPipeline.includes("จับคู่แล้ว · "),
   "Matched dropdown labels must not include the obsolete matched prefix.");
 console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, Dutch-Process cocoa specificity and clean matched labels.");
+
+// Trigger branch CI for the verified Library-matching regression commit.
