@@ -111,6 +111,21 @@ assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Pandan Jocond
 assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Almond Crunch"),
   "Subsequent component headings must remain attached to their ingredient rows.");
 
+// A component label must stop applying when the source leaves that component.
+const recoveryStart=smartFixes.indexOf("/* REBEL BAKER 10.5.19 · source-first role recovery.");
+const recoveryEnd=smartFixes.indexOf("/* REBEL BAKER 10.5.20 · semantic role classification.",recoveryStart);
+assert.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,"The source-first section recovery layer must exist.");
+const recoveryWindow={parseSmartRecipeContent:parse};
+new Function("window",smartFixes.slice(recoveryStart,recoveryEnd))(recoveryWindow);
+const groupBoundaryResult=recoveryWindow.parseSmartRecipeContent([
+  "Section Header Boundary","[LAYER 1: Sponge]","Ingredients","100 g cake flour",
+  "Method","Mix the batter.","Notes","Cool completely.","Ingredients","50 g sugar"
+].join("\n"));
+assert.equal(groupBoundaryResult.ingredients.find(item=>/cake flour/i.test(item.name))?.groupName,"Sponge",
+  "The component header must remain attached to rows inside its own group.");
+assert.equal(groupBoundaryResult.ingredients.find(item=>/^sugar$/i.test(item.name))?.groupName||"", "",
+  "A prior component header must not leak onto an ingredient after Method/Notes boundaries.");
+
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([
   "Test Cake","Ingredients","200 g cake flour","100 g sugar","2 eggs",
@@ -2053,6 +2068,19 @@ assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",pipel
 assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",[
   {id:"generic-cocoa",name:"Cocoa Powder",nameEn:"Cocoa Powder",categoryId:"others"}
 ]).match,null,"Dutch-Process cocoa must not collapse into a generic cocoa Library item.");
+
+const explicitIdentityLibrary=[
+  {id:"specific-chips",name:"Chocolate Chips",nameEn:"Chocolate Chips",categoryId:"chocolate_cocoa",aliases:["dark chocolate chips"]},
+  {id:"dark-chocolate",name:"Dark Chocolate",nameEn:"Dark Chocolate",categoryId:"chocolate_cocoa"},
+  {id:"specific-unsalted-butter",name:"Unsalted Butter",nameEn:"Unsalted Butter",categoryId:"fats_oils"},
+  {id:"generic-butter",name:"Butter",nameEn:"Butter",categoryId:"fats_oils"}
+];
+assert.equal(window.rbSmartImportMatchLibrary("Dark Chocolate Chips",explicitIdentityLibrary).match?.id,"specific-chips",
+  "Dark chocolate chips must match Chocolate Chips, never Dark Chocolate.");
+assert.equal(window.rbSmartImportMatchLibrary("Unsalted Butter",explicitIdentityLibrary).match?.id,"specific-unsalted-butter",
+  "Unsalted Butter must prefer its specific Library record over generic Butter.");
+assert.equal(window.rbSmartImportMatchLibrary("berries",[{id:"berry",name:"Berry",nameEn:"Berry"}]).match?.id,"berry",
+  "Berries must match the singular Berry Library record.");
 assert.ok(!smartPipeline.includes("จับคู่แล้ว · "),
   "Matched dropdown labels must not include the obsolete matched prefix.");
 console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, Dutch-Process cocoa specificity and clean matched labels.");

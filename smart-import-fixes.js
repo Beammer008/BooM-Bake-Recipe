@@ -739,10 +739,10 @@
       const line=clean(lines[index]);if(!line)continue;
       const stripped=line.replace(/^#{1,6}\s*/,"").trim();
       const label=norm(stripped.replace(/^\[|\]$/g,""));
-      if(timelineHeading.test(label)){mode="instructions";timelineActive=true;timelineSourceIndexes.add(index);pushMethod("Master execution timeline");continue;}
-      if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}mode="instructions";continue;}
+      if(timelineHeading.test(label)){group="";mode="instructions";timelineActive=true;timelineSourceIndexes.add(index);pushMethod("Master execution timeline");continue;}
+      if(methodHeading.test(label)){if(group&&!methodGroupSet.has(norm(group))){pushMethod(group);methodGroupSet.add(norm(group));}group="";mode="instructions";continue;}
       if(ingredientHeading.test(label)){timelineActive=false;mode="ingredients";continue;}
-      if(stopHeading.test(label)){timelineActive=false;mode="notes";continue;}
+      if(stopHeading.test(label)){group="";timelineActive=false;mode="notes";continue;}
       const groupHeading=componentLine(stripped,titles);
       if(groupHeading){
         const explicit=groupHeading.match(/^(?:\[LAYER\s*\d+\s*[:：.-]\s*(.+?)\]|(?:layer|component|part)\s*\d*\s*[:：.-]\s*(.+))$/i);
@@ -776,6 +776,7 @@
     }
     const rowIdentity=item=>[norm(item&&item.name),String(item&&item.used==null?"":item.used),
       norm(item&&item.usageUnit||item&&item.unit),norm(item&&item.groupName)].join("|");
+    const reconciledExisting=new Set();
     ingredientRows.forEach(row=>{
       if(norm(row.line)===norm(result.recipeName)||/^(?:original recipe|composition|yield|equipment|source|สูตรโดย|total dough weight|target dough weight|total d[eé]trempe weight|total laminated dough weight)\b/i.test(norm(row.line)))return;
       const mini=previous("REBEL BAKER source recovery\nIngredients\n"+row.line)||{};
@@ -783,21 +784,25 @@
         const candidate=Object.assign({},item);
         const returnedSource=clean(candidate.sourceOriginalText||candidate.sourceText);
         if(returnedSource&&norm(returnedSource)!==norm(row.line))return;
-        if(row.group&&!candidate.groupName)candidate.groupName=row.group;
+        candidate.groupName=row.group||"";
         candidate.sourceText=candidate.sourceText||row.line;
         candidate.sourceOriginalText=candidate.sourceOriginalText||row.line;
         const identity=rowIdentity(candidate);
         const sourceKey=norm(candidate.sourceOriginalText||candidate.sourceText);
-        const alreadyFromSameSource=result.ingredients.some(existing=>{
+        const existingFromSameSource=result.ingredients.find(existing=>{
+          if(reconciledExisting.has(existing))return false;
           const existingSource=norm(existing&& (existing.sourceOriginalText||existing.sourceText));
           const sameCore=norm(existing&&existing.name)===norm(candidate.name)
             &&String(existing&&existing.used==null?"":existing.used)===String(candidate.used==null?"":candidate.used)
             &&norm(existing&& (existing.usageUnit||existing.unit))===norm(candidate.usageUnit||candidate.unit);
-          const existingGroup=norm(existing&&existing.groupName),candidateGroup=norm(candidate.groupName);
-          return sourceKey&&existingSource===sourceKey&&sameCore
-            &&(!existingGroup||!candidateGroup||existingGroup===candidateGroup);
+          return sourceKey&&existingSource===sourceKey&&sameCore;
         });
-        if(alreadyFromSameSource||result.ingredients.some(existing=>rowIdentity(existing)===identity))return;
+        if(existingFromSameSource){
+          existingFromSameSource.groupName=row.group||"";
+          reconciledExisting.add(existingFromSameSource);
+          return;
+        }
+        if(result.ingredients.some(existing=>rowIdentity(existing)===identity))return;
         result.ingredients.push(candidate);
         if(candidate.groupName){
           let component=result.components.find(c=>norm(c.title)===norm(candidate.groupName));
