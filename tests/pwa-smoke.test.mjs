@@ -2297,6 +2297,13 @@ Storage
     clearRecipeDraft();
     newRecipe();
   },matchingSmokeIds);
+  const matchingProbe=await page.evaluate(()=>({
+    water:db.ingredients.filter(item=>/water/i.test(String(item.name||""))||String(item.nameTh||"")==="น้ำ")
+      .map(item=>({id:item.id,name:item.name,nameEn:item.nameEn,nameTh:item.nameTh,categoryId:item.categoryId,type:item.type,hidden:item.hidden})),
+    plain:window.rbSmartImportMatchLibrary("Water",db.ingredients),
+    hot:window.rbSmartImportMatchLibrary("Hot Water",db.ingredients)
+  }));
+  console.log("SMART IMPORT MATCH PROBE",JSON.stringify(matchingProbe));
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill([
     "Ingredient Matching Smoke",
