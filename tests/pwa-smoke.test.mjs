@@ -2167,16 +2167,29 @@ Storage
     const parsed = window.parseSmartRecipeContent([
       "Weighted Method Smoke", "Ingredients", "150 g unsalted butter", "เนยจืด: 150 กรัม",
       "แบ่งแป้ง 150 g พักไว้", "รีดให้เหลือ 5 mm แล้วพัก 20 นาที",
-      "divide dough into 200 g portions and chill"
+      "divide dough into 200 g portions and chill", "Add 25 ml water and heat to 180°F.",
+      "พักโดว์ที่ 25°C เป็นเวลา 30 นาที"
     ].join("\n"));
     return { names: parsed.ingredients.map(item => item.name), instructions: parsed.instructions };
   });
   assert.deepEqual(weightedMethodSmoke.names, ["Unsalted Butter", "เนยจืด"],
     "PWA parser must stage only measured ingredients, not weighted Thai/English method sentences.");
-  for (const phrase of ["แบ่งแป้ง 150 g พักไว้", "รีดให้เหลือ 5 mm แล้วพัก 20 นาที", "divide dough into 200 g portions and chill"]) {
+  for (const phrase of ["แบ่งแป้ง 150 g พักไว้", "รีดให้เหลือ 5 mm แล้วพัก 20 นาที", "divide dough into 200 g portions and chill", "Add 25 ml water and heat to 180°F.", "พักโดว์ที่ 25°C เป็นเวลา 30 นาที"]) {
     assert.ok(weightedMethodSmoke.instructions.includes(phrase),
       "PWA must preserve weighted Method text in recipe instructions: " + phrase);
   }
+
+  const groupBoundarySmoke = await page.evaluate(() => {
+    const parsed = window.parseSmartRecipeContent([
+      "Section Header Boundary Smoke", "[LAYER 1: Sponge]", "Ingredients", "100 g cake flour",
+      "Method", "Mix the batter.", "Notes", "Cool completely.", "Ingredients", "50 g sugar"
+    ].join("\n"));
+    return parsed.ingredients.map(item => ({name:item.name,groupName:item.groupName||""}));
+  });
+  assert.equal(groupBoundarySmoke.find(item=>/cake flour/i.test(item.name))?.groupName,"Sponge",
+    "A section header must remain attached to ingredient rows inside its own group.");
+  assert.equal(groupBoundarySmoke.find(item=>/^sugar$/i.test(item.name))?.groupName||"","",
+    "A section header must not remain attached to rows outside that group.");
 
   await page.evaluate(()=>newRecipe());
 
@@ -2271,17 +2284,17 @@ Storage
     "Confirmed recipe deletion must remove the saved recipe from the list");
 
 
-  // Import Ingredients matching: descriptors resolve to existing Library records,
-  // specific salt/cocoa types remain distinct, and selected dropdown labels are clean.
-  const matchingSmokeIds=["smoke-water-hot","smoke-butter-unsalted","smoke-kosher-salt","smoke-dutch-cocoa","smoke-generic-cocoa"];
+  // Import Ingredients matching: exact ingredient identity and selected labels.
+  const matchingSmokeIds=["smoke-water-hot","smoke-butter-unsalted","smoke-butter-generic","smoke-kosher-salt","smoke-chocolate-chips","smoke-dark-chocolate"];
   await page.evaluate(ids=>{
     db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
     db.ingredients.push(
       {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others",type:"others",hidden:false},
-      {id:ids[1],name:"Butter",nameEn:"Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
-      {id:ids[2],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"spices_seasonings",type:"spices_seasonings",hidden:false},
-      {id:ids[3],name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
-      {id:ids[4],name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"others",type:"others",hidden:false}
+      {id:ids[1],name:"Unsalted Butter",nameEn:"Unsalted Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
+      {id:ids[2],name:"Butter",nameEn:"Butter",categoryId:"fats_oils",type:"fats_oils",hidden:false},
+      {id:ids[3],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"spices_seasonings",type:"spices_seasonings",hidden:false},
+      {id:ids[4],name:"Chocolate Chips",nameEn:"Chocolate Chips",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",aliases:["dark chocolate chips"],hidden:false},
+      {id:ids[5],name:"Dark Chocolate",nameEn:"Dark Chocolate",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false}
     );
     persist();
     showPage("dashboard");
@@ -2292,31 +2305,35 @@ Storage
   await page.locator("#smartImportText").fill([
     "Ingredient Matching Smoke",
     "Ingredients",
+    "60 g dark chocolate chips",
     "45 ml hot water",
-    "100 g Unsalted Butter",
-    "1/8 tsp coarse kosher salt",
-    "12 g Dutch-Process Cocoa Powder"
+    "60 g water",
+    "100 g unsalted butter, softened",
+    "1/8 tsp coarse kosher salt"
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const ingredientMatchRows=page.locator("#smartImportReviewList .smart-review-item");
-  assert.equal(await ingredientMatchRows.count(),4,"All four ingredient matching cases must appear in Import Ingredients.");
+  assert.equal(await ingredientMatchRows.count(),5,"All five requested ingredient matching cases must appear in Import Ingredients.");
   const expectedMatching=[
-    ["smoke-water-hot",["Water","น้ำ"]],
-    ["smoke-butter-unsalted",["Butter","เนยจืด"]],
-    ["smoke-kosher-salt",["Kosher Salt"]],
-    ["smoke-dutch-cocoa",["Dutch-Process Cocoa Powder"]]
+    ["smoke-chocolate-chips","Chocolate Chips"],
+    ["smoke-water-hot","Water"],
+    ["smoke-water-hot","Water"],
+    ["smoke-butter-unsalted","Unsalted Butter"],
+    ["smoke-kosher-salt","Kosher Salt"]
   ];
   for(let i=0;i<expectedMatching.length;i++){
     const row=ingredientMatchRows.nth(i);
     const select=row.locator("select[data-smart-index]");
     assert.equal(await select.inputValue(),"matched","Expected an automatic Library match for "+expectedMatching[i][0]);
     const selectedLabel=(await select.locator("option:checked").textContent()).trim();
-    assert.ok(expectedMatching[i][1].includes(selectedLabel),"Dropdown must display only the selected Library name.");
+    assert.equal(selectedLabel,expectedMatching[i][1],"Dropdown must show only the selected Library item name.");
     assert.doesNotMatch(selectedLabel,/จับคู่แล้ว/,"Matched dropdown labels must not contain the status prefix.");
   }
-  assert.equal(await page.evaluate(id=>db.ingredients.some(item=>String(item.id)===id),matchingSmokeIds[4]),true,
-    "Generic Cocoa Powder remains present as a separate Library record.");
+  assert.equal(await ingredientMatchRows.nth(0).locator("select option:checked").textContent(),"Chocolate Chips",
+    "Dark Chocolate Chips must never auto-select the Dark Chocolate record.");
+  assert.equal(await page.evaluate(id=>db.ingredients.some(item=>String(item.id)===id),matchingSmokeIds[2]),true,
+    "Generic Butter remains present as a separate Library record.");
   await page.evaluate(ids=>{
     closeSmartImport();
     db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
@@ -2326,9 +2343,9 @@ Storage
   },matchingSmokeIds);
 
   // Plural English ingredient names must resolve to singular Library entries in Review.
-  const pluralSmokeIds=["smoke-plural-egg","smoke-plural-banana","smoke-plural-chip","smoke-plural-blueberry"];
+  const pluralSmokeIds=["smoke-plural-egg","smoke-plural-banana","smoke-plural-chip","smoke-plural-blueberry","smoke-plural-berry"];
   await page.evaluate(ids=>{
-    const names=new Set(["egg","eggs","banana","bananas","chocolate chip","chocolate chips","blueberry","blueberries"]);
+    const names=new Set(["egg","eggs","banana","bananas","chocolate chip","chocolate chips","blueberry","blueberries","berry","berries"]);
     const hasPluralFixtureCollision=item=>
       [item.name,item.nameEn,item.nameTh,...(Array.isArray(item.aliases)?item.aliases:[]),...(Array.isArray(item.terms)?item.terms:[])]
         .some(value=>names.has(String(value||"").trim().toLowerCase()));
@@ -2338,21 +2355,22 @@ Storage
       {id:ids[0],name:"Egg",nameEn:"Egg",hidden:false},
       {id:ids[1],name:"Banana",nameEn:"Banana",hidden:false},
       {id:ids[2],name:"Chocolate Chip",nameEn:"Chocolate Chip",hidden:false},
-      {id:ids[3],name:"Blueberry",nameEn:"Blueberry",hidden:false}
+      {id:ids[3],name:"Blueberry",nameEn:"Blueberry",hidden:false},
+      {id:ids[4],name:"Berry",nameEn:"Berry",hidden:false}
     );
     persist();showPage("dashboard");clearRecipeDraft();newRecipe();
   },pluralSmokeIds);
   await page.locator(".smart-import-launch button").click();
   await page.locator("#smartImportText").fill([
     "Plural Matching Smoke","Ingredients","3 eggs","2 ripe bananas",
-    "100 g chocolate chips","150 g blueberries"
+    "100 g chocolate chips","150 g blueberries","2 berries"
   ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const pluralRows=page.locator("#smartImportReviewList .smart-review-item");
-  assert.equal(await pluralRows.count(),4,"All four plural ingredient rows must reach Review.");
+  assert.equal(await pluralRows.count(),5,"All five plural ingredient rows must reach Review.");
   const pluralExpected=[["smoke-plural-egg","Egg"],["smoke-plural-banana","Banana"],
-    ["smoke-plural-chip","Chocolate Chip"],["smoke-plural-blueberry","Blueberry"]];
+    ["smoke-plural-chip","Chocolate Chip"],["smoke-plural-blueberry","Blueberry"],["smoke-plural-berry","Berry"]];
   for(let i=0;i<pluralExpected.length;i++){
     const select=pluralRows.nth(i).locator("select[data-smart-index]");
     assert.equal(await select.inputValue(),"matched","Plural source ingredient must automatically match "+pluralExpected[i][1]);
