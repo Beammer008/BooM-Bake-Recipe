@@ -1968,6 +1968,12 @@ assert.equal(window.rbSmartImportClassifyLine("100 g bread flour").type,"ingredi
 for(const [source,id] of [["ripe bananas","p-banana"],["golden caster sugar","p-caster"],["แป้งขนมปัง","p-bread"],["น้ำมันมะกอก","p-oil"],["salt","p-salt"],["water","p-water"],["อัลมอนด์ป่น","p-almond"],["espresso","p-coffee"]]){
   assert.equal(window.rbSmartImportMatchLibrary(source,pipelineDb.ingredients).match?.id,id,"Expected confidence-scored Library match for "+source);
 }
+const crossCategoryBanana=window.rbSmartImportMatchLibrary("ripe bananas",[
+  {id:"banana-valid",name:"Banana",nameEn:"Banana",categoryId:"fruits"},
+  {id:"banana-spice-wrong",name:"Banana Spice",nameEn:"Banana Spice",aliases:["ripe bananas"],categoryId:"spices"}
+]);
+assert.equal(crossCategoryBanana.match?.id,"banana-valid",
+  "A cross-category alias must never override the exact canonical ingredient in its correct category.");
 const ambiguousSalt=window.rbSmartImportMatchLibrary("salt",[
   {id:"salt-a",name:"Salt",categoryId:"spices_seasonings"},
   {id:"salt-b",name:"Salt",categoryId:"spices_seasonings"}
