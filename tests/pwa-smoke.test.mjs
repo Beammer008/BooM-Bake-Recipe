@@ -1679,7 +1679,7 @@ Storage
   const externalParsed = await page.evaluate(source => window.parseSmartRecipeContent(source), externalSource);
   assert.equal(externalParsed.recipeName, "Salted Caramel Layer Cake");
   assert.deepEqual(externalParsed.components.map(x => x.title), ["Salted Caramel", "Cake", "Crumble", "Frosting"]);
-  assert.ok(externalParsed.ingredients.length >= 25, "External recipe parser must retain the multi-part ingredient list. Parsed: "+JSON.stringify({components:externalParsed.components.map(x=>x.title),rows:externalParsed.ingredients.map(x=>({name:x.name,originalName:x.originalName,groupName:x.groupName,used:x.used,usageUnit:x.usageUnit}))}));
+  assert.ok(externalParsed.ingredients.length >= 25, "External recipe parser must retain the multi-part ingredient list");
   const creamCheese=externalParsed.ingredients.find(x => /cream cheese/i.test(x.name));
   assert.ok(creamCheese, "Package quantities must not drop Cream Cheese.");
   assert.equal(creamCheese.used,1.5);
@@ -1970,9 +1970,8 @@ Storage
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const hiddenHoneyRow=page.locator("#smartImportReviewList .smart-review-item").first();
-  const hiddenHoneyDebug=await page.evaluate(()=>({pending:pendingSmartIngredients.map(item=>({name:item.name,originalName:item.originalName,matchId:item.matchId,choice:item.choice,reason:item.matchReason})),honey:db.ingredients.filter(item=>/honey|น้ำผึ้ง/i.test([item.name,item.nameEn,item.nameTh,...(item.aliases||[]),...(item.terms||[])].join(" "))).map(item=>({id:item.id,name:item.name,nameEn:item.nameEn,nameTh:item.nameTh,hidden:!!item.hidden,aliases:item.aliases,terms:item.terms}))}));
   assert.equal(await hiddenHoneyRow.locator("select[data-smart-index]").inputValue(),"recipe",
-    "A hidden Honey record must not be offered as an automatic Smart Import match. Debug: "+JSON.stringify(hiddenHoneyDebug));
+    "A hidden Honey record must not be offered as an automatic Smart Import match.");
   assert.equal(await hiddenHoneyRow.locator("input.rb-smart-library-search").count(),1,
     "A hidden match must remain unresolved and show the inline category-scoped search.");
   assert.equal(await page.evaluate(id=>!!db.ingredients.find(item=>String(item.id)===String(id))?.hidden,hiddenHoneyState.id),true,
@@ -2190,7 +2189,7 @@ Storage
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const pipelineCards = page.locator("#smartImportReviewList .smart-review-item");
-  assert.equal(await pipelineCards.count(),4,"Only four real ingredient candidates should appear in Review. Cards: "+JSON.stringify(await pipelineCards.allTextContents()));
+  assert.equal(await pipelineCards.count(),4,"Only four real ingredient candidates should appear in Review.");
   const pipelineCardTexts = await pipelineCards.allTextContents();
   assert.match(pipelineCardTexts[0],/ripe bananas/,"The first card must retain its own source name.");
   assert.match(pipelineCardTexts[0],/peeled and mashed/i,"Prep notes must remain attached to the banana card.");
