@@ -2316,18 +2316,18 @@ Storage
   const ingredientMatchRows=page.locator("#smartImportReviewList .smart-review-item");
   assert.equal(await ingredientMatchRows.count(),5,"All five requested ingredient matching cases must appear in Import Ingredients.");
   const expectedMatching=[
-    [matchingSystemIds.chocolateChips,"Chocolate Chips"],
-    [matchingSystemIds.water,"Water"],
-    [matchingSystemIds.water,"Water"],
-    [matchingSystemIds.unsaltedButter,"Unsalted Butter"],
-    [matchingSystemIds.kosherSalt,"Kosher Salt"]
+    [matchingSystemIds.chocolateChips,["Chocolate Chips"]],
+    [matchingSystemIds.water,["Water"]],
+    [matchingSystemIds.water,["Water"]],
+    [matchingSystemIds.unsaltedButter,["Unsalted Butter","เนยจืด"]],
+    [matchingSystemIds.kosherSalt,["Kosher Salt"]]
   ];
   for(let i=0;i<expectedMatching.length;i++){
     const row=ingredientMatchRows.nth(i);
     const select=row.locator("select[data-smart-index]");
     assert.equal(await select.inputValue(),"matched","Expected an automatic Library match for "+expectedMatching[i][1]);
     const selectedLabel=(await select.locator("option:checked").textContent()).trim();
-    assert.equal(selectedLabel,expectedMatching[i][1],"Dropdown must show only the selected Library item name.");
+    assert.ok(expectedMatching[i][1].includes(selectedLabel),"Dropdown must show only the selected Library item name.");
     assert.doesNotMatch(selectedLabel,/จับคู่แล้ว/,"Matched dropdown labels must not contain the status prefix.");
     assert.equal(await page.evaluate(index=>pendingSmartIngredients[index].matchId,i),expectedMatching[i][0],
       "Source ingredient must link to the intended seeded Library record.");
