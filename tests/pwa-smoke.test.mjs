@@ -2228,6 +2228,61 @@ Storage
   assert.equal(await page.locator(".recipe-item").filter({ hasText: "SMOKE DELETE RECIPE" }).count(), 0,
     "Confirmed recipe deletion must remove the saved recipe from the list");
 
+
+  // Import Ingredients matching: descriptors resolve to existing Library records,
+  // specific salt/cocoa types remain distinct, and selected dropdown labels are clean.
+  const matchingSmokeIds=["smoke-water-hot","smoke-butter-unsalted","smoke-kosher-salt","smoke-dutch-cocoa","smoke-generic-cocoa"];
+  await page.evaluate(ids=>{
+    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    db.ingredients.push(
+      {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others",type:"others",hidden:false},
+      {id:ids[1],name:"Butter",nameEn:"Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
+      {id:ids[2],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"spices_seasonings",type:"spices_seasonings",hidden:false},
+      {id:ids[3],name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
+      {id:ids[4],name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"others",type:"others",hidden:false}
+    );
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+    newRecipe();
+  },matchingSmokeIds);
+  await page.locator(".smart-import-launch button").click();
+  await page.locator("#smartImportText").fill([
+    "Ingredient Matching Smoke",
+    "Ingredients",
+    "45 ml hot water",
+    "100 g Unsalted Butter",
+    "1/8 tsp coarse kosher salt",
+    "12 g Dutch-Process Cocoa Powder"
+  ].join("\n"));
+  await page.locator("#smartImportEntry button.primary").click();
+  await page.locator("#smartImportReview").waitFor({state:"visible"});
+  const ingredientMatchRows=page.locator("#smartImportReviewList .smart-review-item");
+  assert.equal(await ingredientMatchRows.count(),4,"All four ingredient matching cases must appear in Import Ingredients.");
+  const expectedMatching=[
+    ["smoke-water-hot",["Water","น้ำ"]],
+    ["smoke-butter-unsalted",["Butter","เนยจืด"]],
+    ["smoke-kosher-salt",["Kosher Salt"]],
+    ["smoke-dutch-cocoa",["Dutch-Process Cocoa Powder"]]
+  ];
+  for(let i=0;i<expectedMatching.length;i++){
+    const row=ingredientMatchRows.nth(i);
+    const select=row.locator("select[data-smart-index]");
+    assert.equal(await select.inputValue(),"matched","Expected an automatic Library match for "+expectedMatching[i][0]);
+    const selectedLabel=(await select.locator("option:checked").textContent()).trim();
+    assert.ok(expectedMatching[i][1].includes(selectedLabel),"Dropdown must display only the selected Library name.");
+    assert.doesNotMatch(selectedLabel,/จับคู่แล้ว/,"Matched dropdown labels must not contain the status prefix.");
+  }
+  assert.equal(await page.evaluate(id=>db.ingredients.some(item=>String(item.id)===id),matchingSmokeIds[4]),true,
+    "Generic Cocoa Powder remains present as a separate Library record.");
+  await page.evaluate(ids=>{
+    closeSmartImport();
+    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    persist();
+    showPage("dashboard");
+    clearRecipeDraft();
+  },matchingSmokeIds);
+
   assert.deepEqual(pageErrors, [], "No uncaught JavaScript errors should occur");
   console.log("PASS: PWA loads; Ingredient Library purchase fields align; Recipe ingredient name, quantity and unit share one row.");
 } finally {

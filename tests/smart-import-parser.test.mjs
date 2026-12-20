@@ -1997,3 +1997,41 @@ assert.deepEqual(notesIsolation.ingredients.map(x=>x.name),["Bread Flour","Caste
 assert.equal(window.rbSmartImportClassifyLine("หมายเหตุ",{mode:"ingredients"}).section,"notes");
 assert.equal(window.rbSmartImportClassifyLine("เก็บในภาชนะปิดสนิท",{mode:"notes"}).type,"metadata");
 console.log("PASS: Thai/English Notes and Storage sections remain isolated from ingredient candidates.");
+
+
+/* Ingredient Library matching regressions: descriptors are stripped before
+   matching, bilingual base aliases resolve, and specific ingredient identities survive. */
+pipelineDb.ingredients.push(
+  {id:"p-butter",name:"Butter",nameEn:"Butter",nameTh:"เนยจืด",categoryId:"fats_oils"},
+  {id:"p-kosher-salt",name:"Kosher Salt",nameEn:"Kosher Salt",nameTh:"",categoryId:"spices_seasonings"},
+  {id:"p-cocoa-generic",name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"chocolate_cocoa"},
+  {id:"p-cocoa-dutch",name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",nameTh:"",categoryId:"chocolate_cocoa"}
+);
+const ingredientIdentityRegression=parse([
+  "Library Matching Regression","Ingredients",
+  "45 ml hot water",
+  "100 g Unsalted Butter",
+  "1/8 tsp coarse kosher salt",
+  "12 g Dutch-Process Cocoa Powder"
+].join("\n"));
+assert.deepEqual(ingredientIdentityRegression.ingredients.map(x=>x.name),
+  ["Water","Butter","Kosher Salt","Dutch-Process Cocoa Powder"],
+  "Temperature/state descriptors must match base Library ingredients without collapsing specific types.");
+assert.equal(ingredientIdentityRegression.ingredients[0].used,45);
+assert.equal(ingredientIdentityRegression.ingredients[0].usageUnit,"ml");
+assert.equal(ingredientIdentityRegression.ingredients[0].categoryId,"others");
+assert.equal(ingredientIdentityRegression.ingredients[1].categoryId,"fats_oils");
+assert.equal(ingredientIdentityRegression.ingredients[2].used,0.125);
+assert.equal(ingredientIdentityRegression.ingredients[2].usageUnit,"tsp");
+assert.equal(ingredientIdentityRegression.ingredients[3].name,"Dutch-Process Cocoa Powder",
+  "Dutch-Process cocoa must remain distinct from generic Cocoa Powder.");
+assert.equal(window.rbSmartImportMatchLibrary("Hot Water",pipelineDb.ingredients).match?.id,"p-water");
+assert.equal(window.rbSmartImportMatchLibrary("Unsalted Butter",pipelineDb.ingredients).match?.id,"p-butter");
+assert.equal(window.rbSmartImportMatchLibrary("coarse kosher salt",pipelineDb.ingredients).match?.id,"p-kosher-salt");
+assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",pipelineDb.ingredients).match?.id,"p-cocoa-dutch");
+assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",[
+  {id:"generic-cocoa",name:"Cocoa Powder",nameEn:"Cocoa Powder",categoryId:"others"}
+]).match,null,"Dutch-Process cocoa must not collapse into a generic cocoa Library item.");
+assert.ok(!smartPipeline.includes("จับคู่แล้ว · "),
+  "Matched dropdown labels must not include the obsolete matched prefix.");
+console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, Dutch-Process cocoa specificity and clean matched labels.");

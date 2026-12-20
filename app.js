@@ -3046,7 +3046,7 @@ function renderSmartImportReview() {
 
     if (matched) {
       const libraryItem = db.ingredients.find(x => x.id === item.matchId);
-      options += '<option value="matched" selected>จับคู่แล้ว · ' +
+      options += '<option value="matched" selected>' +
         esc(libraryItem ? libraryItem.name : item.name) + '</option>';
     } else if (item.choice === "ambiguous") {
       options += '<option value="" selected>กรุณาเลือกวัตถุดิบที่ถูกต้อง</option>';
