@@ -2,7 +2,7 @@ name: REBEL BAKER Syntax Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/**"]
   pull_request:
     branches: [main]
 
@@ -17,6 +17,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check smart-import-pipeline.js
           node --check smart-import-fixes.js
           node --check sw.js
       - name: Validate PWA manifest
