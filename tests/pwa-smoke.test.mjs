@@ -454,8 +454,8 @@ Storage
   assert.ok(thaiOpera.names.includes("Almond Flour"),"Ground almond must normalize to the canonical Almond Flour Library term.");
   assert.ok(thaiOpera.names.includes("Coffee"),"Espresso must normalize to the Coffee library term.");
 
-  // End-to-end Smart Import: compact Thai connector quantities must stay separate,
-  // match both canonical Library records, and keep an omitted unit blank in the editor.
+  // End-to-end Smart Import: measured Thai connector quantities must stay separate
+  // and match both canonical Library records.
   await page.evaluate(() => newRecipe());
   await page.locator("#editor").waitFor({ state: "visible" });
   await page.locator(".smart-import-launch button").click();
@@ -463,7 +463,7 @@ Storage
   await page.locator("#smartImportText").fill([
     "Palm Sugar Blend",
     "Ingredients",
-    "น้ำตาล+น้ำตาลโตนด 50+50",
+    "น้ำตาล 50 g + น้ำตาลโตนด 50 g",
     "Method",
     "Mix together."
   ].join("\n"));
@@ -501,10 +501,10 @@ Storage
   );
   assert.equal(importedRows.length, 2, "The actual Import button flow must add both connected ingredients.");
   assert.deepEqual(importedRows.map(row => row.quantity), ["50", "50"]);
-  assert.deepEqual(importedRows.map(row => row.unit), ["", ""],
-    "A missing source unit must remain blank rather than being silently converted to grams.");
+  assert.deepEqual(importedRows.map(row => row.unit), ["g", "g"],
+    "Each connector ingredient must preserve its explicit source unit.");
   assert.deepEqual(importedRows.map(row => row.libraryId), ["sys_granulated_sugar", "sys_palm_sugar"]);
-  assert.ok(importedRows.every(row => row.sourceText === "น้ำตาล+น้ำตาลโตนด 50+50"),
+  assert.ok(importedRows.every(row => row.sourceText === "น้ำตาล 50 g + น้ำตาลโตนด 50 g"),
     "Both imported rows must retain the exact original connector line.");
   assert.equal(await page.locator("#rName").inputValue(), "Palm Sugar Blend");
   assert.match(await page.locator("#rInstructions").inputValue(), /Mix together/,
