@@ -2082,6 +2082,7 @@ assert.ok(!smartPipeline.includes("จับคู่แล้ว"),
 assert.ok(!app.includes('value="matched" selected>ใช้ '),
   "The fallback Review renderer must show only the selected Library name.");
 console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, Dutch-Process cocoa specificity and clean matched labels.");
+pipelineDb.ingredients=pipelineDb.ingredients.filter(item=>!["p-chocolate-chips","p-chocolate-chip-singular","p-dark-chocolate"].includes(String(item.id)));
 
 
 // Method isolation and English plural Library matching regressions.
