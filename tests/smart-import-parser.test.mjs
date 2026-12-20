@@ -2162,3 +2162,34 @@ for(const heading of ["PHASE 1 — CAKE","PART 2: FILLING","TOPPING","For the ga
   assert.equal(window.rbSmartImportClassifyLine(heading,{mode:"ingredients"}).type,"section_header",
     heading+" must be classified as a structural heading, not an ingredient.");
 console.log("PASS: method-heading and no-heading isolation; plural ingredient matching and singular-safe exceptions.");
+ 
+// Parent-component isolation: ingredient subheadings must not become components.
+const parentComponentRegression=parse([
+  "Parent Component Regression","Part 1: Cake Batter",
+  "Egg yolks:","4 egg yolks","80 g Bakery Sugar",
+  "Egg whites:","4 egg whites","60 g Bakery Sugar",
+  "Method 1-8:","1. Mix the yolks and whites.",
+  "Part 2: Toffee Topping","96 g salted butter"
+].join("\n"));
+assert.deepEqual(parentComponentRegression.components.map(x=>x.title),["Cake Batter","Toffee Topping"],
+  "Egg yolks/whites are ingredient subheadings and must not create standalone components.");
+assert.ok(parentComponentRegression.ingredients.filter(x=>x.groupName==="Cake Batter").length===4,
+  "Egg yolk and egg white ingredients must stay inside Cake Batter.");
+ 
+// Beurre Noisette preparation phrase and parenthetical culinary name belong in prep_note.
+const beurreNoisetteRegression=parse([
+  "Beurre Noisette Cake","Ingredients","Part 1: Cake Batter",
+  "เนยจืดเคี่ยวจนเป็นสีน้ำตาล (Beurre Noisette) 45 g"
+].join("\n"));
+assert.equal(beurreNoisetteRegression.ingredients.length,1,
+  "Beurre Noisette must remain one ingredient row.");
+assert.equal(beurreNoisetteRegression.ingredients[0].name,"Unsalted Butter",
+  "The ingredient's canonical name must remain butter, not the preparation phrase.");
+assert.equal(beurreNoisetteRegression.ingredients[0].used,45);
+assert.equal(beurreNoisetteRegression.ingredients[0].usageUnit,"g");
+assert.match(beurreNoisetteRegression.ingredients[0].preparationNote,/เคี่ยวจนเป็นสีน้ำตาล/,
+  "The Thai browning preparation must be extracted into preparationNote.");
+assert.match(beurreNoisetteRegression.ingredients[0].preparationNote,/Beurre Noisette/,
+  "The parenthetical Beurre Noisette descriptor must also be retained in preparationNote.");
+console.log("PASS: parent-component isolation and Beurre Noisette preparation-note extraction.");
+
