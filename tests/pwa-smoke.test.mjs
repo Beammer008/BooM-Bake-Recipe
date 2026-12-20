@@ -2238,7 +2238,7 @@ Storage
       {id:ids[0],name:"Water",nameEn:"Water",nameTh:"น้ำ",categoryId:"others",type:"others",hidden:false},
       {id:ids[1],name:"Butter",nameEn:"Butter",nameTh:"เนยจืด",categoryId:"fats_oils",type:"fats_oils",hidden:false},
       {id:ids[2],name:"Kosher Salt",nameEn:"Kosher Salt",categoryId:"spices_seasonings",type:"spices_seasonings",hidden:false},
-      {id:ids[3],name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",categoryId:"others",type:"others",hidden:false},
+      {id:ids[3],name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",categoryId:"chocolate_cocoa",type:"chocolate_cocoa",hidden:false},
       {id:ids[4],name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"others",type:"others",hidden:false}
     );
     persist();
