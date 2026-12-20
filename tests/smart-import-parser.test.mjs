@@ -2145,4 +2145,20 @@ for(const term of ["molasses","couscous","hummus","process"]){
     "Existing terminal s in "+term+" must not be stripped.");
 }
 pipelineDb.ingredients=pipelineDb.ingredients.filter(x=>!String(x.id).startsWith("plural-"));
+const phasePartCategoryIsolation=parse([
+  "Phase and category header isolation","Ingredients",
+  "PHASE 1 — CAKE","PART 2: FILLING","TOPPING","For the ganache",
+  "120 g flour","80 g sugar",
+  "Mix the filling with 60 ml cream and rest for 10 minutes.",
+  "Bake at 180°C for 20 minutes."
+].join("\n"));
+assert.deepEqual(phasePartCategoryIsolation.ingredients.map(x=>x.name),["Flour","Sugar"],
+  "PHASE/PART and category headings plus weighted Method lines must never become ingredient cards.");
+assert.deepEqual(phasePartCategoryIsolation.ingredients.map(x=>x.groupName),["For the ganache","For the ganache"],
+  "The active category heading must remain the group for the following ingredient rows.");
+assert.match(phasePartCategoryIsolation.instructions,/Mix the filling with 60 ml cream/);
+assert.match(phasePartCategoryIsolation.instructions,/Bake at 180°C for 20 minutes/);
+for(const heading of ["PHASE 1 — CAKE","PART 2: FILLING","TOPPING","For the ganache"])
+  assert.equal(window.rbSmartImportClassifyLine(heading,{mode:"ingredients"}).type,"section_header",
+    heading+" must be classified as a structural heading, not an ingredient.");
 console.log("PASS: method-heading and no-heading isolation; plural ingredient matching and singular-safe exceptions.");
