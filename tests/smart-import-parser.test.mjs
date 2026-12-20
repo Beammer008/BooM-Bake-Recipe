@@ -2008,7 +2008,7 @@ pipelineDb.ingredients.push(
   {id:"p-cocoa-dutch",name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",nameTh:"",categoryId:"others"}
 );
 const ingredientIdentityRegression=parse([
-  "Ingredient Identity Regression","Ingredients",
+  "Library Matching Regression","Ingredients",
   "45 ml hot water",
   "100 g Unsalted Butter",
   "1/8 tsp coarse kosher salt",
