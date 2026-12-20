@@ -776,21 +776,7 @@
     }
     const rowIdentity=item=>[norm(item&&item.name),String(item&&item.used==null?"":item.used),
       norm(item&&item.usageUnit||item&&item.unit),norm(item&&item.groupName)].join("|");
-    // Reconcile parser-assigned groups with the source section active at each row.
-    // A prior component label must not survive a Method/Notes boundary.
-    const sourceGroups=new Map();
-    ingredientRows.forEach(row=>{
-      const key=norm(row.line);if(!key)return;
-      if(!sourceGroups.has(key))sourceGroups.set(key,row.group||"");
-      else if(sourceGroups.get(key)!==(row.group||""))sourceGroups.set(key,null);
-    });
-    result.ingredients.forEach(item=>{
-      const sources=[item&&item.sourceOriginalText,item&&item.sourceText,item&&item.sourceGroupText].map(norm).filter(Boolean);
-      const key=sources.find(value=>sourceGroups.has(value));
-      if(!key)return;
-      const sourceGroup=sourceGroups.get(key);
-      if(sourceGroup!==null)item.groupName=sourceGroup;
-    });
+    const reconciledExisting=new Set();
     ingredientRows.forEach(row=>{
       if(norm(row.line)===norm(result.recipeName)||/^(?:original recipe|composition|yield|equipment|source|สูตรโดย|total dough weight|target dough weight|total d[eé]trempe weight|total laminated dough weight)\b/i.test(norm(row.line)))return;
       const mini=previous("REBEL BAKER source recovery\nIngredients\n"+row.line)||{};
@@ -798,21 +784,25 @@
         const candidate=Object.assign({},item);
         const returnedSource=clean(candidate.sourceOriginalText||candidate.sourceText);
         if(returnedSource&&norm(returnedSource)!==norm(row.line))return;
-        if(row.group&&!candidate.groupName)candidate.groupName=row.group;
+        candidate.groupName=row.group||"";
         candidate.sourceText=candidate.sourceText||row.line;
         candidate.sourceOriginalText=candidate.sourceOriginalText||row.line;
         const identity=rowIdentity(candidate);
         const sourceKey=norm(candidate.sourceOriginalText||candidate.sourceText);
-        const alreadyFromSameSource=result.ingredients.some(existing=>{
+        const existingFromSameSource=result.ingredients.find(existing=>{
+          if(reconciledExisting.has(existing))return false;
           const existingSource=norm(existing&& (existing.sourceOriginalText||existing.sourceText));
           const sameCore=norm(existing&&existing.name)===norm(candidate.name)
             &&String(existing&&existing.used==null?"":existing.used)===String(candidate.used==null?"":candidate.used)
             &&norm(existing&& (existing.usageUnit||existing.unit))===norm(candidate.usageUnit||candidate.unit);
-          const existingGroup=norm(existing&&existing.groupName),candidateGroup=norm(candidate.groupName);
-          return sourceKey&&existingSource===sourceKey&&sameCore
-            &&(!existingGroup||!candidateGroup||existingGroup===candidateGroup);
+          return sourceKey&&existingSource===sourceKey&&sameCore;
         });
-        if(alreadyFromSameSource||result.ingredients.some(existing=>rowIdentity(existing)===identity))return;
+        if(existingFromSameSource){
+          existingFromSameSource.groupName=row.group||"";
+          reconciledExisting.add(existingFromSameSource);
+          return;
+        }
+        if(result.ingredients.some(existing=>rowIdentity(existing)===identity))return;
         result.ingredients.push(candidate);
         if(candidate.groupName){
           let component=result.components.find(c=>norm(c.title)===norm(candidate.groupName));
