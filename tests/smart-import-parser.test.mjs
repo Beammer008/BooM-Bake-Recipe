@@ -2183,8 +2183,8 @@ const beurreNoisetteRegression=parse([
 ].join("\n"));
 assert.equal(beurreNoisetteRegression.ingredients.length,1,
   "Beurre Noisette must remain one ingredient row.");
-assert.equal(beurreNoisetteRegression.ingredients[0].name,"Unsalted Butter",
-  "The ingredient's canonical name must remain butter, not the preparation phrase.");
+assert.equal(beurreNoisetteRegression.ingredients[0].name,"เนยจืด",
+  "The main ingredient name must remain plain unsalted butter, without the preparation phrase.");
 assert.equal(beurreNoisetteRegression.ingredients[0].used,45);
 assert.equal(beurreNoisetteRegression.ingredients[0].usageUnit,"g");
 assert.match(beurreNoisetteRegression.ingredients[0].preparationNote,/เคี่ยวจนเป็นสีน้ำตาล/,
