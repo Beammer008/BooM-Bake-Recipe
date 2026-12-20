@@ -111,6 +111,28 @@ assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Pandan Jocond
 assert.ok(firstLayerSplit.ingredients.some(item=>item.groupName==="Almond Crunch"),
   "Subsequent component headings must remain attached to their ingredient rows.");
 
+const sectionHeaderIsolation=parse([
+  "Section Header Isolation","Ingredients","[ส่วนผสมตัวแป้ง]","100 g cake flour",
+  "[Equipment]","60 g caster sugar"
+].join("\n"));
+const casterSugarRow=sectionHeaderIsolation.ingredients.find(item=>String(item.sourceText||"").includes("60 g caster sugar"));
+assert.ok(casterSugarRow,"The ingredient after the Equipment header must remain present.");
+assert.equal(casterSugarRow.groupName,"",
+  "An Equipment section header must not remain attached to the following ingredient outside the group.");
+assert.ok(!sectionHeaderIsolation.ingredients.some(item=>/equipment/i.test(item.name||"")||/equipment/i.test(item.groupName||"")),
+  "An Equipment section header must never become an ingredient or group label.");
+
+const plainSectionHeaderIsolation=parse([
+  "Plain Section Header Isolation","Ingredients","[ส่วนผสมตัวแป้ง]","100 g cake flour",
+  "Equipment","60 g caster sugar"
+].join("\n"));
+const plainCasterSugarRow=plainSectionHeaderIsolation.ingredients.find(item=>String(item.sourceText||"").includes("60 g caster sugar"));
+assert.ok(plainCasterSugarRow,"The ingredient after a plain Equipment header must remain present.");
+assert.equal(plainCasterSugarRow.groupName,"",
+  "A plain Equipment section header must not remain attached to an ingredient outside the group.");
+assert.ok(!plainSectionHeaderIsolation.ingredients.some(item=>/equipment/i.test(item.name||"")||/equipment/i.test(item.groupName||"")),
+  "A plain Equipment header must never become an ingredient or group label.");
+
 // Real parser separation: ingredient rows remain distinct from Method instructions.
 const methodIngredients=parse([
   "Test Cake","Ingredients","200 g cake flour","100 g sugar","2 eggs",
@@ -1976,14 +1998,18 @@ assert.equal(window.rbSmartImportClassifyLine("150 g unsalted butter",{mode:"ing
   "Quantity-first ingredient rows must remain ingredients.");
 assert.equal(window.rbSmartImportClassifyLine("เนยจืด: 150 กรัม",{mode:"ingredients"}).type,"ingredient_candidate",
   "Thai ingredient-name-first measured rows must remain ingredients.");
+assert.equal(window.rbSmartImportClassifyLine("Mix the dough with 60 ml water and rest.",{mode:"ingredients"}).type,"method");
+assert.equal(window.rbSmartImportClassifyLine("Bake at 350°F for 20 minutes.",{mode:"ingredients"}).type,"method");
 const weightedMethodRegression=parse([
   "Weighted Method Regression","Ingredients","150 g unsalted butter","เนยจืด: 150 กรัม",
   "แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที",
-  "divide dough into 200 g portions and chill"
+  "divide dough into 200 g portions and chill",
+  "Mix the dough with 60 ml water and rest.",
+  "Bake at 350°F for 20 minutes."
 ].join("\n"));
 assert.deepEqual(weightedMethodRegression.ingredients.map(item=>item.name),["Unsalted Butter","เนยจืด"],
   "Only the two measured ingredient lines may reach ingredient review; weighted Method sentences must be excluded.");
-for(const phrase of ["แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที","divide dough into 200 g portions and chill"])
+for(const phrase of ["แบ่งแป้ง 150 g พักไว้","รีดให้เหลือ 5 mm แล้วพัก 20 นาที","divide dough into 200 g portions and chill","Mix the dough with 60 ml water and rest.","Bake at 350°F for 20 minutes."])
   assert.ok(weightedMethodRegression.instructions.includes(phrase),"Weighted method text must be retained in instructions: "+phrase);
 
 for(const [source,id] of [["ripe bananas","p-banana"],["golden caster sugar","p-caster"],["แป้งขนมปัง","p-bread"],["น้ำมันมะกอก","p-oil"],["salt","p-salt"],["water","p-water"],["อัลมอนด์ป่น","p-almond"],["espresso","p-coffee"]]){
@@ -2023,7 +2049,10 @@ console.log("PASS: Thai/English Notes and Storage sections remain isolated from 
 /* Ingredient Library matching regressions: descriptors are stripped before
    matching, bilingual base aliases resolve, and specific ingredient identities survive. */
 pipelineDb.ingredients.push(
-  {id:"p-butter",name:"Butter",nameEn:"Butter",nameTh:"เนยจืด",categoryId:"fats_oils"},
+  {id:"p-butter",name:"Unsalted Butter",nameEn:"Unsalted Butter",nameTh:"เนยจืด",categoryId:"fats_oils"},
+  {id:"p-chocolate-chips",name:"Chocolate Chips",nameEn:"Chocolate Chips",categoryId:"chocolate_cocoa"},
+  {id:"p-chocolate-chip-singular",name:"Chocolate Chip",nameEn:"Chocolate Chip",categoryId:"chocolate_cocoa"},
+  {id:"p-dark-chocolate",name:"Dark Chocolate",nameEn:"Dark Chocolate",categoryId:"chocolate_cocoa"},
   {id:"p-kosher-salt",name:"Kosher Salt",nameEn:"Kosher Salt",nameTh:"",categoryId:"spices_seasonings"},
   {id:"p-cocoa-generic",name:"Cocoa Powder",nameEn:"Cocoa Powder",nameTh:"ผงโกโก้",categoryId:"chocolate_cocoa"},
   {id:"p-cocoa-dutch",name:"Dutch-Process Cocoa Powder",nameEn:"Dutch-Process Cocoa Powder",nameTh:"",categoryId:"chocolate_cocoa"}
@@ -2031,31 +2060,40 @@ pipelineDb.ingredients.push(
 const ingredientIdentityRegression=parse([
   "Library Matching Regression","Ingredients",
   "45 ml hot water",
+  "60 g water",
   "100 g Unsalted Butter",
   "1/8 tsp coarse kosher salt",
-  "12 g Dutch-Process Cocoa Powder"
+  "12 g Dutch-Process Cocoa Powder",
+  "60 g dark chocolate chips"
 ].join("\n"));
 assert.deepEqual(ingredientIdentityRegression.ingredients.map(x=>x.name),
-  ["Water","Butter","Kosher Salt","Dutch-Process Cocoa Powder"],
+  ["Water","Water","Unsalted Butter","Kosher Salt","Dutch-Process Cocoa Powder","Chocolate Chips"],
   "Temperature/state descriptors must match base Library ingredients without collapsing specific types.");
 assert.equal(ingredientIdentityRegression.ingredients[0].used,45);
 assert.equal(ingredientIdentityRegression.ingredients[0].usageUnit,"ml");
-assert.equal(ingredientIdentityRegression.ingredients[0].categoryId,"others");
-assert.equal(ingredientIdentityRegression.ingredients[1].categoryId,"fats_oils");
-assert.equal(ingredientIdentityRegression.ingredients[2].used,0.125);
-assert.equal(ingredientIdentityRegression.ingredients[2].usageUnit,"tsp");
-assert.equal(ingredientIdentityRegression.ingredients[3].name,"Dutch-Process Cocoa Powder",
+assert.equal(ingredientIdentityRegression.ingredients[1].used,60);
+assert.equal(ingredientIdentityRegression.ingredients[1].usageUnit,"g");
+assert.equal(ingredientIdentityRegression.ingredients[1].categoryId,"others");
+assert.equal(ingredientIdentityRegression.ingredients[2].categoryId,"fats_oils");
+assert.equal(ingredientIdentityRegression.ingredients[3].used,0.125);
+assert.equal(ingredientIdentityRegression.ingredients[3].usageUnit,"tsp");
+assert.equal(ingredientIdentityRegression.ingredients[4].name,"Dutch-Process Cocoa Powder",
   "Dutch-Process cocoa must remain distinct from generic Cocoa Powder.");
 assert.equal(window.rbSmartImportMatchLibrary("Hot Water",pipelineDb.ingredients).match?.id,"p-water");
 assert.equal(window.rbSmartImportMatchLibrary("Unsalted Butter",pipelineDb.ingredients).match?.id,"p-butter");
+assert.equal(window.rbSmartImportMatchLibrary("dark chocolate chips",pipelineDb.ingredients).match?.id,"p-chocolate-chips",
+  "Dark chocolate chips must resolve to Chocolate Chips, never Dark Chocolate.");
 assert.equal(window.rbSmartImportMatchLibrary("coarse kosher salt",pipelineDb.ingredients).match?.id,"p-kosher-salt");
 assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",pipelineDb.ingredients).match?.id,"p-cocoa-dutch");
 assert.equal(window.rbSmartImportMatchLibrary("Dutch-Process Cocoa Powder",[
   {id:"generic-cocoa",name:"Cocoa Powder",nameEn:"Cocoa Powder",categoryId:"others"}
 ]).match,null,"Dutch-Process cocoa must not collapse into a generic cocoa Library item.");
-assert.ok(!smartPipeline.includes("จับคู่แล้ว · "),
-  "Matched dropdown labels must not include the obsolete matched prefix.");
+assert.ok(!smartPipeline.includes("จับคู่แล้ว"),
+  "Matched dropdown labels must not contain a matched-status prefix.");
+assert.ok(!app.includes('value="matched" selected>ใช้ '),
+  "The fallback Review renderer must show only the selected Library name.");
 console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, Dutch-Process cocoa specificity and clean matched labels.");
+pipelineDb.ingredients=pipelineDb.ingredients.filter(item=>!["p-chocolate-chips","p-chocolate-chip-singular","p-dark-chocolate"].includes(String(item.id)));
 
 
 // Method isolation and English plural Library matching regressions.
@@ -2063,20 +2101,21 @@ const pluralLibrary=[
   {id:"plural-egg",name:"Egg",nameEn:"Egg"},
   pipelineDb.ingredients.find(item=>String(item.id)==="p-banana"),
   {id:"plural-chip",name:"Chocolate Chip",nameEn:"Chocolate Chip"},
-  {id:"plural-blueberry",name:"Blueberry",nameEn:"Blueberry"}
+  {id:"plural-blueberry",name:"Blueberry",nameEn:"Blueberry"},
+  {id:"plural-berry",name:"Berry",nameEn:"Berry"}
 ];
 pipelineDb.ingredients.push(...pluralLibrary.filter(item=>!pipelineDb.ingredients.some(existing=>String(existing.id)===String(item.id))));
 const noHeadingMethodRegression=parse([
   "Method Isolation Without Heading","Ingredients",
-  "3 eggs","2 ripe bananas","100 g chocolate chips","150 g blueberries",
+  "3 eggs","2 ripe bananas","100 g chocolate chips","150 g blueberries","150 g berries",
   "Preheat the oven to 180°C for 10 minutes.",
   "Mix the dry ingredients until combined.",
   "Bake at 180°C for 25 minutes."
 ].join("\n"));
 assert.deepEqual(noHeadingMethodRegression.ingredients.map(x=>x.name),
-  ["Egg","Banana","Chocolate Chip","Blueberry"],
+  ["Egg","Banana","Chocolate Chip","Blueberry","Berry"],
   "Method sentences without a heading must never enter the ingredient cards.");
-assert.equal(noHeadingMethodRegression.ingredients.length,4);
+assert.equal(noHeadingMethodRegression.ingredients.length,5);
 assert.match(noHeadingMethodRegression.instructions,/Preheat the oven/i);
 assert.match(noHeadingMethodRegression.instructions,/Mix the dry ingredients/i);
 assert.match(noHeadingMethodRegression.instructions,/Bake at 180°C/i);
@@ -2091,7 +2130,8 @@ assert.match(headedMethodRegression.instructions,/Mix until combined/);
 assert.match(headedMethodRegression.instructions,/อุ่นเตาอบที่ 180°C/);
 for(const [source,id,canonical] of [
   ["3 eggs","plural-egg","Egg"],["2 ripe bananas","p-banana","Banana"],
-  ["100 g chocolate chips","plural-chip","Chocolate Chip"],["150 g blueberries","plural-blueberry","Blueberry"]
+  ["100 g chocolate chips","plural-chip","Chocolate Chip"],["150 g blueberries","plural-blueberry","Blueberry"],
+  ["150 g berries","plural-berry","Berry"]
 ]){
   const parsed=parse("Plural Library Regression\nIngredients\n"+source);
   assert.equal(parsed.ingredients[0]?.name,canonical,

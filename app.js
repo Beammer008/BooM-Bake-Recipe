@@ -1593,7 +1593,7 @@ function renderSmartImportReview(){
     if(matched){
       // A connector requires checking the split, not discarding a valid Library match.
       // Keep the actual match selected so Apply imports both ingredients as Library links.
-      options='<option value="matched" selected>ใช้ '+esc(item.name)+' จาก Library</option>';
+      options='<option value="matched" selected>'+esc(item.name)+'</option>';
     }else{
       options+='<option value="recipe" selected>ใช้เฉพาะสูตรนี้ ไม่เพิ่ม Library</option>';
     }
