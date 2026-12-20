@@ -143,7 +143,7 @@ if(prior.categoryId)parsed.categoryId=prior.categoryId;
 if(prior.name&&(prior.suggestedBrand||(prior.suggestedAliases&&prior.suggestedAliases.length)||(prior.originalName&&norm(prior.name)!==norm(parsed.name))))parsed.name=prior.name;
 parsed.coreName=coreNameOf(parsed.name);
 }
-const library=parserLibraryPool();const resolved=matchLibrary(sourceIngredientName||parsed.originalName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,sourceIngredientName);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}
+const library=parserLibraryPool(),legacyDisplay=({"อัลมอนด์ป่น":"Almond","ผงอัลมอนด์":"Almond","ground almond":"Almond","ground almonds":"Almond","almond flour":"Almond","almond meal":"Almond","espresso":"Coffee","espresso เข้มข้น":"Coffee"})[norm(sourceIngredientName)]||"";const resolved=matchLibrary(sourceIngredientName||parsed.originalName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,sourceIngredientName);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}else if(legacyDisplay){parsed.name=legacyDisplay;parsed.coreName=coreNameOf(parsed.name);}
 rows.push(parsed);seen=true;
 }
 }
