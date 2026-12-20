@@ -2190,7 +2190,7 @@ Storage
     ].join("\n"));
     return {names:parsed.ingredients.map(item=>item.name),groups:parsed.ingredients.map(item=>item.groupName),instructions:parsed.instructions};
   });
-  assert.deepEqual(phasePartCategorySmoke.names,["Flour","Sugar"],
+  assert.deepEqual(phasePartCategorySmoke.names,["Flour","Granulated Sugar"],
     "PHASE/PART and category headings plus weighted Method lines must not appear as PWA ingredient cards.");
   assert.deepEqual(phasePartCategorySmoke.groups,["For the ganache","For the ganache"]);
   assert.match(phasePartCategorySmoke.instructions,/Mix the filling with 60 ml cream/);
