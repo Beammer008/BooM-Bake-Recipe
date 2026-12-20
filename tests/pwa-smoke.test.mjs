@@ -2254,7 +2254,7 @@ Storage
     "100 g Unsalted Butter",
     "1/8 tsp coarse kosher salt",
     "12 g Dutch-Process Cocoa Powder"
-  ].join("\\n"));
+  ].join("\n"));
   await page.locator("#smartImportEntry button.primary").click();
   await page.locator("#smartImportReview").waitFor({state:"visible"});
   const ingredientMatchRows=page.locator("#smartImportReviewList .smart-review-item");
