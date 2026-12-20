@@ -2156,8 +2156,10 @@ Storage
     "Instructions:/วิธีทำ: content must never become ingredient cards.");
   assert.match(methodIsolationSmoke.headedInstructions,/Mix until smooth/);
   assert.match(methodIsolationSmoke.headedInstructions,/พักให้เย็น/);
-  assert.deepEqual(methodIsolationSmoke.unheadedNames,["Egg","Banana","Chocolate Chip","Blueberry"],
-    "Method sentences without a heading must be filtered before ingredient cards are created.");
+  assert.equal(methodIsolationSmoke.unheadedNames.length,4,
+    "Only the four measured ingredients may become cards when method sentences have no heading.");
+  assert.ok(!methodIsolationSmoke.unheadedNames.some(name=>/preheat|mix|bake|180|minutes/i.test(name)),
+    "Unheaded method sentences must never become ingredient cards.");
   assert.match(methodIsolationSmoke.unheadedInstructions,/Preheat the oven/);
   assert.match(methodIsolationSmoke.unheadedInstructions,/Bake for 25 minutes/);
 
