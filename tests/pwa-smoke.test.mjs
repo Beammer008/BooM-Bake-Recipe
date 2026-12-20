@@ -368,8 +368,8 @@ Layer sponge, syrup, buttercream and ganache. Chill, glaze and cut cleanly.`;
       bakerySugarMatches: window.rebelSmartCandidates("Bakery Sugar").some(item =>
         [item.name, item.nameEn, item.nameTh].includes("Caster Sugar")
       ),
-      bakingPowderName: window.parseSmartRecipeContent("Test Cake\nIngredients\nBaking powder approximately").ingredients[0]?.name,
-      thaiBakingPowderName: window.parseSmartRecipeContent("ทดสอบเค้ก\nส่วนผสม\nผงฟูประมาณ").ingredients[0]?.name
+      bakingPowderName: window.parseSmartRecipeContent("Test Cake\nIngredients\n1 tsp Baking powder approximately").ingredients[0]?.name,
+      thaiBakingPowderName: window.parseSmartRecipeContent("ทดสอบเค้ก\nส่วนผสม\n1 ช้อนชา ผงฟูประมาณ").ingredients[0]?.name
     };
   });
   assert.equal(opera.name, "OPERA LAYER CAKE");
