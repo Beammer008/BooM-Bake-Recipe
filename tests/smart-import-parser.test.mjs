@@ -2196,7 +2196,7 @@ const structuralGateRegression=parse([
   "Mix the dough with 60 ml water and rest.",
   "Bake at 180°C for 20 minutes."
 ].join("\n"));
-assert.deepEqual(structuralGateRegression.ingredients.map(item=>item.coreName),
+console.log("DEBUG_PINCH",window.rbSmartImportExtractIngredient("A pinch of salt"));\nconsole.log("DEBUG_STRUCTURAL_GATE",structuralGateRegression.ingredients.map(item=>({name:item.name,coreName:item.coreName,used:item.used,unit:item.usageUnit,source:item.sourceText,original:item.sourceOriginalText,group:item.groupName,category:item.categoryId})));\nassert.deepEqual(structuralGateRegression.ingredients.map(item=>item.coreName),
   ["flour","unsalted butter","kosher salt","water","salt","salt"],
   "Only measured lines and explicit pinch/to-taste quantity markers may become ingredient rows.");
 const butterPrep=structuralGateRegression.ingredients.find(item=>item.coreName==="unsalted butter");
