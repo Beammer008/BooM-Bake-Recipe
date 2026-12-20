@@ -2313,14 +2313,12 @@ Storage
   // Plural English ingredient names must resolve to singular Library entries in Review.
   const pluralSmokeIds=["smoke-plural-egg","smoke-plural-banana","smoke-plural-chip","smoke-plural-blueberry"];
   await page.evaluate(ids=>{
-    const names=new Set(["egg","banana","chocolate chip","blueberry"]);
-    window.__pluralOriginals=db.ingredients.filter(item=>
-      [item.name,item.nameEn,item.nameTh].some(value=>names.has(String(value||"").trim().toLowerCase()))
-    );
-    db.ingredients=db.ingredients.filter(item=>
-      !ids.includes(String(item.id))&&
-      ![item.name,item.nameEn,item.nameTh].some(value=>names.has(String(value||"").trim().toLowerCase()))
-    );
+    const names=new Set(["egg","eggs","banana","bananas","chocolate chip","chocolate chips","blueberry","blueberries"]);
+    const hasPluralFixtureCollision=item=>
+      [item.name,item.nameEn,item.nameTh,...(Array.isArray(item.aliases)?item.aliases:[]),...(Array.isArray(item.terms)?item.terms:[])]
+        .some(value=>names.has(String(value||"").trim().toLowerCase()));
+    window.__pluralOriginals=db.ingredients.filter(hasPluralFixtureCollision);
+    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id))&&!hasPluralFixtureCollision(item));
     db.ingredients.push(
       {id:ids[0],name:"Egg",nameEn:"Egg",hidden:false},
       {id:ids[1],name:"Banana",nameEn:"Banana",hidden:false},
