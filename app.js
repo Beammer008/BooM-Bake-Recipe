@@ -8825,6 +8825,7 @@ renderLibrary=function(){
   }
   function restoreIfHidden(item){
     if(!item||!item.hidden)return item;
+    if(window.rbSmartImportParsing)return item;
     item.hidden=false;
     if(window.rbShowHiddenIngredients){
       window.rbShowHiddenIngredients=false;
