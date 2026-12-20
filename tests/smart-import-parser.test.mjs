@@ -2040,11 +2040,11 @@ console.log("PASS: hot-water and unsalted-butter aliases, Kosher Salt identity, 
 // Method isolation and English plural Library matching regressions.
 const pluralLibrary=[
   {id:"plural-egg",name:"Egg",nameEn:"Egg"},
-  {id:"plural-banana",name:"Banana",nameEn:"Banana"},
+  pipelineDb.ingredients.find(item=>String(item.id)==="p-banana"),
   {id:"plural-chip",name:"Chocolate Chip",nameEn:"Chocolate Chip"},
   {id:"plural-blueberry",name:"Blueberry",nameEn:"Blueberry"}
 ];
-pipelineDb.ingredients.push(...pluralLibrary);
+pipelineDb.ingredients.push(...pluralLibrary.filter(item=>!pipelineDb.ingredients.some(existing=>String(existing.id)===String(item.id))));
 const noHeadingMethodRegression=parse([
   "Method Isolation Without Heading","Ingredients",
   "3 eggs","2 ripe bananas","100 g chocolate chips","150 g blueberries",
@@ -2069,7 +2069,7 @@ assert.deepEqual(headedMethodRegression.ingredients.map(x=>x.name),["Flour"],
 assert.match(headedMethodRegression.instructions,/Mix until combined/);
 assert.match(headedMethodRegression.instructions,/อุ่นเตาอบที่ 180°C/);
 for(const [source,id,canonical] of [
-  ["3 eggs","plural-egg","Egg"],["2 ripe bananas","plural-banana","Banana"],
+  ["3 eggs","plural-egg","Egg"],["2 ripe bananas","p-banana","Banana"],
   ["100 g chocolate chips","plural-chip","Chocolate Chip"],["150 g blueberries","plural-blueberry","Blueberry"]
 ]){
   const parsed=parse("Plural Library Regression\nIngredients\n"+source);

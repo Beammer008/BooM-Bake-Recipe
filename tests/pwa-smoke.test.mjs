@@ -2311,7 +2311,14 @@ Storage
   // Plural English ingredient names must resolve to singular Library entries in Review.
   const pluralSmokeIds=["smoke-plural-egg","smoke-plural-banana","smoke-plural-chip","smoke-plural-blueberry"];
   await page.evaluate(ids=>{
-    db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    const names=new Set(["egg","banana","chocolate chip","blueberry"]);
+    window.__pluralOriginals=db.ingredients.filter(item=>
+      [item.name,item.nameEn,item.nameTh].some(value=>names.has(String(value||"").trim().toLowerCase()))
+    );
+    db.ingredients=db.ingredients.filter(item=>
+      !ids.includes(String(item.id))&&
+      ![item.name,item.nameEn,item.nameTh].some(value=>names.has(String(value||"").trim().toLowerCase()))
+    );
     db.ingredients.push(
       {id:ids[0],name:"Egg",nameEn:"Egg",hidden:false},
       {id:ids[1],name:"Banana",nameEn:"Banana",hidden:false},
@@ -2338,6 +2345,7 @@ Storage
   }
   await page.evaluate(ids=>{
     closeSmartImport();db.ingredients=db.ingredients.filter(item=>!ids.includes(String(item.id)));
+    db.ingredients.push(...(window.__pluralOriginals||[]));delete window.__pluralOriginals;
     persist();showPage("dashboard");clearRecipeDraft();
   },pluralSmokeIds);
 
