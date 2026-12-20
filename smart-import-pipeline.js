@@ -62,7 +62,6 @@ if(start){used=amountNumber(start[1]);usageUnit=unitMap[(start[2]||"").toLowerCa
 else if(end){name=clean(end[1]);used=amountNumber(end[2]);usageUnit=unitMap[end[3].toLowerCase()]||"";}
 else{const count=new RegExp("^("+amountPattern+")\\s+(.+)$","i").exec(body);if(count&&countable.test(count[2])){used=amountNumber(count[1]);usageUnit="pcs";name=clean(count[2]);}else name=body;}
 }
-}
 if(used!==""&&(!Number.isFinite(Number(used))||Number(used)<=0))return null;
 if(used!==""&&!usageUnit){if(countable.test(name))usageUnit="pcs";else return null;}
 }
