@@ -58,7 +58,7 @@ function normalizeDelimitedIngredient(raw){
  return value;
 }
 function structuralBracketLabel(value){
- const m=clean(value).match(/^(SECTION|GATE|STAGE)\\s*(?:#?\\d+(?:\\.\\d+)*)?\\s*(?:::|->|=|:|[-–—])?\\s*(.*)$/i);
+ const m=clean(value).match(/^(SECTION|GATE|STAGE)\s*(?:#?\d+(?:\.\d+)*)?\s*(?:::|->|=|:|[-–—])?\s*(.*)$/i);
  return m?{kind:m[1].toLowerCase(),label:clean(m[2]||m[1])}:null;
 }
 function classifyLine(raw,ctx){
@@ -241,7 +241,7 @@ rows.push(parsed);seen=true;
  const candidateLines=classified.filter(item=>item.type==="ingredient_candidate");
  const rowsForLine=item=>rows.filter(row=>[row.sourceOriginalText,row.sourceText,row.sourceGroupText].some(source=>source&&norm(source)===norm(item.raw)));
  const missingCandidates=candidateLines.filter(item=>rowsForLine(item).length===0);
- const plusLines=candidateLines.filter(item=>/\\s+\\+\\s+/.test(item.raw));
+ const plusLines=candidateLines.filter(item=>/\s+\+\s+/.test(item.raw));
  const splitPlusRows=plusLines.reduce((sum,item)=>sum+rowsForLine(item).length,0);
  const structuralHeaders=classified.filter(item=>item.type==="section_header"||item.type==="structural_divider");
  const skippedLines=classified.filter(item=>["noise","metadata","method"].includes(item.type)).map(item=>({line:item.index+1,raw:item.raw,reason:item.reason||(item.type==="method"?"routed_to_instructions":item.type==="metadata"?"routed_to_metadata":"unclassified_or_prompt_noise"),type:item.type}));
