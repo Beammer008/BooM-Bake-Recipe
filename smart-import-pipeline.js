@@ -50,6 +50,8 @@ if(/^https?:\/\/\S+$/i.test(v)||/^www\.\S+$/i.test(v))return {type:"noise",raw:l
 const meta=v.match(/^([^:：]{2,40})\s*[:：]\s*(.+)$/);if(meta&&metadataKey.test(meta[1].trim()))return {type:"metadata",raw:line,text:line,key:meta[1].trim(),value:meta[2].trim()};
 if(/^(?:สำหรับ\s*(?:ถาด|พิมพ์|อบ|ทา|ตกแต่ง)|(?:ถาด|พิมพ์)\s*\d+(?:\.\d+)?\s*[x×]\s*\d+)/i.test(v)||/^(?:for\s+(?:an?\s+)?\d+(?:\.\d+)?\s*[x×]\s*\d+.*(?:pan|tin|tray|mold|mould)|(?:pan|tin|tray|mold|mould)\s*(?:size)?\s*[:：])/i.test(v))return {type:"metadata",raw:line,text:line,key:"pan"};
 if(promptNoise.test(v)||/^>>\s*(?:source|note|คำแนะนำ)/i.test(v))return {type:"noise",raw:line,text:v};
+if(methodStart.test(v))return {type:"method",raw:line,text:line};
+if(ctx.mode==="ingredients"&&hasMeasuredIngredient(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 if(isMethodSentence(v))return {type:"method",raw:line,text:line};
 if(ctx.mode==="method")return {type:"method",raw:line,text:line};
  if(ctx.mode==="notes")return {type:"metadata",raw:line,text:line,section:"notes"};
@@ -68,7 +70,7 @@ function singularizePhrase(value){return norm(value).split(" ").map(singularizeW
 function coreNameOf(v){return norm(v).split(" ").filter(x=>x&&!ignored.has(x)).map(singularizeWord).join(" ");}
 function extractIngredient(raw,groupName){
 const original=clean(raw),source=stripMarkers(original);if(!source)return null;let body=source,prep=[];
-body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
+body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).replace(/\[([^\]]*)\]/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
 body=body.replace(new RegExp("^(.+?)\\s*(?:::|->|=|:|x)\\s*("+amountPattern+")\\s*("+unitPattern+")\\s*$","i"),"$2 $3 $1");
 const comma=body.match(/,\s*(.+)$/);if(comma&&prepWords.test(comma[1].trim())){prep.push(comma[1].trim().replace(/^(?:and|&)\s*/i,""));body=body.slice(0,comma.index).trim();}
 const trailingPrep=body.match(/\s+((?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded)(?:\s+(?:and|&|then)\s+(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded))*)$/i);if(trailingPrep){prep.push(trailingPrep[1]);body=body.slice(0,trailingPrep.index).trim();}
@@ -163,7 +165,7 @@ return !!groupedSource&&norm(groupedSource)===norm(rawLine);
 });
 const oneOf=groupedRows.some(old=>old.choiceType==="one-of"||(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||(Array.isArray(old.alternatives)&&old.alternatives.length>1));
 const nestedCompound=/\([^)]*\d[^)]*(?:[+&]|\band\b|และ)[^)]*\)/i.test(rawLine);
-const connector=/[+&]/.test(rawLine)||groupedRows.some(old=>!!old.sourceConnectorBefore);
+const connector=/&/.test(rawLine)||groupedRows.some(old=>!!old.sourceConnectorBefore&&!/[+]/.test(rawLine));
 const priorSpecial=(oneOf||nestedCompound||connector)?groupedRows:[];
 if(priorSpecial.length){
 priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||copy.subRecipeName||"";copy.coreName=coreNameOf(copy.name);rows.push(copy);});
