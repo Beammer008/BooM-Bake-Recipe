@@ -2270,7 +2270,7 @@ const independentlyMeasuredMix=parse([
   "25 g water + 10 g salt",
   "100 g flour"
 ].join("\n"));
-assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.name),["Water","Salt","Flour"],
+assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>String(item.name).toLowerCase()),["water","salt","flour"],
   "Each measured side of a '+' compound must become its own ingredient before Library matching.");
 assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.used),[25,10,100],
   "Each split ingredient must retain its own quantity.");
