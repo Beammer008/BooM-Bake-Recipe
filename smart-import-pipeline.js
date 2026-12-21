@@ -168,8 +168,8 @@ return !!groupedSource&&norm(groupedSource)===norm(rawLine);
 });
 const oneOf=groupedRows.some(old=>old.choiceType==="one-of"||(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||(Array.isArray(old.alternatives)&&old.alternatives.length>1));
 const nestedCompound=/\([^)]*\d[^)]*(?:[+&]|\band\b|และ)[^)]*\)/i.test(rawLine);
-const connector=/&/.test(rawLine)||groupedRows.some(old=>!!old.sourceConnectorBefore&&!/[+]/.test(rawLine));
-const priorSpecial=(oneOf||nestedCompound)?groupedRows:[];
+const connector=/[+&]/.test(rawLine)||groupedRows.some(old=>!!old.sourceConnectorBefore);
+const priorSpecial=(oneOf||nestedCompound||(connector&&groupedRows.length>=2&&!/\[[^\]]+\]/.test(rawLine)))?groupedRows:[];
 if(priorSpecial.length){
 priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||copy.subRecipeName||"";copy.coreName=coreNameOf(copy.name);rows.push(copy);});
 seen=true;return;
