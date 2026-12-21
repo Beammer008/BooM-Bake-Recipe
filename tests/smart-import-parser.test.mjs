@@ -2264,6 +2264,8 @@ const chronoBauhausV94 = [
   "5.1 วางฐานครัสต์บัควีทลงบนจานเสิร์ฟ"
 ].join("\n");
 const chronoParsed = parse(chronoBauhausV94);
+console.log("CHRONO V9.4 DIAGNOSTIC rows:", chronoParsed.ingredients.map((item,index)=>`${index+1}. ${item.groupName} | ${item.name} | ${item.used} ${item.usageUnit}`).join("\n"));
+console.log("CHRONO V9.4 CLASSIFICATION:", chronoParsed.pipeline.classifiedLines.filter(item=>item.index>=0).map(item=>`${item.index+1}. ${item.type} | ${item.raw}`).join("\n"));
 assert.equal(chronoParsed.ingredients.length, 28,
   "All 20 SECTION I source rows must yield 28 separate ingredient cards after splitting plus compounds.");
 assert.deepEqual(
