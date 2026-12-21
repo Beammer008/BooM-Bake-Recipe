@@ -49,8 +49,21 @@ if(nestedHeading)return true;
 return hasMeasuredIngredient(next)||
   new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(next);
 }
+function normalizeDelimitedIngredient(raw){
+ const value=stripMarkers(raw),qty="(?:"+amountPattern+")\\s*(?:"+unitPattern+")";
+ let match=value.match(new RegExp("^(.+?)\\s*(?:::|->|=|:)\\s*("+qty+"\\b.*)$","i"));
+ if(match&&!new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")","i").test(match[1].trim()))return clean(match[2]+" "+match[1]);
+ match=value.match(new RegExp("^("+qty+")\\s*(?:::|->|=|:)\\s*(.+)$","i"));
+ if(match)return clean(match[1]+" "+match[2]);
+ return value;
+}
+function structuralBracketLabel(value){
+ const m=clean(value).match(/^(SECTION|GATE|STAGE)\s*(?:#?\d+(?:\.\d+)*)?\s*(?:::|->|=|:|[-–—])?\s*(.*)$/i);
+ return m?{kind:m[1].toLowerCase(),label:clean(m[2]||m[1])}:null;
+}
 function classifyLine(raw,ctx){
-ctx=ctx||{};const line=clean(raw),v=stripMarkers(line);if(!line)return {type:"noise",raw:line,text:""};
+ctx=ctx||{};const line=clean(raw),v=stripMarkers(raw),normalized=normalizeDelimitedIngredient(raw);if(!line)return {type:"noise",raw:line,text:"",reason:"blank_line"};
+if(/^={3,}(?:.*={3,})?$/.test(v))return {type:"structural_divider",raw:line,text:v,reason:"equals_divider"};
 const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_header",raw:line,text:bracket[1].trim(),groupName:bracket[1].trim()};
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading))return {type:"section_header",raw:line,text:heading,section:"ingredients",groupName:""};
@@ -71,7 +84,7 @@ if(isMethodSentence(v))return {type:"method",raw:line,text:line};
 if(ctx.mode==="method")return {type:"method",raw:line,text:line};
  if(ctx.mode==="notes")return {type:"metadata",raw:line,text:line,section:"notes"};
 if((ctx.mode==="ingredients"||ctx.mode==="auto")&&isTitleCaseSubgroupHeading(v,ctx.nextLine))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading};
-const measured=new RegExp("^(?:"+rangeAmount+")\\s*(?:to|[-–])\\s*(?:"+rangeAmount+")\\s*(?:"+unitPattern+")\\s+.+$","i").test(v)||new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")?\\s+.+$","i").test(v)||new RegExp("^.+\\s+(?:"+amountPattern+")\\s*(?:"+unitPattern+")$","i").test(v)||new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(v);
+const measured=new RegExp("^(?:"+rangeAmount+")\\s*(?:to|[-–])\\s*(?:"+rangeAmount+")\\s*(?:"+unitPattern+")\\s+.+$","i").test(normalized)||new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")?\\s+.+$","i").test(normalized)||new RegExp("^.+\\s+(?:"+amountPattern+")\\s*(?:"+unitPattern+")$","i").test(normalized)||new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(normalized);
 if(/^(?:a\s+)?pinch\s+of\s+.+$/i.test(v)||/^(?:หยิบมือ|เล็กน้อย)\s*(?:ของ)?\s*.+/.test(v)||/(?:หยิบมือ|เล็กน้อย)$/.test(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 if(measured)return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 if(ctx.mode==="ingredients"&&v.length<=80&&/[:：]\s*$/.test(v))return {type:"section_header",raw:line,text:v.replace(/[:：]\s*$/,"").trim(),section:"subgroup",groupName:ctx.groupName||""};
@@ -150,7 +163,9 @@ const source=String(raw||"");const priorParsing=!!window.rbSmartImportParsing;wi
 let mode="auto",group="",seen=false;const rows=[],methods=[],metadata={...(base.recipeMetadata||{})},classified=[];
 lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
-if(br){const label=br[1].replace(/[:：]\s*$/,"").trim(),metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":"ingredients";classified.push({index,...(mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:metadataHeader?{type:"metadata",raw:rawLine,text:rawLine,section:"metadata"}:classifyLine(rawLine,{mode,groupName:group}))});return;}
+if(base.recipeName&&norm(v)===norm(base.recipeName)&&!isTitleCaseSubgroupHeading(v,lines.slice(index+1).find(candidate=>clean(candidate)))){classified.push({index,type:"metadata",raw:rawLine,text:v,section:"recipe_title",reason:"retained_recipe_title"});return;}
+if(/^={3,}(?:.*={3,})?$/.test(v)){classified.push({index,type:"structural_divider",raw:rawLine,text:v,reason:"equals_divider"});return;}
+if(br){const rawLabel=br[1].replace(/[:：]\s*$/,"").trim(),structural=structuralBracketLabel(rawLabel),label=structural?structural.label:rawLabel,metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":"ingredients";classified.push({index,...(structural?{type:"section_header",raw:rawLine,text:label,section:structural.kind,groupName:group,structuralKind:structural.kind}:mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:metadataHeader?{type:"metadata",raw:rawLine,text:rawLine,section:"metadata"}:classifyLine(rawLine,{mode,groupName:group}))});return;}
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 const outline=outlineHeading(rawLine);
  if(outline&&mode!=="method"){
@@ -195,7 +210,7 @@ seen=true;return;
 }
 const compoundParts=rawLine.trim().replace(/^[-*•]\s*/,"").split(/\s+\+\s+/);
 if(compoundParts.length>1){
-const splitRows=compoundParts.map(part=>extractIngredient(part,group));
+const splitRows=compoundParts.map(part=>extractIngredient(normalizeDelimitedIngredient(part),group));
 if(splitRows.every(part=>part&&part.used!==""&&part.usageUnit)){
 splitRows.forEach((part,index)=>{
 const sourcePart=compoundParts[index].trim();part.sourceText=sourcePart;part.sourceOriginalText=sourcePart;part.sourceGroupText=rawLine.trim();part.sourceConnectorBefore=index?"+":"";
@@ -206,7 +221,7 @@ rows.push(part);
 seen=true;return;
 }
 }
-const parsed=extractIngredient(rawLine,group);if(parsed){const sourceIngredientName=parsed.name;
+const parsed=extractIngredient(normalizeDelimitedIngredient(rawLine),group);if(parsed){parsed.sourceText=rawLine;parsed.sourceOriginalText=rawLine;const sourceIngredientName=parsed.name;
 const prior=priorRows.find(old=>[old.sourceOriginalText,old.sourceText,old.sourceGroupText].filter(Boolean).some(value=>norm(value)===norm(rawLine)))||priorRows.find(old=>{const legacyName=old.originalName||old.name;return !!legacyName&&norm(legacyName)===norm(parsed.name)&&Number(old.used)===Number(parsed.used)&&norm(old.usageUnit||"")===norm(parsed.usageUnit||"")&&(!group||norm(old.groupName||old.subRecipeName||"")===norm(group));});
 if(prior){
 if(!parsed.groupName){const priorGroup=prior.groupName||prior.subRecipeName||"";parsed.groupName=/^(?:equipment|tools|อุปกรณ์)$/i.test(priorGroup)?"":priorGroup;}
@@ -223,10 +238,19 @@ rows.push(parsed);seen=true;
 }
 }
 });
-// Count measured source lines independently of card count.
- const measuredSources=classified.filter(item=>item.type==="ingredient_candidate"&&hasMeasuredIngredient(stripMarkers(item.raw)));
- const missingMeasured=measuredSources.filter(item=>!rows.some(row=>[row.sourceOriginalText,row.sourceText,row.sourceGroupText].some(source=>source&&norm(source)===norm(item.raw))));
- base.smartImportDiagnostics={measuredSourceLines:measuredSources.length,missingMeasuredLines:missingMeasured.map(item=>({index:item.index+1,raw:item.raw}))};
+// Lossless per-line accounting: every source line is retained, routed, structurally skipped, or explicitly reported.
+ const candidateLines=classified.filter(item=>item.type==="ingredient_candidate");
+ const rowsForLine=item=>rows.filter(row=>[row.sourceOriginalText,row.sourceText,row.sourceGroupText].some(source=>source&&norm(source)===norm(item.raw)));
+ const missingCandidates=candidateLines.filter(item=>rowsForLine(item).length===0);
+ const plusLines=candidateLines.filter(item=>/\s+\+\s+/.test(item.raw));
+ const splitPlusRows=plusLines.reduce((sum,item)=>sum+rowsForLine(item).length,0);
+ const structuralHeaders=classified.filter(item=>item.type==="section_header"||item.type==="structural_divider");
+ const skippedLines=classified.filter(item=>["noise","metadata","method"].includes(item.type)).map(item=>({line:item.index+1,raw:item.raw,reason:item.reason||(item.type==="method"?"routed_to_instructions":item.type==="metadata"?"routed_to_metadata":"unclassified_or_prompt_noise"),type:item.type}));
+ const droppedLines=missingCandidates.map(item=>({line:item.index+1,raw:item.raw,reason:"candidate_not_converted_to_draft_item"})).concat(skippedLines.filter(item=>item.type==="noise"));
+ const splitSourceLines=plusLines.filter(item=>rowsForLine(item).length>1).map(item=>({line:item.index+1,raw:item.raw,reason:"split_into_independent_plus_rows",draftItems:rowsForLine(item).length}));
+ const mergedLines=[];
+ const measuredSources=candidateLines.filter(item=>hasMeasuredIngredient(normalizeDelimitedIngredient(item.raw)));
+ base.smartImportDiagnostics={rawLines:lines.length,headersGatesStagesSkipped:structuralHeaders.length,headerLines:structuralHeaders.map(item=>({line:item.index+1,raw:item.raw,kind:item.structuralKind||item.section||item.type})),candidateIngredientLines:candidateLines.length,splitPlusRows,splitSourceLineCount:splitSourceLines.length,splitSourceLines,droppedLineCount:droppedLines.length,droppedLines,mergedLineCount:mergedLines.length,mergedLines,finalDraftItems:rows.length,measuredSourceLines:measuredSources.length,missingMeasuredLines:missingCandidates.map(item=>({index:item.index+1,raw:item.raw,reason:"candidate_not_converted_to_draft_item"})),skippedLines};
  base.recipeMetadata=metadata;base.ingredients=rows;
 if(Array.isArray(base.components)){const activeGroups=new Set(rows.map(item=>norm(item.groupName)).filter(Boolean));base.components=base.components.filter(c=>activeGroups.has(norm(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
 if(methods.length){const old=String(base.instructions||"").split(/\r?\n/).map(clean).filter(Boolean),all=[...old,...methods].filter((x,i,a)=>a.findIndex(y=>norm(y)===norm(x))===i);base.instructions=all.join("\n");}

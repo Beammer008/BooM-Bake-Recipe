@@ -2308,3 +2308,54 @@ for(const [heading,expected] of [["1.1 Cream (ครีม)","Cream (ครี�
 const decimalAmount=parse(["Decimal invariant","Ingredients","1.2 g salt"].join("\n"));
 assert.equal(decimalAmount.ingredients[0].used,1.2);
 console.log("PASS: numbered bilingual outlines and repeated measured ingredients across long recipes.");
+
+const multiSectionStressFixture=[
+ "Fermented Honey-Miso & Smoked Black Tea Bavarois",
+ "=== COMPOSITION MAP ===",
+ "[SECTION Bavarois]",
+ "[GATE 1 :: Tea Infusion]",
+ "[STAGE 1 -> Smoked Tea]",
+ "1.1 Tea Infusion",
+ "12 g smoked black tea",
+ "250 g cream",
+ "1.2 Honey-Miso",
+ "Fermented Honey = 40 g",
+ "White Miso -> 8 g",
+ "Sea Salt: 2 g",
+ "1.3 Bavarois Base",
+ "100 g milk + 80 g cream",
+ "4 g gelatin",
+ "[GATE 2 :: Assembly]",
+ "[STAGE 2 -> Finish]",
+ "1.4 Finish",
+ "20 g sugar",
+ "10 g cocoa butter",
+ "=== END COMPOSITION ===",
+ "Instructions",
+ "Fold gently until combined."
+].join("\n");
+const multiSectionStress=parse(multiSectionStressFixture);
+const stressDiag=multiSectionStress.smartImportDiagnostics;
+console.log("MULTI_SECTION_STRESS_DIAGNOSTICS "+JSON.stringify(stressDiag));
+assert.equal(stressDiag.rawLines,23,"Stress diagnostic must account for every source line.");
+assert.equal(stressDiag.headersGatesStagesSkipped,11,"===, SECTION/GATE/STAGE and 1.x lines must be structural headers.");
+assert.equal(stressDiag.candidateIngredientLines,9,"Every source ingredient line, including the compound line, must be counted.");
+assert.equal(stressDiag.splitPlusRows,2,"The single '+' source line must produce two independent draft rows.");
+assert.equal(stressDiag.splitSourceLineCount,1,"The '+' source line must be disclosed as one split source line.");
+assert.equal(stressDiag.mergedLineCount,0,"No source lines may be silently merged.");
+assert.equal(stressDiag.finalDraftItems,10,"All ten ingredient rows must survive into the draft.");
+assert.equal(stressDiag.missingMeasuredLines.length,0,"No measured candidate may disappear silently.");
+assert.equal(multiSectionStress.ingredients.length,10);
+assert.deepEqual(multiSectionStress.ingredients.map(item=>item.used),[12,250,40,8,2,100,80,4,20,10]);
+assert.deepEqual(multiSectionStress.ingredients.slice(5,7).map(item=>item.name.toLowerCase()),["milk","cream"]);
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Tea Infusion"));
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Honey-Miso"));
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Bavarois Base"));
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Finish"));
+assert.ok(stressDiag.headerLines.some(item=>item.kind==="gate"));
+assert.ok(stressDiag.headerLines.some(item=>item.kind==="stage"));
+assert.ok(stressDiag.droppedLines.every(item=>item.reason),"Every dropped line must carry an explicit reason.");
+assert.ok(stressDiag.skippedLines.some(item=>item.reason==="retained_recipe_title"),"The recipe title must be accounted as retained, not dropped.");
+assert.ok(stressDiag.skippedLines.some(item=>item.reason==="routed_to_instructions"),
+  "Method lines must be reported as routed, not silently discarded.");
+console.log("PASS: multi-section stress test for outline numbering, delimiter quantities, structural gates/stages and lossless '+' splitting.");
