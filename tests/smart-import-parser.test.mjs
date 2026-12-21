@@ -2210,7 +2210,7 @@ assert.equal(activeStarterRegression.ingredients[0].groupName,"Active Sourdough 
 const standaloneActiveLevainRegression=parse([
   "Active Levain",
   "* 100 g active levain"
-].join("\\n"));
+].join("\n"));
 assert.equal(standaloneActiveLevainRegression.ingredients.length,1,
   "A standalone Title Case subgroup heading must be recognized without an Ingredients heading.");
 assert.equal(standaloneActiveLevainRegression.ingredients[0].name,"Active Levain");
@@ -2219,6 +2219,14 @@ assert.equal(standaloneActiveLevainRegression.ingredients[0].groupName,"Active L
 assert.equal(window.rbSmartImportClassifyLine("Active Levain",{
   mode:"auto",nextLine:"* 100 g active levain"
 }).type,"section_header");
+assert.equal(window.rbSmartImportClassifyLine("Active Levain",{
+  mode:"auto",nextLine:"* 100 g active levain"
+}).groupName,"Active Levain",
+  "A two-word Title Case heading must be retained as the group when the next measured row has a Markdown bullet.");
+assert.notEqual(window.rbSmartImportClassifyLine("Active Levain",{
+  mode:"auto",nextLine:"Mix until smooth."
+}).type,"section_header",
+  "A Title Case phrase without a measured following row must not be promoted to a subgroup.");
 assert.equal(window.rbSmartImportClassifyLine("Active Sourdough Starter",{
   mode:"ingredients",nextLine:"* 25 g active sourdough starter (100% hydration)"
 }).type,"section_header");
