@@ -39,7 +39,8 @@ ctx=ctx||{};const line=clean(raw),v=stripMarkers(line);if(!line)return {type:"no
 const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_header",raw:line,text:bracket[1].trim(),groupName:bracket[1].trim()};
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading))return {type:"section_header",raw:line,text:heading,section:"ingredients",groupName:""};
-const numberedSubheading=v.match(/^\\d+(?:\\.\\d+)+\\s+(.+)$/);if(ctx.mode==="ingredients"&&numberedSubheading)return {type:"section_header",raw:line,text:numberedSubheading[1].trim(),section:"subgroup",groupName:numberedSubheading[1].trim()};\nconst phaseMatch=phasePartHeading.exec(heading);if(phaseMatch)return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:clean(phaseMatch[1]||heading)};
+const numberedSubheading=v.match(/^\d+(?:\.\d+)+\s+(.+)$/);if(ctx.mode==="ingredients"&&numberedSubheading)return {type:"section_header",raw:line,text:numberedSubheading[1].trim(),section:"subgroup",groupName:numberedSubheading[1].trim()};
+const phaseMatch=phasePartHeading.exec(heading);if(phaseMatch)return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:clean(phaseMatch[1]||heading)};
 if(isCategoryHeading(heading))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading.replace(/[:：]\s*$/,"").trim()};
 if(methodHeading.test(heading))return {type:"method",raw:line,text:line,section:"method",heading:true};
 if(notesHeading.test(heading)||/^(?:notes?|tips?|baker'?s notes|storage|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)\s*[:：]/i.test(heading))return {type:"metadata",raw:line,text:line,section:"notes"};
