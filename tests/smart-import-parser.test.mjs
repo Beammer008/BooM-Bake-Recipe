@@ -1988,6 +1988,37 @@ assert.equal(window.rbSmartImportClassifyLine("https://example.com/recipe").type
 assert.equal(window.rbSmartImportClassifyLine("Mix the batter and bake.").type,"method");
 assert.equal(window.rbSmartImportClassifyLine("100 g bread flour").type,"ingredient_candidate");
 
+/* Pipeline percentage semantics: identity %, Baker's %, and parenthetical metadata %. */
+const percentagePipeline=parse([
+  "Percentage Semantics","Ingredients",
+  "Dark Chocolate 70%",
+  "Dark Chocolate 70% 100 g",
+  "70% Milk Chocolate 50 g",
+  "Flour 50%",
+  "Cocoa powder 2.5%",
+  "2.5% fine sea salt",
+  "100 g active sourdough starter (100% hydration)",
+  "175 g semi-whipped cream (35-40% overrun)",
+  "Method","Mix and bake."
+].join("\n"));
+assert.deepEqual(percentagePipeline.ingredients.map(x=>x.name),[
+  "Dark Chocolate 70%","Dark Chocolate 70%","70% Milk Chocolate",
+  "Flour","Cocoa Powder","Fine Sea Salt","Active Sourdough Starter","Semi-Whipped Cream"
+],"Percent identity and measured percentage rows must remain distinct ingredient names.");
+assert.deepEqual(percentagePipeline.ingredients.slice(0,3).map(x=>[x.used,x.usageUnit]),[
+  ["",""],[100,"g"],[50,"g"]
+],"Chocolate strength must remain identity while trailing quantity remains grams.");
+assert.deepEqual(percentagePipeline.ingredients.slice(3,6).map(x=>[x.used,x.usageUnit]),[
+  [50,"%"],[2.5,"%"],[2.5,"%"]
+],"Baker's percentages must be parsed as percentage quantities in both prefix and suffix positions.");
+assert.equal(percentagePipeline.ingredients[6].used,100);
+assert.match(percentagePipeline.ingredients[6].preparationNote,/100% hydration/i,
+  "Hydration percentage inside parentheses must remain preparation metadata.");
+assert.match(percentagePipeline.ingredients[7].preparationNote,/35-40% overrun/i,
+  "Overrun percentage inside parentheses must remain preparation metadata.");
+assert.match(percentagePipeline.instructions,/Mix and bake/);
+
+
 assert.equal(window.rbSmartImportClassifyLine("แบ่งแป้ง 150 g พักไว้",{mode:"ingredients"}).type,"method",
   "Thai action-first method lines must win over trailing gram measurements.");
 assert.equal(window.rbSmartImportClassifyLine("รีดให้เหลือ 5 mm แล้วพัก 20 นาที",{mode:"ingredients"}).type,"method",
