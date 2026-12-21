@@ -2237,3 +2237,49 @@ for(const unmeasured of ["To Taste","Pinch","A Pinch","Pinch Of Salt"]){
   unmeasured+" is a non-numeric ingredient line, not a Title Case subgroup heading.");
 }
 console.log("PASS: Title Case lookahead subgroup detection and unmeasured ingredient false-positive guards.");
+
+// General invariants: structural headers, method verbs without a heading, and paired quantities.
+const structuralHeaderInvariant=parse([
+  "Generic Structural Header Invariant","Ingredients",
+  "Cake Components","Levain Preparation",
+  "25 g water","50 g bread flour",
+  "Filling Components","20 g caster sugar",
+  "The dough is mixed until smooth."
+].join("\n"));
+assert.deepEqual(structuralHeaderInvariant.ingredients.map(item=>item.name),["Water","Bread Flour","Caster Sugar"],
+  "Header/sub-header text must never be prepended to the following ingredient name.");
+assert.deepEqual(structuralHeaderInvariant.ingredients.map(item=>item.groupName),["Levain Preparation","Levain Preparation","Filling Components"],
+  "Nested structural headings must leave the deepest active subgroup without merging header text into ingredient names.");
+assert.ok(structuralHeaderInvariant.instructions.includes("The dough is mixed until smooth."),
+  "A method clause without an Instructions heading must leave ingredient mode.");
+
+for(const methodLine of [
+  "The dough is mixed until smooth.",
+  "The filling is heated and then poured into the mould.",
+  "The syrup should be boiled until it thickens.",
+  "The batter was folded gently before baking."
+]){
+  const parsedMethod=parse(["Generic Method Verb Invariant","Ingredients","100 g flour",methodLine,"20 g sugar"].join("\n"));
+  assert.deepEqual(parsedMethod.ingredients.map(item=>item.name),["Flour"],
+    "Method verbs must close ingredient mode without an Instructions heading: "+methodLine);
+  assert.ok(parsedMethod.instructions.includes(methodLine),"Method text must be retained: "+methodLine);
+}
+
+const independentlyMeasuredMix=parse([
+  "Independent Compound Quantity Invariant","Ingredients",
+  "25 g water + 10 g salt",
+  "100 g flour"
+].join("\n"));
+assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>String(item.name).toLowerCase()),["water","salt","flour"],
+  "Each measured side of a '+' compound must become its own ingredient before Library matching.");
+assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.used),[25,10,100],
+  "Each split ingredient must retain its own quantity.");
+assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.usageUnit),["g","g","g"],
+  "Each split ingredient must retain its own unit.");
+
+for(const [left,right] of [["25 g water","10 g salt"],["40 ml milk","15 g sugar"],["2 eggs","30 g flour"]]){
+  const property=parse(["Compound Property Invariant","Ingredients",left+" + "+right].join("\n"));
+  assert.equal(property.ingredients.length,2,"Every fully quantified '+' pair must produce exactly two ingredient rows.");
+  assert.ok(property.ingredients.every(item=>Number(item.used)>0),"Both sides of a '+' pair must retain positive quantities.");
+}
+console.log("PASS: general structural-header isolation, no-heading method-verb boundaries, and independent compound-quantity extraction.");
