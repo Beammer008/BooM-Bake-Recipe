@@ -26,6 +26,16 @@ const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|pears?|peac
 const fractionMap={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
 function amountNumber(v){const s=String(v||"").replace(/,/g,".");if(fractionMap[s]!=null)return fractionMap[s];if(/^\d+\s+\d+\/\d+$/.test(s)){const p=s.split(/\s+/),f=p[1].split("/");return Number(p[0])+Number(f[0])/Number(f[1]);}if(/^\d+\/\d+$/.test(s)){const p=s.split("/");return Number(p[0])/Number(p[1]);}return Number(s);}
 function stripMarkers(v){return clean(v).replace(/^\s*(?:(?:[-*•·]+)|(?:\d+[.)]))\s*/,"").replace(/^[\"'“”‘’]+\s*/,"").replace(/\s*[\"'“”‘’]+$/,"").trim();}
+// Outline labels are structural, not ingredient amounts.
+function outlineHeading(raw){
+ const v=clean(raw).replace(/^\s*[-*•·]+\s*/,"").replace(/^#{1,6}\s*/,"");
+ const m=v.match(/^(?:(?:part|step|phase|component)\s+\d+(?:\.\d+)*|\d+(?:\.\d+)+|\d+[.)])\s*[:：.)–—-]?\s+(.+)$/i);
+ if(!m)return null;
+ const label=m[1].trim();
+ if(!label||!/[\p{L}]/u.test(label))return null;
+ if(new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")(?=\\s|$|[.,])","i").test(label))return null;
+ return label;
+}
 const titleCaseSubgroup=/^[A-Z][A-Za-z'’/-]*(?:\s+(?:(?:of|and|the|for|with|in|on|to)|[A-Z][A-Za-z'’/-]*)){1,6}$/;
 function isTitleCaseSubgroupHeading(value,nextLine){
 const candidate=clean(value).replace(/^#{1,6}\s*/,"").trim();
@@ -140,7 +150,12 @@ lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
 if(br){const label=br[1].replace(/[:：]\s*$/,"").trim(),metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":"ingredients";classified.push({index,...(mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:metadataHeader?{type:"metadata",raw:rawLine,text:rawLine,section:"metadata"}:classifyLine(rawLine,{mode,groupName:group}))});return;}
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
-if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
+const outline=outlineHeading(rawLine);
+ if(outline&&mode!=="method"){
+   group=outline;mode="ingredients";seen=true;
+   classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;
+ }
+ if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
 if(/(?:the\s+)?(?:dough|mixture|batter|cream|custard|ganache|filling|syrup|sauce|meringue|whipped\s+cream)\s+(?:is|are|was|were|should|must|will|has\s+been|have\s+been)\s+(?:(?:being|be)\s+)?(?:mixed|combined|whisked|beaten|creamed|whipped|folded|stirred|melted|heated|warmed|boiled|emulsified|baked|cooked|chilled|frozen|refrigerated|blended|kneaded|sifted|strained|spread|piped|brushed|assembled|decorated|divided|transferred|reduced|filled|rested|proofed|rolled|shaped|portioned)\b/i.test(v)){mode="method";group="";methods.push(clean(rawLine));classified.push({index,type:"method",raw:rawLine,text:rawLine,section:"method"});return;}
 const phasePart=phasePartHeading.exec(heading);if(phasePart){group=clean(phasePart[1]||heading);mode="ingredients";seen=true;classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;}
 if(methodHeading.test(heading)){mode="method";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
@@ -206,7 +221,11 @@ rows.push(parsed);seen=true;
 }
 }
 });
-base.recipeMetadata=metadata;base.ingredients=rows;
+// Count measured source lines independently of card count.
+ const measuredSources=classified.filter(item=>item.type==="ingredient_candidate"&&hasMeasuredIngredient(stripMarkers(item.raw)));
+ const missingMeasured=measuredSources.filter(item=>!rows.some(row=>[row.sourceOriginalText,row.sourceText,row.sourceGroupText].some(source=>source&&norm(source)===norm(item.raw))));
+ base.smartImportDiagnostics={measuredSourceLines:measuredSources.length,missingMeasuredLines:missingMeasured.map(item=>({index:item.index+1,raw:item.raw}))};
+ base.recipeMetadata=metadata;base.ingredients=rows;
 if(Array.isArray(base.components)){const activeGroups=new Set(rows.map(item=>norm(item.groupName)).filter(Boolean));base.components=base.components.filter(c=>activeGroups.has(norm(c.title)));base.components.forEach(c=>{c.ingredients=[];});rows.forEach(item=>{if(!item.groupName)return;let c=base.components.find(x=>norm(x.title)===norm(item.groupName));if(!c){c={title:item.groupName,ingredients:[],instructions:[]};base.components.push(c);}c.ingredients.push(item);});}
 if(methods.length){const old=String(base.instructions||"").split(/\r?\n/).map(clean).filter(Boolean),all=[...old,...methods].filter((x,i,a)=>a.findIndex(y=>norm(y)===norm(x))===i);base.instructions=all.join("\n");}
 base.rawSource=source;base.pipeline={layers:4,classifiedLines:classified};return base;
