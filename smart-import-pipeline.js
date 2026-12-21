@@ -163,6 +163,7 @@ const source=String(raw||"");const priorParsing=!!window.rbSmartImportParsing;wi
 let mode="auto",group="",seen=false;const rows=[],methods=[],metadata={...(base.recipeMetadata||{})},classified=[];
 lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
+if(base.recipeName&&norm(v)===norm(base.recipeName)){classified.push({index,type:"metadata",raw:rawLine,text:v,section:"recipe_title",reason:"retained_recipe_title"});return;}
 if(/^={3,}(?:.*={3,})?$/.test(v)){classified.push({index,type:"structural_divider",raw:rawLine,text:v,reason:"equals_divider"});return;}
 if(br){const rawLabel=br[1].replace(/[:：]\s*$/,"").trim(),structural=structuralBracketLabel(rawLabel),label=structural?structural.label:rawLabel,metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":"ingredients";classified.push({index,...(structural?{type:"section_header",raw:rawLine,text:label,section:structural.kind,groupName:group,structuralKind:structural.kind}:mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:metadataHeader?{type:"metadata",raw:rawLine,text:rawLine,section:"metadata"}:classifyLine(rawLine,{mode,groupName:group}))});return;}
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
