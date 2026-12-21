@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17191d">
+<title>REBEL BAKER</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><b class="logo">RB</b><div><strong>REBEL BAKER</strong><small>YOUR BAKERY WORKSPACE</small></div></div>
+  <span class="version">R7.2</span>
+</header>
+<main>
+<section class="page active" id="home">
+  <div class="hero"><small>BAKE IT. BUILD IT.</small><h1>Your bakery.<br><em>Your rules.</em></h1><p>จัดการสูตร วัตถุดิบ และต้นทุนในที่เดียว</p></div>
+  <div class="stats">
+    <button data-page="recipes"><small>RECIPES</small><b id="recipeCount">0</b><span>สูตรทั้งหมด</span></button>
+    <button data-page="ingredients"><small>INGREDIENTS</small><b id="ingredientCount">0</b><span>วัตถุดิบทั้งหมด</span></button>
+    <button data-page="recipes"><small>PRODUCTS</small><b id="productCount">0</b><span>รายการสินค้า</span></button>
+  </div>
+  <h2>เริ่มทำงาน <small>WORKSPACE</small></h2>
+  <div class="actions">
+    <button class="action lime" data-action="new-recipe"><b>＋</b><strong>สร้างสูตรใหม่</strong><small>New recipe</small></button>
+    <button class="action" data-page="ingredients"><b>◈</b><strong>คลังวัตถุดิบ</strong><small>Ingredient library</small></button>
+    <button class="action" data-page="recipes"><b>▤</b><strong>สูตรของฉัน</strong><small>My recipes</small></button>
+    <button class="action" data-action="backup"><b>↗</b><strong>สำรองข้อมูล</strong><small>Export data</small></button>
+  </div>
+  <h2>สูตรล่าสุด <small>RECENT</small></h2>
+  <div id="recent" class="stack"></div>
+</section>
+
+<section class="page" id="ingredients">
+  <div class="heading"><small>YOUR PANTRY</small><h1>Ingredient<br><em>Library.</em></h1><p>จัดการวัตถุดิบและราคาต่อหน่วย</p></div>
+  <button class="primary wide" data-action="new-ingredient">＋ เพิ่มวัตถุดิบ</button>
+  <input id="ingredientSearch" placeholder="ค้นหาวัตถุดิบ...">
+  <div id="ingredientList" class="stack"></div>
+</section>
+
+<section class="page" id="recipes">
+  <div class="heading"><small>YOUR COLLECTION</small><h1>Recipe<br><em>Book.</em></h1><p>สูตร ต้นทุน และราคาขาย</p></div>
+  <button class="primary wide" data-action="new-recipe">＋ สร้างสูตรใหม่</button>
+  <input id="recipeSearch" placeholder="ค้นหาสูตร...">
+  <div id="recipeList" class="stack"></div>
+</section>
+
+<section class="page" id="recipeEditor">
+  <button class="back" data-action="back">← กลับ</button>
+  <h1 id="recipeTitle">New Recipe<em>.</em></h1>
+  <form id="recipeForm">
+    <input type="hidden" id="recipeId">
+    <label>ชื่อสูตร / Recipe name<input id="recipeName" required placeholder="เช่น Chocolate Chip Cookies"></label>
+    <div class="two">
+      <label>หมวดหมู่<select id="category"><option>Cookies</option><option>Bread</option><option>Cake</option><option>Pastry</option><option>Other</option></select></label>
+      <label>Yield / จำนวนที่ได้<input id="yield" type="number" min="0.01" step="any" value="1" required></label>
+      <label>เวลาเตรียม (นาที)<input id="prepTime" type="number" min="0" value="0"></label>
+      <label>ราคาขายต่อชิ้น (฿)<input id="sellPrice" type="number" min="0" step="any" value="0"></label>
+    </div>
+    <div class="section-title"><h2>วัตถุดิบ</h2><button type="button" class="small" data-action="add-ingredient-row">＋ เพิ่มรายการ</button></div>
+    <small class="eyebrow">01 / INGREDIENTS</small>
+    <div id="recipeRows" class="stack"></div>
+    <div class="total"><span>รวมต้นทุนวัตถุดิบ</span><b id="ingredientTotal">฿0.00</b></div>
+
+    <div class="section-title"><h2>Packaging & Other Cost</h2><button type="button" class="small" data-action="add-extra-row">＋ เพิ่มต้นทุน</button></div>
+    <small class="eyebrow">02 / EXTRA COSTS</small>
+    <p class="muted">กำหนดได้ว่าจะคิดต้นทุนต่อ Batch หรือต่อชิ้นในแต่ละรายการ</p>
+    <div id="extraRows" class="stack"></div>
+    <div class="total"><span>รวมต้นทุนเพิ่มเติม / Batch</span><b id="extraTotal">฿0.00</b></div>
+
+    <div class="section-title"><h2>วิธีทำและบันทึก</h2></div>
+    <label>Instructions<textarea id="instructions" rows="5" placeholder="บันทึกขั้นตอนการทำ..."></textarea></label>
+    <label>Notes<textarea id="notes" rows="3" placeholder="บันทึกเพิ่มเติม..."></textarea></label>
+    <label>รูปภาพสูตร<input id="photoInput" type="file" accept="image/*"><img id="photoPreview" class="photo" alt=""></label>
+
+    <div class="costbox">
+      <small class="eyebrow">COST SUMMARY</small>
+      <div class="costline"><span>ต้นทุนรวมต่อ Batch</span><b id="batchCost">฿0.00</b></div>
+      <div class="costline"><span>ต้นทุนต่อชิ้น</span><b id="pieceCost">฿0.00</b></div>
+      <div class="costline"><span>กำไรขั้นต้นต่อชิ้น</span><b id="profit">฿0.00</b></div>
+    </div>
+    <button class="primary wide" type="submit">บันทึกสูตร</button>
+    <button class="danger wide" id="deleteRecipe" type="button" hidden>ลบสูตรนี้</button>
+  </form>
+</section>
+
+<section class="page" id="ingredientEditor">
+  <button class="back" data-action="back">← กลับ</button>
+  <h1 id="ingredientTitle">New Ingredient<em>.</em></h1>
+  <form id="ingredientForm">
+    <input type="hidden" id="ingredientId">
+    <label>ชื่อวัตถุดิบ<input id="ingredientName" required placeholder="เช่น Bread flour"></label>
+    <div class="two">
+      <label>ราคาซื้อ (฿)<input id="buyPrice" type="number" min="0" step="any" required></label>
+      <label>ปริมาณในบรรจุภัณฑ์<input id="packAmount" type="number" min="0.0001" step="any" required></label>
+      <label>หน่วยที่ซื้อ<select id="packUnit"><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="L">L</option><option value="pcs">pcs</option></select></label>
+      <label>หน่วยฐาน<select id="baseUnit"><option value="g">g</option><option value="ml">ml</option><option value="pcs">pcs</option></select></label>
+    </div>
+    <div class="costbox"><small class="eyebrow">UNIT COST</small><div class="costline"><span>ต้นทุนต่อหน่วยฐาน</span><b id="unitCost">฿0.0000</b></div><p class="muted">แปลง kg เป็น g และ L เป็น ml เท่านั้น ไม่แปลงน้ำหนักเป็นปริมาตร</p></div>
+    <button class="primary wide" type="submit">บันทึกวัตถุดิบ</button>
+    <button class="danger wide" id="deleteIngredient" type="button" hidden>ลบวัตถุดิบนี้</button>
+  </form>
+</section>
+</main>
+<nav class="bottom">
+  <button class="active" data-page="home">⌂<small>Home</small></button>
+  <button data-page="ingredients">◈<small>วัตถุดิบ</small></button>
+  <button data-page="recipes">▤<small>สูตร</small></button>
+</nav>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

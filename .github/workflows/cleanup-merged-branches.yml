@@ -1,0 +1,66 @@
+name: Cleanup merged PR branches
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Preview candidates first; choose delete only after reviewing the preview
+        required: true
+        type: choice
+        options:
+          - preview
+          - delete
+        default: preview
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find merged-PR branches and protect active PR branches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ACTION: ${{ inputs.action || 'preview' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate --jq '.[]' "repos/$REPO/pulls?state=closed&per_page=100" > /tmp/closed-prs.jsonl
+          gh api --paginate --jq '.[]' "repos/$REPO/pulls?state=open&per_page=100" > /tmp/open-prs.jsonl
+          jq -s '.' /tmp/closed-prs.jsonl > /tmp/closed-prs.json
+          jq -s '.' /tmp/open-prs.jsonl > /tmp/open-prs.json
+          jq -n --slurpfile closed /tmp/closed-prs.json --slurpfile open /tmp/open-prs.json --arg repo "$REPO" '
+            ([ $open[0][] | .head.ref, .base.ref ] | unique) as $protected
+            | [ $closed[0][]
+                | select(.merged_at != null)
+                | select(.head.repo != null and .head.repo.full_name == $repo)
+                | .head.ref
+                | select(. != "main")
+                | select(($protected | index(.)) == null)
+              ]
+            | unique
+          ' > /tmp/candidates.json
+          echo "### Branch cleanup: $ACTION" >> "$GITHUB_STEP_SUMMARY"
+          echo "Candidate branches from merged PRs, excluding main and branches referenced by open PRs:" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.[] | "- " + .' /tmp/candidates.json >> "$GITHUB_STEP_SUMMARY"
+          echo "Candidates:"
+          cat /tmp/candidates.json
+      - name: Delete candidate branches
+        if: inputs.action == 'delete'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r branch; do
+            encoded=$(jq -rn --arg value "$branch" '$value|@uri')
+            echo "Deleting $branch"
+            gh api --method DELETE "repos/$REPO/git/refs/heads/$encoded"
+          done < <(jq -r '.[]' /tmp/candidates.json)
