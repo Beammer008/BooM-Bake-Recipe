@@ -138,6 +138,7 @@ let mode="auto",group="",seen=false;const rows=[],methods=[],metadata={...(base.
 lines.forEach((rawLine,index)=>{
 const v=stripMarkers(rawLine),br=v.match(/^\[\s*(.+?)\s*\]$/);
 if(br){const label=br[1].replace(/[:：]\s*$/,"").trim(),explicitSection=label.match(/^SECTION\s+(I{1,3}|IV|V|[0-9]+)\b\s*:?\s*(.*)$/i),metadataHeader=/^(?:equipment|tools|อุปกรณ์)$/i.test(label);if(explicitSection){const sectionNumber=explicitSection[1].toUpperCase();mode=sectionNumber==="I"||sectionNumber==="1"?"ingredients":"method";group="";classified.push({index,type:"section_header",raw:rawLine,text:label,section:mode,heading:true});return;}group=ingredientHeading.test(label)||notesHeading.test(label)||methodHeading.test(label)||metadataHeader?"":label;mode=ingredientHeading.test(label)||/ส่วนผสม/i.test(label)?"ingredients":methodHeading.test(label)?"method":notesHeading.test(label)?"notes":metadataHeader?"metadata":(mode==="method"?"method":"ingredients");classified.push({index,...(mode==="method"?{type:"method",raw:rawLine,text:rawLine,section:"method",heading:true}:metadataHeader?{type:"metadata",raw:rawLine,text:rawLine,section:"metadata"}:classifyLine(rawLine,{mode,groupName:group}))});return;}
+if(mode==="method"){classified.push({index,type:"method",raw:rawLine,text:rawLine,section:"method"});methods.push(clean(rawLine));return;}
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading)){mode="ingredients";group="";seen=true;classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
 const phasePart=phasePartHeading.exec(heading);if(phasePart){group=clean(phasePart[1]||heading);mode="ingredients";seen=true;classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;}
@@ -181,7 +182,7 @@ if(prior.originalName)parsed.originalName=prior.originalName;
 if(prior.suggestedBrand)parsed.suggestedBrand=prior.suggestedBrand;
 if(Array.isArray(prior.suggestedAliases)&&prior.suggestedAliases.length)parsed.suggestedAliases=prior.suggestedAliases.slice();
 if(prior.categoryId)parsed.categoryId=prior.categoryId;
-if(prior.name&&(prior.suggestedBrand||(prior.suggestedAliases&&prior.suggestedAliases.length)||(prior.originalName&&norm(prior.name)!==norm(parsed.name))))parsed.name=prior.name;
+if(prior.name&&!/\[[^\]]+\]/.test(rawLine)&&(prior.suggestedBrand||(prior.suggestedAliases&&prior.suggestedAliases.length)||(prior.originalName&&norm(prior.name)!==norm(parsed.name))))parsed.name=prior.name;
 parsed.coreName=coreNameOf(parsed.name);
 }
 const library=parserLibraryPool(),legacyDisplay=({"อัลมอนด์ป่น":"Almond Flour","ผงอัลมอนด์":"Almond Flour","ground almond":"Almond Flour","ground almonds":"Almond Flour","almond flour":"Almond Flour","almond meal":"Almond Flour","espresso":"Coffee","espresso เข้มข้น":"Coffee"})[norm(sourceIngredientName)]||"";const resolved=matchLibrary(sourceIngredientName||parsed.originalName||parsed.name,library);if(resolved.match){parsed.name=displayLibraryName(resolved.match,sourceIngredientName);parsed.coreName=coreNameOf(parsed.name);parsed.categoryId=resolved.match.categoryId||resolved.match.systemCategoryId||resolved.match.type||parsed.categoryId||"";}else if(legacyDisplay){parsed.name=legacyDisplay;parsed.coreName=coreNameOf(parsed.name);}
