@@ -2217,3 +2217,73 @@ for(const unmeasured of ["To Taste","Pinch","A Pinch","Pinch Of Salt"]){
   unmeasured+" is a non-numeric ingredient line, not a Title Case subgroup heading.");
 }
 console.log("PASS: Title Case lookahead subgroup detection and unmeasured ingredient false-positive guards.");
+
+
+// CHRONO-BAUHAUS MONOLITH V.9.4: explicit sections, dotted groups,
+// name-first delimiters and plus-separated measured compounds.
+const chronoBauhausV94 = [
+  "CHRONO-BAUHAUS MONOLITH V.9.4",
+  "[SECTION I: PHASED INGREDIENTS & CONDITIONAL RATIOS]",
+  "1.1 Base Crust & Roasted Buckwheat Tuile Matrix (ฐานกรุบกรอบบัควีทคั่ว)",
+  "- แป้งสาลีอเนกประสงค์ (AP Flour, 10.5% protein) :: 84.5 g",
+  "- แป้งบัควีทคั่ว (Roasted Buckwheat Flour) :: 36.25 g [ถ้าไม่มี ให้ใช้แป้งสาลีไม่ขัดสีแทน 100% ของส่วนนี้]",
+  "- เนยจืดเย็นจัด (Cold Unsalted Butter, 82% fat) -> 68.4 g (หั่นเต๋า 6 mm)",
+  "- น้ำตาลทรายแดงเข้ม (Dark Muscovado Sugar) : 41.8 g (หากความชื้นห้อง > 58% ให้ลดลง 4.5 g แล้วเพิ่มน้ำตาลทรายขาว 4.5 g)",
+  "- เกลือทะเลป่นละเอียด (Fine Sea Salt) = 1.65 g (~0.28 tsp)",
+  "- ไข่แดงไก่เบอร์ #1 (Egg Yolk) x 0.75 ฟอง (~14.25 g)",
+  "1.2 Fermented Honey-Miso & Smoked Black Tea Bavarois (บาวารัวส์น้ำผึ้งมิโซะและชาดำรมควัน)",
+  "- นมสดพาสเจอร์ไรส์ (Whole Milk, 3.8% fat) 165.0 ml + วิปปิ้งครีม (Heavy Cream, 35.1% fat) 190.0 ml",
+  "- ใบชาดำรมควัน (Lapsang Souchong) 6.75 g (แช่สกัดเย็น 12 hr หรือสกัดร้อน 4.5 นาที @ 88°C)",
+  "- มิโซะขาวหมัก (White Shiro Miso) 18.5 g (ละลายในนม 25 ml ก่อนผสม)",
+  "- น้ำผึ้งป่าดิบ (Raw Wildflower Honey) 47.2 g",
+  "- ไข่แดง (Egg Yolks) 54.0 g [3 ฟอง @ ~18g/yolk] + น้ำตาลทราย 19.5 g",
+  "- เจลาตินผง 220 Bloom (Powdered Gelatin) 5.25 g + น้ำเย็นจัด 26.25 g (อัตราส่วน 1:5)",
+  "- วิปปิ้งครีมตีตั้งยอดอ่อน (Semi-whipped Cream @ 35-40% overrun) 175.0 g",
+  "1.3 Calamansi-Yuzu Acid Gel & Candied Ginger Brittle (เจลเปรี้ยวส้มจี๊ดยูซุและขิงเชื่อมกรอบ)",
+  "- น้ำส้มจี๊ดคั้นสด 72.0 ml + น้ำส้มยูซุ 48.0 ml (รวม 120.0 ml)",
+  "- น้ำตาลทรายขาว 38.0 g + น้ำเชื่อมกลูโคส DE 42 22.5 g",
+  "- อะการ์ผง (Agar-Agar Powder) 1.45 g + แซนแทนกัม (Xanthan Gum) 0.18 g [ห้ามใส่เกิน 0.20 g เด็ดขาด]",
+  "- ขิงอ่อนซอยฝอยเชื่อมกรอบ (Candied Young Ginger) 34.0 g (หั่นเต๋า 2.5 mm)",
+  "1.4 Tempered 66% Dark Couverture Cage & Isomalt Lattice (โครงช็อกโกแลต 66% และตาข่ายไอโซมอลต์)",
+  "- ดาร์กช็อกโกแลตคูเวอร์เจอร์ 66% (Cocoa Butter ~39%) 280.0 g (เผื่อสำรองสำหรับเทมเปอร์และซ่อมรอยต่อ 20%)",
+  "- ไอโซมอลต์เม็ด (Isomalt) 190.0 g + น้ำกลั่น 19.0 ml + กรดทาร์ทาริก (Tartaric Acid) 0.15 g",
+  "- เนยโกโก้พ่นสี (Cocoa Butter Spray, Bronze/Ochre) ปริมาณตามผิวแม่พิมพ์",
+  "[SECTION II: DECISION GATES & EXECUTION WORKFLOW]",
+  "[GATE 0 — PRE-FLIGHT CHECK]",
+  "- ตรวจสอบอุณหภูมิห้องและค่าความชื้นสัมพัทธ์ (%RH) ก่อนชั่งวัตถุดิบ",
+  "[STAGE 1: CRUST & TUILE]",
+  "1.1 ร่อนแป้งสาลี แป้งบัควีท และเกลือเข้าด้วยกัน พักไว้ที่อุณหภูมิห้อง",
+  "1.2 ใส่เนยเย็นเต๋า 6 mm กับน้ำตาลทรายแดงเข้มลงในโถ",
+  "[STAGE 2: ACID GEL & GINGER BRITTLE]",
+  "2.1 ผสมน้ำส้มจี๊ด น้ำส้มยูซุ น้ำตาล และกลูโคสในหม้อก้นหนา",
+  "[STAGE 3: BAVAROIS & THERMAL CORE ASSEMBLY]",
+  "3.1 บลูมเจลาตินกับน้ำเย็นทิ้งไว้ 10 นาที",
+  "[STAGE 4: CHOCOLATE CAGE & ISOMALT LATTICE]",
+  "4.1 เทมเปอร์ดาร์กช็อกโกแลตตามกราฟความร้อน",
+  "[STAGE 5: FINAL ASSEMBLY & PLATING WINDOW]",
+  "5.1 วางฐานครัสต์บัควีทลงบนจานเสิร์ฟ"
+].join("\n");
+const chronoParsed = parse(chronoBauhausV94);
+assert.equal(chronoParsed.ingredients.length, 28,
+  "All 20 SECTION I source rows must yield 28 separate ingredient cards after splitting plus compounds.");
+assert.deepEqual(
+  chronoParsed.ingredients.map(item => item.groupName).filter((value, index, all) => index === 0 || value !== all[index - 1]),
+  [
+    "Base Crust & Roasted Buckwheat Tuile Matrix (ฐานกรุบกรอบบัควีทคั่ว)",
+    "Fermented Honey-Miso & Smoked Black Tea Bavarois (บาวารัวส์น้ำผึ้งมิโซะและชาดำรมควัน)",
+    "Calamansi-Yuzu Acid Gel & Candied Ginger Brittle (เจลเปรี้ยวส้มจี๊ดยูซุและขิงเชื่อมกรอบ)",
+    "Tempered 66% Dark Couverture Cage & Isomalt Lattice (โครงช็อกโกแลต 66% และตาข่ายไอโซมอลต์)"
+  ],
+  "All four numbered ingredient groups must remain separate and retain their headings."
+);
+assert.ok(chronoParsed.ingredients.some(item => item.used === 84.5 && item.usageUnit === "g"));
+assert.ok(chronoParsed.ingredients.some(item => item.used === 0.75 && item.usageUnit === "pcs"));
+assert.ok(chronoParsed.ingredients.some(item => item.used === 165 && item.usageUnit === "ml"));
+assert.ok(chronoParsed.ingredients.some(item => item.used === 190 && item.usageUnit === "ml"));
+assert.ok(chronoParsed.ingredients.some(item => item.used === 26.25 && item.usageUnit === "g"));
+assert.ok(chronoParsed.ingredients.some(item => item.used === 0.15 && item.usageUnit === "g"));
+assert.match(chronoParsed.instructions, /GATE 0/);
+assert.match(chronoParsed.instructions, /STAGE 5/);
+assert.ok(!chronoParsed.ingredients.some(item => /GATE|STAGE|ตรวจสอบ|ร่อนแป้ง|วางฐานครัสต์/i.test(item.name)),
+  "SECTION II gates, stage labels and execution steps must never become ingredient cards.");
+console.log("PASS: CHRONO-BAUHAUS V9.4 section isolation, dotted ingredient groups, delimiters and compound quantities.");
