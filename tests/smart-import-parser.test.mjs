@@ -2260,6 +2260,7 @@ for(const methodLine of [
   "The batter was folded gently before baking."
 ]){
   const parsedMethod=parse(["Generic Method Verb Invariant","Ingredients","100 g flour",methodLine,"20 g sugar"].join("\n"));
+  console.log("METHOD-DIAGNOSTIC",methodLine,JSON.stringify(parsedMethod.pipeline?.classifiedLines?.slice(-4)||null),JSON.stringify(parsedMethod.ingredients.map(item=>item.name)));
   assert.deepEqual(parsedMethod.ingredients.map(item=>item.name),["Flour"],
     "Method verbs must close ingredient mode without an Instructions heading: "+methodLine);
   assert.ok(parsedMethod.instructions.includes(methodLine),"Method text must be retained: "+methodLine);
