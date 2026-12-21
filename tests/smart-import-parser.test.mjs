@@ -2283,3 +2283,28 @@ for(const [left,right] of [["25 g water","10 g salt"],["40 ml milk","15 g sugar"
   assert.ok(property.ingredients.every(item=>Number(item.used)>0),"Both sides of a '+' pair must retain positive quantities.");
 }
 console.log("PASS: general structural-header isolation, no-heading method-verb boundaries, and independent compound-quantity extraction.");
+
+const outlineFixture=[
+ "Layered dessert","Ingredients","1.1 Vanilla layer (ชั้นวานิลลา)",
+ "100 g sugar","5 g gelatin","Mixing notes for this layer",
+ "1.2 Chocolate layer (ชั้นช็อกโกแลต)","100 g sugar","5 g gelatin",
+ "Part 1: Filling","20 ml milk","Step 1: Topping","30 g cream",
+ ...Array.from({length:8},(_,i)=>[(2+i)+".1 Layer "+(i+1)+" (ชั้น)", "10 g sugar","2 g gelatin"].join("\n")),
+ "Instructions","Mix until smooth."
+].join("\n");
+const outlineResult=parse(outlineFixture);
+assert.equal(outlineResult.ingredients.length,22,"All measured rows across layers must survive.");
+assert.equal(outlineResult.ingredients.filter(x=>String(x.name).toLowerCase()==="sugar").length,10);
+assert.equal(outlineResult.ingredients.filter(x=>String(x.name).toLowerCase()==="gelatin").length,10);
+assert.ok(outlineResult.ingredients.some(x=>x.groupName==="Vanilla layer (ชั้นวานิลลา)"));
+assert.ok(outlineResult.ingredients.some(x=>x.groupName==="Chocolate layer (ชั้นช็อกโกแลต)"));
+assert.equal(outlineResult.smartImportDiagnostics.missingMeasuredLines.length,0);
+assert.ok(outlineResult.instructions.includes("Mix until smooth."));
+for(const [heading,expected] of [["1.1 Cream (ครีม)","Cream (ครีม)"],["1.2 Syrup (น้ำเชื่อม)","Syrup (น้ำเชื่อม)"],["Part 1: Filling","Filling"],["Step 1: Topping","Topping"]]){
+ const result=parse(["Outline invariant","Ingredients",heading,"20 g sugar","Instructions","Mix well."].join("\n"));
+ assert.equal(result.ingredients.length,1);
+ assert.equal(result.ingredients[0].groupName,expected);
+}
+const decimalAmount=parse(["Decimal invariant","Ingredients","1.2 g salt"].join("\n"));
+assert.equal(decimalAmount.ingredients[0].used,1.2);
+console.log("PASS: numbered bilingual outlines and repeated measured ingredients across long recipes.");
