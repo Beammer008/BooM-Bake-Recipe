@@ -2299,6 +2299,30 @@ console.log("CHRONO V9.4 DIAGNOSTIC rows:", chronoParsed.ingredients.map((item,i
 console.log("CHRONO V9.4 CLASSIFICATION:", chronoParsed.pipeline.classifiedLines.filter(item=>item.index>=0).map(item=>`${item.index+1}. ${item.type} | ${item.raw}`).join("\n"));
 assert.equal(chronoParsed.ingredients.length, 28,
   "All 20 SECTION I source rows must yield 28 separate ingredient cards after splitting plus compounds.");
+const chronoGroupNames = [
+  "Base Crust & Roasted Buckwheat Tuile Matrix (ฐานกรุบกรอบบัควีทคั่ว)",
+  "Fermented Honey-Miso & Smoked Black Tea Bavarois (บาวารัวส์น้ำผึ้งมิโซะและชาดำรมควัน)",
+  "Calamansi-Yuzu Acid Gel & Candied Ginger Brittle (เจลเปรี้ยวส้มจี๊ดยูซุและขิงเชื่อมกรอบ)",
+  "Tempered 66% Dark Couverture Cage & Isomalt Lattice (โครงช็อกโกแลต 66% และตาข่ายไอโซมอลต์)"
+];
+const chronoGroupCounts = chronoGroupNames.map(group =>
+  chronoParsed.ingredients.filter(item => item.groupName === group).length
+);
+assert.deepEqual(chronoGroupCounts, [6, 10, 7, 5],
+  "Each numbered ingredient section must retain its full expected count after plus splitting.");
+console.log("CHRONO V9.4 GROUP COUNTS 1.1–1.4:", JSON.stringify(chronoGroupCounts));
+console.log("CHRONO V9.4 PLUS-SPLIT ROWS:", JSON.stringify(chronoParsed.ingredients.map(item => ({
+  group: chronoGroupNames.indexOf(item.groupName) + 1,
+  name: item.name, used: item.used, unit: item.usageUnit, source: item.sourceText
+}))));
+console.log("CHRONO V9.4 PERCENT ROWS:", JSON.stringify(chronoParsed.ingredients.filter(item =>
+  /%/.test([item.name, item.quantityNote, item.preparationNote, item.sourceText].join(" "))
+).map(item => ({
+  group: chronoGroupNames.indexOf(item.groupName) + 1,
+  name: item.name, used: item.used, unit: item.usageUnit,
+  quantityNote: item.quantityNote, preparationNote: item.preparationNote, source: item.sourceText
+}))));
+
 assert.deepEqual(
   chronoParsed.ingredients.map(item => item.groupName).filter((value, index, all) => index === 0 || value !== all[index - 1]),
   [
