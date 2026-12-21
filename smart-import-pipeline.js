@@ -24,7 +24,7 @@ const amountPattern="\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔
 const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|pears?|peaches?|dates?|avocados?|potatoes?|tomatoes?|cloves?|slices?|sheets?|leaves?|sprigs?|sticks?|pieces?|nuts?|cashews?)\b|ไข่|ฟอง|ชิ้น|เม็ด|ลูก|ฝัก/i;
 const fractionMap={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
 function amountNumber(v){const s=String(v||"").replace(/,/g,".");if(fractionMap[s]!=null)return fractionMap[s];if(/^\d+\s+\d+\/\d+$/.test(s)){const p=s.split(/\s+/),f=p[1].split("/");return Number(p[0])+Number(f[0])/Number(f[1]);}if(/^\d+\/\d+$/.test(s)){const p=s.split("/");return Number(p[0])/Number(p[1]);}return Number(s);}
-function stripMarkers(v){return clean(v).replace(/^\s*(?:(?:[-*•·]+)|(?:\d+[.)]))\s*/,"").replace(/^[\"'“”‘’]+\s*/,"").replace(/\s*[\"'“”‘’]+$/,"").trim();}
+function stripMarkers(v){return clean(v).replace(/^\s*(?:(?:[-*•·]+)|(?:\d+(?:\.\d+)+(?:[.)])?)|(?:\d+[.)]))\s*/,"").replace(/^[\"'“”‘’]+\s*/,"").replace(/\s*[\"'“”‘’]+$/,"").trim();}
 const titleCaseSubgroup=/^[A-Z][A-Za-z'’/-]*(?:\s+(?:(?:of|and|the|for|with|in|on|to)|[A-Z][A-Za-z'’/-]*)){1,6}$/;
 function isTitleCaseSubgroupHeading(value,nextLine){
 const candidate=clean(value).replace(/^#{1,6}\s*/,"").trim();
