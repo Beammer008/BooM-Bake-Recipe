@@ -25,6 +25,15 @@ const countable=/\b(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|pears?|peac
 const fractionMap={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
 function amountNumber(v){const s=String(v||"").replace(/,/g,".");if(fractionMap[s]!=null)return fractionMap[s];if(/^\d+\s+\d+\/\d+$/.test(s)){const p=s.split(/\s+/),f=p[1].split("/");return Number(p[0])+Number(f[0])/Number(f[1]);}if(/^\d+\/\d+$/.test(s)){const p=s.split("/");return Number(p[0])/Number(p[1]);}return Number(s);}
 function stripMarkers(v){return clean(v).replace(/^\s*(?:(?:[-*•·]+)|(?:\d+[.)]))\s*/,"").replace(/^[\"'“”‘’]+\s*/,"").replace(/\s*[\"'“”‘’]+$/,"").trim();}
+const titleCaseSubgroup=/^[A-Z][A-Za-z'’/-]*(?:\s+(?:(?:of|and|the|for|with|in|on|to)|[A-Z][A-Za-z'’/-]*)){1,6}$/;
+function isTitleCaseSubgroupHeading(value,nextLine){
+const candidate=clean(value).replace(/^#{1,6}\s*/,"").trim();
+if(!titleCaseSubgroup.test(candidate)||/(?:^|\s)to taste$/i.test(candidate)||/^(?:a\s+)?pinch(?:\s+of\s+.+)?$/i.test(candidate))return false;
+const next=stripMarkers(nextLine||"");
+if(!next)return false;
+return new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")\\s+.+$","i").test(next)||
+  new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(next);
+}
 function classifyLine(raw,ctx){
 ctx=ctx||{};const line=clean(raw),v=stripMarkers(line);if(!line)return {type:"noise",raw:line,text:""};
 const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_header",raw:line,text:bracket[1].trim(),groupName:bracket[1].trim()};
@@ -43,6 +52,7 @@ if(promptNoise.test(v)||/^>>\s*(?:source|note|คำแนะนำ)/i.test(v))r
 if(isMethodSentence(v))return {type:"method",raw:line,text:line};
 if(ctx.mode==="method")return {type:"method",raw:line,text:line};
  if(ctx.mode==="notes")return {type:"metadata",raw:line,text:line,section:"notes"};
+if(ctx.mode==="ingredients"&&isTitleCaseSubgroupHeading(v,ctx.nextLine))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading};
 const measured=new RegExp("^(?:"+rangeAmount+")\\s*(?:to|[-–])\\s*(?:"+rangeAmount+")\\s*(?:"+unitPattern+")\\s+.+$","i").test(v)||new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")?\\s+.+$","i").test(v)||new RegExp("^.+\\s+(?:"+amountPattern+")\\s*(?:"+unitPattern+")$","i").test(v)||new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(v);
 if(/^(?:a\s+)?pinch\s+of\s+.+$/i.test(v)||/^(?:หยิบมือ|เล็กน้อย)\s*(?:ของ)?\s*.+/.test(v)||/(?:หยิบมือ|เล็กน้อย)$/.test(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 if(measured)return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
@@ -129,7 +139,8 @@ const phasePart=phasePartHeading.exec(heading);if(phasePart){group=clean(phasePa
 if(methodHeading.test(heading)){mode="method";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
  if(notesHeading.test(heading)){mode="notes";group="";classified.push({index,...classifyLine(rawLine,{mode,groupName:group})});return;}
 const nestedIngredientHeading=/^(?:egg yolks?|egg whites?)$/i.test(heading);if(nestedIngredientHeading){classified.push({index,type:"section_header",raw:rawLine,text:heading,section:"subgroup",groupName:group});return;}const priorComponent=priorComponents.find(component=>norm(component.title)===norm(heading));if(priorComponent){group=clean(priorComponent.title);mode="ingredients";classified.push({index,type:"section_header",raw:rawLine,text:heading,groupName:group});return;}
-const item=classifyLine(rawLine,{mode,groupName:group});classified.push({index,...item});
+const nextRawLine=lines.slice(index+1).find(candidate=>clean(candidate))||"";
+const item=classifyLine(rawLine,{mode,groupName:group,nextLine:nextRawLine});classified.push({index,...item});
 if(item.type==="section_header"){group=clean(item.groupName||item.text||"");if(ingredientHeading.test(heading))group="";return;}
 if(item.type==="metadata"&&item.section==="metadata"){group="";return;}
 if(item.type==="metadata"&&item.section==="notes"){mode="notes";group="";return;}

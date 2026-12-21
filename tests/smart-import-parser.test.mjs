@@ -2193,3 +2193,27 @@ assert.match(beurreNoisetteRegression.ingredients[0].preparationNote,/Beurre Noi
   "The parenthetical Beurre Noisette descriptor must also be retained in preparationNote.");
 console.log("PASS: parent-component isolation and Beurre Noisette preparation-note extraction.");
 
+ // Title Case subgroup headings without punctuation are detected from the following measured row.
+const activeStarterRegression=parse([
+  "Active Starter Loaf","Ingredients",
+  "Active Sourdough Starter",
+  "* 25 g active sourdough starter (100% hydration)"
+].join("\n"));
+assert.equal(activeStarterRegression.ingredients.length,1,
+  "The Title Case subgroup heading must not become an ingredient card.");
+assert.equal(activeStarterRegression.ingredients[0].name,"Active Sourdough Starter",
+  "The measured sourdough starter row must remain the ingredient.");
+assert.equal(activeStarterRegression.ingredients[0].used,25);
+assert.equal(activeStarterRegression.ingredients[0].usageUnit,"g");
+assert.equal(activeStarterRegression.ingredients[0].groupName,"Active Sourdough Starter",
+  "The measured row must retain its structural subgroup.");
+assert.equal(window.rbSmartImportClassifyLine("Active Sourdough Starter",{
+  mode:"ingredients",nextLine:"* 25 g active sourdough starter (100% hydration)"
+}).type,"section_header");
+for(const unmeasured of ["To Taste","Pinch","A Pinch","Pinch Of Salt"]){
+  assert.equal(window.rbSmartImportClassifyLine(unmeasured,{
+    mode:"ingredients",nextLine:"* 25 g active sourdough starter (100% hydration)"
+  }).type,"ingredient_candidate",
+  unmeasured+" is a non-numeric ingredient line, not a Title Case subgroup heading.");
+}
+console.log("PASS: Title Case lookahead subgroup detection and unmeasured ingredient false-positive guards.");
