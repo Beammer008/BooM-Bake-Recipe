@@ -29,9 +29,9 @@ const titleCaseSubgroup=/^[A-Z][A-Za-z'’/-]*(?:\s+(?:(?:of|and|the|for|with|in
 function isTitleCaseSubgroupHeading(value,nextLine){
 const candidate=clean(value).replace(/^#{1,6}\s*/,"").trim();
 if(!titleCaseSubgroup.test(candidate)||/(?:^|\s)to taste$/i.test(candidate)||/^(?:a\s+)?pinch(?:\s+of\s+.+)?$/i.test(candidate))return false;
-const next=stripMarkers(nextLine||"");
+const next=stripMarkers(nextLine||"").replace(/^>\\s*/,"").trim();
 if(!next)return false;
-return new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")\\s+.+$","i").test(next)||
+return hasMeasuredIngredient(next)||
   new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(next);
 }
 function classifyLine(raw,ctx){
