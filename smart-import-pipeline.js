@@ -16,8 +16,8 @@ const timedMethod=/\b(?:until|for\s+\d+(?:[.,]\d+)?\s*(?:seconds?|secs?|minutes?
 function hasMeasuredIngredient(v){return new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")?\\s+.+$","i").test(v);}
 const methodActionAnywhere=/(?:^|[\s,])(?:preheat|prepare|mix|combine|whisk|beat|cream|whip|fold|stir|melt|pour|add|heat|warm|boil|emulsify|bake|cook|chill|freeze|refrigerate|blend|knead|sift|strain|spread|pipe|brush|sprinkle|assemble|decorate|divide|transfer|reserve|line|grease|remove|place|cover|wrap|reduce|fill|insert|rest|proof|roll(?:\s+out)?|shape|portion)\b|(?:รีด|แบ่ง|คลึง|ขึ้นรูป|ตัดแบ่ง|พับ|หมัก|พัก|แช่|อบ|นึ่ง|ต้ม|เคี่ยว|ปาด|เกลี่ย|บีบ|หยอด|โรย|ประกอบ|ตกแต่ง)/i;
 const methodSequenceCue=/(?:\b(?:then|and then|before|after|while|once|until|next|finally|meanwhile)\b|แล้ว|จากนั้น|ต่อมา|ก่อน|หลังจาก|ระหว่างนั้น|พักไว้|พักต่อ|จนกระทั่ง)/i;
-const methodSubjectClause=/^(?:the\\s+)?(?:dough|mixture|batter|cream|custard|ganache|filling|syrup|sauce|meringue|whipped\\s+cream)\\s+(?:is|are|was|were|should|must|will|has\\s+been|have\\s+been)\\s+(?:being\\s+)?(?:mixed|combined|whisked|beaten|creamed|whipped|folded|stirred|melted|heated|warmed|boiled|emulsified|baked|cooked|chilled|frozen|refrigerated|blended|kneaded|sifted|strained|spread|piped|brushed|assembled|decorated|divided|transferred|reduced|filled|rested|proofed|rolled|shaped|portioned)\\b/i;
-function isMethodSentence(v){return methodStart.test(v)||methodSubjectClause.test(v)||(methodActionAnywhere.test(v)&&methodSequenceCue.test(v))||/^(?:the\\s+)?(?:mixture|batter|dough|cream|custard|ganache)\\s+(?:is|are|should|must|will)\\b/i.test(v)||(v.length>=36&&timedMethod.test(v)&&methodActionAnywhere.test(v)&&!hasMeasuredIngredient(v));}
+const methodSubjectClause=/^(?:the\s+)?(?:dough|mixture|batter|cream|custard|ganache|filling|syrup|sauce|meringue|whipped\s+cream)\s+(?:is|are|was|were|should|must|will|has\s+been|have\s+been)\s+(?:being\s+)?(?:mixed|combined|whisked|beaten|creamed|whipped|folded|stirred|melted|heated|warmed|boiled|emulsified|baked|cooked|chilled|frozen|refrigerated|blended|kneaded|sifted|strained|spread|piped|brushed|assembled|decorated|divided|transferred|reduced|filled|rested|proofed|rolled|shaped|portioned)\b/i;
+function isMethodSentence(v){return methodStart.test(v)||methodSubjectClause.test(v)||(methodActionAnywhere.test(v)&&methodSequenceCue.test(v))||/^(?:the\s+)?(?:mixture|batter|dough|cream|custard|ganache)\s+(?:is|are|should|must|will)\b/i.test(v)||(v.length>=36&&timedMethod.test(v)&&methodActionAnywhere.test(v)&&!hasMeasuredIngredient(v));}
 const prepWords=/^(?:(?:and|&|then|,)\s*)?(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded|room[- ]temperature|at room temperature|ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก|คุณภาพสูง)(?:\s+(?:(?:and|&|then)\s+)?(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded))*$/i;
 const unitMap={g:"g",gram:"g",grams:"g",กรัม:"g",kg:"kg",kilogram:"kg",kilograms:"kg",กิโลกรัม:"kg",ml:"ml",milliliter:"ml",milliliters:"ml",millilitre:"ml",millilitres:"ml",มล:"ml","มล.":"ml",มิลลิลิตร:"ml",l:"L",liter:"L",liters:"L",litre:"L",litres:"L",ลิตร:"L",tsp:"tsp",teaspoon:"tsp",teaspoons:"tsp",ช้อนชา:"tsp",tbsp:"tbsp",tablespoon:"tbsp",tablespoons:"tbsp",ช้อนโต๊ะ:"tbsp",cup:"cup",cups:"cup",ถ้วย:"cup",oz:"oz",ounce:"oz",ounces:"oz",lb:"lb",lbs:"lb",pound:"lb",pounds:"lb",pcs:"pcs",pc:"pcs",piece:"pcs",pieces:"pcs",package:"package",packages:"package",pack:"package",packs:"package",packet:"package",packets:"package",each:"pcs",ea:"pcs",egg:"pcs",eggs:"pcs",ฟอง:"pcs",ชิ้น:"pcs",เม็ด:"pcs",ลูก:"pcs",แผ่น:"pcs",แท่ง:"pcs",ฝัก:"pcs"};
 const unitPattern=Object.keys(unitMap).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^$()|[\]\\]/g,"\\$&")).join("|");
@@ -28,14 +28,14 @@ function amountNumber(v){const s=String(v||"").replace(/,/g,".");if(fractionMap[
 function stripMarkers(v){return clean(v).replace(/^\s*(?:(?:[-*•·]+)|(?:\d+[.)]))\s*/,"").replace(/^[\"'“”‘’]+\s*/,"").replace(/\s*[\"'“”‘’]+$/,"").trim();}
 const titleCaseSubgroup=/^[A-Z][A-Za-z'’/-]*(?:\s+(?:(?:of|and|the|for|with|in|on|to)|[A-Z][A-Za-z'’/-]*)){1,6}$/;
 function isTitleCaseSubgroupHeading(value,nextLine){
-const candidate=clean(value).replace(/^#{1,6}\\s*/,"").trim();
-if(!titleCaseSubgroup.test(candidate)||/(?:^|\\s)to taste$/i.test(candidate)||/^(?:a\\s+)?pinch(?:\\s+of\\s+.+)?$/i.test(candidate))return false;
-const next=stripMarkers(nextLine||"").replace(/^>\\s*/,"").replace(/[:：]\\s*$/,"").trim();
+const candidate=clean(value).replace(/^#{1,6}\s*/,"").trim();
+if(!titleCaseSubgroup.test(candidate)||/(?:^|\s)to taste$/i.test(candidate)||/^(?:a\s+)?pinch(?:\s+of\s+.+)?$/i.test(candidate))return false;
+const next=stripMarkers(nextLine||"").replace(/^>\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(!next)return false;
 const nestedHeading=ingredientHeading.test(next)||methodHeading.test(next)||notesHeading.test(next)||phasePartHeading.test(next)||isCategoryHeading(next)||titleCaseSubgroup.test(next);
 if(nestedHeading)return true;
 return hasMeasuredIngredient(next)||
-  new RegExp("^(?:"+amountPattern+")\\\\s+(?:ripe\\\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(next);
+  new RegExp("^(?:"+amountPattern+")\\s+(?:ripe\\s+)?(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(next);
 }
 function classifyLine(raw,ctx){
 ctx=ctx||{};const line=clean(raw),v=stripMarkers(line);if(!line)return {type:"noise",raw:line,text:""};
@@ -170,7 +170,7 @@ if(priorSpecial.length){
 priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||copy.subRecipeName||"";copy.coreName=coreNameOf(copy.name);rows.push(copy);});
 seen=true;return;
 }
-const compoundParts=rawLine.trim().replace(/^[-*•]\\s*/,"").split(/\\s+\\+\\s+/);
+const compoundParts=rawLine.trim().replace(/^[-*•]\s*/,"").split(/\s+\+\s+/);
 if(compoundParts.length>1){
 const splitRows=compoundParts.map(part=>extractIngredient(part,group));
 if(splitRows.every(part=>part&&part.used!==""&&part.usageUnit)){
