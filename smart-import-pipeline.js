@@ -42,6 +42,7 @@ ctx=ctx||{};const line=clean(raw),v=stripMarkers(line);if(!line)return {type:"no
 const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_header",raw:line,text:bracket[1].trim(),groupName:bracket[1].trim()};
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading))return {type:"section_header",raw:line,text:heading,section:"ingredients",groupName:""};
+if(isMethodSentence(v))return {type:"method",raw:line,text:line};
 const phaseMatch=phasePartHeading.exec(heading);if(phaseMatch)return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:clean(phaseMatch[1]||heading)};
 if(isCategoryHeading(heading))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading.replace(/[:：]\s*$/,"").trim()};
 if(methodHeading.test(heading))return {type:"method",raw:line,text:line,section:"method",heading:true};
