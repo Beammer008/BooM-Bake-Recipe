@@ -2245,7 +2245,7 @@ const structuralHeaderInvariant=parse([
   "25 g water","50 g bread flour",
   "Filling Components","20 g caster sugar",
   "The dough is mixed until smooth."
-].join("\\n"));
+].join("\n"));
 assert.deepEqual(structuralHeaderInvariant.ingredients.map(item=>item.name),["Water","Bread Flour","Caster Sugar"],
   "Header/sub-header text must never be prepended to the following ingredient name.");
 assert.deepEqual(structuralHeaderInvariant.ingredients.map(item=>item.groupName),["Levain Preparation","Levain Preparation","Filling Components"],
@@ -2259,7 +2259,7 @@ for(const methodLine of [
   "The syrup should be boiled until it thickens.",
   "The batter was folded gently before baking."
 ]){
-  const parsedMethod=parse(["Generic Method Verb Invariant","Ingredients","100 g flour",methodLine,"20 g sugar"].join("\\n"));
+  const parsedMethod=parse(["Generic Method Verb Invariant","Ingredients","100 g flour",methodLine,"20 g sugar"].join("\n"));
   assert.deepEqual(parsedMethod.ingredients.map(item=>item.name),["Flour"],
     "Method verbs must close ingredient mode without an Instructions heading: "+methodLine);
   assert.ok(parsedMethod.instructions.includes(methodLine),"Method text must be retained: "+methodLine);
@@ -2269,7 +2269,7 @@ const independentlyMeasuredMix=parse([
   "Independent Compound Quantity Invariant","Ingredients",
   "25 g water + 10 g salt",
   "100 g flour"
-].join("\\n"));
+].join("\n"));
 assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.name),["Water","Salt","Flour"],
   "Each measured side of a '+' compound must become its own ingredient before Library matching.");
 assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.used),[25,10,100],
@@ -2278,7 +2278,7 @@ assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.usageUnit),
   "Each split ingredient must retain its own unit.");
 
 for(const [left,right] of [["25 g water","10 g salt"],["40 ml milk","15 g sugar"],["2 eggs","30 g flour"]]){
-  const property=parse(["Compound Property Invariant","Ingredients",left+" + "+right].join("\\n"));
+  const property=parse(["Compound Property Invariant","Ingredients",left+" + "+right].join("\n"));
   assert.equal(property.ingredients.length,2,"Every fully quantified '+' pair must produce exactly two ingredient rows.");
   assert.ok(property.ingredients.every(item=>Number(item.used)>0),"Both sides of a '+' pair must retain positive quantities.");
 }
