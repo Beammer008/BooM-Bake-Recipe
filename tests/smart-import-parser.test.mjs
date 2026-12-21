@@ -2315,13 +2315,32 @@ console.log("CHRONO V9.4 PLUS-SPLIT ROWS:", JSON.stringify(chronoParsed.ingredie
   group: chronoGroupNames.indexOf(item.groupName) + 1,
   name: item.name, used: item.used, unit: item.usageUnit, source: item.sourceText
 }))));
-console.log("CHRONO V9.4 PERCENT ROWS:", JSON.stringify(chronoParsed.ingredients.filter(item =>
+const chronoPercentRows = chronoParsed.ingredients.filter(item =>
   /%/.test([item.name, item.quantityNote, item.preparationNote, item.sourceText].join(" "))
-).map(item => ({
+);
+assert.equal(chronoPercentRows.length, 8,
+  "All eight ingredient rows carrying percentage identity or preparation metadata must be retained.");
+const chronoPercentEvidence = chronoPercentRows.map(item =>
+  [item.name, item.quantityNote, item.preparationNote, item.sourceText].join(" ")
+).join(" ");
+for (const token of ["10.5%", "100%", "82%", "58%", "3.8%", "35.1%", "35-40%", "66%", "39%", "20%"]) {
+  assert.ok(chronoPercentEvidence.includes(token), "Percentage metadata must not be lost: " + token);
+}
+console.log("CHRONO V9.4 PERCENT ROWS:", JSON.stringify(chronoPercentRows.map(item => ({
   group: chronoGroupNames.indexOf(item.groupName) + 1,
   name: item.name, used: item.used, unit: item.usageUnit,
   quantityNote: item.quantityNote, preparationNote: item.preparationNote, source: item.sourceText
 }))));
+const cocoaButterSpray = chronoParsed.ingredients.find(item =>
+  /Cocoa Butter Spray/i.test(item.sourceText || "")
+);
+assert.ok(cocoaButterSpray, "Unquantified Cocoa Butter Spray must remain an ingredient row.");
+assert.equal(cocoaButterSpray.name, "เนยโกโก้พ่นสี",
+  "The as-needed quantity phrase must not contaminate the ingredient name.");
+assert.equal(cocoaButterSpray.quantityNote, "ตามผิวแม่พิมพ์",
+  "The mold-surface amount instruction must be retained as a quantity note.");
+assert.equal(cocoaButterSpray.used, "",
+  "An as-needed ingredient must not receive an invented numeric quantity.");
 
 assert.deepEqual(
   chronoParsed.ingredients.map(item => item.groupName).filter((value, index, all) => index === 0 || value !== all[index - 1]),
