@@ -2354,6 +2354,7 @@ assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Finish"));
 assert.ok(stressDiag.headerLines.some(item=>item.kind==="gate"));
 assert.ok(stressDiag.headerLines.some(item=>item.kind==="stage"));
 assert.ok(stressDiag.droppedLines.every(item=>item.reason),"Every dropped line must carry an explicit reason.");
+assert.ok(stressDiag.skippedLines.some(item=>item.reason==="retained_recipe_title"),"The recipe title must be accounted as retained, not dropped.");
 assert.ok(stressDiag.skippedLines.some(item=>item.reason==="routed_to_instructions"),
   "Method lines must be reported as routed, not silently discarded.");
 console.log("PASS: multi-section stress test for outline numbering, delimiter quantities, structural gates/stages and lossless '+' splitting.");
