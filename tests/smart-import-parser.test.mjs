@@ -2287,3 +2287,4 @@ assert.match(chronoParsed.instructions, /STAGE 5/);
 assert.ok(!chronoParsed.ingredients.some(item => /GATE|STAGE|ตรวจสอบ|ร่อนแป้ง|วางฐานครัสต์/i.test(item.name)),
   "SECTION II gates, stage labels and execution steps must never become ingredient cards.");
 console.log("PASS: CHRONO-BAUHAUS V9.4 section isolation, dotted ingredient groups, delimiters and compound quantities.");
+console.log("CHRONO V9.4 parsed ingredient rows:", chronoParsed.ingredients.map((item,index)=>`${index+1}. ${item.groupName} | ${item.name} | ${item.used} ${item.usageUnit}`).join("\\n"));
