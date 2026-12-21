@@ -52,6 +52,7 @@ if(/^https?:\/\/\S+$/i.test(v)||/^www\.\S+$/i.test(v))return {type:"noise",raw:l
 const meta=v.match(/^([^:：]{2,40})\s*[:：]\s*(.+)$/);if(meta&&metadataKey.test(meta[1].trim()))return {type:"metadata",raw:line,text:line,key:meta[1].trim(),value:meta[2].trim()};
 if(/^(?:สำหรับ\s*(?:ถาด|พิมพ์|อบ|ทา|ตกแต่ง)|(?:ถาด|พิมพ์)\s*\d+(?:\.\d+)?\s*[x×]\s*\d+)/i.test(v)||/^(?:for\s+(?:an?\s+)?\d+(?:\.\d+)?\s*[x×]\s*\d+.*(?:pan|tin|tray|mold|mould)|(?:pan|tin|tray|mold|mould)\s*(?:size)?\s*[:：])/i.test(v))return {type:"metadata",raw:line,text:line,key:"pan"};
 if(promptNoise.test(v)||/^>>\s*(?:source|note|คำแนะนำ)/i.test(v))return {type:"noise",raw:line,text:v};
+if(/^(?:the\\s+)?(?:dough|mixture|batter|cream|custard|ganache|filling|syrup|sauce|meringue|whipped\\s+cream)\\s+(?:is|are|was|were|should|must|will|has\\s+been|have\\s+been)\\s+(?:being\\s+)?(?:mixed|combined|whisked|beaten|creamed|whipped|folded|stirred|melted|heated|warmed|boiled|emulsified|baked|cooked|chilled|frozen|refrigerated|blended|kneaded|sifted|strained|spread|piped|brushed|assembled|decorated|divided|transferred|reduced|filled|rested|proofed|rolled|shaped|portioned)\\b/i.test(v))return {type:"method",raw:line,text:line};
 if(isMethodSentence(v))return {type:"method",raw:line,text:line};
 if(ctx.mode==="method")return {type:"method",raw:line,text:line};
  if(ctx.mode==="notes")return {type:"metadata",raw:line,text:line,section:"notes"};
