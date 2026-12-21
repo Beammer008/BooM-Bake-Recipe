@@ -39,6 +39,7 @@ ctx=ctx||{};const line=clean(raw),v=stripMarkers(line);if(!line)return {type:"no
 const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_header",raw:line,text:bracket[1].trim(),groupName:bracket[1].trim()};
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading))return {type:"section_header",raw:line,text:heading,section:"ingredients",groupName:""};
+if(ctx.mode==="method")return {type:"method",raw:line,text:line,section:"method"};
 const numberedSubheading=v.match(/^\d+(?:\.\d+)+\s+(.+)$/);if(ctx.mode==="ingredients"&&numberedSubheading)return {type:"section_header",raw:line,text:numberedSubheading[1].trim(),section:"subgroup",groupName:numberedSubheading[1].trim()};
 const phaseMatch=phasePartHeading.exec(heading);if(phaseMatch)return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:clean(phaseMatch[1]||heading)};
 if(isCategoryHeading(heading))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading.replace(/[:：]\s*$/,"").trim()};
@@ -166,7 +167,7 @@ return !!groupedSource&&norm(groupedSource)===norm(rawLine);
 const oneOf=groupedRows.some(old=>old.choiceType==="one-of"||(Array.isArray(old.alternativeDetails)&&old.alternativeDetails.length>1)||(Array.isArray(old.alternatives)&&old.alternatives.length>1));
 const nestedCompound=/\([^)]*\d[^)]*(?:[+&]|\band\b|และ)[^)]*\)/i.test(rawLine);
 const connector=/&/.test(rawLine)||groupedRows.some(old=>!!old.sourceConnectorBefore&&!/[+]/.test(rawLine));
-const priorSpecial=(oneOf||nestedCompound||connector)?groupedRows:[];
+const priorSpecial=(oneOf||nestedCompound)?groupedRows:[];
 if(priorSpecial.length){
 priorSpecial.forEach(old=>{const copy=Object.assign({},old);copy.groupName=group||copy.groupName||copy.subRecipeName||"";copy.coreName=coreNameOf(copy.name);rows.push(copy);});
 seen=true;return;
