@@ -43,6 +43,7 @@ const bracket=v.match(/^\[\s*(.+?)\s*\]$/);if(bracket)return {type:"section_head
 const heading=v.replace(/^#{1,6}\s*/,"").replace(/[:：]\s*$/,"").trim();
 if(ingredientHeading.test(heading))return {type:"section_header",raw:line,text:heading,section:"ingredients",groupName:""};
 if(isMethodSentence(v))return {type:"method",raw:line,text:line};
+if(/^(?:the\s+)?(?:dough|mixture|batter|cream|custard|ganache|filling|syrup|sauce|meringue|whipped\s+cream)\s+(?:is|are|was|were|should|must|will|has\s+been|have\s+been)\s+(?:being\s+)?(?:mixed|combined|whisked|beaten|creamed|whipped|folded|stirred|melted|heated|warmed|boiled|emulsified|baked|cooked|chilled|frozen|refrigerated|blended|kneaded|sifted|strained|spread|piped|brushed|assembled|decorated|divided|transferred|reduced|filled|rested|proofed|rolled|shaped|portioned)\b/i.test(v))return {type:"method",raw:line,text:line};
 const phaseMatch=phasePartHeading.exec(heading);if(phaseMatch)return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:clean(phaseMatch[1]||heading)};
 if(isCategoryHeading(heading))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading.replace(/[:：]\s*$/,"").trim()};
 if(methodHeading.test(heading))return {type:"method",raw:line,text:line,section:"method",heading:true};
