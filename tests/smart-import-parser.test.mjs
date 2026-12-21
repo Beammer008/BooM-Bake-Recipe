@@ -2341,7 +2341,8 @@ assert.equal(stressDiag.rawLines,23,"Stress diagnostic must account for every so
 assert.equal(stressDiag.headersGatesStagesSkipped,11,"===, SECTION/GATE/STAGE and 1.x lines must be structural headers.");
 assert.equal(stressDiag.candidateIngredientLines,9,"Every source ingredient line, including the compound line, must be counted.");
 assert.equal(stressDiag.splitPlusRows,2,"The single '+' source line must produce two independent draft rows.");
-assert.equal(stressDiag.mergedLineCount,1,"The '+' source line must be disclosed as one split/merged source line.");
+assert.equal(stressDiag.splitSourceLineCount,1,"The '+' source line must be disclosed as one split source line.");
+assert.equal(stressDiag.mergedLineCount,0,"No source lines may be silently merged.");
 assert.equal(stressDiag.finalDraftItems,10,"All ten ingredient rows must survive into the draft.");
 assert.equal(stressDiag.missingMeasuredLines.length,0,"No measured candidate may disappear silently.");
 assert.equal(multiSectionStress.ingredients.length,10);
