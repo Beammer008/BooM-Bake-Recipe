@@ -33,7 +33,7 @@ function outlineHeading(raw){
  if(!m)return null;
  const label=m[1].trim();
  // A decimal followed by a unit is a measured ingredient, not an outline.
- if(new RegExp("^(?:"+unitPattern+")(?=\\\\s|$|[.,])","i").test(label))return null;
+ if(new RegExp("^(?:"+unitPattern+")(?=\\s|$|[.,])","i").test(label))return null;
  if(!label||!/[\p{L}]/u.test(label))return null;
  if(new RegExp("^(?:"+amountPattern+")\\s*(?:"+unitPattern+")(?=\\s|$|[.,])","i").test(label))return null;
  return label;
