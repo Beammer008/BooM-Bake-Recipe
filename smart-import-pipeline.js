@@ -86,8 +86,9 @@ const rangeStart=new RegExp("^("+rangeAmount+")\\s*(?:to|[-–])\\s*("+rangeAmou
 if(rangeStart){used=amountNumber(rangeStart[1]);usageUnit=unitMap[rangeStart[3].toLowerCase()]||"";quantityNote=rangeStart[1]+"–"+rangeStart[2]+" "+rangeStart[3];name=clean(rangeStart[4]);}
 else{
 const percentStrength=/\\b(?:dark|milk|white|bittersweet|semisweet|semi-sweet)?\\s*(?:chocolate|couverture)\\s+\\d+(?:[.,]\\d+)?\\s*%\\s*$/i.test(body);
-const percentPrefixMeasure=new RegExp("^("+amountPattern+")\\s*%\\s+(.+?)\\s+("+amountPattern+")\\s*("+unitPattern.replace(/\\|%/g,"")+")$","i").exec(body);
-const start=new RegExp("^("+amountPattern+")\\s*(%?)\\s*("+unitPattern.replace(/\\|%/g,"")+")?\\s+(.+)$","i").exec(body),end=new RegExp("^(.+?)\\s+("+amountPattern+")\\s*(%|"+unitPattern.replace(/\\|%/g,"")+")$","i").exec(body);
+const nonPercentUnitPattern=unitPattern.split("|").filter(unit=>unit!=="%").join("|");
+const percentPrefixMeasure=new RegExp("^("+amountPattern+")\\s*%\\s+(.+?)\\s+("+amountPattern+")\\s*("+nonPercentUnitPattern+")$","i").exec(body);
+const start=new RegExp("^("+amountPattern+")\\s*(%?)\\s*("+nonPercentUnitPattern+")?\\s+(.+)$","i").exec(body),end=new RegExp("^(.+?)\\s+("+amountPattern+")\\s*(%|"+nonPercentUnitPattern+")$","i").exec(body);
 if(percentPrefixMeasure){name=clean(percentPrefixMeasure[1]+"% "+percentPrefixMeasure[2]);used=amountNumber(percentPrefixMeasure[3]);usageUnit=unitMap[percentPrefixMeasure[4].toLowerCase()]||"";}
 else if(start){used=amountNumber(start[1]);usageUnit=start[2]==="%"?"%":unitMap[(start[3]||"").toLowerCase()]||"";name=clean(start[4]);}
 else if(end&&!percentStrength){name=clean(end[1]);used=amountNumber(end[2]);usageUnit=end[3]==="%"?"%":unitMap[end[3].toLowerCase()]||"";}
