@@ -2220,3 +2220,18 @@ h1,h2,h3,h4,h5,h6{font-weight:800!important}
 main{padding-top:calc(48px + env(safe-area-inset-top) + 14px)!important}
 .bottom-nav{height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
 body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+
+/* REBEL BAKER · keep Ingredient Library frame stable while search results change */
+#ingredientLibrary{
+  height:420px;
+  min-height:420px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+@media(max-width:650px){
+  #ingredientLibrary{
+    height:min(52vh,420px);
+    min-height:300px;
+  }
+}
