@@ -91,6 +91,7 @@ if(ctx.mode==="ingredients"&&v.length<=80&&/[:：]\s*$/.test(v))return {type:"se
 if(ctx.mode==="ingredients"&&v.length<=100&&!/[.!?。]$/.test(v)&&!promptNoise.test(v)&&!/^https?:/i.test(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 return {type:"noise",raw:line,text:v};
 }
+// Keep measured decimal rows and numbered subgroup headings distinct without changing the core classifier.
 const classifyLineBase=classifyLine;
 function measuredDecimalOrCount(v){const value=stripMarkers(v).replace(/\s*\[[^\]]*\]\s*$/,"").replace(/\s*\([^()]*\)\s*$/,"").trim();return new RegExp("^\\d+\\.\\d+\\s+(?:"+unitPattern+")\\s+.+$","i").test(value)||new RegExp("^\\d+\\.\\d+\\s+(?:eggs?|bananas?|apples?|oranges?|lemons?|limes?|cloves?|slices?|pieces?)$","i").test(value);}
 classifyLine=function(raw,ctx){ctx=ctx||{};const line=clean(raw),v=stripMarkers(raw),numbered=v.match(/^\d+(?:\.\d+)+\s+(.+)$/);if(ctx.mode==="method")return {type:"method",raw:line,text:line,section:"method"};if((ctx.mode==="ingredients"||ctx.mode==="auto")&&numbered&&!measuredDecimalOrCount(v))return {type:"section_header",raw:line,text:numbered[1].trim(),section:"subgroup",groupName:numbered[1].trim()};if((ctx.mode==="ingredients"||ctx.mode==="auto")&&hasMeasuredIngredient(v)){if(methodStart.test(v)||methodSubjectClause.test(v))return classifyLineBase(raw,ctx);return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};}return classifyLineBase(raw,ctx);};
