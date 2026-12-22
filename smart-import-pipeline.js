@@ -74,6 +74,7 @@ const phaseMatch=phasePartHeading.exec(heading);if(phaseMatch)return {type:"sect
 if(isCategoryHeading(heading))return {type:"section_header",raw:line,text:heading,section:"subgroup",groupName:heading.replace(/[:：]\s*$/,"").trim()};
 if(methodHeading.test(heading))return {type:"method",raw:line,text:line,section:"method",heading:true};
 if(ctx.mode==="method")return {type:"method",raw:line,text:line,section:"method"};
+if(ctx.mode==="ingredients"&&hasMeasuredIngredient(v))return {type:"ingredient_candidate",raw:line,text:v,groupName:ctx.groupName||""};
 const numberedSubheading=v.match(/^\d+(?:\.\d+)+\s+(.+)$/);if(ctx.mode==="ingredients"&&numberedSubheading)return {type:"section_header",raw:line,text:numberedSubheading[1].trim(),section:"subgroup",groupName:numberedSubheading[1].trim()};
 if(notesHeading.test(heading)||/^(?:notes?|tips?|baker'?s notes|storage|references?|sources?|หมายเหตุ|เคล็ดลับ|การเก็บรักษา)\s*[:：]/i.test(heading))return {type:"metadata",raw:line,text:line,section:"notes"};
 if(/^(?:store\b|keep\b|avoid\b|storage\b|เก็บ|ควรเก็บ|หลีกเลี่ยง|ใช้ภายใน|อายุการเก็บรักษา)/i.test(v))return {type:"metadata",raw:line,text:line,section:"notes"};
@@ -101,7 +102,8 @@ function singularizePhrase(value){return norm(value).split(" ").map(singularizeW
 function coreNameOf(v){return norm(v).split(" ").filter(x=>x&&!ignored.has(x)).map(singularizeWord).join(" ");}
 function extractIngredient(raw,groupName){
 const original=clean(raw),source=stripMarkers(original);if(!source)return null;let body=source,prep=[];
-body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
+body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).replace(/\[([^\]]*)\]/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
+body=body.replace(new RegExp("^(.+?)\\s*(?:::|->|=|:|x)\\s*("+amountPattern+")\\s*("+unitPattern+")\\s*$","i"),"$2 $3 $1");
 const comma=body.match(/,\s*(.+)$/);if(comma&&prepWords.test(comma[1].trim())){prep.push(comma[1].trim().replace(/^(?:and|&)\s*/i,""));body=body.slice(0,comma.index).trim();}
 const trailingPrep=body.match(/\s+((?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded)(?:\s+(?:and|&|then)\s+(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded))*)$/i);if(trailingPrep){prep.push(trailingPrep[1]);body=body.slice(0,trailingPrep.index).trim();}
 const thaiPrep=body.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก|คุณภาพสูง)$/);if(thaiPrep){prep.push(thaiPrep[1]);body=body.slice(0,-thaiPrep[1].length).trim();}
