@@ -29,6 +29,7 @@ function stripMarkers(v){return clean(v).replace(/^\s*(?:(?:[-*•·]+)|(?:\d+[.
 // Outline labels are structural, not ingredient amounts.
 function outlineHeading(raw){
  const v=clean(raw).replace(/^\s*[-*•·]+\s*/,"").replace(/^#{1,6}\s*/,"");
+ if(new RegExp("^\\s*\\d+\\.\\d+\\s+(?:"+unitPattern+")\\s+","i").test(v))return null;
  const m=v.match(/^(?:(?:part|step|phase|component)\s+\d+(?:\.\d+)*|\d+(?:\.\d+)+|\d+[.)])\s*[:：.)–—-]?\s+(.+)$/i);
  if(!m)return null;
  const label=m[1].trim();
