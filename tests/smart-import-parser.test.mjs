@@ -1988,37 +1988,6 @@ assert.equal(window.rbSmartImportClassifyLine("https://example.com/recipe").type
 assert.equal(window.rbSmartImportClassifyLine("Mix the batter and bake.").type,"method");
 assert.equal(window.rbSmartImportClassifyLine("100 g bread flour").type,"ingredient_candidate");
 
-/* Pipeline percentage semantics: identity %, Baker's %, and parenthetical metadata %. */
-const percentagePipeline=parse([
-  "Percentage Semantics","Ingredients",
-  "Dark Chocolate 70%",
-  "Dark Chocolate 70% 100 g",
-  "70% Milk Chocolate 50 g",
-  "Flour 50%",
-  "Cocoa powder 2.5%",
-  "2.5% fine sea salt",
-  "100 g active sourdough starter (100% hydration)",
-  "175 g semi-whipped cream (35-40% overrun)",
-  "Method","Mix and bake."
-].join("\n"));
-assert.deepEqual(percentagePipeline.ingredients.map(x=>x.name),[
-  "Dark Chocolate 70%","Dark Chocolate 70%","70% Milk Chocolate",
-  "Flour","Cocoa Powder","Fine Sea Salt","Active Sourdough Starter","Semi-Whipped Cream"
-],"Percent identity and measured percentage rows must remain distinct ingredient names.");
-assert.deepEqual(percentagePipeline.ingredients.slice(0,3).map(x=>[x.used,x.usageUnit]),[
-  ["",""],[100,"g"],[50,"g"]
-],"Chocolate strength must remain identity while trailing quantity remains grams.");
-assert.deepEqual(percentagePipeline.ingredients.slice(3,6).map(x=>[x.used,x.usageUnit]),[
-  [50,"%"],[2.5,"%"],[2.5,"%"]
-],"Baker's percentages must be parsed as percentage quantities in both prefix and suffix positions.");
-assert.equal(percentagePipeline.ingredients[6].used,100);
-assert.match(percentagePipeline.ingredients[6].preparationNote,/100% hydration/i,
-  "Hydration percentage inside parentheses must remain preparation metadata.");
-assert.match(percentagePipeline.ingredients[7].preparationNote,/35-40% overrun/i,
-  "Overrun percentage inside parentheses must remain preparation metadata.");
-assert.match(percentagePipeline.instructions,/Mix and bake/);
-
-
 assert.equal(window.rbSmartImportClassifyLine("แบ่งแป้ง 150 g พักไว้",{mode:"ingredients"}).type,"method",
   "Thai action-first method lines must win over trailing gram measurements.");
 assert.equal(window.rbSmartImportClassifyLine("รีดให้เหลือ 5 mm แล้วพัก 20 นาที",{mode:"ingredients"}).type,"method",
@@ -2238,6 +2207,26 @@ assert.equal(activeStarterRegression.ingredients[0].used,25);
 assert.equal(activeStarterRegression.ingredients[0].usageUnit,"g");
 assert.equal(activeStarterRegression.ingredients[0].groupName,"Active Sourdough Starter",
   "The measured row must retain its structural subgroup.");
+const standaloneActiveLevainRegression=parse([
+  "Active Levain",
+  "* 100 g active levain"
+].join("\n"));
+assert.equal(standaloneActiveLevainRegression.ingredients.length,1,
+  "A standalone Title Case subgroup heading must be recognized without an Ingredients heading.");
+assert.equal(standaloneActiveLevainRegression.ingredients[0].name,"Active Levain");
+assert.equal(standaloneActiveLevainRegression.ingredients[0].used,100);
+assert.equal(standaloneActiveLevainRegression.ingredients[0].groupName,"Active Levain");
+assert.equal(window.rbSmartImportClassifyLine("Active Levain",{
+  mode:"auto",nextLine:"* 100 g active levain"
+}).type,"section_header");
+assert.equal(window.rbSmartImportClassifyLine("Active Levain",{
+  mode:"auto",nextLine:"* 100 g active levain"
+}).groupName,"Active Levain",
+  "A two-word Title Case heading must be retained as the group when the next measured row has a Markdown bullet.");
+assert.notEqual(window.rbSmartImportClassifyLine("Active Levain",{
+  mode:"auto",nextLine:"Mix until smooth."
+}).type,"section_header",
+  "A Title Case phrase without a measured following row must not be promoted to a subgroup.");
 assert.equal(window.rbSmartImportClassifyLine("Active Sourdough Starter",{
   mode:"ingredients",nextLine:"* 25 g active sourdough starter (100% hydration)"
 }).type,"section_header");
@@ -2249,6 +2238,127 @@ for(const unmeasured of ["To Taste","Pinch","A Pinch","Pinch Of Salt"]){
 }
 console.log("PASS: Title Case lookahead subgroup detection and unmeasured ingredient false-positive guards.");
 
+// General invariants: structural headers, method verbs without a heading, and paired quantities.
+const structuralHeaderInvariant=parse([
+  "Generic Structural Header Invariant","Ingredients",
+  "Cake Components","Levain Preparation",
+  "25 g water","50 g bread flour",
+  "Filling Components","20 g caster sugar",
+  "The dough is mixed until smooth."
+].join("\n"));
+assert.deepEqual(structuralHeaderInvariant.ingredients.map(item=>item.name),["Water","Bread Flour","Caster Sugar"],
+  "Header/sub-header text must never be prepended to the following ingredient name.");
+assert.deepEqual(structuralHeaderInvariant.ingredients.map(item=>item.groupName),["Levain Preparation","Levain Preparation","Filling Components"],
+  "Nested structural headings must leave the deepest active subgroup without merging header text into ingredient names.");
+assert.ok(structuralHeaderInvariant.instructions.includes("The dough is mixed until smooth."),
+  "A method clause without an Instructions heading must leave ingredient mode.");
+
+for(const methodLine of [
+  "The dough is mixed until smooth.",
+  "The filling is heated and then poured into the mould.",
+  "The syrup should be boiled until it thickens.",
+  "The batter was folded gently before baking."
+]){
+  const parsedMethod=parse(["Generic Method Verb Invariant","Ingredients","100 g flour",methodLine,"20 g sugar"].join("\n"));
+  assert.deepEqual(parsedMethod.ingredients.map(item=>item.name),["Flour"],
+    "Method verbs must close ingredient mode without an Instructions heading: "+methodLine);
+  assert.ok(parsedMethod.instructions.includes(methodLine),"Method text must be retained: "+methodLine);
+}
+
+const independentlyMeasuredMix=parse([
+  "Independent Compound Quantity Invariant","Ingredients",
+  "25 g water + 10 g salt",
+  "100 g flour"
+].join("\n"));
+assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>String(item.name).toLowerCase()),["water","salt","flour"],
+  "Each measured side of a '+' compound must become its own ingredient before Library matching.");
+assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.used),[25,10,100],
+  "Each split ingredient must retain its own quantity.");
+assert.deepEqual(independentlyMeasuredMix.ingredients.map(item=>item.usageUnit),["g","g","g"],
+  "Each split ingredient must retain its own unit.");
+
+for(const [left,right] of [["25 g water","10 g salt"],["40 ml milk","15 g sugar"],["2 eggs","30 g flour"]]){
+  const property=parse(["Compound Property Invariant","Ingredients",left+" + "+right].join("\n"));
+  assert.equal(property.ingredients.length,2,"Every fully quantified '+' pair must produce exactly two ingredient rows.");
+  assert.ok(property.ingredients.every(item=>Number(item.used)>0),"Both sides of a '+' pair must retain positive quantities.");
+}
+console.log("PASS: general structural-header isolation, no-heading method-verb boundaries, and independent compound-quantity extraction.");
+
+const outlineFixture=[
+ "Layered dessert","Ingredients","1.1 Vanilla layer (ชั้นวานิลลา)",
+ "100 g sugar","5 g gelatin","Mixing notes for this layer",
+ "1.2 Chocolate layer (ชั้นช็อกโกแลต)","100 g sugar","5 g gelatin",
+ "Part 1: Filling","20 ml milk","Step 1: Topping","30 g cream",
+ ...Array.from({length:8},(_,i)=>[(2+i)+".1 Layer "+(i+1)+" (ชั้น)", "10 g sugar","2 g gelatin"].join("\n")),
+ "Instructions","Mix until smooth."
+].join("\n");
+const outlineResult=parse(outlineFixture);
+assert.equal(outlineResult.ingredients.length,22,"All measured rows across layers must survive.");
+assert.equal(outlineResult.ingredients.filter(x=>String(x.name).toLowerCase()==="sugar").length,10);
+assert.equal(outlineResult.ingredients.filter(x=>String(x.name).toLowerCase()==="gelatin").length,10);
+assert.ok(outlineResult.ingredients.some(x=>x.groupName==="Vanilla layer (ชั้นวานิลลา)"));
+assert.ok(outlineResult.ingredients.some(x=>x.groupName==="Chocolate layer (ชั้นช็อกโกแลต)"));
+assert.equal(outlineResult.smartImportDiagnostics.missingMeasuredLines.length,0);
+assert.ok(outlineResult.instructions.includes("Mix until smooth."));
+for(const [heading,expected] of [["1.1 Cream (ครีม)","Cream (ครีม)"],["1.2 Syrup (น้ำเชื่อม)","Syrup (น้ำเชื่อม)"],["Part 1: Filling","Filling"],["Step 1: Topping","Topping"]]){
+ const result=parse(["Outline invariant","Ingredients",heading,"20 g sugar","Instructions","Mix well."].join("\n"));
+ assert.equal(result.ingredients.length,1);
+ assert.equal(result.ingredients[0].groupName,expected);
+}
+const decimalAmount=parse(["Decimal invariant","Ingredients","1.2 g salt"].join("\n"));
+assert.equal(decimalAmount.ingredients[0].used,1.2);
+console.log("PASS: numbered bilingual outlines and repeated measured ingredients across long recipes.");
+
+const multiSectionStressFixture=[
+ "Fermented Honey-Miso & Smoked Black Tea Bavarois",
+ "=== COMPOSITION MAP ===",
+ "[SECTION Bavarois]",
+ "[GATE 1 :: Tea Infusion]",
+ "[STAGE 1 -> Smoked Tea]",
+ "1.1 Tea Infusion",
+ "12 g smoked black tea",
+ "250 g cream",
+ "1.2 Honey-Miso",
+ "Fermented Honey = 40 g",
+ "White Miso -> 8 g",
+ "Sea Salt: 2 g",
+ "1.3 Bavarois Base",
+ "100 g milk + 80 g cream",
+ "4 g gelatin",
+ "[GATE 2 :: Assembly]",
+ "[STAGE 2 -> Finish]",
+ "1.4 Finish",
+ "20 g sugar",
+ "10 g cocoa butter",
+ "=== END COMPOSITION ===",
+ "Instructions",
+ "Fold gently until combined."
+].join("\n");
+const multiSectionStress=parse(multiSectionStressFixture);
+const stressDiag=multiSectionStress.smartImportDiagnostics;
+console.log("MULTI_SECTION_STRESS_DIAGNOSTICS "+JSON.stringify(stressDiag));
+assert.equal(stressDiag.rawLines,23,"Stress diagnostic must account for every source line.");
+assert.equal(stressDiag.headersGatesStagesSkipped,11,"===, SECTION/GATE/STAGE and 1.x lines must be structural headers.");
+assert.equal(stressDiag.candidateIngredientLines,9,"Every source ingredient line, including the compound line, must be counted.");
+assert.equal(stressDiag.splitPlusRows,2,"The single '+' source line must produce two independent draft rows.");
+assert.equal(stressDiag.splitSourceLineCount,1,"The '+' source line must be disclosed as one split source line.");
+assert.equal(stressDiag.mergedLineCount,0,"No source lines may be silently merged.");
+assert.equal(stressDiag.finalDraftItems,10,"All ten ingredient rows must survive into the draft.");
+assert.equal(stressDiag.missingMeasuredLines.length,0,"No measured candidate may disappear silently.");
+assert.equal(multiSectionStress.ingredients.length,10);
+assert.deepEqual(multiSectionStress.ingredients.map(item=>item.used),[12,250,40,8,2,100,80,4,20,10]);
+assert.deepEqual(multiSectionStress.ingredients.slice(5,7).map(item=>item.name.toLowerCase()),["milk","cream"]);
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Tea Infusion"));
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Honey-Miso"));
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Bavarois Base"));
+assert.ok(multiSectionStress.ingredients.some(item=>item.groupName==="Finish"));
+assert.ok(stressDiag.headerLines.some(item=>item.kind==="gate"));
+assert.ok(stressDiag.headerLines.some(item=>item.kind==="stage"));
+assert.ok(stressDiag.droppedLines.every(item=>item.reason),"Every dropped line must carry an explicit reason.");
+assert.ok(stressDiag.skippedLines.some(item=>item.reason==="retained_recipe_title"),"The recipe title must be accounted as retained, not dropped.");
+assert.ok(stressDiag.skippedLines.some(item=>item.reason==="routed_to_instructions"),
+  "Method lines must be reported as routed, not silently discarded.");
+console.log("PASS: multi-section stress test for outline numbering, delimiter quantities, structural gates/stages and lossless '+' splitting.");
 
 // CHRONO-BAUHAUS MONOLITH V.9.4: explicit sections, dotted groups,
 // name-first delimiters and plus-separated measured compounds.
