@@ -2193,6 +2193,7 @@ assert.match(beurreNoisetteRegression.ingredients[0].preparationNote,/Beurre Noi
   "The parenthetical Beurre Noisette descriptor must also be retained in preparationNote.");
 console.log("PASS: parent-component isolation and Beurre Noisette preparation-note extraction.");
 
+// CHRONO fixture stays beside the base regressions to keep the PR merge conflict-free.
 // CHRONO-BAUHAUS MONOLITH V.9.4: explicit sections, dotted groups,
 // name-first delimiters and plus-separated measured compounds.
 const chronoBauhausV94 = [
