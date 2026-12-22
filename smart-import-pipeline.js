@@ -101,15 +101,16 @@ function singularizeWord(word){const w=String(word||"");if(w.length>4&&w.endsWit
 function singularizePhrase(value){return norm(value).split(" ").map(singularizeWord).join(" ");}
 function coreNameOf(v){return norm(v).split(" ").filter(x=>x&&!ignored.has(x)).map(singularizeWord).join(" ");}
 function extractIngredient(raw,groupName){
-const original=clean(raw),source=stripMarkers(original);if(!source)return null;let body=source,prep=[];
+const original=clean(raw),source=stripMarkers(original);if(!source)return null;let body=source,prep=[],asNeededNote="";
 body=body.replace(/\(([^()]*)\)/g,(_,n)=>{prep.push(n.trim());return " ";}).replace(/\[([^\]]*)\]/g,(_,n)=>{prep.push(n.trim());return " ";}).trim();
 body=body.replace(new RegExp("^(.+?)\\s*(?:::|->|=|:|x)\\s*("+amountPattern+")\\s*("+unitPattern+")\\s*$","i"),"$2 $3 $1");
 const comma=body.match(/,\s*(.+)$/);if(comma&&prepWords.test(comma[1].trim())){prep.push(comma[1].trim().replace(/^(?:and|&)\s*/i,""));body=body.slice(0,comma.index).trim();}
 const trailingPrep=body.match(/\s+((?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded)(?:\s+(?:and|&|then)\s+(?:peeled|mashed|beaten|softened|melted|chopped|diced|sliced|grated|crushed|minced|sifted|drained|rinsed|toasted|roasted|cooled|divided|dried|seeded))*)$/i);if(trailingPrep){prep.push(trailingPrep[1]);body=body.slice(0,trailingPrep.index).trim();}
 const thaiPrep=body.match(/(ตี(?:ให้เข้ากัน)?|นิ่ม|ละลาย|สับ|หั่นเต๋า|หั่น|บด|ร่อน|เย็น|อุ่น|คั่ว|ปอก|แกะ|ลวก|คุณภาพสูง)$/);if(thaiPrep){prep.push(thaiPrep[1]);body=body.slice(0,-thaiPrep[1].length).trim();}
 const purpose=body.match(/\s+(สำหรับ.+)$/);if(purpose){prep.push(purpose[1].trim());body=body.slice(0,purpose.index).trim();}
+const asNeeded=body.match(/\s+(ปริมาณตาม.+)$/);if(asNeeded){asNeededNote=asNeeded[1].replace(/^ปริมาณ/,"").trim();body=body.slice(0,asNeeded.index).trim();}
 const approximate=body.match(/(?:\s+approximately|\s+approx\.?|\s+about|\s+around|\s+roughly|ประมาณ)$/i);if(approximate)body=body.slice(0,approximate.index).trim();
-let quantityNote="",used="",usageUnit="",name="";
+let quantityNote=asNeededNote,used="",usageUnit="",name="";
 const pinch=body.match(/^(?:a\s+)?pinch\s+of\s+(.+)$/i),thaiVague=body.match(/^(หยิบมือ|เล็กน้อย)\s*(?:ของ)?\s*(.+)$/),thaiTail=body.match(/^(.+?)\s+(หยิบมือ|เล็กน้อย)$/);
 if(pinch||thaiVague||thaiTail){name=clean((pinch&&pinch[1])||(thaiVague&&thaiVague[2])||(thaiTail&&thaiTail[1])).replace(/[,:;]+$/,"");quantityNote=pinch?(/^a\s+/i.test(body)?"A pinch":"Pinch"):(thaiVague&&thaiVague[1]||thaiTail&&thaiTail[2]);}
 else{
