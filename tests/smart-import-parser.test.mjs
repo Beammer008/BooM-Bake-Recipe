@@ -2475,3 +2475,53 @@ assert.ok(stressDiag.skippedLines.some(item=>item.reason==="retained_recipe_titl
 assert.ok(stressDiag.skippedLines.some(item=>item.reason==="routed_to_instructions"),
   "Method lines must be reported as routed, not silently discarded.");
 console.log("PASS: multi-section stress test for outline numbering, delimiter quantities, structural gates/stages and lossless '+' splitting.");
+
+
+// ---- PR #90 regression: verb-like ingredient nouns, x delimiter, trailing %, thousands separator ----
+{
+  const rowsOf = (lines) => parse(lines.join("\n"));
+  const names = (p) => p.ingredients.map((x) => String(x.name));
+
+  const warm = rowsOf(["Verb-like ingredient noun", "Ingredients", "Warm milk 200 ml", "100 g flour", "20 g sugar"]);
+  assert.equal(warm.ingredients.length, 3, "Warm milk 200 ml must remain an ingredient and not close ingredient mode.");
+  assert.ok(!/100 g flour|20 g sugar|Warm milk/i.test(String(warm.instructions || "")),
+    "Ingredient lines must not be copied into instructions.");
+
+  const creamCheese = rowsOf(["Verb-like ingredient noun", "Ingredients", "Cream cheese 200 g", "100 g sugar", "2 eggs"]);
+  assert.equal(creamCheese.ingredients.length, 3, "Cream cheese 200 g must remain an ingredient.");
+  assert.ok(names(creamCheese).some((n) => /cream cheese/i.test(n)));
+
+  const creamStrength = rowsOf(["Verb-like ingredient noun", "Ingredients", "Cream 35% 200 ml", "50 g sugar"]);
+  assert.ok(creamStrength.ingredients.some((x) => Number(x.used) === 200 && x.usageUnit === "ml"));
+
+  const tartar = rowsOf(["Verb-like ingredient noun", "Ingredients", "Cream of tartar 2 g", "100 g sugar"]);
+  assert.equal(tartar.ingredients.length, 2, "Cream of tartar 2 g must remain an ingredient.");
+
+  const realMethod = rowsOf(["Method boundary", "Ingredients", "100 g flour", "Cream the butter and sugar until pale.", "20 g sugar"]);
+  assert.deepEqual(realMethod.ingredients.map((x) => String(x.name).toLowerCase()), ["flour"],
+    "A real method sentence beginning with Cream must still close ingredient mode.");
+
+  const pancakeMix = rowsOf(["x delimiter", "Ingredients", "Pancake mix 200 g"]);
+  assert.ok(names(pancakeMix).some((n) => /pancake mix/i.test(n)), "A name ending in x must not be truncated.");
+  const beeswax = rowsOf(["x delimiter", "Ingredients", "Beeswax 5 g"]);
+  assert.ok(names(beeswax).some((n) => /beeswax/i.test(n)), "A name ending in x must not be truncated.");
+  const spacedX = rowsOf(["x delimiter", "Ingredients", "Egg Yolk x 3 pcs"]);
+  assert.ok(spacedX.ingredients.some((x) => Number(x.used) === 3 && x.usageUnit === "pcs"),
+    "A whitespace-separated x delimiter must still produce a quantity.");
+
+  const butterPercent = rowsOf(["Percent", "Ingredients", "Butter 82%", "100 g flour"]);
+  assert.ok(!butterPercent.ingredients.some((x) => Number(x.used) === 82 && x.usageUnit === "%"),
+    "A trailing percentage without weight must not become a quantity.");
+  const chocolatePercent = rowsOf(["Percent", "Ingredients", "Dark chocolate 66%", "100 g flour"]);
+  assert.ok(!chocolatePercent.ingredients.some((x) => Number(x.used) === 66 && x.usageUnit === "%"),
+    "Chocolate strength without weight must not become a quantity.");
+
+  const thousand = rowsOf(["Thousands", "Ingredients", "1,000 g sugar"]);
+  assert.ok(thousand.ingredients.some((x) => Number(x.used) === 1000 && x.usageUnit === "g"),
+    "1,000 g must be one thousand grams.");
+  const decimalComma = rowsOf(["Thousands", "Ingredients", "1,5 kg flour"]);
+  assert.ok(decimalComma.ingredients.some((x) => Number(x.used) === 1.5 && x.usageUnit === "kg"),
+    "A decimal comma such as 1,5 kg must still be 1.5.");
+
+  console.log("PASS: PR #90 regression — verb-like ingredient nouns, x delimiter, trailing percent, thousands separator.");
+}
