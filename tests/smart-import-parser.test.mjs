@@ -2508,6 +2508,7 @@ console.log("PASS: multi-section stress test for outline numbering, delimiter qu
   const spacedX = rowsOf(["x delimiter", "Ingredients", "Egg Yolk x 3 pcs"]);
   assert.ok(spacedX.ingredients.some((x) => Number(x.used) === 3 && x.usageUnit === "pcs"),
     "A whitespace-separated x delimiter must still produce a quantity.");
+  assert.equal(spacedX.ingredients[0].name, "Egg Yolk", "The x delimiter must not remain in the ingredient name.");
 
   const butterPercent = rowsOf(["Percent", "Ingredients", "Butter 82%", "100 g flour"]);
   assert.ok(!butterPercent.ingredients.some((x) => Number(x.used) === 82 && x.usageUnit === "%"),
